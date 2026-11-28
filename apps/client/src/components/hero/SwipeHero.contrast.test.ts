@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import path from 'path';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -46,7 +48,17 @@ const blendOverSolid = (fgHex: string, alpha: number, bgHex: string): string => 
 };
 
 const AA_NORMAL_TEXT = 4.5;
-const HERO_CONTAINER_GRADIENT_STOPS = ['#667eea', '#764ba2'] as const;
+// Read from the stylesheet so a change to the hero background is checked here.
+// vitest stubs vanilla-extract, so computed styles are not available.
+const source = readFileSync(path.resolve(__dirname, './SwipeHero.css.ts'), 'utf8');
+
+const styleBlock = (selector: string): string =>
+  source.match(new RegExp(`${selector}[\\s\\S]*?\\n\\}\\);`))?.[0] ?? '';
+
+const HERO_CONTAINER_GRADIENT_STOPS =
+  styleBlock('export const heroContainer = style\\(\\{')
+    .match(/linear-gradient\(135deg, (#[0-9a-f]{6}) 0%, (#[0-9a-f]{6}) 100%\)/i)
+    ?.slice(1) ?? [];
 const PRIMARY_BUTTON_GRADIENT_STOPS = ['#c2185b', '#880e4f'] as const;
 
 describe('SwipeHero text contrast against heroContainer gradient (ADS-1326)', () => {
@@ -58,6 +70,33 @@ describe('SwipeHero text contrast against heroContainer gradient (ADS-1326)', ()
   it.each(HERO_CONTAINER_GRADIENT_STOPS)('secondaryButton white text clears AA over %s', stop => {
     const bg = blendOverSolid('#000000', 0.35, stop);
     expect(contrastRatio('#ffffff', bg)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
+  });
+
+  // The subtitle and feature-card text are rendered at full opacity: any
+  // opacity below 1 blends the white text toward the background and drops
+  // it under AA over the lighter stop.
+  it.each(HERO_CONTAINER_GRADIENT_STOPS)('subtitle white text clears AA over %s', stop => {
+    expect(contrastRatio('#ffffff', stop)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
+  });
+
+  it.each(HERO_CONTAINER_GRADIENT_STOPS)('featureCard white text clears AA over %s', stop => {
+    const bg = blendOverSolid('#ffffff', 0.1, stop);
+    expect(contrastRatio('#ffffff', bg)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
+  });
+});
+
+describe('SwipeHero subtitle and featureCard text keep full opacity', () => {
+  it('reads both heroContainer gradient stops from the stylesheet', () => {
+    expect(HERO_CONTAINER_GRADIENT_STOPS).toHaveLength(2);
+  });
+
+  it.each([
+    ['subtitle', 'export const subtitle = style\\(\\{'],
+    ['featureCard p', 'globalStyle\\(`\\$\\{featureCard\\} p`'],
+  ])('%s sets no opacity', (_name, selector) => {
+    const block = styleBlock(selector);
+    expect(block).not.toBe('');
+    expect(block).not.toMatch(/opacity:/);
   });
 });
 
