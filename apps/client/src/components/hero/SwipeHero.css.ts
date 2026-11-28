@@ -93,6 +93,8 @@ export const mainHeading = style({
 });
 
 export const subtitle = style({
+  // Set here, not inherited: GlobalStyles colours every `p` slate.
+  color: 'white',
   fontSize: vars.typography.size.xl,
   marginBottom: vars.spacing['6'],
   maxWidth: '600px',
@@ -257,12 +259,14 @@ globalStyle(`${featureCard} .icon`, {
 });
 
 globalStyle(`${featureCard} h3`, {
+  color: 'white',
   fontSize: vars.typography.size.xl,
   fontWeight: vars.typography.weight.semibold,
   marginBottom: '0.75rem',
 });
 
 globalStyle(`${featureCard} p`, {
+  color: 'white',
   lineHeight: 1.5,
 });
 

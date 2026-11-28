@@ -100,6 +100,19 @@ describe('SwipeHero subtitle and featureCard text keep full opacity', () => {
   });
 });
 
+// GlobalStyles in lib.components colours every `p` and `h3` slate. Element
+// rules beat the white inherited from heroContainer, so each text style must
+// set white itself, or it renders dark-on-purple (~1.3:1).
+describe('SwipeHero text sets its own white colour over the global p/h3 colours', () => {
+  it.each([
+    ['subtitle', 'export const subtitle = style\\(\\{'],
+    ['featureCard h3', 'globalStyle\\(`\\$\\{featureCard\\} h3`'],
+    ['featureCard p', 'globalStyle\\(`\\$\\{featureCard\\} p`'],
+  ])('%s sets color white', (_name, selector) => {
+    expect(styleBlock(selector)).toMatch(/color: 'white'/);
+  });
+});
+
 describe("SwipeHero's primaryButton text contrast against its own gradient (ADS-1326)", () => {
   it.each(PRIMARY_BUTTON_GRADIENT_STOPS)('white text clears AA over %s', stop => {
     expect(contrastRatio('#ffffff', stop)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
