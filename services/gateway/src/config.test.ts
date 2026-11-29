@@ -641,3 +641,15 @@ describe('loadConfig — trustProxy (ADS-1021, ADS-1365)', () => {
     expect(loadConfig({ TRUST_PROXY: 'true' }).trustProxy).toBe(true);
   });
 });
+
+describe('loadConfig — Sentry tunnel DSN', () => {
+  it('is unset by default, so the tunnel route stays off', () => {
+    expect(loadConfig({}).sentryTunnelDsn).toBeUndefined();
+  });
+
+  it('reads SENTRY_TUNNEL_DSN, trimmed', () => {
+    expect(
+      loadConfig({ SENTRY_TUNNEL_DSN: ' http://k@glitchtip-web:8080/1 ' }).sentryTunnelDsn
+    ).toBe('http://k@glitchtip-web:8080/1');
+  });
+});

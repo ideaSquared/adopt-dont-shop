@@ -356,3 +356,34 @@ describe('CSRF protection — log redaction (ADS-1295)', () => {
     }
   });
 });
+
+describe('CSRF protection — routes that opt out with config.csrfExempt', () => {
+  let app: FastifyInstance;
+
+  beforeEach(async () => {
+    app = await makeApp();
+    app.post('/api/v1/exempt', { config: { csrfExempt: true } }, async () => ({ ok: true }));
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  it('accepts a mutation with session and CSRF cookies but no CSRF header on an exempt route', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/exempt',
+      headers: { cookie: `accessToken=session.jwt; ${CSRF_COOKIE_NAME}=abc` },
+    });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('still rejects the same request on a route that does not opt out', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/things',
+      headers: { cookie: `accessToken=session.jwt; ${CSRF_COOKIE_NAME}=abc` },
+    });
+    expect(res.statusCode).toBe(403);
+  });
+});

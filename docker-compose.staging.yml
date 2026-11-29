@@ -384,6 +384,9 @@ services:
       # service's --auth flag.
       NATS_AUTH_TOKEN_FILE: /run/secrets/nats_auth_token
       CORS_ORIGIN: "${CORS_ORIGIN:?Error: CORS_ORIGIN required}"
+      # Frontend error tracking: the DSN the gateway forwards the SPAs' Sentry
+      # envelopes to (POST /api/v1/monitoring/errors). Empty leaves the route off.
+      SENTRY_TUNNEL_DSN: ${SENTRY_TUNNEL_DSN:-}
       # Staging has no per-stack nginx; the gateway serves /uploads itself.
       SERVE_LOCAL_UPLOADS: "true"
       # Dockerfile.service sets WORKDIR to the service dir, so the relative

@@ -215,6 +215,36 @@ Tempo datasources and the three dashboards (`service-overview`,
 3. Re-deploy so the app services pick it up. `initializeSentry` activates
    automatically (NODE_ENV is production/staging).
 
+### 6a. Frontend errors (the three SPAs)
+
+GlitchTip is private, so browsers cannot send to it. The apps send their Sentry
+envelopes to the gateway (`POST /api/v1/monitoring/errors` on the API host), and
+the gateway forwards them to GlitchTip on the Docker network. It forwards only
+envelopes for the configured key and project, up to 1 MB, 60 per minute per IP.
+
+1. Pick the project for frontend errors: the backend one, or a separate one
+   (for example `ads-staging-web`) to keep them apart. Copy its DSN.
+2. In the host `.env`, give the gateway that DSN, with the host rewritten to the
+   Docker name:
+   `SENTRY_TUNNEL_DSN=http://<publicKey>@glitchtip-web:8080/<projectId>`
+3. In GitHub, Settings → Environments → `staging-vars` (or `production-vars`),
+   set the variable `VITE_SENTRY_DSN` to the same key and project on the public
+   site: `https://<publicKey>@staging.adoptdontshop.app/<projectId>`. The host
+   is only a label (the SDK sends to the tunnel), and the DSN is public by
+   design: it only names the project and grants no read access.
+4. Re-deploy. The apps are rebuilt with the DSN and the gateway registers the
+   route. Check it:
+
+   ```bash
+   # 400 "unknown project" means the route is on. 404 means SENTRY_TUNNEL_DSN is unset.
+   curl -s -X POST https://staging.adoptdontshop.app/api/v1/monitoring/errors \
+     -H 'content-type: text/plain' --data '{"dsn":"https://x@example.com/0"}'
+   ```
+
+5. Open the site, run `throw new Error('glitchtip test')` from a click handler
+   or let a real error happen, and confirm the issue appears in GlitchTip with
+   the `app` tag (`client`, `admin` or `rescue`).
+
 ## 7. Verify signals
 
 - **Metrics:** Grafana → `service-overview` populates; Prometheus → Status →
