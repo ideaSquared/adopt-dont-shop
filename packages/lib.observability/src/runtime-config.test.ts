@@ -20,6 +20,12 @@ describe('runtimeConfig', () => {
     expect(runtimeConfig(source)).toEqual({});
   });
 
+  it('keeps whichever value was published when the other is missing', () => {
+    expect(runtimeConfig({ __ADS_RUNTIME__: { environment: 'production' } })).toEqual({
+      environment: 'production',
+    });
+  });
+
   it('ignores anything that is not a string', () => {
     expect(runtimeConfig({ __ADS_RUNTIME__: 'nope' })).toEqual({});
     expect(runtimeConfig({ __ADS_RUNTIME__: { release: 42, environment: {} } })).toEqual({});
