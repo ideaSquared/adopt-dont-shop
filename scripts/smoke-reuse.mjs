@@ -1,23 +1,23 @@
 #!/usr/bin/env node
-// Lets docker.yml skip rebuilding and re-booting the production stack on a push to main that changed
-// nothing an image or the smoke test is made from (docs, CI scripts, other workflows, ...). Such a
-// commit's images would be byte-for-byte the previous commit's, so its production smoke test passing
-// still holds, and its signed service images can be copied to the new commit's tag by digest instead
-// of being rebuilt (the cosign signatures are on the digest, so they carry over).
+// Lets docker.yml skip re-booting the production stack on a push to main that changed nothing an
+// image or the smoke test is made from (docs, CI scripts, other workflows, ...). Such a commit's
+// images would be byte-for-byte the previous commit's, so its production smoke test passing still
+// holds. (Copying unchanged images to the new commit's tag is scripts/image-keys.mjs's job.)
 //
 //   node scripts/smoke-reuse.mjs decide   writes reuse=true|false to GITHUB_OUTPUT
-//   node scripts/smoke-reuse.mjs retag    copies service-<name>:<BEFORE> to service-<name>:<SHA> in GHCR
 //
-// It also lets a full run build the service images once. After the smoke test passes, the smoke job
-// pushes the exact images it booted as service-<name>:<SHA>-candidate; once the Trivy scans have also
-// passed, the publish job promotes them to service-<name>:<SHA> and signs them, instead of building
-// all 12 again. A candidate tag is never deployable: deploy.yml only pulls :<SHA> with a valid
-// signature.
+// It also lets a full run build each service image once. After the smoke test passes, the smoke job
+// pushes the images it built and booted as service-<name>:<SHA>-candidate; once the Trivy scans have
+// also passed, the publish job promotes them to service-<name>:<SHA> and signs them, instead of
+// building them again. A candidate tag is never deployable: deploy.yml only pulls :<SHA> with a valid
+// signature. Services the smoke job reused by content key (unchanged inputs) have no candidate.
 //
-//   node scripts/smoke-reuse.mjs push-candidates   tags and pushes service-<name>:smoke as :<SHA>-candidate and
-//                                                  outputs the pushed digests (candidate_refs)
-//   node scripts/smoke-reuse.mjs promote           copies those exact digests (CANDIDATE_REFS) to :<SHA> and
-//                                                  writes them to REFS_FILE to sign
+//   node scripts/smoke-reuse.mjs push-candidates   tags and pushes service-<name>:smoke as :<SHA>-candidate for
+//                                                  each BUILT_SERVICES image ('all' or unset: all 12) and outputs the
+//                                                  pushed digests (candidate_refs)
+//   node scripts/smoke-reuse.mjs promote           copies the digests (CANDIDATE_REFS) of the MISSING_SERVICES
+//                                                  images that have one to :<SHA>, writes them to REFS_FILE to
+//                                                  sign and outputs the promoted images (promoted)
 //
 // Any doubt (an image or smoke input changed, the previous smoke test did not pass, a failed lookup)
 // means the full build and boot, never a skipped one.
@@ -73,8 +73,8 @@ export const reuseDecision = ({ event, ref, imageChanged, deployChanged, before,
   };
 };
 
-export const retagPairs = ({ prefix = PREFIX, from, to }) =>
-  SERVICES.map(svc => ({
+export const retagPairs = ({ prefix = PREFIX, from, to, services = SERVICES }) =>
+  services.map(svc => ({
     src: `${prefix}/service-${svc}:${from}`,
     dst: `${prefix}/service-${svc}:${to}`,
   }));
@@ -99,8 +99,8 @@ export const pushedDigestRef = (repoDigests, taggedRef) => {
 
 // Promote each tested digest to `image:<sha>` and sign that same digest. A tag is never a source: a tag can be
 // moved after the smoke test, a digest cannot.
-export const promotionPlan = (testedRefs, sha) =>
-  SERVICES.map(svc => {
+export const promotionPlan = (testedRefs, sha, services = SERVICES) =>
+  services.map(svc => {
     const ref = testedRefs.find(r => imageOf(r).endsWith(`/service-${svc}`));
     if (ref === undefined || !DIGEST_REF.test(ref)) {
       throw new Error(`no tested digest for service-${svc}`);
@@ -142,47 +142,52 @@ const decide = async () => {
   writeOutput(`reuse=${reuse}`);
 };
 
-const retag = () => {
-  retagPairs({ from: process.env.BEFORE, to: process.env.SHA }).forEach(({ src, dst }) => {
-    console.log(`${src} -> ${dst}`);
-    execFileSync('docker', ['buildx', 'imagetools', 'create', '--tag', dst, src], {
-      stdio: 'inherit',
-    });
-  });
-  writeOutput('reused=true');
-};
+// `service-auth service-pets` -> ['auth', 'pets'] (unset or 'all' -> all 12).
+export const servicesFrom = list =>
+  list === undefined || list === 'all'
+    ? SERVICES
+    : list
+        .split(/\s+/)
+        .map(image => image.replace(/^service-/, ''))
+        .filter(svc => SERVICES.includes(svc));
 
 const run = (cmd, args) => execFileSync(cmd, args, { stdio: 'inherit' });
 
 const pushCandidates = () => {
-  const refs = retagPairs({ from: 'smoke', to: `${process.env.SHA}-candidate` }).map(
-    ({ src, dst }) => {
-      console.log(`${src} -> ${dst}`);
-      run('docker', ['tag', src, dst]);
-      run('docker', ['push', dst]);
-      const repoDigests = JSON.parse(
-        execFileSync('docker', ['inspect', '--format', '{{json .RepoDigests}}', dst], {
-          encoding: 'utf8',
-        })
-      );
-      return pushedDigestRef(repoDigests, dst);
-    }
-  );
+  const refs = retagPairs({
+    from: 'smoke',
+    to: `${process.env.SHA}-candidate`,
+    services: servicesFrom(process.env.BUILT_SERVICES),
+  }).map(({ src, dst }) => {
+    console.log(`${src} -> ${dst}`);
+    run('docker', ['tag', src, dst]);
+    run('docker', ['push', dst]);
+    const repoDigests = JSON.parse(
+      execFileSync('docker', ['inspect', '--format', '{{json .RepoDigests}}', dst], {
+        encoding: 'utf8',
+      })
+    );
+    return pushedDigestRef(repoDigests, dst);
+  });
   writeOutput(`candidate_refs=${JSON.stringify(refs)}`);
   writeOutput('candidates=true');
 };
 
 const promote = () => {
-  const plan = promotionPlan(JSON.parse(process.env.CANDIDATE_REFS ?? '[]'), process.env.SHA);
+  const tested = JSON.parse(process.env.CANDIDATE_REFS ?? '[]');
+  const withCandidate = servicesFrom(process.env.MISSING_SERVICES ?? '').filter(svc =>
+    tested.some(r => imageOf(r).endsWith(`/service-${svc}`))
+  );
+  const plan = promotionPlan(tested, process.env.SHA, withCandidate);
   plan.forEach(({ src, dst }) => {
     console.log(`${src} -> ${dst}`);
     run('docker', ['buildx', 'imagetools', 'create', '--tag', dst, src]);
   });
-  writeFileSync(process.env.REFS_FILE, `${plan.map(p => p.sign).join('\n')}\n`);
-  writeOutput('promoted=true');
+  writeFileSync(process.env.REFS_FILE, plan.map(p => `${p.sign}\n`).join(''));
+  writeOutput(`promoted=${withCandidate.map(svc => `service-${svc}`).join(' ')}`);
 };
 
-const MODES = { decide, retag, 'push-candidates': pushCandidates, promote };
+const MODES = { decide, 'push-candidates': pushCandidates, promote };
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const mode = MODES[process.argv[2]];

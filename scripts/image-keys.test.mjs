@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  IMAGES,
+  bakeTarget,
+  buildInputs,
+  contentKey,
+  isoWeek,
+  keyTag,
+  releaseTag,
+  workspaceClosure,
+} from './image-keys.mjs';
+
+// A tiny workspace: service.auth -> proto -> lib.types; app.client -> lib.api -> lib.types.
+const PACKAGES = new Map([
+  [
+    '@adopt-dont-shop/service.auth',
+    { dir: 'services/auth', deps: ['@adopt-dont-shop/proto', 'fastify'] },
+  ],
+  ['@adopt-dont-shop/proto', { dir: 'packages/proto', deps: ['@adopt-dont-shop/lib.types'] }],
+  ['@adopt-dont-shop/lib.types', { dir: 'packages/lib.types', deps: [] }],
+  ['@adopt-dont-shop/app.client', { dir: 'apps/client', deps: ['@adopt-dont-shop/lib.api'] }],
+  ['@adopt-dont-shop/lib.api', { dir: 'packages/lib.api', deps: ['@adopt-dont-shop/lib.types'] }],
+]);
+
+const objectIds = paths => Object.fromEntries(paths.map(p => [p, `oid-${p}`]));
+
+describe('workspaceClosure', () => {
+  it('includes the package and every workspace package it depends on, transitively', () => {
+    expect(workspaceClosure('@adopt-dont-shop/service.auth', PACKAGES)).toEqual([
+      'packages/lib.types',
+      'packages/proto',
+      'services/auth',
+    ]);
+  });
+
+  it('leaves out workspace packages the image does not depend on', () => {
+    expect(workspaceClosure('@adopt-dont-shop/app.client', PACKAGES)).not.toContain(
+      'packages/proto'
+    );
+  });
+});
+
+describe('buildInputs', () => {
+  it('covers the service Dockerfile, the root build files and the closure', () => {
+    const inputs = buildInputs('service-auth', PACKAGES);
+    expect(inputs).toEqual(
+      expect.arrayContaining([
+        'Dockerfile.service',
+        'pnpm-lock.yaml',
+        'docs/legal',
+        'services/auth',
+        'packages/proto',
+      ])
+    );
+    expect(inputs).not.toContain('Dockerfile.app');
+  });
+
+  it('covers the app Dockerfile and the bundle checks it runs', () => {
+    const inputs = buildInputs('app-client', PACKAGES);
+    expect(inputs).toEqual(
+      expect.arrayContaining([
+        'Dockerfile.app',
+        'vite.shared.config.ts',
+        'scripts/check-css-vars.mjs',
+        'packages/lib.api',
+      ])
+    );
+  });
+});
+
+describe('contentKey', () => {
+  const base = { image: 'service-auth', week: '2026-W48', args: {} };
+  const inputs = buildInputs('service-auth', PACKAGES);
+
+  it('is stable for the same inputs', () => {
+    expect(contentKey({ ...base, objectIds: objectIds(inputs) })).toBe(
+      contentKey({ ...base, objectIds: objectIds(inputs) })
+    );
+  });
+
+  it('changes when any input changes', () => {
+    const changed = { ...objectIds(inputs), 'packages/lib.types': 'other' };
+    expect(contentKey({ ...base, objectIds: changed })).not.toBe(
+      contentKey({ ...base, objectIds: objectIds(inputs) })
+    );
+  });
+
+  it('changes when a frontend build arg changes', () => {
+    const appBase = { image: 'app-client', week: '2026-W48', objectIds: {} };
+    expect(contentKey({ ...appBase, args: { VITE_API_BASE_URL: 'a' } })).not.toBe(
+      contentKey({ ...appBase, args: { VITE_API_BASE_URL: 'b' } })
+    );
+  });
+
+  // Base-image security patches (apk/apt upgrade) only land on a rebuild, so
+  // no image is reused across weeks.
+  it('changes every week', () => {
+    expect(contentKey({ ...base, objectIds: objectIds(inputs) })).not.toBe(
+      contentKey({ ...base, week: '2026-W49', objectIds: objectIds(inputs) })
+    );
+  });
+});
+
+describe('isoWeek', () => {
+  it('returns the ISO-8601 week', () => {
+    expect(isoWeek(new Date('2026-11-29T12:00:00Z'))).toBe('2026-W48');
+    expect(isoWeek(new Date('2027-01-01T00:00:00Z'))).toBe('2026-W53');
+  });
+});
+
+describe('tags', () => {
+  it('suffixes frontend tags with the environment, never backend tags', () => {
+    expect(releaseTag('app-client', 'abc', 'staging')).toBe('abc-staging');
+    expect(releaseTag('service-auth', 'abc', 'staging')).toBe('abc');
+    expect(keyTag('app-client', 'k1', 'production')).toBe('ck-k1-production');
+    expect(keyTag('service-auth', 'k1', 'production')).toBe('ck-k1');
+  });
+
+  it('maps images to the bake targets that build their release image', () => {
+    expect(bakeTarget('service-auth')).toBe('service-auth');
+    expect(bakeTarget('app-client')).toBe('release-app-client');
+  });
+});
+
+describe('IMAGES', () => {
+  it('lists the 12 services and 3 apps', () => {
+    expect(IMAGES).toHaveLength(15);
+  });
+});
