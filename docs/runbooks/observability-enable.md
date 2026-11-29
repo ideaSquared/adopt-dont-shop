@@ -169,9 +169,10 @@ Confirm containers are healthy: `docker compose -f docker-compose.<env>.yml -f d
 `alertmanager.yml` ships with **active** receivers: `ads-bot` (both `critical`
 and `warning`) and `deadman`. There is nothing to uncomment. Alertmanager no
 longer posts to Discord itself: `ads-bot` is a webhook to the ideasquared-bot
-Worker (`/alert/alertmanager/ads`), which posts to Discord (firing alerts ping
-`@everyone`, resolved ones don't) and reads the severity from each alert's
-`severity` label.
+Worker (`/alert/alertmanager/ads`), which posts to Discord (only a firing
+`critical` alert pings `@everyone`; warnings and resolved alerts don't) and
+reads the severity from each alert's `severity` label. Each alert also carries
+an `env` label (`staging` / `production`), set from the Compose project name.
 
 - **`ads-bot` auth** reuses `ALERT_SECRET`, the same value that signs
   service-ops' break-glass alerts. Nothing to create by hand: `deploy.yml`
@@ -453,8 +454,11 @@ Full details: ideasquared-bot `README.md` → "GlitchTip alerts".
 2. In a checkout of `ideasquared-bot`:
    `pnpm exec wrangler secret put GLITCHTIP_WEBHOOK_SECRET_ADS` and paste it.
 3. In GlitchTip: the project → Settings → Alerts → **Create alert**, trigger
-   "new issue" (for example 1 event in 1 minute).
-4. Add a recipient of type **Generic webhook** (not GlitchTip's native
+   "new issue" (for example 1 event in 1 minute). Then create a second alert
+   for a rising error: 20 events in 5 minutes. GlitchTip counts per issue, so
+   this posts when one known error starts happening a lot, which the first
+   alert (already posted once) would not repeat.
+4. On each alert, add a recipient of type **Generic webhook** (not GlitchTip's native
    "Discord" type; the bot only reads the generic shape), URL
    `https://ideasquared-bot.idea-squared.workers.dev/alert/glitchtip/ads?secret=<secret>`.
 5. **Send test notification**: a `🐞 Error` post should appear in `ads-github`.
