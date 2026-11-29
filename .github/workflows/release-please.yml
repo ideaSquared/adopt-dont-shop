@@ -21,12 +21,28 @@ jobs:
       pull-requests: write
 
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
+      release_created: ${{ steps.release_retry.outputs.release_created || steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release_retry.outputs.tag_name || steps.release.outputs.tag_name }}
 
     steps:
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5.0.0
+      # No v1.0.0 tag or release exists yet, so every run walks the full
+      # 500-commit search depth through ~50 sequential GraphQL calls. GitHub
+      # intermittently answers one of them with an HTML 5xx page and the action
+      # has no retry of its own, so a failed first attempt is retried once.
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: release
+        continue-on-error: true
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      - name: Wait before retrying Release Please
+        if: steps.release.outcome == 'failure'
+        run: sleep 60
+
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: release_retry
+        if: steps.release.outcome == 'failure'
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
