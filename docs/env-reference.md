@@ -241,6 +241,8 @@ CLAMAV_FAIL_OPEN=false
 
 Backend error tracking uses the Sentry SDK (`packages/observability/src/sentry.ts`, ADS-1041). It is a no-op unless `SENTRY_DSN` is set **and** `NODE_ENV` is `production` or `staging`. In prod/staging the DSN points at the self-hosted GlitchTip overlay (`docker-compose.glitchtip.yml`); operator steps are in `docs/runbooks/observability-enable.md`.
 
+Frontend errors reach the same GlitchTip through the gateway: the apps send their envelopes to `POST /api/v1/monitoring/errors` (`services/gateway/src/routes/monitoring-tunnel.ts`), which forwards them to the project in `SENTRY_TUNNEL_DSN` (`http://<publicKey>@glitchtip-web:8080/<projectId>`). Optional: unset leaves the route off; a value that is not a DSN fails gateway boot. `VITE_SENTRY_DSN` must name the same key and project (see `docs/runbooks/observability-enable.md` §6a).
+
 ```env
 # SENTRY_DSN=http://<publicKey>@glitchtip-web:8080/<projectId>
 # SENTRY_RELEASE=            # release tag on backend events (packages/observability/src/sentry.ts)
