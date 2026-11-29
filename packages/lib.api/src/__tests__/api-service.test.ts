@@ -1,4 +1,4 @@
-import { ApiError } from '../errors';
+import { ApiError, getErrorRequestId } from '../errors';
 import { ApiService } from '../services/api-service';
 import { ApiServiceConfig } from '../types';
 
@@ -404,6 +404,43 @@ describe('ApiService', () => {
         const err = await rateLimited();
 
         expect((err as ApiError).retryAfterSeconds).toBeUndefined();
+      });
+    });
+
+    describe('request id on failed responses', () => {
+      const failing = (status: number, requestId?: string) => {
+        const headers = new Headers();
+        if (requestId !== undefined) {
+          headers.set('x-request-id', requestId);
+        }
+        mockFetch.mockResolvedValueOnce({
+          ok: false,
+          status,
+          statusText: 'Failed',
+          headers,
+          json: () => Promise.resolve({ error: 'internal_error' }),
+        } as Response);
+        return apiService.get('/failing').catch((err: unknown) => err);
+      };
+
+      it('carries the gateway request id on the ApiError', async () => {
+        const err = await failing(500, 'req-abc-123');
+
+        expect(err).toBeInstanceOf(ApiError);
+        expect((err as ApiError).requestId).toBe('req-abc-123');
+        expect(getErrorRequestId(err)).toBe('req-abc-123');
+      });
+
+      it('carries it on the status-specific errors too', async () => {
+        const err = await failing(404, 'req-not-found');
+
+        expect(getErrorRequestId(err)).toBe('req-not-found');
+      });
+
+      it('has no request id when the response carries none', async () => {
+        const err = await failing(500);
+
+        expect(getErrorRequestId(err)).toBeUndefined();
       });
     });
 

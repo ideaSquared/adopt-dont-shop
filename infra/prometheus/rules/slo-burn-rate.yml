@@ -126,24 +126,31 @@ groups:
   - name: ads-slo-burn-rate-grpc
     interval: 30s
     rules:
+      # Error numerator counts only server-side faults: UNKNOWN=2,
+      # DEADLINE_EXCEEDED=4, UNIMPLEMENTED=12, INTERNAL=13, UNAVAILABLE=14,
+      # DATA_LOSS=15 (grpc-js numeric codes). Client results such as
+      # UNAUTHENTICATED, NOT_FOUND, INVALID_ARGUMENT, PERMISSION_DENIED,
+      # ALREADY_EXISTS and FAILED_PRECONDITION are correct answers, not
+      # outages, so they do not burn the budget — the same way the HTTP
+      # rules above count only 5xx. The denominator stays all calls.
       - record: ads:grpc_error_ratio:rate5m
         expr: |
-          sum by (service) (rate(grpc_handler_duration_seconds_count{direction="in", code!="0"}[5m]))
+          sum by (service) (rate(grpc_handler_duration_seconds_count{direction="in", code=~"2|4|12|13|14|15"}[5m]))
           /
           sum by (service) (rate(grpc_handler_duration_seconds_count{direction="in"}[5m]))
       - record: ads:grpc_error_ratio:rate30m
         expr: |
-          sum by (service) (rate(grpc_handler_duration_seconds_count{direction="in", code!="0"}[30m]))
+          sum by (service) (rate(grpc_handler_duration_seconds_count{direction="in", code=~"2|4|12|13|14|15"}[30m]))
           /
           sum by (service) (rate(grpc_handler_duration_seconds_count{direction="in"}[30m]))
       - record: ads:grpc_error_ratio:rate1h
         expr: |
-          sum by (service) (rate(grpc_handler_duration_seconds_count{direction="in", code!="0"}[1h]))
+          sum by (service) (rate(grpc_handler_duration_seconds_count{direction="in", code=~"2|4|12|13|14|15"}[1h]))
           /
           sum by (service) (rate(grpc_handler_duration_seconds_count{direction="in"}[1h]))
       - record: ads:grpc_error_ratio:rate6h
         expr: |
-          sum by (service) (rate(grpc_handler_duration_seconds_count{direction="in", code!="0"}[6h]))
+          sum by (service) (rate(grpc_handler_duration_seconds_count{direction="in", code=~"2|4|12|13|14|15"}[6h]))
           /
           sum by (service) (rate(grpc_handler_duration_seconds_count{direction="in"}[6h]))
 
@@ -164,7 +171,7 @@ groups:
         annotations:
           summary: '{{ $labels.service }} burning its error budget >14x (fast window)'
           description: >-
-            {{ $labels.service }}'s gRPC error rate is burning its
+            {{ $labels.service }}'s gRPC server-fault rate is burning its
             per-service availability budget (docs/slo.md) fast enough to
             exhaust the 30-day budget in about 2 days if sustained.
           runbook: docs/runbooks/5xx-spike.md
@@ -177,7 +184,7 @@ groups:
         annotations:
           summary: '{{ $labels.service }} burning its error budget >6x (slow window)'
           description: >-
-            {{ $labels.service }}'s gRPC error rate has burned its
+            {{ $labels.service }}'s gRPC server-fault rate has burned its
             per-service availability budget at over 6x the sustainable rate
             for the last 6 hours.
           runbook: docs/runbooks/5xx-spike.md

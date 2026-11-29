@@ -126,6 +126,12 @@ variable "SENTRY_ORG" {
   default = ""
 }
 
+# Where the source maps go (GlitchTip's Cloudflare Access hostname); empty
+# means sentry-cli's default. The Access service token is a secret, below.
+variable "SENTRY_URL" {
+  default = ""
+}
+
 variable "SENTRY_PROJECT_CLIENT" {
   default = ""
 }
@@ -161,10 +167,15 @@ target "release-apps" {
     VITE_SENTRY_DSN         = VITE_SENTRY_DSN
     VITE_STATSIG_CLIENT_KEY = VITE_STATSIG_CLIENT_KEY
     SENTRY_ORG              = SENTRY_ORG
+    SENTRY_URL              = SENTRY_URL
     SENTRY_PROJECT          = app.sentry_project
     DEPLOY_SHA              = TAG
   }
-  secret     = ["id=sentry_auth,env=SENTRY_AUTH_TOKEN"]
+  secret = [
+    "id=sentry_auth,env=SENTRY_AUTH_TOKEN",
+    "id=sentry_access_client_id,env=SENTRY_ACCESS_CLIENT_ID",
+    "id=sentry_access_client_secret,env=SENTRY_ACCESS_CLIENT_SECRET",
+  ]
   tags       = ["${IMAGE_PREFIX}/app-${app.name}:${TAG}-${DEPLOY_ENV}"]
   cache-from = cache_from("app-${app.name}")
   cache-to   = cache_to("app-${app.name}")

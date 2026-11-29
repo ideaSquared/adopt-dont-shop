@@ -778,6 +778,7 @@ jobs:
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
           VITE_STATSIG_CLIENT_KEY: ${{ vars.VITE_STATSIG_CLIENT_KEY }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_URL: ${{ vars.SENTRY_URL }}
           SENTRY_PROJECT_CLIENT: ${{ vars.SENTRY_PROJECT_CLIENT }}
           SENTRY_PROJECT_ADMIN: ${{ vars.SENTRY_PROJECT_ADMIN }}
           SENTRY_PROJECT_RESCUE: ${{ vars.SENTRY_PROJECT_RESCUE }}
@@ -839,11 +840,17 @@ jobs:
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
           VITE_STATSIG_CLIENT_KEY: ${{ vars.VITE_STATSIG_CLIENT_KEY }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_URL: ${{ vars.SENTRY_URL }}
           SENTRY_PROJECT_CLIENT: ${{ vars.SENTRY_PROJECT_CLIENT }}
           SENTRY_PROJECT_ADMIN: ${{ vars.SENTRY_PROJECT_ADMIN }}
           SENTRY_PROJECT_RESCUE: ${{ vars.SENTRY_PROJECT_RESCUE }}
           # Read by the release-app-* targets' `secret` (sourcemap upload).
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          # The Cloudflare Access service token in front of GlitchTip, sent as
+          # CF-Access-Client-Id/-Secret by the same upload. Secrets, so BuildKit
+          # secrets too, never build args.
+          SENTRY_ACCESS_CLIENT_ID: ${{ secrets.SENTRY_ACCESS_CLIENT_ID }}
+          SENTRY_ACCESS_CLIENT_SECRET: ${{ secrets.SENTRY_ACCESS_CLIENT_SECRET }}
           # Read the per-image cache the smoke build wrote; never overwrite it with
           # the staging-vars frontend builds.
           GHA_CACHE: read

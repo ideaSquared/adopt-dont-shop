@@ -264,6 +264,93 @@ envelopes for the configured key and project, up to 1 MB, 60 per minute per IP.
    or let a real error happen, and confirm the issue appears in GlitchTip with
    the `app` tag (`client`, `admin` or `rescue`).
 
+### 6b. Frontend source maps
+
+Without source maps, frontend stack traces in GlitchTip are minified. Each
+frontend image build (`Dockerfile.app`, `scripts/upload-sourcemaps.sh`) can
+inject debug IDs into the bundle and upload its `.map` files to GlitchTip, then
+deletes them from the image (nginx also answers 404 for any `*.map`). Matching
+is by debug ID, so it works whatever `release` the SDK reports.
+
+GlitchTip is private, so CI reaches it through the Cloudflare Tunnel hostname
+`https://ads-glitchtip.adoptdontshop.app`, which Cloudflare Access protects
+(set up in agent-idea's `docs/ads-tunnel.md`). The upload sends a service
+token's `CF-Access-Client-Id` / `CF-Access-Client-Secret` headers. GlitchTip 7
+accepts sentry-cli's debug-ID uploads (chunk upload + artifact bundle assemble).
+
+Until every step is done, the build logs `WARNING: ... skipping the source map
+upload` and the image is built as before. A failed upload (wrong token, Access
+refusing, GlitchTip down) is also only a `WARNING` in the build log, never a
+failed build: a deploy is not blocked by its error tracker. Look for the
+`Uploaded the source maps in ...` line in the `publish-images` job's bake log
+to confirm an upload.
+
+1. **Relative chunk-upload URL.** `docker-compose.glitchtip.yml` sets
+   `GLITCHTIP_CHUNK_UPLOAD_USE_RELATIVE_URL=true`, so GlitchTip tells sentry-cli
+   to post chunks back to the host it called, not to `GLITCHTIP_DOMAIN`
+   (`http://localhost:8000`, unreachable from CI). Deploy once with this change
+   so the running GlitchTip has it.
+2. **GlitchTip auth token.** Open GlitchTip (SSH tunnel to `127.0.0.1:8000`) as
+   a member of the `ideasquared` organization. Profile → Auth Tokens →
+   **Create**, label it `ads-ci-sourcemaps`, and tick `project:releases` (the
+   scope GlitchTip's chunk-upload and artifact-bundle endpoints accept, along
+   with the broader `project:write` / `project:admin`) and `project:read`.
+   Nothing else. Copy the token.
+3. **Cloudflare Access service token.** Zero Trust → Access controls → Service
+   credentials → Service Tokens → **Create service token**. Name it
+   `ads-ci-sourcemaps`, Duration **Non-expiring** (or set a reminder to rotate
+   it before it expires: an expired token only turns into upload warnings).
+   Copy the Client ID and Client Secret; the secret is shown once.
+4. **Let it through Access.** Zero Trust → Access controls → Applications →
+   the application that covers `ads-glitchtip.adoptdontshop.app`
+   (`ads-staging-observability`) → Policies → the **Service Auth** policy →
+   Include → Service Token → add `ads-ci-sourcemaps` next to `agent-idea`.
+   Save. Note that this application also covers the Loki hostname, so the CI
+   token can read staging logs too; to avoid that, put
+   `ads-glitchtip.adoptdontshop.app` in its own Access application with its own
+   Service Auth policy (`agent-idea` and `ads-ci-sourcemaps`) instead.
+5. **Check the route** from any machine (expect JSON whose `url` starts with
+   `/api/0/`, not `http://localhost`, and whose `accept` lists
+   `artifact_bundles`):
+
+   ```bash
+   curl -s https://ads-glitchtip.adoptdontshop.app/api/0/organizations/ideasquared/chunk-upload/ \
+     -H "CF-Access-Client-Id: <client id>" -H "CF-Access-Client-Secret: <client secret>" \
+     -H "Authorization: Bearer <glitchtip token>"
+   ```
+
+6. **GitHub settings.** Settings → Environments → `staging-vars`:
+
+   | Kind     | Name                          | Value                                      |
+   | -------- | ----------------------------- | ------------------------------------------ |
+   | Secret   | `SENTRY_AUTH_TOKEN`           | the GlitchTip token from step 2            |
+   | Secret   | `SENTRY_ACCESS_CLIENT_ID`     | the service token's Client ID (step 3)     |
+   | Secret   | `SENTRY_ACCESS_CLIENT_SECRET` | the service token's Client Secret (step 3) |
+   | Variable | `SENTRY_URL`                  | `https://ads-glitchtip.adoptdontshop.app/` |
+   | Variable | `SENTRY_ORG`                  | `ideasquared`                              |
+   | Variable | `SENTRY_PROJECT_CLIENT`       | `ads-staging`                              |
+   | Variable | `SENTRY_PROJECT_ADMIN`        | `ads-staging`                              |
+   | Variable | `SENTRY_PROJECT_RESCUE`       | `ads-staging`                              |
+
+   The project must be the one `VITE_SENTRY_DSN` names (6a). `docker.yml`'s
+   `publish-images` job, which builds every staging frontend on `main`, reads
+   these from `staging-vars`. `deploy.yml`'s build job has no environment and
+   reads repository-level values; it builds a staging frontend only when
+   `publish-images` did not publish one, and such a rebuild skips the upload
+   unless the same names are also set at repository level.
+
+7. **Merge to `main`** (or re-run `publish-images`). `SENTRY_URL`,
+   `SENTRY_ORG` and the projects are part of each frontend's content key
+   (`scripts/image-keys.mjs`), so the next build rebuilds and uploads all three
+   frontends rather than reusing images built without an upload. Then deploy
+   staging as usual.
+8. **Verify.** Trigger a frontend error (6a step 5). The issue's stack trace
+   shows original file names and lines (`src/...tsx`), not `assets/index-*.js`.
+
+Rotating: create a new token (GlitchTip or Access), update the GitHub secret,
+add a new Access token to the policy before removing the old one, then delete
+the old one.
+
 ## 7. Verify signals
 
 - **Metrics:** Grafana → `service-overview` populates; Prometheus → Status →
@@ -309,6 +396,39 @@ Healthchecks.io/Cronitor check's dashboard for a ping within the `deadman`
 route's `repeat_interval` (5m) of the stack coming up — that ping is the
 `Watchdog` alert (always firing) reaching the `deadman` receiver, proving the
 off-host detection path works _before_ you need it.
+
+## 8. From an error to its logs
+
+Every request has one id. The gateway takes the caller's `x-request-id` or mints
+a UUID, returns it in the `x-request-id` response header, and forwards it to the
+services in gRPC metadata. Every log line written while the request runs carries
+it as `requestId`, and every error report from that request carries it as the
+`request_id` tag:
+
+- backend errors: a route that fails with a 5xx in the gateway, or an unexpected
+  (non-`HandlerError`) error in a service handler;
+- frontend errors: an error thrown by `apiService` for a failed response, and the
+  `fetch` breadcrumbs before any error, carry the id from the response header.
+
+To go from an error to its logs:
+
+1. In GlitchTip, open the issue and copy the `request_id` tag from the event.
+2. In Grafana → Explore → Loki, run:
+
+   ```logql
+   {service=~".+"} |= "<request_id>" | json | meta_requestId="<request_id>"
+   ```
+
+   The line filter (`|=`) keeps the query cheap; the `json` stage turns the
+   `meta.requestId` field into `meta_requestId`. Add `env="staging"` to the
+   selector to narrow it to one environment. The result is that request's lines
+   from the gateway and from every service it called, in order.
+
+`idea logs ads` (Agent Idea) cannot filter by request id: its `--search` only
+matches the sanitised message, route, service and error type. Use Grafana.
+
+Errors captured outside a request (boot, scheduled jobs, event consumers) have
+no `request_id` tag.
 
 ## Disabling / rollback
 

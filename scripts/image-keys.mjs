@@ -76,6 +76,7 @@ const APP_INPUTS = [
   'vite.shared.config.ts',
   'scripts/check-runtime-require.mjs',
   'scripts/check-css-vars.mjs',
+  'scripts/upload-sourcemaps.sh',
 ];
 
 const isApp = image => image.startsWith('app-');
@@ -158,7 +159,7 @@ const gitObjectId = path => {
 };
 
 // Build args a frontend bakes in; read from the same env vars docker-bake.hcl uses.
-const appArgs = (image, env) => {
+export const appArgs = (image, env) => {
   const app = image.slice(4);
   return {
     APP_NAME: app,
@@ -168,6 +169,7 @@ const appArgs = (image, env) => {
     VITE_SENTRY_DSN: env.VITE_SENTRY_DSN ?? '',
     VITE_STATSIG_CLIENT_KEY: env.VITE_STATSIG_CLIENT_KEY ?? '',
     SENTRY_ORG: env.SENTRY_ORG ?? '',
+    SENTRY_URL: env.SENTRY_URL ?? '',
     SENTRY_PROJECT: env[`SENTRY_PROJECT_${app.toUpperCase()}`] ?? '',
   };
 };

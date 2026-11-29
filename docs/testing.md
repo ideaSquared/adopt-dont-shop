@@ -157,6 +157,7 @@ Shared helpers for the services, added as a devDependency
 | `metadataFor`         | Serialise a `Principal` into the `x-user-*` gRPC metadata the gateway stamps        |
 | `makeNatsDouble`      | A NATS/JetStream publish-recording double for asserting emitted events              |
 | `withTestDatabase`    | Migrate a throwaway Postgres schema, yield a real `pg.Pool`, drop it (see below)    |
+| `createTestDatabase`  | Same, but returns `{ pool, drop }` for one schema per file (`beforeAll`/`afterAll`) |
 
 ### Integration tests (real Postgres) — ADS-1315
 
@@ -207,6 +208,14 @@ db:migrate` runs under) before running migrations. Needed only when a migration 
   `require(esm)`-in-a-cycle failure (see the module comment in
   `packages/test-utils/src/test-database.ts` and `packages/events/src/outbox.integration.test.ts`
   for the concrete case and the workaround).
+
+**Several tests, one schema.** Creating the schema and running every migration is most of the
+cost of a real-Postgres test, and on a loaded CI runner doing it per test can push a test past
+Vitest's 10 s timeout. When a file has several such tests, create the schema once with
+`createTestDatabase(options)` in `beforeAll`, call the returned `drop()` in `afterAll`, and reset
+the rows the tests touch in `beforeEach` (e.g. `TRUNCATE ... CASCADE`). It takes the same options
+as `withTestDatabase` and returns `{ pool, drop }`.
+`services/pets/src/grpc/handlers.integration.test.ts` is the worked example.
 
 **Naming and skip convention.** Real-DB tests live in `*.integration.test.ts` files (not mixed
 into the regular `*.test.ts` suite) and their top-level `describe` is always guarded with

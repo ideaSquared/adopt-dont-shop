@@ -7,9 +7,10 @@ import { buildMetadata } from './metadata.js';
 // buildMetadata reads req.headers + req.ip — a plain object is enough.
 function makeRequest(
   headers: Record<string, string | string[] | undefined>,
-  ip?: string
+  ip?: string,
+  requestId?: string
 ): FastifyRequest {
-  return { headers, ip } as unknown as FastifyRequest;
+  return { headers, ip, requestId } as unknown as FastifyRequest;
 }
 
 describe('buildMetadata', () => {
@@ -31,6 +32,11 @@ describe('buildMetadata', () => {
     expect(m.get('x-rescue-id')).toEqual(['rsc-1']);
     expect(m.get('x-request-id')).toEqual(['req-1']);
     expect(m.get('x-principal-token')).toEqual(['payload.signature']);
+  });
+
+  it('forwards the request id the gateway minted when the caller sent none', () => {
+    const m = buildMetadata(makeRequest({}, undefined, 'gw-minted-id'));
+    expect(m.get('x-request-id')).toEqual(['gw-minted-id']);
   });
 
   it('omits absent and empty headers', () => {

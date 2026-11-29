@@ -1,0 +1,49 @@
+# promtool unit tests for the gRPC error-rate rules. Run from the repo root:
+#   promtool test rules infra/prometheus/tests/*.test.yml
+# CI runs this in "Validate Observability Config" (.github/workflows/ci.yml).
+#
+# Only server-side faults (2, 4, 12, 13, 14, 15) count as gRPC errors; client
+# results such as UNAUTHENTICATED (16) must never fire an availability alert.
+rule_files:
+  - ../rules/high-error-rate.yml
+  - ../rules/slo-burn-rate.yml
+evaluation_interval: 30s
+tests:
+  # Burst of UNAUTHENTICATED (16) at 50% of calls: nothing fires.
+  - interval: 30s
+    input_series:
+      - series: 'grpc_handler_duration_seconds_count{service="service.auth",method="Refresh",code="0",direction="in"}'
+        values: '0+100x200'
+      - series: 'grpc_handler_duration_seconds_count{service="service.auth",method="Refresh",code="16",direction="in"}'
+        values: '0+100x200'
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: HighGrpcErrorRate
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: SLOBurnRateFastGrpc
+        exp_alerts: []
+  # INTERNAL (13) at 10% of calls: both fire.
+  - interval: 30s
+    input_series:
+      - series: 'grpc_handler_duration_seconds_count{service="service.auth",method="Refresh",code="0",direction="in"}'
+        values: '0+90x200'
+      - series: 'grpc_handler_duration_seconds_count{service="service.auth",method="Refresh",code="13",direction="in"}'
+        values: '0+10x200'
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: HighGrpcErrorRate
+        exp_alerts:
+          - exp_labels: { severity: warning, service: service.auth }
+            exp_annotations:
+              summary: 'service.auth gRPC error rate >2% (5m)'
+              description: 'More than 2% of inbound gRPC handler calls to service.auth failed with a server-side fault (UNKNOWN, DEADLINE_EXCEEDED, UNIMPLEMENTED, INTERNAL, UNAVAILABLE or DATA_LOSS) over the last 5 minutes.'
+              runbook: docs/runbooks/5xx-spike.md
+      - eval_time: 90m
+        alertname: SLOBurnRateFastGrpc
+        exp_alerts:
+          - exp_labels: { severity: critical, service: service.auth }
+            exp_annotations:
+              summary: 'service.auth burning its error budget >14x (fast window)'
+              description: "service.auth's gRPC server-fault rate is burning its per-service availability budget (docs/slo.md) fast enough to exhaust the 30-day budget in about 2 days if sustained."
+              runbook: docs/runbooks/5xx-spike.md

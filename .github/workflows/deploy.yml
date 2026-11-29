@@ -349,6 +349,7 @@ jobs:
           VITE_SENTRY_DSN: ${{ needs.resolve-frontend-vars.outputs.vite_sentry_dsn }}
           VITE_STATSIG_CLIENT_KEY: ${{ needs.resolve-frontend-vars.outputs.vite_statsig_client_key }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_URL: ${{ vars.SENTRY_URL }}
           SENTRY_PROJECT_CLIENT: ${{ vars.SENTRY_PROJECT_CLIENT }}
           SENTRY_PROJECT_ADMIN: ${{ vars.SENTRY_PROJECT_ADMIN }}
           SENTRY_PROJECT_RESCUE: ${{ vars.SENTRY_PROJECT_RESCUE }}
@@ -399,6 +400,7 @@ jobs:
           VITE_SENTRY_DSN: ${{ needs.resolve-frontend-vars.outputs.vite_sentry_dsn }}
           VITE_STATSIG_CLIENT_KEY: ${{ needs.resolve-frontend-vars.outputs.vite_statsig_client_key }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_URL: ${{ vars.SENTRY_URL }}
           SENTRY_PROJECT_CLIENT: ${{ vars.SENTRY_PROJECT_CLIENT }}
           SENTRY_PROJECT_ADMIN: ${{ vars.SENTRY_PROJECT_ADMIN }}
           SENTRY_PROJECT_RESCUE: ${{ vars.SENTRY_PROJECT_RESCUE }}
@@ -406,6 +408,11 @@ jobs:
           # upload). Empty when the repo secret isn't configured; the
           # Dockerfile logs loudly (not fails) in that case.
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          # The Cloudflare Access service token in front of GlitchTip, sent as
+          # CF-Access-Client-Id/-Secret by the same upload. Secrets, so BuildKit
+          # secrets too, never build args.
+          SENTRY_ACCESS_CLIENT_ID: ${{ secrets.SENTRY_ACCESS_CLIENT_ID }}
+          SENTRY_ACCESS_CLIENT_SECRET: ${{ secrets.SENTRY_ACCESS_CLIENT_SECRET }}
           GHA_CACHE: read
         with:
           source: .

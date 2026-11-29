@@ -40,10 +40,19 @@ declare module 'fastify' {
   }
 }
 
+// An inbound id is reused only if it looks like an id: letters, digits and
+// `.` `_` `:` `-`, at most 128 characters. It ends up on every log line, in the
+// gRPC metadata sent to services and as a Sentry tag, so anything else (an
+// email, free text, a huge value) is replaced with a fresh UUID.
+const REQUEST_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
+
+export const isValidRequestId = (value: string): boolean => REQUEST_ID_PATTERN.test(value);
+
 export const registerRequestId = (app: FastifyInstance): void => {
   app.addHook('onRequest', (req, reply, done) => {
     const inbound = req.headers[REQUEST_ID_HEADER];
-    const fromHeader = typeof inbound === 'string' && inbound.length > 0 ? inbound : undefined;
+    const fromHeader =
+      typeof inbound === 'string' && isValidRequestId(inbound) ? inbound : undefined;
     const requestId = fromHeader ?? randomUUID();
     req.requestId = requestId;
     void reply.header(REQUEST_ID_HEADER, requestId);

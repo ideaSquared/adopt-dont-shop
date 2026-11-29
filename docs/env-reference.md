@@ -243,6 +243,8 @@ Backend error tracking uses the Sentry SDK (`packages/observability/src/sentry.t
 
 Frontend errors reach the same GlitchTip through the gateway: the apps send their envelopes to `POST /api/v1/monitoring/errors` (`services/gateway/src/routes/monitoring-tunnel.ts`), which forwards them to the project in `SENTRY_TUNNEL_DSN` (`http://<publicKey>@glitchtip-web:8080/<projectId>`). Optional: unset leaves the route off; a value that is not a DSN fails gateway boot. `VITE_SENTRY_DSN` must name the same key and project (see `docs/runbooks/observability-enable.md` §6a).
 
+Frontend source maps are uploaded at image build time, not read at runtime: `Dockerfile.app` runs `scripts/upload-sourcemaps.sh` with the GitHub variables `SENTRY_URL` (GlitchTip's Cloudflare Access hostname, `https://ads-glitchtip.adoptdontshop.app/`), `SENTRY_ORG`, `SENTRY_PROJECT_{CLIENT,ADMIN,RESCUE}` as build args and the GitHub secrets `SENTRY_AUTH_TOKEN`, `SENTRY_ACCESS_CLIENT_ID`, `SENTRY_ACCESS_CLIENT_SECRET` as BuildKit secrets. All optional: anything missing skips the upload with a warning. Operator steps: `docs/runbooks/observability-enable.md` §6b.
+
 ```env
 # SENTRY_DSN=http://<publicKey>@glitchtip-web:8080/<projectId>
 # SENTRY_RELEASE=            # release tag on backend events (packages/observability/src/sentry.ts)

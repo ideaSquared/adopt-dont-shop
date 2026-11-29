@@ -27,5 +27,5 @@ export type { TestPrincipalOverrides } from './principal-builders.js';
 export { makeNatsDouble } from './nats-doubles.js';
 export type { NatsDouble, NatsPublishCall } from './nats-doubles.js';
 
-export { withTestDatabase } from './test-database.js';
-export type { WithTestDatabaseOptions } from './test-database.js';
+export { createTestDatabase, withTestDatabase } from './test-database.js';
+export type { TestDatabase, WithTestDatabaseOptions } from './test-database.js';
