@@ -18,6 +18,8 @@
 //   node scripts/smoke-reuse.mjs promote           copies the digests (CANDIDATE_REFS) of the MISSING_SERVICES
 //                                                  images that have one to :<SHA>, writes them to REFS_FILE to
 //                                                  sign and outputs the promoted images (promoted)
+//   node scripts/smoke-reuse.mjs targets           bakes MISSING (JSON list) minus PROMOTED (space-separated):
+//                                                  outputs targets (comma-separated bake targets) and promoted
 //
 // Any doubt (an image or smoke input changed, the previous smoke test did not pass, a failed lookup)
 // means the full build and boot, never a skipped one.
@@ -187,7 +189,24 @@ const promote = () => {
   writeOutput(`promoted=${withCandidate.map(svc => `service-${svc}`).join(' ')}`);
 };
 
-const MODES = { decide, 'push-candidates': pushCandidates, promote };
+// The bake targets for the images still missing after the promotion: a promoted image is signed from
+// the promotion's refs, so baking it as well would push and sign it twice. Names match whole words.
+export const buildTargets = (missing, promoted) => {
+  const done = promoted.split(/\s+/).filter(Boolean);
+  return missing
+    .filter(name => !done.includes(name))
+    .map(name => (name.startsWith('app-') ? `release-${name}` : name));
+};
+
+const targets = () => {
+  const promoted = process.env.PROMOTED ?? '';
+  const build = buildTargets(JSON.parse(process.env.MISSING ?? '[]'), promoted).join(',');
+  console.log(`Building: ${build || 'nothing'}`);
+  writeOutput(`targets=${build}`);
+  writeOutput(`promoted=${promoted}`);
+};
+
+const MODES = { decide, 'push-candidates': pushCandidates, promote, targets };
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const mode = MODES[process.argv[2]];

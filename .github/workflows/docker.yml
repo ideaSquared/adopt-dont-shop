@@ -816,14 +816,7 @@ jobs:
         env:
           MISSING: ${{ steps.keys.outputs.missing }}
           PROMOTED: ${{ steps.promoted.outcome == 'success' && steps.promoted.outputs.promoted || '' }}
-        run: |
-          set -euo pipefail
-          build=$(printf '%s' "$MISSING" | jq -r --arg promoted " $PROMOTED " '
-            map(select(($promoted | contains(" \(.) ")) | not))
-            | map(if startswith("app-") then "release-" + . else . end) | join(",")')
-          echo "Building: ${build:-nothing}"
-          echo "targets=$build" >> "$GITHUB_OUTPUT"
-          echo "promoted=$PROMOTED" >> "$GITHUB_OUTPUT"
+        run: node scripts/smoke-reuse.mjs targets
 
       # Same definition the smoke test built, so the service layers come out of
       # the shared GHA cache (the frontends differ by their build args, so only
