@@ -303,6 +303,17 @@ jobs:
         if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
         run: pnpm check:proto-fresh
 
+      # deploy.yml rolls images out in gRPC call order (servers before their
+      # callers, scripts/deploy-plan.mjs), so while a deploy is in progress
+      # old callers talk to new servers. That only works if every .proto
+      # change is backward compatible: fail a field/RPC removal, rename or
+      # type change here and make it an expand/contract over two deploys.
+      - name: Verify proto changes are backward compatible
+        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref || 'main' }}"
+          PROTO_BASE_REF=FETCH_HEAD pnpm check:proto-breaking
+
       # ADS-1218: docs/tasks.md is generated from package.json scripts (see
       # scripts/generate-task-index.mjs) — regenerate and diff so a stale
       # committed copy fails CI, mirroring the check:proto-fresh
