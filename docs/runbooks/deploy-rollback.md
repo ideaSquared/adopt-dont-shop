@@ -16,7 +16,7 @@
 - A user-visible feature regressed (functional bug, not a perf blip).
 - A new error class in logs that didn't exist on the previous SHA.
 - The post-deploy health/smoke check in `.github/workflows/deploy.yml` failed —
-  in which case the deploy **already auto-rolled back** (see below).
+  in which case the deploy **already rolled back the failed images** (see below).
 
 ## Preconditions
 
@@ -49,23 +49,29 @@ never deployed to this environment with that scheme has no frontend image, and
 ```bash
 # What's running across the whole stack right now?
 docker compose -f docker-compose.prod.yml images
-# Expected: every service on the same 40-char SHA (unless a hotfix override
-# is in place). A service on an unexpected SHA is your regression suspect.
+# Expected: services on different SHAs. A deploy only restarts images whose
+# content changed; every other image keeps the tag it was running (pinned as
+# a SERVICE_*_TAG / APP_*_TAG override in .env). The images on the newest SHA
+# are the ones the last deploy changed: your regression suspects.
 ```
 
 ## Triage in 60 seconds
 
 1. Did the deploy's own health/smoke check fail? Then the deploy **already
-   auto-rolled back** to the last good SHA (`deploy.yml` `rollback_and_fail`
-   restores `.last_sha` and re-runs `up -d`). Confirm before doing anything:
+   rolled back** the image that failed, plus every image that calls it and
+   changed in the same deploy (`scripts/deploy-rollout.sh`). Healthy,
+   independent changes from that deploy stayed. The run's deployment status
+   (and Discord) names the rolled-back images, and so does the host:
 
    ```bash
-   cat /opt/ads/production/.last_sha
+   cat /opt/ads/production/.deploy_outcome   # <run> rolled_back service-pets,service-gateway
    ```
 
-   Expected: the SHA now serving is the previous good one, not the failed
-   deploy's. If so, the stack is already back — investigate the failed build,
-   don't roll again.
+   `rolled_back`: those images are back on their previous tags and the stack
+   is healthy. Investigate the failed build, don't roll again.
+   `rollback_failed`: those images could not be restored (unhealthy on their
+   previous tag, unchanged by the deploy, or new with no previous tag). Act on
+   them using the steps below.
 
 2. Did the spike start >30 min after the last deploy, with no deploy in between?
    Then this is probably not a release regression → open

@@ -34,7 +34,7 @@ Until both environments exist, `vars.*` falls back to the existing repository-le
 
 ### Frontend image tags are per environment
 
-Because the `VITE_*` values are baked in at build time, the same commit builds a _different_ `app-client` / `app-admin` / `app-rescue` bundle for staging than for production. Those three images are therefore tagged `<image>:<40-char-sha>-<environment>` (for example `app-client:<sha>-production`). `deploy.yml` builds, pushes, cosign-signs, verifies and pulls that tag, the auto-rollback re-pulls `<last-good-sha>-<environment>`, and `docker-compose.prod.yml` / `docker-compose.staging.yml` resolve `${APP_<NAME>_TAG:-${DEPLOY_SHA}}-production` / `-staging`. Staging and production runs of one SHA can no longer overwrite each other's frontend image, and a staging rollback never receives a production-baked bundle.
+Because the `VITE_*` values are baked in at build time, the same commit builds a _different_ `app-client` / `app-admin` / `app-rescue` bundle for staging than for production. Those three images are therefore tagged `<image>:<40-char-sha>-<environment>` (for example `app-client:<sha>-production`). `deploy.yml` builds, pushes, cosign-signs, verifies and pulls that tag, the automatic rollback restores the image's previous `<sha>-<environment>` tag, and `docker-compose.prod.yml` / `docker-compose.staging.yml` resolve `${APP_<NAME>_TAG:-${DEPLOY_SHA}}-production` / `-staging`. Staging and production runs of one SHA can no longer overwrite each other's frontend image, and a staging rollback never receives a production-baked bundle.
 
 The `service-*` backend images bake nothing per environment and keep the bare `<sha>` tag. `APP_*_TAG` overrides (and `DEPLOY_SHA`) stay a bare 40-char SHA; the `-<environment>` suffix is appended by the compose file.
 
@@ -131,7 +131,7 @@ Every schema-owning service migrates **its own** schema on boot — the `Dockerf
 
    The build job first checks that the `CI` workflow's push run for the commit **succeeded**, and that the production smoke test (`Production Image Smoke (boot)`, which runs on every push to `main`) **passed** on it (`scripts/deploy-ci-gate.sh`, once per check). A still-running or missing check blocks the deploy unless `skip_ci_check=true`; a failed one always blocks. The smoke test takes about 20–25 minutes after a merge, so wait for its Discord report before `make prod`. Only `main` can be deployed — the preflight job rejects a dispatch from any other branch.
 
-3. The workflow runs its own per-service health gate (`wait-for-services.sh`, polling `/health/ready` — DB pool/Redis/NATS, not just process liveness, ADS-1308) after `compose up`; a failed gate auto-rolls back to the last-known-good SHA (see [runbooks/deploy-rollback.md](../runbooks/deploy-rollback.md)). Wait for the run to go green.
+3. The workflow rolls the images out in gRPC call order and health-gates each tier (`scripts/deploy-rollout.sh`, see "Rollout order and per-image rollback" below). Wait for the run to go green.
 
 **Verify** (SSH to the host, `cd /opt/ads/production`, `export PROD_HOSTNAME=…`):
 
@@ -143,6 +143,19 @@ curl -sf https://${PROD_HOSTNAME}/health/simple        # Expected: 200 (liveness
 docker compose -f docker-compose.prod.yml exec -T service-gateway \
   curl -sf http://localhost:4000/health/ready          # Expected: 200 (readiness — DB/Redis/NATS)
 ```
+
+## Rollout order and per-image rollback
+
+The host does not `up -d` everything at once. `scripts/deploy-plan.mjs` (run on the Actions runner) reads the gRPC call graph from the source (a service calls another when its code reads that service's `<NAME>_GRPC_URL`; the frontends call the gateway) and orders the images into tiers, servers before callers. Services that call each other (pets and rescue) share a tier. `scripts/deploy-rollout.sh` then, on the host:
+
+1. starts the non-release services (database, redis, nats, nginx, observability);
+2. starts each tier with `up -d --no-deps`, so only containers whose image or config changed are recreated, and waits for every image in it to be healthy (`/health/ready` through `wait-for-services.sh`, ADS-1308; the gateway also has to answer its `/api/v1/auth/login` route smoke check; frontends by their Docker healthcheck);
+3. when an image this deploy changed fails, rolls it back to the tag it was running before, together with every image that calls it (directly or not) and changed in the same deploy. The ones already started restart on their previous tag; the ones in later tiers start on it, so a new caller never runs against an old server. Healthy changes that do not call the failed image stay deployed;
+4. converges the stack with a final `up -d`.
+
+The run fails when anything was rolled back, and its deployment status names the images: `rolled_back <images>` (the stack is healthy without them) or `rollback_failed <images>` (an image could not be restored: it is unhealthy on its previous tag, it was not changed by this deploy, or it is new and has no previous tag). Old callers talk to new servers while a deploy is in progress, so every `.proto` change must be backward compatible; CI's `pnpm check:proto-breaking` enforces it.
+
+A rollback reverts images only, not the database: a forward migration must be backward compatible (expand/contract) for the previous image to run against the newer schema.
 
 ## When a service's migrations fail
 
@@ -194,9 +207,9 @@ The sanctioned rollback is the `rollback.yml` workflow, dispatched via `make`:
 make rollback env=production sha=<git-sha>   # re-deploys the whole stack at that SHA
 ```
 
-It must be a full 40-char git SHA whose signed images already exist in GHCR for that environment — backend images as `<sha>`, frontend images as `<sha>-<environment>` (the workflow cosign-verifies them before touching the host, like `deploy.yml`, and fails clearly if the frontend image for that environment was never built) — never a `:latest` or a `sha-`/`vX.Y.Z` tag. `deploy.yml` also auto-rolls back to the last-known-good SHA on a failed health/smoke gate and persists it in `/opt/ads/<env>/.env`. The step-by-step incident procedure (single-service `SERVICE_<NAME>_TAG` overrides, break-glass on the host, auto-rollback behaviour) lives in [runbooks/deploy-rollback.md](../runbooks/deploy-rollback.md).
+It must be a full 40-char git SHA whose signed images already exist in GHCR for that environment — backend images as `<sha>`, frontend images as `<sha>-<environment>` (the workflow cosign-verifies them before touching the host, like `deploy.yml`, and fails clearly if the frontend image for that environment was never built) — never a `:latest` or a `sha-`/`vX.Y.Z` tag. `deploy.yml` also rolls back automatically, per image, on a failed health/smoke gate and persists the restored tags in `/opt/ads/<env>/.env`. The step-by-step incident procedure (single-service `SERVICE_<NAME>_TAG` overrides, break-glass on the host, auto-rollback behaviour) lives in [runbooks/deploy-rollback.md](../runbooks/deploy-rollback.md).
 
-`rollback.yml` is at parity with `deploy.yml` (ADS-1311): it ships the same compose/nginx/observability config before `up -d`, clears any `SERVICE_*_TAG`/`APP_*_TAG` overrides before rewriting `DEPLOY_SHA`, materializes `secrets/nats_auth_token` (and the rest of `secrets/*`), layers in the observability/GlitchTip overlays when enabled, and gates on all 12 services' `/health/ready` (`service-ops` on `:4100`) — not the gateway alone. Rolling back to a SHA from before `service-ops` existed (it has no `service-ops` image) is handled by `scripts/deploy-release-images.sh`: that image is left out of signature verification, pull and the health gate, the newer `service-ops` container is stopped, and the rest of the stack comes up. `deploy.yml`'s automatic rollback does the same for its last-known-good SHA.
+`rollback.yml` is at parity with `deploy.yml` (ADS-1311): it ships the same compose/nginx/observability config before `up -d`, clears any `SERVICE_*_TAG`/`APP_*_TAG` overrides before rewriting `DEPLOY_SHA`, materializes `secrets/nats_auth_token` (and the rest of `secrets/*`), layers in the observability/GlitchTip overlays when enabled, and gates on all 12 services' `/health/ready` (`service-ops` on `:4100`) — not the gateway alone. Rolling back to a SHA from before `service-ops` existed (it has no `service-ops` image) is handled by `scripts/deploy-release-images.sh`: that image is left out of signature verification, pull and the health gate, the newer `service-ops` container is stopped, and the rest of the stack comes up.
 
 Break-glass single-service pin, on the host (`cd /opt/ads/production`) — not persisted, the next deploy overwrites `.env`:
 
