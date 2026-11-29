@@ -5,7 +5,7 @@ import { Badge, Logo } from '@adopt-dont-shop/lib.components';
 import { useAuth } from '@adopt-dont-shop/lib.auth';
 import { useChat } from '@/contexts/ChatContext';
 import { useNotifications } from '@/contexts/NotificationsContext';
-import { useAnalytics } from '@/contexts/AnalyticsContext';
+import { useStatsig } from '@/hooks/useStatsig';
 import { useMatchPreferences } from '@/hooks/useMatchPreferences';
 import { AuthCtas } from './AuthCtas';
 import { NavLink } from './NavLink';
@@ -60,21 +60,14 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({ className }) => {
   const { isAuthenticated } = useAuth();
   const { unreadCount: notificationsUnread } = useNotifications();
   const { unreadMessageCount } = useChat();
-  const { trackEvent } = useAnalytics();
+  const { logEvent } = useStatsig();
   const { hasPreferences } = useMatchPreferences();
 
   const trackNavClick = (entryPath: 'discover' | 'search' | 'favorites' | 'top_picks') => {
-    trackEvent({
-      category: 'navigation',
-      action: 'primary_nav_clicked',
-      label: entryPath,
-      sessionId: 'app-navbar-session',
-      timestamp: new Date(),
-      properties: {
-        entry_path: entryPath,
-        source: 'app_navbar',
-        user_authenticated: isAuthenticated,
-      },
+    logEvent('primary_nav_clicked', 1, {
+      entry_path: entryPath,
+      source: 'app_navbar',
+      user_authenticated: isAuthenticated.toString(),
     });
   };
 

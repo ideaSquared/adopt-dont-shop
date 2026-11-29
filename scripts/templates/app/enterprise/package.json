@@ -25,7 +25,6 @@
     "react-router": "^8.3.0",
     "@adopt-dont-shop/lib.components": "workspace:*",
     "@adopt-dont-shop/lib.auth": "workspace:*",
-    "@adopt-dont-shop/lib.analytics": "workspace:*",
     "@adopt-dont-shop/lib.api": "workspace:*",
     "@adopt-dont-shop/lib.feature-flags": "workspace:*",
     "@adopt-dont-shop/lib.notifications": "workspace:*",

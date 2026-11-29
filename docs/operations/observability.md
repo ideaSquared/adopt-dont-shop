@@ -14,7 +14,7 @@ Only **staging** exists today. Everything below says `staging`; production repea
 Browser (3 SPAs)       │                                                                             │
   Sentry SDK ──POST /api/v1/monitoring/errors──▶ gateway ──▶ glitchtip-web:8080 ◀── services (Sentry)│
   Statsig SDK ──▶ Statsig (events, replay)      │   │  logs ─▶ Loki ◀─ services' logs              │
-  lib.analytics ──▶ gateway /api/v1/analytics ──┘   │ metrics ─▶ Prometheus ─▶ Alertmanager ─┐     │
+                                                    │ metrics ─▶ Prometheus ─▶ Alertmanager ─┐     │
                        │                             │                                        │     │
                        │  cloudflared ── Cloudflare Tunnel ─┬─ ads-loki.adoptdontshop.app      │     │
                        └────────────────────────────────────┼─ ads-glitchtip.adoptdontshop.app ┘     │
@@ -24,15 +24,14 @@ Browser (3 SPAs)       │                                                      
                          Agent Idea: `idea logs ads`, `idea errors ads`   (ads-github channel)        │
 ```
 
-| Signal                    | Written by                                                     | Stored in                                                          | How a developer reads it                                                                             |
-| ------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Backend logs              | every service, via `@ideasquared/log`                          | Loki (staging server)                                              | `idea logs ads` (sanitised, team-gated), or Grafana → Explore → Loki over an SSH tunnel              |
-| Backend errors            | gateway (5xx) and services (unexpected errors), `@sentry/node` | GlitchTip, project `ads-staging`                                   | https://ads-glitchtip.adoptdontshop.app (GitHub sign-in, `AdoptDontShop` team), or `idea errors ads` |
-| Frontend errors           | the three apps, `@sentry/react`, through the gateway tunnel    | GlitchTip, same project, tag `app` = `client` / `admin` / `rescue` | as above                                                                                             |
-| New-issue alerts          | GlitchTip → ideasquared-bot                                    | Discord `ads-github`, **no** `@everyone`                           | Discord                                                                                              |
-| Metric alerts             | Prometheus rules → Alertmanager → ideasquared-bot              | Discord `ads-github`; `@everyone` for **critical** only            | Discord                                                                                              |
-| Product analytics         | Statsig SDK (`logEvent`, consent-gated autocapture and replay) | Statsig project "AdoptDontShop Staging"                            | Statsig console                                                                                      |
-| Analytics events (legacy) | `lib.analytics` `trackEvent` → gateway `/api/v1/analytics/*`   | only Loki log lines; nothing analyses them                         | not really; see [Analytics](#analytics)                                                              |
+| Signal            | Written by                                                     | Stored in                                                          | How a developer reads it                                                                             |
+| ----------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Backend logs      | every service, via `@ideasquared/log`                          | Loki (staging server)                                              | `idea logs ads` (sanitised, team-gated), or Grafana → Explore → Loki over an SSH tunnel              |
+| Backend errors    | gateway (5xx) and services (unexpected errors), `@sentry/node` | GlitchTip, project `ads-staging`                                   | https://ads-glitchtip.adoptdontshop.app (GitHub sign-in, `AdoptDontShop` team), or `idea errors ads` |
+| Frontend errors   | the three apps, `@sentry/react`, through the gateway tunnel    | GlitchTip, same project, tag `app` = `client` / `admin` / `rescue` | as above                                                                                             |
+| New-issue alerts  | GlitchTip → ideasquared-bot                                    | Discord `ads-github`, **no** `@everyone`                           | Discord                                                                                              |
+| Metric alerts     | Prometheus rules → Alertmanager → ideasquared-bot              | Discord `ads-github`; `@everyone` for **critical** only            | Discord                                                                                              |
+| Product analytics | Statsig SDK (`logEvent`, consent-gated autocapture and replay) | Statsig project "AdoptDontShop Staging"                            | Statsig console                                                                                      |
 
 ## Errors (GlitchTip)
 
@@ -159,17 +158,17 @@ Known gaps:
 
 ## Analytics
 
-Two pipelines run side by side today:
+Product analytics goes through one pipeline, **Statsig** (`logEvent`, consent-gated autocapture and session
+replay). Needs `VITE_STATSIG_CLIENT_KEY` (a `client-…` key from the Statsig project's Keys & Environments) in
+`staging-vars`. Staging has its own Statsig project, "AdoptDontShop Staging", because the SDK does not set an
+environment tier and would otherwise count staging as production.
 
-- **Statsig** (`logEvent`, about 55 call sites, consent-gated autocapture and session replay). Needs
-  `VITE_STATSIG_CLIENT_KEY` (a `client-…` key from the Statsig project's Keys & Environments) in `staging-vars`.
-  Staging has its own Statsig project, "AdoptDontShop Staging", because the SDK does not set an environment tier
-  and would otherwise count staging as production.
-- **`lib.analytics`** (`trackEvent`, about 15 call sites) posts to the gateway, which only writes log lines to
-  Loki. Nothing stores or analyses them, and many events are sent to both pipelines.
+The earlier `lib.analytics` event tracking (`trackEvent` posting to the gateway's `/api/v1/analytics/events`,
+which only wrote log lines) has been removed; every event it sent is now a Statsig event. `lib.analytics` still
+exists, but only as the saved-report data layer behind the admin reports (see
+[`ANALYTICS-REPORTS.md`](../ANALYTICS-REPORTS.md)).
 
-No app reads a Statsig gate or dynamic config any more (removed in #1856); settings belong in code. Open decision:
-drop `lib.analytics` and keep Statsig (recommended), or move both to a single tool such as PostHog.
+No app reads a Statsig gate or dynamic config any more (removed in #1856); settings belong in code.
 
 ## Setup checklist (staging)
 

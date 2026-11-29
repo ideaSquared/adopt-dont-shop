@@ -1,6 +1,6 @@
 /**
  * HomePage shows the featured pets, a retryable error when they cannot be
- * loaded, and reports the load to analytics.
+ * loaded, and reports the load to Statsig.
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
@@ -8,7 +8,7 @@ import { render, screen } from '@/test-utils/render';
 
 const getFeaturedPetsMock = vi.fn();
 const getRecentPetsMock = vi.fn();
-const trackEventMock = vi.fn();
+const logEventMock = vi.fn();
 
 vi.mock('@/services', () => ({
   petService: {
@@ -24,12 +24,8 @@ vi.mock('@adopt-dont-shop/lib.auth', async () => {
   return { ...actual, useAuth: () => ({ isAuthenticated: false, user: null, isLoading: false }) };
 });
 
-vi.mock('@/contexts/AnalyticsContext', () => ({
-  useAnalytics: () => ({ trackPageView: vi.fn(), trackEvent: trackEventMock }),
-}));
-
 vi.mock('@/hooks/useStatsig', () => ({
-  useStatsig: () => ({ logEvent: vi.fn() }),
+  useStatsig: () => ({ logEvent: logEventMock }),
 }));
 
 vi.mock('@/components/PetCard', () => ({
@@ -74,9 +70,7 @@ describe('HomePage featured pets', () => {
     expect(await screen.findByText('Buddy')).toBeInTheDocument();
     expect(screen.getByText('Luna')).toBeInTheDocument();
     expect(getFeaturedPetsMock).toHaveBeenCalledWith(8);
-    expect(trackEventMock).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'featured_pets_loaded', value: 2 })
-    );
+    expect(logEventMock).toHaveBeenCalledWith('featured_pets_loaded', 2, expect.any(Object));
   });
 
   it('shows a retryable error when the featured pets cannot be loaded', async () => {
@@ -88,9 +82,7 @@ describe('HomePage featured pets', () => {
     render(<HomePage />);
 
     expect(await screen.findByText(/failed to load featured pets/i)).toBeInTheDocument();
-    expect(trackEventMock).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'featured_pets_load_error' })
-    );
+    expect(logEventMock).toHaveBeenCalledWith('featured_pets_load_error', 1, expect.any(Object));
 
     await user.click(screen.getByRole('button', { name: /try again/i }));
     expect(await screen.findByText('Buddy')).toBeInTheDocument();

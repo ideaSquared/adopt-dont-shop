@@ -27,7 +27,7 @@ keeps the full name `@adopt-dont-shop/app.dashboard`.
 | Template     | What it includes                                                                                               |
 | ------------ | -------------------------------------------------------------------------------------------------------------- |
 | `minimal`    | React, `lib.auth`, React Router, vanilla-extract                                                               |
-| `standard`   | Minimal + React Query, `lib.api`, `lib.analytics`, Error Boundaries                                            |
+| `standard`   | Minimal + React Query, `lib.api`, Error Boundaries                                                             |
 | `enterprise` | Standard + `lib.feature-flags`, `lib.notifications`, `lib.permissions`, `lib.discovery`, `lib.search`, Statsig |
 
 Default is `standard`. Use `enterprise` for the full permission/notification stack; `minimal` for
@@ -57,7 +57,7 @@ apps/<slug>/
     ├── main.tsx  App.tsx
     ├── vite-env.d.ts
     ├── components/dev/DevLoginPanel.{tsx,css.ts}
-    ├── contexts/AuthContext.tsx      # + Analytics/Notifications/Permissions/Statsig (standard/enterprise)
+    ├── contexts/AuthContext.tsx      # + Notifications/Permissions/Statsig (enterprise)
     ├── pages/HomePage.{tsx,css.ts}
     └── hooks/ services/ utils/ types/ test-utils/ __tests__/   # empty scaffolding dirs
 ```
@@ -115,20 +115,20 @@ under `pnpm docker:dev`:
 
 ```yaml
 app-<slug>:
-  profiles: ["<slug>", "full"]
+  profiles: ['<slug>', 'full']
   build:
-    <<: *app-build-defaults        # context: ., dockerfile: Dockerfile.app, target: development
+    <<: *app-build-defaults # context: ., dockerfile: Dockerfile.app, target: development
     args:
       APP_NAME: <slug>
   ports:
-    - '127.0.0.1:<port>:3000'      # next free host port; container port is always 3000
+    - '127.0.0.1:<port>:3000' # next free host port; container port is always 3000
   volumes:
     - .:/app
     - /app/node_modules
     - /app/apps/<slug>/node_modules
   environment:
-    <<: *app-env                   # includes VITE_API_BASE_URL: '' and DOCKER_ENV: 'true'
-  <<: *app-common                  # depends_on: service-gateway, healthcheck, mem limits
+    <<: *app-env # includes VITE_API_BASE_URL: '' and DOCKER_ENV: 'true'
+  <<: *app-common # depends_on: service-gateway, healthcheck, mem limits
 ```
 
 ## Step 6 — Add the node_modules mount to the dev stack

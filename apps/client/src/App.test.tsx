@@ -20,9 +20,6 @@ vi.mock('@/contexts/NotificationsContext', () => ({
 vi.mock('@/services/libraryServices', () => ({
   permissionsService: { getUserPermissions: vi.fn().mockResolvedValue([]), clearCache: vi.fn() },
 }));
-vi.mock('@/contexts/AnalyticsContext', () => ({
-  AnalyticsProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
-}));
 vi.mock('@/contexts/ChatContext', () => ({
   ChatProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));

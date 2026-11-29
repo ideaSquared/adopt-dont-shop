@@ -1,5 +1,4 @@
 import { useAuth } from '@adopt-dont-shop/lib.auth';
-import { useAnalytics } from '@/contexts/AnalyticsContext';
 import { useChat } from '@/contexts/ChatContext';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { useStatsig } from '@/hooks/useStatsig';
@@ -145,7 +144,6 @@ export const PetDetailsPage: React.FC<PetDetailsPageProps> = () => {
   const { isAuthenticated } = useAuth();
   const { startConversation } = useChat();
   const { logEvent } = useStatsig();
-  const { trackPageView, trackEvent } = useAnalytics();
   const { latitude, longitude } = useGeolocation();
   const petQuery = usePetDetails(id, { latitude, longitude });
   const pet = petQuery.data ?? null;
@@ -190,29 +188,6 @@ export const PetDetailsPage: React.FC<PetDetailsPageProps> = () => {
     }
     reportedViewRef.current = viewKey;
 
-    // Track page view with new analytics service
-    trackPageView(`/pets/${id}`);
-    trackEvent({
-      category: 'pet_details',
-      action: 'pet_viewed',
-      label: pet.name,
-      sessionId: 'pet-details-session',
-      timestamp: new Date(),
-      properties: {
-        pet_id: id,
-        pet_name: pet.name,
-        pet_type: pet.type,
-        pet_breed: pet.breed || 'unknown',
-        pet_age_years: pet.age_years || 0,
-        pet_status: pet.status,
-        pet_gender: pet.gender || 'unknown',
-        pet_size: pet.size || 'unknown',
-        has_images: !!(pet.images && pet.images.length > 0),
-        image_count: pet.images?.length || 0,
-        user_authenticated: isAuthenticated,
-      },
-    });
-
     // Log pet details view (existing Statsig tracking)
     logEvent('pet_details_viewed', 1, {
       pet_id: id,
@@ -235,7 +210,7 @@ export const PetDetailsPage: React.FC<PetDetailsPageProps> = () => {
     if (isAuthenticated && hasAnalyticsConsent() && navigator.doNotTrack !== '1') {
       void petService.recordView(id).catch(() => {});
     }
-  }, [id, pet, isAuthenticated, logEvent, trackPageView, trackEvent]);
+  }, [id, pet, isAuthenticated, logEvent]);
 
   const handleFavoriteToggle = async () => {
     if (!isAuthenticated || !pet) {
@@ -375,25 +350,6 @@ export const PetDetailsPage: React.FC<PetDetailsPageProps> = () => {
 
   const handleApplyClick = () => {
     if (pet) {
-      // Track with new analytics service
-      trackEvent({
-        category: 'adoption',
-        action: 'application_started',
-        label: 'pet_details_apply_click',
-        sessionId: 'pet-details-session',
-        timestamp: new Date(),
-        properties: {
-          pet_id: pet.pet_id,
-          pet_name: pet.name || 'unknown',
-          pet_type: pet.type || 'unknown',
-          pet_breed: pet.breed || 'unknown',
-          pet_age_years: pet.age_years || 0,
-          pet_status: pet.status || 'unknown',
-          source_page: 'pet_details',
-          user_authenticated: isAuthenticated,
-        },
-      });
-
       // Existing Statsig tracking
       logEvent('adoption_application_started', 1, {
         pet_id: pet.pet_id.toString(),

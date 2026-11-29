@@ -18,7 +18,7 @@
 //   - /api/v1/cms/*           → service.cms
 //   - /api/v1/audit/*         → service.audit (+ /reports)
 // Gateway-folded surface (no upstream service):
-//   - /api/v1/legal/*, /api/v1/config, /api/v1/analytics
+//   - /api/v1/legal/*, /api/v1/config, /api/v1/analytics (rescue metrics reads)
 //   - /api/v1/dashboard       (cross-service composition)
 //   - /api/v1/uploads/*       (multipart + signed serve)
 // Anything else under /api/* now returns 404 — there's no fallback.
@@ -56,7 +56,6 @@ import { registerCsrfProtection } from './middleware/csrf.js';
 import { registerMaintenanceMode } from './middleware/maintenance.js';
 import { createEmailRateLimiter } from './routes/email-rate-limiter.js';
 import { registerApplicationDocumentsRoutes } from './routes/application-documents.js';
-import { registerAnalyticsRoutes } from './routes/analytics.js';
 import { registerAnalyticsMetricsRoutes } from './routes/analytics-metrics.js';
 import { registerAdminAnalyticsRoutes } from './routes/admin-analytics.js';
 import { registerApplicationsRoutes } from './routes/applications.js';
@@ -940,10 +939,6 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
   // see routes/email-provider-info.ts for why the gateway can only report
   // the provider name + public URLs, not live per-send credentials.
   await registerEmailProviderInfoRoute(server);
-  // Analytics ingestion (pageviews + custom events) — the monolith
-  // implementation was log-only (winston → Loki, no DB). Folds here so
-  // the SPA's analytics flushes don't pay an extra http-proxy hop.
-  await registerAnalyticsRoutes(server, { logger });
   // POST /api/v1/monitoring/errors — forwards the SPAs' Sentry envelopes to
   // the private GlitchTip. Only when SENTRY_TUNNEL_DSN is set; a value that is
   // not a DSN fails boot rather than silently dropping frontend errors.

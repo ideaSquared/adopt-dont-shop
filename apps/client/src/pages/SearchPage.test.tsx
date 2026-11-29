@@ -15,7 +15,6 @@ const searchPetsMock = vi.fn();
 // Stable references — the page memoises its loader on these, so returning fresh
 // closures each render would refire the fetch effect in a loop.
 const logEventMock = vi.fn();
-const analyticsMock = { trackPageView: vi.fn(), trackEvent: vi.fn() };
 
 const filterStateMock = {
   filters: { sortBy: 'created_at', sortOrder: 'desc' } as Record<string, unknown>,
@@ -54,10 +53,6 @@ vi.mock('@/hooks/useNearbySearch', () => ({
 
 vi.mock('@/hooks/useStatsig', () => ({
   useStatsig: () => ({ logEvent: logEventMock }),
-}));
-
-vi.mock('@/contexts/AnalyticsContext', () => ({
-  useAnalytics: () => analyticsMock,
 }));
 
 vi.mock('@/components/PetCard', () => ({

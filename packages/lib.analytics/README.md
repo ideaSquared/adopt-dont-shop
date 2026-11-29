@@ -2,16 +2,15 @@
 
 ## Purpose
 
-User-engagement tracking and reporting for the frontend apps. Wraps the backend
-analytics API with a queued, batched event sink (`AnalyticsService`) plus a
-saved-report data layer (`ReportService` and React Query hooks) for report
-templates, execution, scheduling, and sharing.
+Data layer for saved analytics reports in the admin dashboard: `ReportService` and React Query
+hooks for report templates, execution, scheduling, and sharing. It does not track user behaviour:
+product events go to Statsig through `logEvent` in each app (see
+[`docs/operations/observability.md`](../../docs/operations/observability.md#analytics)).
 
 ## Location in the architecture
 
 See [`docs/README.md`](../../docs/README.md#libraries) for where the shared
-libraries sit. Events flush to the gateway's in-process `/api/v1/analytics`
-ingestion surface; reporting reads the `/api/v1/reports` routes. For the report
+libraries sit. Reporting reads the gateway's `/api/v1/reports` routes. For the report
 model (saved reports, schedules, sharing) see
 [`docs/ANALYTICS-REPORTS.md`](../../docs/ANALYTICS-REPORTS.md).
 
@@ -29,11 +28,6 @@ pnpm type-check   # TypeScript type-check
 
 The canonical list lives in [`src/index.ts`](src/index.ts):
 
-- `AnalyticsService` — configurable class (`Partial<AnalyticsServiceConfig>` +
-  optional injected `ApiService`). Tracking (queued + batch-flushed):
-  `trackEvent`, `trackPageView`, `trackConversion`, `trackError`,
-  `trackTiming`. Lifecycle: `getConfig` / `updateConfig`, `getSessionId` /
-  `startNewSession`, `healthCheck`, `destroy` (flush + stop timer).
 - `ReportService` + `reportService` — saved-report CRUD, execution, scheduling
   and sharing client (`./services/report-service`).
 - **Report hooks** (React Query, from `./hooks`): `useReports`, `useReport`,
@@ -41,24 +35,21 @@ The canonical list lives in [`src/index.ts`](src/index.ts):
   `useSaveReport`, `useUpdateReport`, `useDeleteReport`, `useUpsertSchedule`,
   `useDeleteSchedule`, `useCreateUserShare`, `useCreateTokenShare`,
   `useRevokeShare`.
-- Report schemas + constants re-exported from `./schemas/reports` and
-  `./constants`.
-- Types: `AnalyticsServiceConfig`, `UserEngagementEvent`, `PageViewEvent`. (The
-  report types are inferred from the `./schemas/reports` schemas noted above.)
+- Report schemas re-exported from `./schemas/reports`; the report types are
+  inferred from them.
 
 The report **UI** (builder + renderer) lives in `lib.components`
 (`ReportBuilder`, `ReportRenderer`); this library owns the data layer.
 
 ## Environment variables consumed
 
-None directly — configuration is passed to the constructor; the API base URL is
+None directly — the API base URL is
 resolved by the injected `lib.api` client. See
 [`docs/env-reference.md`](../../docs/env-reference.md) for the full list.
 
 ## Testing notes
 
-Vitest — the queue/batch flushing, session lifecycle, and reporting calls are
-tested against a mocked API + fake timers. See
+Vitest — the reporting calls and hooks are tested against a mocked API. See
 [`docs/testing.md`](../../docs/testing.md) for anything not
 library-specific.
 
@@ -71,5 +62,5 @@ See [`.github/CODEOWNERS`](../../.github/CODEOWNERS) for the current owner of
 
 ## Consumers
 
-3 workspace package(s) depend on this library. See [lib.analytics-consumers.md](../../docs/libraries/lib.analytics-consumers.md) for the auto-generated list — check it before making a breaking change.
+1 workspace package(s) depend on this library. See [lib.analytics-consumers.md](../../docs/libraries/lib.analytics-consumers.md) for the auto-generated list — check it before making a breaking change.
 <!-- CONSUMERS:END -->

@@ -32,8 +32,8 @@ The rescue app owns exactly two contexts:
 | `ChatContext`    | Per-app chat connection state from `lib.chat`      | `useChat` |
 | `StatsigContext` | Wraps `@statsig/react-bindings` (`StatsigWrapper`) | —         |
 
-Everything else is consumed directly from libraries: auth and permissions from `lib.auth`, analytics
-from `lib.analytics`, notifications from `lib.notifications`. Unlike `app.client`, the rescue app does
+Everything else is consumed directly from libraries: auth and permissions from `lib.auth`, notifications
+from `lib.notifications`. Unlike `app.client`, the rescue app does
 **not** own Analytics, Notifications, Favorites, or MatchAcknowledgement providers.
 Rescue-organization data (settings, staff, etc.) is fetched on demand via React Query — there is no
 `RescueContext`.

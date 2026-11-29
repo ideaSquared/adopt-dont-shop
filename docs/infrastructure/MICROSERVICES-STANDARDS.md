@@ -110,7 +110,7 @@ The canonical index with links is in [`docs/libraries/README.md`](../libraries/R
 **UI & analytics (5)**
 
 - `lib.components` — shared React components
-- `lib.analytics` — event tracking
+- `lib.analytics` — saved-report data layer (admin and rescue reports)
 - `lib.feature-flags` — Statsig hooks + typed gate/config constants
 - `lib.observability` — Sentry init, Web Vitals reporter, analytics-consent gate
 - `lib.legal` — legal re-acceptance modal, cookie banner, consent service

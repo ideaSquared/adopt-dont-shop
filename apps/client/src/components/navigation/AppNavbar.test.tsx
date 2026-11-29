@@ -47,13 +47,9 @@ vi.mock('@/contexts/ChatContext', () => ({
   useChat: () => chatState,
 }));
 
-const trackEventMock = vi.fn();
-vi.mock('@/contexts/AnalyticsContext', () => ({
-  useAnalytics: () => ({
-    trackEvent: trackEventMock,
-    trackPageView: vi.fn(),
-    analyticsService: {},
-  }),
+const logEventMock = vi.fn();
+vi.mock('@/hooks/useStatsig', () => ({
+  useStatsig: () => ({ logEvent: logEventMock }),
 }));
 
 vi.mock('@/hooks/useMatchPreferences', () => ({
@@ -66,7 +62,7 @@ describe('AppNavbar', () => {
     authState.isAuthenticated = false;
     notificationsState.unreadCount = 0;
     chatState.unreadMessageCount = 0;
-    trackEventMock.mockClear();
+    logEventMock.mockClear();
     matchPreferencesState.hasPreferences = false;
     matchPreferencesState.isLoading = false;
   });
@@ -164,7 +160,7 @@ describe('AppNavbar', () => {
       expect(screen.queryByText(/try our new swipe feature/i)).not.toBeInTheDocument();
     });
 
-    it('tracks distinct analytics entry paths for Discover vs Search', async () => {
+    it('logs distinct entry paths for Discover vs Search', async () => {
       const { default: userEvent } = await import('@testing-library/user-event');
       const user = userEvent.setup();
       renderWithProviders(<AppNavbar />);
@@ -172,21 +168,16 @@ describe('AppNavbar', () => {
       await user.click(screen.getByRole('link', { name: /discover/i }));
       await user.click(screen.getByRole('link', { name: /search/i }));
 
-      const discoverCall = trackEventMock.mock.calls.find(([event]) => event.label === 'discover');
-      const searchCall = trackEventMock.mock.calls.find(([event]) => event.label === 'search');
-
-      expect(discoverCall?.[0]).toMatchObject({
-        category: 'navigation',
-        action: 'primary_nav_clicked',
-        label: 'discover',
-        properties: { entry_path: 'discover', source: 'app_navbar' },
-      });
-      expect(searchCall?.[0]).toMatchObject({
-        category: 'navigation',
-        action: 'primary_nav_clicked',
-        label: 'search',
-        properties: { entry_path: 'search', source: 'app_navbar' },
-      });
+      expect(logEventMock).toHaveBeenCalledWith(
+        'primary_nav_clicked',
+        1,
+        expect.objectContaining({ entry_path: 'discover', source: 'app_navbar' })
+      );
+      expect(logEventMock).toHaveBeenCalledWith(
+        'primary_nav_clicked',
+        1,
+        expect.objectContaining({ entry_path: 'search', source: 'app_navbar' })
+      );
     });
 
     it('routes Top Picks to /match/top-picks when the user has preferences', () => {
@@ -207,7 +198,7 @@ describe('AppNavbar', () => {
       );
     });
 
-    it('tracks the top_picks analytics entry path when Top Picks is clicked', async () => {
+    it('logs the top_picks entry path when Top Picks is clicked', async () => {
       const { default: userEvent } = await import('@testing-library/user-event');
       const user = userEvent.setup();
       matchPreferencesState.hasPreferences = true;
@@ -215,13 +206,11 @@ describe('AppNavbar', () => {
 
       await user.click(screen.getByRole('link', { name: /top picks/i }));
 
-      const topPicksCall = trackEventMock.mock.calls.find(([event]) => event.label === 'top_picks');
-      expect(topPicksCall?.[0]).toMatchObject({
-        category: 'navigation',
-        action: 'primary_nav_clicked',
-        label: 'top_picks',
-        properties: { entry_path: 'top_picks', source: 'app_navbar' },
-      });
+      expect(logEventMock).toHaveBeenCalledWith(
+        'primary_nav_clicked',
+        1,
+        expect.objectContaining({ entry_path: 'top_picks', source: 'app_navbar' })
+      );
     });
   });
 

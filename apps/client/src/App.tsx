@@ -5,7 +5,6 @@ import { shouldShowDevPanel } from '@adopt-dont-shop/lib.dev-tools';
 import { captureException } from '@adopt-dont-shop/lib.observability';
 import { useAuth, PermissionsProvider } from '@adopt-dont-shop/lib.auth';
 import { permissionsService } from '@/services/libraryServices';
-import { AnalyticsProvider } from '@/contexts/AnalyticsContext';
 import { NotificationsProvider } from '@/contexts/NotificationsContext';
 import { ChatProvider } from '@/contexts/ChatContext';
 import { FavoritesProvider } from '@/contexts/FavoritesContext';
@@ -141,110 +140,108 @@ function App() {
   const { user } = useAuth();
   return (
     <PermissionsProvider service={permissionsService}>
-      <AnalyticsProvider>
-        <NotificationsProvider userId={user?.userId}>
-          <ChatProvider>
-            <FavoritesProvider>
-              <MatchAcknowledgementProvider>
-                {shouldShowDevPanel(import.meta.env) && <DevLoginPanel />}
-                {/* ADS-497 slice 5 (CookieBanner) + slice 2 (LegalReacceptanceModal).
+      <NotificationsProvider userId={user?.userId}>
+        <ChatProvider>
+          <FavoritesProvider>
+            <MatchAcknowledgementProvider>
+              {shouldShowDevPanel(import.meta.env) && <DevLoginPanel />}
+              {/* ADS-497 slice 5 (CookieBanner) + slice 2 (LegalReacceptanceModal).
                   Bundled into one lazy boundary so they share a single module
                   load — see LegalUI declaration above. The banner is anchored
                   to the bottom and never overlaps the modal stack. */}
-                <Suspense fallback={null}>
-                  <LegalUI />
-                </Suspense>
-                <Suspense fallback={<PageLoader />}>
-                  <Routes>
-                    <Route element={<PublicAuthLayout />}>
-                      <Route path='/login' element={<LoginPage />} />
-                      <Route path='/register' element={<RegisterPage />} />
-                      <Route path='/verify-email' element={<VerifyEmailPage />} />
-                      <Route path='/check-your-email' element={<CheckYourEmailPage />} />
-                      <Route path='/forgot-password' element={<ForgotPasswordPage />} />
-                      <Route path='/reset-password' element={<ResetPasswordPage />} />
-                      <Route path='/confirm-email-change' element={<ConfirmEmailChangePage />} />
-                    </Route>
+              <Suspense fallback={null}>
+                <LegalUI />
+              </Suspense>
+              <Suspense fallback={<PageLoader />}>
+                <Routes>
+                  <Route element={<PublicAuthLayout />}>
+                    <Route path='/login' element={<LoginPage />} />
+                    <Route path='/register' element={<RegisterPage />} />
+                    <Route path='/verify-email' element={<VerifyEmailPage />} />
+                    <Route path='/check-your-email' element={<CheckYourEmailPage />} />
+                    <Route path='/forgot-password' element={<ForgotPasswordPage />} />
+                    <Route path='/reset-password' element={<ResetPasswordPage />} />
+                    <Route path='/confirm-email-change' element={<ConfirmEmailChangePage />} />
+                  </Route>
 
-                    <Route element={<AppShell />}>
-                      <Route path='/' element={<HomePage />} />
-                      <Route
-                        path='/discover'
-                        element={
-                          <RouteBoundary name='discovery'>
-                            <DiscoveryPage />
-                          </RouteBoundary>
-                        }
-                      />
-                      <Route path='/search' element={<SearchPage />} />
-                      <Route path='/pets/:id' element={<PetDetailsPage />} />
-                      <Route path='/rescues/:id' element={<RescueDetailsPage />} />
-                      <Route
-                        path='/apply/:petId'
-                        element={
-                          <RouteBoundary name='application-form'>
-                            <ApplicationPage />
-                          </RouteBoundary>
-                        }
-                      />
-                      <Route path='/applications' element={<ApplicationDashboard />} />
-                      <Route path='/applications/:id' element={<ApplicationDetailsPage />} />
-                      <Route path='/profile' element={<ProfilePage />} />
-                      <Route path='/favorites' element={<FavoritesPage />} />
-                      <Route path='/match/top-picks' element={<TopPicksPage />} />
-                      <Route path='/onboarding' element={<OnboardingWizardPage />} />
-                      <Route
-                        path='/match/onboarding'
-                        element={<Navigate to='/onboarding' replace />}
-                      />
-                      <Route
-                        path='/onboarding/quiz'
-                        element={<Navigate to='/onboarding' replace />}
-                      />
-                      <Route path='/notifications' element={<NotificationsPage />} />
-                      <Route
-                        path='/chat'
-                        element={
-                          <RouteBoundary name='chat'>
-                            <ChatPage />
-                          </RouteBoundary>
-                        }
-                      />
-                      <Route
-                        path='/chat/:conversationId'
-                        element={
-                          <RouteBoundary name='chat'>
-                            <ChatPage />
-                          </RouteBoundary>
-                        }
-                      />
-                      <Route path='/blog' element={<BlogPage />} />
-                      <Route path='/blog/:slug' element={<BlogPostPage />} />
-                      <Route path='/help' element={<HelpPage />} />
-                      <Route path='/help/:slug' element={<HelpArticlePage />} />
-                      <Route path='/terms' element={<LegalPage slug='terms' />} />
-                      <Route path='/privacy' element={<LegalPage slug='privacy' />} />
-                      <Route path='/cookies' element={<CookiesPage />} />
-                      <Route path='/about' element={<AboutPage />} />
-                      <Route path='/contact' element={<ContactPage />} />
-                      {/* ADS-480: 404 catch-all */}
-                      <Route
-                        path='*'
-                        element={
-                          <NotFoundPage
-                            homeLabel='Take me home'
-                            suggestions={NOT_FOUND_SUGGESTIONS}
-                          />
-                        }
-                      />
-                    </Route>
-                  </Routes>
-                </Suspense>
-              </MatchAcknowledgementProvider>
-            </FavoritesProvider>
-          </ChatProvider>
-        </NotificationsProvider>
-      </AnalyticsProvider>
+                  <Route element={<AppShell />}>
+                    <Route path='/' element={<HomePage />} />
+                    <Route
+                      path='/discover'
+                      element={
+                        <RouteBoundary name='discovery'>
+                          <DiscoveryPage />
+                        </RouteBoundary>
+                      }
+                    />
+                    <Route path='/search' element={<SearchPage />} />
+                    <Route path='/pets/:id' element={<PetDetailsPage />} />
+                    <Route path='/rescues/:id' element={<RescueDetailsPage />} />
+                    <Route
+                      path='/apply/:petId'
+                      element={
+                        <RouteBoundary name='application-form'>
+                          <ApplicationPage />
+                        </RouteBoundary>
+                      }
+                    />
+                    <Route path='/applications' element={<ApplicationDashboard />} />
+                    <Route path='/applications/:id' element={<ApplicationDetailsPage />} />
+                    <Route path='/profile' element={<ProfilePage />} />
+                    <Route path='/favorites' element={<FavoritesPage />} />
+                    <Route path='/match/top-picks' element={<TopPicksPage />} />
+                    <Route path='/onboarding' element={<OnboardingWizardPage />} />
+                    <Route
+                      path='/match/onboarding'
+                      element={<Navigate to='/onboarding' replace />}
+                    />
+                    <Route
+                      path='/onboarding/quiz'
+                      element={<Navigate to='/onboarding' replace />}
+                    />
+                    <Route path='/notifications' element={<NotificationsPage />} />
+                    <Route
+                      path='/chat'
+                      element={
+                        <RouteBoundary name='chat'>
+                          <ChatPage />
+                        </RouteBoundary>
+                      }
+                    />
+                    <Route
+                      path='/chat/:conversationId'
+                      element={
+                        <RouteBoundary name='chat'>
+                          <ChatPage />
+                        </RouteBoundary>
+                      }
+                    />
+                    <Route path='/blog' element={<BlogPage />} />
+                    <Route path='/blog/:slug' element={<BlogPostPage />} />
+                    <Route path='/help' element={<HelpPage />} />
+                    <Route path='/help/:slug' element={<HelpArticlePage />} />
+                    <Route path='/terms' element={<LegalPage slug='terms' />} />
+                    <Route path='/privacy' element={<LegalPage slug='privacy' />} />
+                    <Route path='/cookies' element={<CookiesPage />} />
+                    <Route path='/about' element={<AboutPage />} />
+                    <Route path='/contact' element={<ContactPage />} />
+                    {/* ADS-480: 404 catch-all */}
+                    <Route
+                      path='*'
+                      element={
+                        <NotFoundPage
+                          homeLabel='Take me home'
+                          suggestions={NOT_FOUND_SUGGESTIONS}
+                        />
+                      }
+                    />
+                  </Route>
+                </Routes>
+              </Suspense>
+            </MatchAcknowledgementProvider>
+          </FavoritesProvider>
+        </ChatProvider>
+      </NotificationsProvider>
     </PermissionsProvider>
   );
 }

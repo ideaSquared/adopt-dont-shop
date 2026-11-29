@@ -67,10 +67,6 @@ vi.mock('@/contexts/ChatContext', () => ({
   useChat: () => ({ startConversation: startConversationMock }),
 }));
 
-vi.mock('@/contexts/AnalyticsContext', () => ({
-  useAnalytics: () => ({ trackPageView: vi.fn(), trackEvent: vi.fn() }),
-}));
-
 vi.mock('@/hooks/useStatsig', () => ({
   useStatsig: () => ({ logEvent: vi.fn() }),
 }));
