@@ -76,6 +76,7 @@ import { registerFieldPermissionsRoutes } from './routes/field-permissions.js';
 import { registerGdprRoutes } from './routes/gdpr.js';
 import { registerLegalRoutes } from './routes/legal.js';
 import { registerMatchingRoutes } from './routes/matching.js';
+import { CSP_REPORT_PATH, registerCspReportRoutes } from './routes/csp-report.js';
 import { parseSentryDsn, registerMonitoringTunnelRoutes } from './routes/monitoring-tunnel.js';
 import { registerAdminInboxRoutes } from './routes/admin-inbox.js';
 import { registerModerationAdminRoutes } from './routes/moderation-admin.js';
@@ -114,6 +115,7 @@ const CONTENT_SECURITY_POLICY_DIRECTIVES = {
   objectSrc: ["'none'"],
   baseUri: ["'self'"],
   formAction: ["'self'"],
+  reportUri: [CSP_REPORT_PATH],
 };
 
 // ---------------------------------------------------------------------------
@@ -952,6 +954,9 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
     }
     await registerMonitoringTunnelRoutes(server, { dsn: tunnelDsn, logger });
   }
+  // POST /api/v1/monitoring/csp-report — browser CSP violation reports
+  // (`report-uri` in every policy). Always registered: it needs no config.
+  await registerCspReportRoutes(server, { logger });
 
   // /api/v1/analytics/{adoption-metrics,application-analytics,
   // pet-performance,stage-distribution} — the rescue SPA's Analytics

@@ -47,6 +47,7 @@ Tools the runbooks call, and where each comes from:
 | [`5xx-spike.md`](./5xx-spike.md)                                 | `HighErrorRate` / `HighGrpcErrorRate` / `ServiceDown` / `GatewayCircuitOpen`; HTTP 5xx ratio up             |
 | [`rising-errors.md`](./rising-errors.md)                         | `ErrorLogsRising`, `FrontendErrorsRising`; a GlitchTip post in Discord; errors climbing without a 5xx spike |
 | [`failed-login-spike.md`](./failed-login-spike.md)               | `FailedLoginsRising`; possible credential stuffing or password spraying                                     |
+| [`csp-violations.md`](./csp-violations.md)                       | `CspViolationsRising`; broken Content-Security-Policy after a deploy, or a blocked injection attempt        |
 | [`suspicious-access.md`](./suspicious-access.md)                 | `PermissionDenialsRising`, `FailedTokenRefreshesRising`; probing or a replayed refresh token                |
 | [`redis-outage.md`](./redis-outage.md)                           | `redis` container unhealthy; rate-limiters misbehaving                                                      |
 | [`db-pool-exhaustion.md`](./db-pool-exhaustion.md)               | `HttpP95LatencyHigh` / `GrpcP95LatencyHigh`; `acquire timeout` errors                                       |

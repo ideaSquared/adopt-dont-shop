@@ -2,7 +2,7 @@
 /**
  * CSP regression guard (ADS-847, extended by ADS-958 and ADS-1382).
  *
- * Six checks:
+ * Seven checks:
  *  1. The nginx security-headers.conf baked into Dockerfile.app does not
  *     contain `unsafe-inline` in style-src. The codebase migrated from
  *     styled-components (which required unsafe-inline) to vanilla-extract;
@@ -24,6 +24,9 @@
  *     breaks fonts, feature flags or error reporting.
  *  6. deploy/gateway/nginx.conf includes exactly one apex snippet
  *     (apex-landing.conf or apex-production.conf).
+ *  7. Every Content-Security-Policy names the gateway's violation endpoint
+ *     (/api/v1/monitoring/csp-report) in report-uri, so a blocked resource or
+ *     injection attempt is counted instead of going unseen.
  *
  * Run via `node scripts/check-csp-headers.mjs` or wired into ci.yml.
  */
@@ -70,6 +73,19 @@ export const findMissingOrigins = policy =>
     const coveredByScheme = directive === 'connect-src' && sources.includes('https:');
     return !(sources.includes(origin) || coveredByScheme);
   }).map(([directive, origin]) => `${directive} ${origin}`);
+
+// Where browsers POST violation reports (services/gateway/src/routes/csp-report.ts).
+// Either this path (same-origin) or an absolute URL ending in it.
+export const CSP_REPORT_PATH = '/api/v1/monitoring/csp-report';
+
+// Problems with a policy's report-uri: empty when it names the report endpoint.
+export const findReportUriProblems = policy => {
+  const match = policy.match(/(?:^|;)\s*report-uri\s+([^;]+)/);
+  const uris = match ? match[1].trim().split(/\s+/) : [];
+  return uris.some(uri => uri === CSP_REPORT_PATH || uri.endsWith(CSP_REPORT_PATH))
+    ? []
+    : [`report-uri does not name ${CSP_REPORT_PATH}`];
+};
 
 // The apex vhost lives in one of two snippets; exactly one must be included.
 export const findApexIncludeProblems = text => {
@@ -206,6 +222,15 @@ function main() {
     failures.push(`${GATEWAY_CONF}: ${problem}`);
   }
 
+  // Check 7: every CSP reports violations to the gateway.
+  for (const source of cspSources) {
+    for (const policy of source.policies) {
+      for (const problem of findReportUriProblems(policy)) {
+        failures.push(`${source.label}: ${problem}: ${policy}`);
+      }
+    }
+  }
+
   // Check 4 (ADS-1382): X-XSS-Protection must be "0" everywhere. Dockerfile.app
   // once baked "1; mode=block" while the edge sent "0", so a response could carry
   // two conflicting values. nginx/security-headers.conf is the canonical set.
@@ -231,7 +256,8 @@ function main() {
       '\nThe codebase uses vanilla-extract for styling and ships no inline <script> tags —',
       "\n'unsafe-inline'/'unsafe-eval' are not needed in style-src or script-src, and every",
       '\nSPA vhost at the edge must declare its own CSP allowing Google Fonts, Statsig and',
-      '\nSentry. X-XSS-Protection must be "0" everywhere. [ADS-847, ADS-958, ADS-1382]'
+      '\nSentry, and name the gateway CSP report endpoint in report-uri.',
+      '\nX-XSS-Protection must be "0" everywhere. [ADS-847, ADS-958, ADS-1382]'
     );
     process.exit(1);
   }

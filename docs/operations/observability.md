@@ -105,6 +105,8 @@ the logs.
   - `FrontendErrorsRising`: more than 50 browser error reports forwarded to GlitchTip in 15 minutes, at over 3x
     the previous 24 hours (`gateway_frontend_error_reports_total{outcome="forwarded"}`, counted by the Sentry
     tunnel). Runbook: [`rising-errors.md`](../runbooks/rising-errors.md).
+  - `CspViolationsRising` (`csp.yml`): more than 20 browser-reported Content-Security-Policy violations in 15
+    minutes, at over 3x the previous 24 hours. Runbook: [`csp-violations.md`](../runbooks/csp-violations.md).
   - GlitchTip posts a new issue once, and again when one issue passes 20 events in 5 minutes (runbook §6c). This
     is the only rising-error alert that covers the three browser apps.
 - Fixed-threshold error alerts: `HighErrorRate` (HTTP 5xx over 1%), `HighGrpcErrorRate`, and the `SLOBurnRate*`
@@ -135,15 +137,16 @@ its `requestId` and `trace_id`.
 
 What is recorded today for running a safe platform, and what watches it.
 
-| Signal                                             | Where                                                                                     | Watched by                                                              |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Logins, registrations, token refreshes by outcome  | `auth_logins_total`, `auth_registrations_total`, `auth_token_refreshes_total`             | `FailedLoginsRising` (logins), `FailedTokenRefreshesRising` (refreshes) |
-| Rate-limit hits and per-email login limiter trips  | `gateway_rate_limit_hits_total`, `gateway_login_email_ratelimit_trips_total`              | `GatewayRateLimitSpike`                                                 |
-| WebSocket handshake rejects, revoked-session drops | `gateway_ws_handshake_ratelimit_rejects_total`, `gateway_ws_revocation_disconnects_total` | nothing                                                                 |
-| Every state change (`*.actionTaken`)               | `services/audit`, kept in Postgres                                                        | admin app audit views; no alert                                         |
-| Login history and active sessions per user         | admin app → Security Center                                                               | a person, during an incident                                            |
-| GDPR erasure progress                              | `gdpr_sagas`                                                                              | `GdprSaga*` alerts                                                      |
-| Permission denials                                 | `grpc_handler_duration_seconds_count{code="7"}`                                           | `PermissionDenialsRising`                                               |
+| Signal                                             | Where                                                                                                                                           | Watched by                                                              |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Logins, registrations, token refreshes by outcome  | `auth_logins_total`, `auth_registrations_total`, `auth_token_refreshes_total`                                                                   | `FailedLoginsRising` (logins), `FailedTokenRefreshesRising` (refreshes) |
+| Rate-limit hits and per-email login limiter trips  | `gateway_rate_limit_hits_total`, `gateway_login_email_ratelimit_trips_total`                                                                    | `GatewayRateLimitSpike`                                                 |
+| Content-Security-Policy violations                 | `gateway_csp_violations_total{directive}` and a `csp violation reported` log line, from browser reports to `POST /api/v1/monitoring/csp-report` | `CspViolationsRising`                                                   |
+| WebSocket handshake rejects, revoked-session drops | `gateway_ws_handshake_ratelimit_rejects_total`, `gateway_ws_revocation_disconnects_total`                                                       | nothing                                                                 |
+| Every state change (`*.actionTaken`)               | `services/audit`, kept in Postgres                                                                                                              | admin app audit views; no alert                                         |
+| Login history and active sessions per user         | admin app → Security Center                                                                                                                     | a person, during an incident                                            |
+| GDPR erasure progress                              | `gdpr_sagas`                                                                                                                                    | `GdprSaga*` alerts                                                      |
+| Permission denials                                 | `grpc_handler_duration_seconds_count{code="7"}`                                                                                                 | `PermissionDenialsRising`                                               |
 
 Known gaps, none fixed here:
 

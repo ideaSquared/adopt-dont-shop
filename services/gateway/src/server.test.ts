@@ -1579,6 +1579,21 @@ describe('createServer — Content-Security-Policy (ADS-1378)', () => {
     expect(csp.get('form-action')).toEqual(["'self'"]);
   });
 
+  it('names the CSP violation report endpoint, which accepts a report end to end', async () => {
+    const res = await server.inject({ method: 'GET', url: '/health/simple' });
+    const csp = directivesOf(res.headers['content-security-policy']);
+
+    expect(csp.get('report-uri')).toEqual(['/api/v1/monitoring/csp-report']);
+
+    const report = await server.inject({
+      method: 'POST',
+      url: '/api/v1/monitoring/csp-report',
+      headers: { 'content-type': 'application/csp-report' },
+      payload: JSON.stringify({ 'csp-report': { 'effective-directive': 'script-src-elem' } }),
+    });
+    expect(report.statusCode).toBe(204);
+  });
+
   it('never allows unsafe-eval or unsafe-inline anywhere in the policy', async () => {
     const res = await server.inject({ method: 'GET', url: '/health/simple' });
 
