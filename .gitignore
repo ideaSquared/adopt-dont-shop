@@ -104,3 +104,6 @@ e2e/playwright/.cache/
 
 # Host-only staging access lists (deploy/gateway/snippets/staging-access.conf)
 deploy/gateway/staging-access/
+
+# Written on the deploy host by scripts/deploy-probe-targets.sh, never committed.
+observability/prometheus/targets/active.yml

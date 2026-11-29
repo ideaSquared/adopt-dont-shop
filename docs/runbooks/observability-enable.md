@@ -1,7 +1,7 @@
 # Enabling the self-hosted observability stack (ADS-1041)
 
 > **Audience:** operator provisioning the stack on a host (not a paged incident).
-> **Last reviewed:** 2026-09-03
+> **Last reviewed:** 2026-11-29
 > **Related alerts:** none — this is a setup guide. Once the stack is up, the
 > `infra/prometheus/rules/` alerts route via Alertmanager to the ideasquared-bot, which posts them to Discord (step 4).
 > For the stack itself falling over later, see
@@ -42,7 +42,9 @@ host. For reference, the host ends up with:
 ├── docker-compose.glitchtip.yml          # only if enabling GlitchTip
 ├── infra/prometheus/rules/               # the SLO + host/datastore/burn-rate alert rules
 └── observability/
-    ├── prometheus/prometheus.yml         # edit the blackbox-public-endpoints target — see step 2a
+    ├── prometheus/prometheus.yml
+    ├── prometheus/targets/<env>.yml      # per-environment synthetic-probe targets — see step 2a
+    ├── prometheus/targets/active.yml     # written by the deploy from <env>.yml, not shipped
     ├── blackbox/blackbox.yml             # synthetic-probe module config
     ├── loki/loki-config.yaml
     ├── tempo/tempo.yaml
@@ -57,20 +59,37 @@ ADS-1307d) — no separate provisioning step for these; they start with the rest
 of the overlay and reuse the `db_password` / `redis_password` secrets the base
 compose file already provisions.
 
-### 2a. Point the synthetic probe at your real public hostname
+### 2a. Synthetic probe targets (nothing to do on the host)
 
-`observability/prometheus/prometheus.yml`'s `blackbox-public-endpoints` job
-ships with a placeholder target (`https://REPLACE_WITH_PUBLIC_HOSTNAME/`).
-Prometheus config has no env-var interpolation. Editing the file on the host
-works only until the next deploy, which overwrites it:
+The `blackbox-public-endpoints` job in `observability/prometheus/prometheus.yml`
+probes each environment's public hostname. Prometheus config has no env-var
+interpolation and every deploy overwrites `observability/` on the host, so
+the targets live in the repo, one file per environment, and are never edited
+on the host:
 
-```bash
-sed -i 's#https://REPLACE_WITH_PUBLIC_HOSTNAME/#https://<your-prod-hostname>/#' \
-  /opt/ads/<env>/observability/prometheus/prometheus.yml
-```
+| File                                              | Probes                               | Blackbox module  | Passes on            |
+| ------------------------------------------------- | ------------------------------------ | ---------------- | -------------------- |
+| `observability/prometheus/targets/staging.yml`    | `https://staging.adoptdontshop.app/` | `http_reachable` | 200 or 401, over TLS |
+| `observability/prometheus/targets/production.yml` | `https://adoptdontshop.app/`         | `http_2xx`       | 2xx                  |
+| `observability/prometheus/targets/dev.yml`        | nothing (local dev stack)            | —                | —                    |
 
-To keep it, change the target in the repo by PR. Until then the probe fails
-against the placeholder; nothing else depends on it.
+On every deploy and rollback, `scripts/deploy-probe-targets.sh <env>` copies
+`targets/<env>.yml` to `targets/active.yml`, which
+`docker-compose.observability.yml` mounts into Prometheus as a `file_sd`
+file. Prometheus picks up a changed file on its own; the deploy's reload
+(`scripts/deploy-reload-prometheus.sh`) covers a changed `prometheus.yml`.
+
+Staging accepts 401 because every staging vhost is behind
+`deploy/gateway/snippets/staging-access.conf` (IP allowlist or basic auth), so
+an unauthenticated probe is refused by design. The probe gets no credentials
+and no exemption: a 401 still proves DNS, TLS and the edge nginx are up, which
+is what `PublicEndpointDown` is for. Whether the app behind it is healthy is
+covered by the `service-down` and error-rate alerts. The same probe feeds
+`TlsCertificateExpiringSoon`.
+
+To change a target, edit the file by PR. Modules are defined in
+`observability/blackbox/blackbox.yml`; `scripts/deploy-probe-targets.test.mjs`
+checks that each target file names a module that exists.
 
 ## 2. Set host `.env` values
 
@@ -337,7 +356,9 @@ the old one.
 - **Metrics:** Grafana → `service-overview` populates; Prometheus → Status →
   Targets shows all 11 `service-*` jobs `UP` (incl. `service-chat`, `service-cms`),
   plus `node-exporter`, `cadvisor`, `postgres-exporter`, `redis-exporter` and
-  `blackbox-public-endpoints` `UP` (ADS-1313 / ADS-1307d).
+  `blackbox-public-endpoints` `UP` (ADS-1313 / ADS-1307d). The blackbox job
+  should list this environment's host from step 2a; `probe_success` for it
+  should be `1`.
 - **Logs:** Grafana → Explore → Loki → `{service="service.gateway"}` returns lines.
 - **Traces:** Grafana → Explore → Tempo → recent traces appear (hit an endpoint first).
 - **Alerts:** Prometheus → Alerts lists the SLO + host/datastore/burn-rate rules

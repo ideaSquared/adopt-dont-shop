@@ -940,14 +940,21 @@ jobs:
             prom/prometheus:v3.1.0@sha256:6559acbd5d770b15bb3c954629ce190ac3cbbdb2b7f1c30f0385c4e05104e218 \
             -c 'promtool test rules /prom/tests/*.test.yml'
 
+      # Once per environment's probe target file (observability/prometheus/
+      # targets/), mounted where the compose files mount it, so promtool also
+      # validates each file_sd file.
       - name: promtool check config
         if: steps.changed.outputs.observability == 'true' || github.event_name != 'pull_request'
         run: |
-          docker run --rm --entrypoint promtool \
-            -v "$PWD/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
-            -v "$PWD/infra/prometheus/rules:/etc/prometheus/rules:ro" \
-            prom/prometheus:v3.1.0@sha256:6559acbd5d770b15bb3c954629ce190ac3cbbdb2b7f1c30f0385c4e05104e218 \
-            check config /etc/prometheus/prometheus.yml
+          for targets in observability/prometheus/targets/*.yml; do
+            echo "== $targets"
+            docker run --rm --entrypoint promtool \
+              -v "$PWD/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+              -v "$PWD/infra/prometheus/rules:/etc/prometheus/rules:ro" \
+              -v "$PWD/$targets:/etc/prometheus/targets/public-endpoints.yml:ro" \
+              prom/prometheus:v3.1.0@sha256:6559acbd5d770b15bb3c954629ce190ac3cbbdb2b7f1c30f0385c4e05104e218 \
+              check config /etc/prometheus/prometheus.yml
+          done
 
       - name: amtool check-config
         if: steps.changed.outputs.observability == 'true' || github.event_name != 'pull_request'

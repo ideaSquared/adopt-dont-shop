@@ -1,0 +1,4 @@
+# blackbox-public-endpoints targets for the local dev stack (docker-compose.yml).
+# Empty on purpose: dev must not probe a real public host, and with no target
+# the PublicEndpointDown and TlsCertificateExpiringSoon alerts cannot fire.
+[]

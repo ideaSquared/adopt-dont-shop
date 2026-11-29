@@ -49,6 +49,9 @@ services:
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infra/prometheus/rules:/etc/prometheus/rules:ro
+      # This environment's blackbox probe targets, written by
+      # scripts/deploy-probe-targets.sh on every deploy and rollback.
+      - ./observability/prometheus/targets/active.yml:/etc/prometheus/targets/public-endpoints.yml:ro
       - prometheus_data:/prometheus
     ports:
       # Loopback-only — not publicly reachable; operators reach the UI (Status →

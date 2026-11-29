@@ -110,17 +110,25 @@ scrape_configs:
   # External synthetic probe (ADS-1307d) — blackbox_exporter's multi-target
   # pattern: the probed URL is a label on __address__, not the scrape target
   # itself; __address__ is relabelled to the exporter's own address after.
-  # Replace the placeholder target(s) with the real public hostname(s) before
-  # enabling this stack on a host (see docs/runbooks/observability-enable.md
-  # §7).
+  #
+  # The targets differ per environment, so they come from a file_sd file
+  # rather than static_configs (Prometheus config has no env-var
+  # interpolation): observability/prometheus/targets/<env>.yml, selected at
+  # deploy time by scripts/deploy-probe-targets.sh and mounted by
+  # docker-compose.observability.yml (dev mounts targets/dev.yml, which is
+  # empty). Each target group sets a `module` label naming the blackbox module
+  # (observability/blackbox/blackbox.yml); http_2xx is the default.
   - job_name: blackbox-public-endpoints
     metrics_path: /probe
     params:
       module: [http_2xx]
-    static_configs:
-      - targets:
-          - https://REPLACE_WITH_PUBLIC_HOSTNAME/
+    file_sd_configs:
+      - files:
+          - /etc/prometheus/targets/public-endpoints.yml
     relabel_configs:
+      - source_labels: [module]
+        regex: (.+)
+        target_label: __param_module
       - source_labels: [__address__]
         target_label: __param_target
       - source_labels: [__param_target]

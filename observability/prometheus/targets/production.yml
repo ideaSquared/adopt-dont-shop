@@ -1,0 +1,9 @@
+# blackbox-public-endpoints targets for production (file_sd format).
+#
+# scripts/deploy-probe-targets.sh copies this file to active.yml on the
+# production host on every deploy and rollback. Production is public, so the
+# probe requires a 2xx.
+- targets:
+    - https://adoptdontshop.app/
+  labels:
+    module: http_2xx

@@ -361,6 +361,8 @@ services:
       # ADS-1041/ADS-806: mount the committed SLO alert rules so rule_files in
       # prometheus.yml actually loads them (dev can test firing alerts locally).
       - ./infra/prometheus/rules:/etc/prometheus/rules:ro
+      # Empty target list: dev never probes a real public host.
+      - ./observability/prometheus/targets/dev.yml:/etc/prometheus/targets/public-endpoints.yml:ro
       - prometheus_data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
