@@ -643,7 +643,7 @@ jobs:
           username: deploy
           key: ${{ secrets.NETCUP_SSH_KEY }}
           fingerprint: ${{ secrets.NETCUP_HOST_FINGERPRINT }}
-          source: 'scripts/wait-for-services.sh,scripts/deploy-secrets.sh,scripts/deploy-pin-env.sh,scripts/deploy-keep-tags.sh,scripts/deploy-rollout.sh,scripts/deploy-overlay-args.sh,scripts/deploy-glitchtip-secrets.sh,scripts/deploy-reload-prometheus.sh,docker-compose.prod.yml,docker-compose.staging.yml,docker-compose.observability.yml,docker-compose.glitchtip.yml,nginx,observability,infra/prometheus/rules'
+          source: 'scripts/wait-for-services.sh,scripts/deploy-secrets.sh,scripts/deploy-pin-env.sh,scripts/deploy-keep-tags.sh,scripts/deploy-rollout.sh,scripts/deploy-rollback-lib.sh,scripts/deploy-watchdog.sh,scripts/send-alert.sh,scripts/deploy-overlay-args.sh,scripts/deploy-glitchtip-secrets.sh,scripts/deploy-reload-prometheus.sh,docker-compose.prod.yml,docker-compose.staging.yml,docker-compose.observability.yml,docker-compose.glitchtip.yml,nginx,observability,infra/prometheus/rules,infra/systemd'
           target: /opt/ads/${{ inputs.environment }}
           overwrite: true
 
@@ -773,6 +773,13 @@ jobs:
             # Outcome marker for the "Report deploy status" step, read back
             # after this script ends (see scripts/deploy-status-description.sh).
             echo "$RUN_ID started" > .deploy_outcome
+
+            # The post-deploy watchdog (scripts/deploy-watchdog.sh) skips its
+            # passes while this lock is held, so it never rolls back while this
+            # deploy re-pins .env; the previous deploy's record stops applying.
+            exec 9> .deploy.lock
+            flock -w 600 9
+            rm -f .deploy_record
 
             # ADS-1041/ADS-1311: optionally layer in the self-hosted
             # observability (Prometheus/Loki/Tempo/Grafana/Alertmanager) and

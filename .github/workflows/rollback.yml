@@ -195,6 +195,12 @@ jobs:
 
             cd /opt/ads/$ENV
 
+            # Keeps the post-deploy watchdog (scripts/deploy-watchdog.sh) out
+            # while this re-pins .env; the last deploy's record no longer applies.
+            exec 9> .deploy.lock
+            flock -w 600 9
+            rm -f .deploy_record
+
             printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u ideasquared --password-stdin
 
             # Post-monolith: the gateway + 10 gRPC services (plus service-ops) replace the deleted
