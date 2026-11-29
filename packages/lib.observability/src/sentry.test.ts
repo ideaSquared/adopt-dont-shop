@@ -297,6 +297,12 @@ describe('sentryTunnelUrl', () => {
     );
   });
 
+  it('drops any number of trailing slashes', () => {
+    expect(sentryTunnelUrl(`https://api.example${'/'.repeat(50_000)}`)).toBe(
+      'https://api.example/api/v1/monitoring/errors'
+    );
+  });
+
   it('gives a same-origin path when no base URL is set', () => {
     expect(sentryTunnelUrl(undefined)).toBe('/api/v1/monitoring/errors');
     expect(sentryTunnelUrl('')).toBe('/api/v1/monitoring/errors');

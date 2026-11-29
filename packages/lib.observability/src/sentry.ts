@@ -98,8 +98,15 @@ const SENTRY_TUNNEL_PATH = '/api/v1/monitoring/errors';
  * API host. The error tracker itself is private, so browsers never reach it
  * directly. An empty base URL gives a same-origin path.
  */
-export const sentryTunnelUrl = (apiBaseUrl: string | undefined): string =>
-  `${(apiBaseUrl ?? '').replace(/\/+$/, '')}${SENTRY_TUNNEL_PATH}`;
+export const sentryTunnelUrl = (apiBaseUrl: string | undefined): string => {
+  const base = apiBaseUrl ?? '';
+  // Linear scan, not a /\/+$/ regex: that backtracks polynomially on long runs of '/'.
+  let end = base.length;
+  while (end > 0 && base[end - 1] === '/') {
+    end -= 1;
+  }
+  return `${base.slice(0, end)}${SENTRY_TUNNEL_PATH}`;
+};
 
 export type SentryInitOptions = {
   /** Sentry DSN — typically read from VITE_SENTRY_DSN by the caller. */
