@@ -91,6 +91,14 @@ cd /opt/ads/$ENV
    sets `entrypoint:`, so a wrapper entrypoint that ends in `exec "$@"` runs nothing. Set `command:`
    explicitly to the image's own CMD (glitchtip-web, #1850).
 
+   `Restarting (127)` means the command does not exist in the image. Usually the image was upgraded
+   and the script was renamed or removed. Read the image's own scripts before guessing
+   (glitchtip-worker: GlitchTip 7 has no separate worker, #1851).
+
+   A container that is up but never turns `healthy`, with `exec: "wget": executable file not found`
+   in its health log, has no `wget` in its image. Probe with a tool the image has, for example
+   `python -c "import urllib.request; …"` (glitchtip-web, #1851).
+
 4. Check which overlays this host has turned on:
 
    ```bash
@@ -169,8 +177,8 @@ switch overlays off without deleting their volumes. To undo step 1, set the flag
    ```
 
    For GlitchTip, use `-f docker-compose.glitchtip.yml` and `glitchtip-postgres glitchtip-redis
-glitchtip-migrate glitchtip-web glitchtip-worker`. After about 3 minutes every one should be `Up` or
-   `Up (healthy)`, and none `Restarting`:
+glitchtip-migrate glitchtip-web`. After about 3 minutes every one should be `Up` or `Up (healthy)`
+   (`glitchtip-migrate` shows `Exited (0)`, which is correct), and none `Restarting`:
 
    ```bash
    docker ps -a --format 'table {{.Names}}\t{{.Status}}' | grep -E "$ENV-|${ENV}_"
@@ -181,8 +189,9 @@ glitchtip-migrate glitchtip-web glitchtip-worker`. After about 3 minutes every o
 
 ## History
 
-Enabling both overlays on staging for the first time (2026-11-29) failed four times in a row, one
-container each. All four were config bugs that had never run on a host:
+Enabling both overlays on staging for the first time (2026-11-29) failed three deploys in a row, one
+container each, and left two GlitchTip containers broken after the deploy passed. All of them were
+config bugs that had never run on a host:
 
 | Container           | Symptom                                  | Cause                                | Fixed by |
 | ------------------- | ---------------------------------------- | ------------------------------------ | -------- |
@@ -190,6 +199,11 @@ container each. All four were config bugs that had never run on a host:
 | loki                | unhealthy after ~2.5 min, deploy aborted | distroless image, `wget` healthcheck | #1847    |
 | docker-socket-proxy | unhealthy after ~2.5 min, deploy aborted | `localhost` probe, IPv4-only nginx   | #1849    |
 | glitchtip-web       | `Restarting (0)`, deploy passed          | `entrypoint:` cleared the image CMD  | #1850    |
+| glitchtip-worker    | `Restarting (127)`, deploy passed        | GlitchTip 7 has no separate worker   | #1851    |
+| glitchtip-web       | never `healthy`, deploy passed           | image has no `wget`                  | #1851    |
+
+After a removed service is gone from the compose file, delete its old container once by hand
+(`docker rm -f <name>`): `up -d` leaves orphans running.
 
 ## Escalate
 
