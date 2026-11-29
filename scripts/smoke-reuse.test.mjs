@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   SERVICES,
+  buildTargets,
   pushedDigestRef,
   promotionPlan,
   retagPairs,
@@ -150,5 +151,46 @@ describe('servicesFrom', () => {
     expect(servicesFrom(undefined)).toEqual(SERVICES);
     expect(servicesFrom('all')).toEqual(SERVICES);
     expect(servicesFrom('')).toEqual([]);
+  });
+});
+
+describe('buildTargets', () => {
+  const missing = ['service-gateway', 'app-client', 'app-admin', 'app-rescue'];
+
+  it('leaves a promoted service out of the bake, so it is signed once, from the promotion', () => {
+    expect(buildTargets(missing, 'service-gateway')).toEqual([
+      'release-app-client',
+      'release-app-admin',
+      'release-app-rescue',
+    ]);
+  });
+
+  it('bakes the bake targets plus the promoted refs to exactly the missing count', () => {
+    const baked = buildTargets(missing, 'service-gateway');
+    const promoted = servicesFrom('service-gateway');
+    expect(baked.length + promoted.length).toBe(missing.length);
+  });
+
+  it('builds everything missing when nothing was promoted', () => {
+    expect(buildTargets(missing, '')).toEqual([
+      'service-gateway',
+      'release-app-client',
+      'release-app-admin',
+      'release-app-rescue',
+    ]);
+  });
+
+  it('matches whole names, so service-auth does not hide service-auth-extra', () => {
+    expect(buildTargets(['service-auth', 'service-authx'], 'service-auth')).toEqual([
+      'service-authx',
+    ]);
+  });
+
+  it('accepts several promoted services', () => {
+    expect(buildTargets(missing, 'service-gateway service-auth')).toEqual([
+      'release-app-client',
+      'release-app-admin',
+      'release-app-rescue',
+    ]);
   });
 });
