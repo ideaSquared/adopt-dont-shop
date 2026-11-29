@@ -66,7 +66,6 @@ Read at build time by all three apps unless noted.
 | ------------------------- | ------------------------------------------ | ------- | -------------------------------------------------------------------------------------------- |
 | `VITE_STATSIG_CLIENT_KEY` | `apps/*/src/contexts/StatsigContext.tsx`   | unset   | Statsig client SDK key. Unset logs a warning and every feature gate returns false (ADS-453). |
 | `VITE_SENTRY_DSN`         | `apps/*/src/main.tsx`                      | unset   | Frontend error tracking. No-op when unset.                                                   |
-| `VITE_APP_RELEASE`        | `apps/*/src/main.tsx`                      | unset   | Release tag reported with each Sentry event.                                                 |
 | `VITE_ROUTER_BASENAME`    | `apps/*/src/main.tsx`                      | `/`     | `BrowserRouter` basename when an app is served under a sub-path.                             |
 | `VITE_ANON_SWIPE_LIMIT`   | `apps/client/src/utils/anonSwipeBudget.ts` | `7`     | Anonymous swipe budget before the client prompts to sign up (ADS-625).                       |
 
@@ -245,7 +244,8 @@ Frontend errors reach the same GlitchTip through the gateway: the apps send thei
 
 ```env
 # SENTRY_DSN=http://<publicKey>@glitchtip-web:8080/<projectId>
-# SENTRY_RELEASE=            # release tag on backend events (packages/observability/src/sentry.ts)
+# SENTRY_RELEASE is not a host .env key: docker-compose.staging.yml / prod.yml set it from DEPLOY_SHA
+# on every service and app container, so error reports carry the deployed commit SHA.
 
 # --- Self-hosted GlitchTip (host .env, docker-compose.glitchtip.yml) ----------
 # GLITCHTIP_ENABLED=true     # deploy.yml adds the overlay when this is true

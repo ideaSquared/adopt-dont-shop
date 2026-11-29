@@ -76,6 +76,7 @@ const APP_INPUTS = [
   'vite.shared.config.ts',
   'scripts/check-runtime-require.mjs',
   'scripts/check-css-vars.mjs',
+  'scripts/app-runtime-config.sh',
 ];
 
 const isApp = image => image.startsWith('app-');

@@ -62,9 +62,13 @@ new QueryClient({
 
 ## 3. Observability
 
-`main.tsx` calls `initSentry({ dsn: VITE_SENTRY_DSN, appName, environment: MODE, release:
-VITE_APP_RELEASE })` and `reportWebVitals(...)` from `@adopt-dont-shop/lib.observability` before
-rendering. Both no-op when `VITE_SENTRY_DSN` is unset.
+`main.tsx` calls `initSentry({ dsn: VITE_SENTRY_DSN, appName, environment, release })` and
+`reportWebVitals(...)` from `@adopt-dont-shop/lib.observability` before rendering. Both no-op when
+`VITE_SENTRY_DSN` is unset. `release` (the deployed commit SHA) and `environment` come from
+`runtimeConfig()`, which reads `/runtime-config.js`: the app container writes it at start-up
+(`scripts/app-runtime-config.sh`) from `SENTRY_RELEASE` and `DEPLOY_ENV` in the compose file, so a
+reused image reports the deploy it runs in. The dev server publishes neither; `environment` then
+falls back to the Vite `MODE`.
 
 ## 4. Routing and lazy loading (`src/App.tsx`)
 
@@ -117,7 +121,6 @@ optional and documented in [`docs/env-reference.md`](../env-reference.md).
 | `VITE_WS_BASE_URL`        | yes              | —                                    | WebSocket base URL                  |
 | `VITE_STATSIG_CLIENT_KEY` | no               | unset → flags default off            | Statsig client key                  |
 | `VITE_SENTRY_DSN`         | no               | unset → Sentry no-ops                | Error reporting DSN                 |
-| `VITE_APP_RELEASE`        | no               | set by CI                            | Sentry release tag                  |
 | `VITE_ROUTER_BASENAME`    | no               | `/`                                  | react-router basename               |
 | `VITE_ANON_SWIPE_LIMIT`   | no (client only) | —                                    | Anonymous swipe cap on `app.client` |
 

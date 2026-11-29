@@ -8,7 +8,6 @@ interface ImportMetaEnv {
   // ADS-406: Sentry DSN — when unset Sentry init is a no-op.
   readonly VITE_SENTRY_DSN?: string;
   // Optional release identifier surfaced to Sentry for sourcemap matching.
-  readonly VITE_APP_RELEASE?: string;
   // ADS-493: Statsig client key.
   readonly VITE_STATSIG_CLIENT_KEY?: string;
   // ADS-950: set by the PR preview workflow so BrowserRouter uses the correct

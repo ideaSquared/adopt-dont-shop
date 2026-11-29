@@ -33,6 +33,10 @@ The canonical list lives in [`src/index.ts`](src/index.ts):
   strictly-necessary and run unconditionally — not gated on analytics consent;
   replay sample rates default to `0`), `captureException`, `captureMessage`,
   `SentryInitOptions`.
+- **Runtime config**: `runtimeConfig()` reads the deployed `release` (commit
+  SHA) and `environment` the app container publishes in `/runtime-config.js`
+  at start-up (`scripts/app-runtime-config.sh`); empty on the dev server.
+  `RuntimeConfig`.
 - **Web Vitals**: `reportWebVitals(reporter)` (CLS / INP / LCP / TTFB / FCP via
   `web-vitals`), `WebVitalMetric`, `WebVitalsReporter`.
 - **Analytics consent gate** (localStorage-backed; Sentry is out of scope):
@@ -44,8 +48,8 @@ The canonical list lives in [`src/index.ts`](src/index.ts):
 
 ## Environment variables consumed
 
-None read directly — each app passes `VITE_SENTRY_DSN` / `VITE_BUILD_SHA` /
-`MODE` into `initSentry`. See
+None read directly — each app passes `VITE_SENTRY_DSN`, `MODE` and
+`runtimeConfig()`'s release and environment into `initSentry`. See
 [`docs/env-reference.md`](../../docs/env-reference.md) for the full list.
 
 ## Testing notes

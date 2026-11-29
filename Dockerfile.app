@@ -184,6 +184,14 @@ RUN apk update && apk upgrade && rm -rf /var/cache/apk/*
 # Copy built app from build stage
 COPY --from=build /app/apps/${APP_NAME}/dist /usr/share/nginx/html
 
+# The deployed release (git SHA) and environment reach the bundle at container
+# start, not as build args: images are reused across commits when their content
+# key is unchanged (scripts/image-keys.mjs), so a baked-in SHA would name the
+# commit that built the image. The nginx entrypoint runs this before nginx; it
+# writes /tmp/runtime-config.js (tmpfs, so the rootfs stays read-only) from
+# SENTRY_RELEASE and DEPLOY_ENV, and nginx serves it at /runtime-config.js.
+COPY --chmod=755 scripts/app-runtime-config.sh /docker-entrypoint.d/40-ads-runtime-config.sh
+
 # Strip setuid/setgid bits from every binary on the image. Nginx workers
 # drop privileges after startup; none of the static-serving runtime
 # legitimately needs a suid/sgid helper, so removing the bits closes off
@@ -245,6 +253,16 @@ http { \
         # SPA routing - all routes to index.html \
         location / { \
             try_files $uri $uri/ /index.html; \
+        } \
+        \
+        # Written at container start by 40-ads-runtime-config.sh; never \
+        # cached, as it changes with every deploy. An exact match wins \
+        # over the long-cache .js rule below. \
+        location = /runtime-config.js { \
+            alias /tmp/runtime-config.js; \
+            add_header Cache-Control "no-store"; \
+            include /etc/nginx/security-headers.conf; \
+            access_log off; \
         } \
         \
         # Static assets with long-term caching \

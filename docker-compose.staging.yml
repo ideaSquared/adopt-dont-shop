@@ -75,6 +75,9 @@ x-service-env: &service-env
   # NODE_ENV is production on staging and prod alike; DEPLOY_ENV is the `env` label on Loki
   # streams and the Sentry/GlitchTip `environment` (packages/observability deployEnvironment).
   DEPLOY_ENV: staging
+  # The Sentry/GlitchTip `release`: the deployed commit SHA, from DEPLOY_SHA in the host .env
+  # (scripts/deploy-pin-env.sh). The apps report the same value (x-app-common below).
+  SENTRY_RELEASE: ${DEPLOY_SHA:?DEPLOY_SHA must be set to a specific git SHA}
   # The loader (@adopt-dont-shop/config-secrets) reads ${NAME}_FILE when set
   # and falls back to ${NAME} otherwise. Staging gives every service the file
   # path; the deploy workflow materialises ./secrets/<name> on the host before
@@ -133,6 +136,12 @@ x-healthcheck-service: &hc-service-timing
 # hardened shape — only image/container_name differ per app.
 x-app-common: &app-common
   restart: always
+  # Read at container start by scripts/app-runtime-config.sh, which writes /runtime-config.js
+  # so the apps tag error reports with the deployed SHA and environment. Runtime, not build
+  # args: app images are reused across commits (scripts/image-keys.mjs).
+  environment:
+    SENTRY_RELEASE: ${DEPLOY_SHA:?DEPLOY_SHA must be set to a specific git SHA}
+    DEPLOY_ENV: staging
   # ADS-1228: app-* containers are nginx serving a built SPA — read-only rootfs
   # plus the same tmpfs set prod uses (nginx needs /var/run for its pid and
   # /var/cache/nginx for its *_temp dirs), mirroring docker-compose.prod.yml.
@@ -371,6 +380,8 @@ services:
     environment:
       NODE_ENV: production
       DEPLOY_ENV: staging
+      # Same release as x-service-env: the gateway does not inherit it.
+      SENTRY_RELEASE: ${DEPLOY_SHA:?DEPLOY_SHA must be set to a specific git SHA}
       # ADS-1365: the HTTP trust-proxy predicate (one hop of X-Forwarded-For)
       # only applies when this is on — it is also what the WebSocket handshake
       # reads. The gateway is `expose`d only and always sits behind the

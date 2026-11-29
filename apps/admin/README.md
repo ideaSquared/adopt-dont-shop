@@ -61,7 +61,6 @@ All `VITE_*`, read via `import.meta.env`. See
 | `VITE_WS_BASE_URL`        | yes      | —                                    |
 | `VITE_STATSIG_CLIENT_KEY` | no       | unset → flags default off            |
 | `VITE_SENTRY_DSN`         | no       | unset → Sentry no-ops                |
-| `VITE_APP_RELEASE`        | no       | set by CI                            |
 | `VITE_ROUTER_BASENAME`    | no       | `/`                                  |
 
 ## Testing notes
