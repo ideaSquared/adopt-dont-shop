@@ -6,8 +6,15 @@
 #   grpc_handler_duration_seconds_count{service,method,code,direction}
 #
 # Service identity for HTTP comes from the scrape `job` label (the HTTP
-# histogram carries no service label). gRPC errors use grpc-js numeric status
-# codes as strings: code="0" is OK; anything else is an error.
+# histogram carries no service label). gRPC `code` is the grpc-js numeric
+# status as a string (code="0" is OK).
+#
+# gRPC errors count only server-side faults: UNKNOWN=2, DEADLINE_EXCEEDED=4,
+# UNIMPLEMENTED=12, INTERNAL=13, UNAVAILABLE=14, DATA_LOSS=15. Client
+# results (UNAUTHENTICATED, NOT_FOUND, INVALID_ARGUMENT, PERMISSION_DENIED,
+# ALREADY_EXISTS, FAILED_PRECONDITION, ...) are correct answers, not outages:
+# a signed-out visitor getting UNAUTHENTICATED from service.auth is the
+# service working. This mirrors HTTP counting only 5xx, not 4xx.
 groups:
   - name: ads-error-rate
     interval: 30s
@@ -35,13 +42,13 @@ groups:
             (see docs/slo.md).
           runbook: docs/runbooks/5xx-spike.md
 
-      # gRPC server-side non-OK fraction per gRPC service. direction="in" is
+      # gRPC server-fault fraction per gRPC service (codes above). direction="in" is
       # the inbound (server) side; "out" is the gateway's outbound clients.
       - alert: HighGrpcErrorRate
         expr: |
           (
             sum by (service) (
-              rate(grpc_handler_duration_seconds_count{direction="in", code!="0"}[5m])
+              rate(grpc_handler_duration_seconds_count{direction="in", code=~"2|4|12|13|14|15"}[5m])
             )
             /
             sum by (service) (
@@ -55,5 +62,7 @@ groups:
           summary: '{{ $labels.service }} gRPC error rate >2% (5m)'
           description: >-
             More than 2% of inbound gRPC handler calls to {{ $labels.service }}
-            returned a non-OK status over the last 5 minutes.
+            failed with a server-side fault (UNKNOWN, DEADLINE_EXCEEDED,
+            UNIMPLEMENTED, INTERNAL, UNAVAILABLE or DATA_LOSS) over the last
+            5 minutes.
           runbook: docs/runbooks/5xx-spike.md

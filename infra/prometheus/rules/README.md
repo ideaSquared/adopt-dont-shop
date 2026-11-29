@@ -11,7 +11,7 @@ that **actually exists** in the current stack (see the metrics table in
 | File                     | Rules                                                                                                   |
 | ------------------------ | ------------------------------------------------------------------------------------------------------- |
 | `service-down.yml`       | `ServiceDown` — scrape `up == 0` per service                                                            |
-| `high-error-rate.yml`    | `HighErrorRate` (HTTP 5xx), `HighGrpcErrorRate` (gRPC non-OK)                                           |
+| `high-error-rate.yml`    | `HighErrorRate` (HTTP 5xx), `HighGrpcErrorRate` (gRPC server faults)                                    |
 | `p95-latency.yml`        | `HttpP95LatencyHigh`, `GrpcP95LatencyHigh`                                                              |
 | `gdpr-saga.yml`          | `GdprSagaFailed`, `GdprSagaTimedOut`, `GdprErasureRequestedNotCompleted`                                |
 | `gateway-resilience.yml` | `GatewayCircuitOpen`, `GatewayRateLimitSpike`                                                           |
@@ -64,6 +64,7 @@ Check syntax with `promtool` before shipping:
 
 ```bash
 promtool check rules infra/prometheus/rules/*.yml
+promtool test rules infra/prometheus/tests/*.test.yml   # alert unit tests
 ```
 
 (YAML structure is also CI-checkable with any YAML loader; promtool

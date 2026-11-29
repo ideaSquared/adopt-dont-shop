@@ -100,6 +100,15 @@ These services serve HTTP and/or gRPC and own a user-facing latency budget.
 | notifications | `service-notifications` | 99.5%                      | p95 gRPC < 500 ms | 3h 36m              |
 | cms           | `service-cms`           | 99.9%                      | p95 HTTP < 300 ms | 43m 12s             |
 
+For gRPC, "non-5xx" means no server-side fault: only `UNKNOWN` (2),
+`DEADLINE_EXCEEDED` (4), `UNIMPLEMENTED` (12), `INTERNAL` (13), `UNAVAILABLE`
+(14) and `DATA_LOSS` (15) count against the budget. Client results such as
+`UNAUTHENTICATED`, `NOT_FOUND`, `INVALID_ARGUMENT`, `PERMISSION_DENIED`,
+`ALREADY_EXISTS` and `FAILED_PRECONDITION` are correct answers, the gRPC
+equivalent of a 4xx. Services emit `INTERNAL` for unhandled errors and
+`HandlerError('INTERNAL' | 'UNAVAILABLE')`
+(`packages/service-bootstrap/src/adapter.ts`).
+
 Rationale: the **gateway** and **auth** sit on every request path, so they
 carry the tightest budgets. **matching** runs a heavier recommender (and reads
 pets on-demand), so it gets the loosest latency/availability target.
@@ -127,7 +136,7 @@ runbook to open on fire.
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | `ServiceDown` (`service-down.yml`)                                | `up == 0` per job                                                                        | Availability — service is unreachable                     |
 | `HighErrorRate` (`high-error-rate.yml`)                           | 5xx fraction of `http_request_duration_seconds_count`                                    | Availability (HTTP)                                       |
-| `HighGrpcErrorRate` (`high-error-rate.yml`)                       | non-OK fraction of `grpc_handler_duration_seconds_count`                                 | Availability (gRPC)                                       |
+| `HighGrpcErrorRate` (`high-error-rate.yml`)                       | server-fault fraction (codes 2,4,12,13,14,15) of `grpc_handler_duration_seconds_count`   | Availability (gRPC)                                       |
 | `HttpP95LatencyHigh` (`p95-latency.yml`)                          | `histogram_quantile(0.95, …http_request_duration_seconds_bucket…)`                       | Latency (HTTP)                                            |
 | `GrpcP95LatencyHigh` (`p95-latency.yml`)                          | `histogram_quantile(0.95, …grpc_handler_duration_seconds_bucket…)`                       | Latency (gRPC)                                            |
 | `GdprSagaFailed` (`gdpr-saga.yml`)                                | `gdpr_sagas{state="failed"} > 0`                                                         | GDPR saga correctness                                     |
@@ -136,7 +145,7 @@ runbook to open on fire.
 | `GatewayCircuitOpen` (`gateway-resilience.yml`)                   | `grpc_circuit_state == 2`                                                                | Availability — downstream dependency unhealthy            |
 | `GatewayRateLimitSpike` (`gateway-resilience.yml`)                | surge in `gateway_rate_limit_hits_total`                                                 | Abuse / capacity signal                                   |
 | `SLOBurnRateFastHttp`/`SLOBurnRateSlowHttp` (`slo-burn-rate.yml`) | HTTP 5xx burn rate vs. each job's own target (recording rules), 2-window (5m/1h, 30m/6h) | Availability (HTTP) — per-service, not one flat threshold |
-| `SLOBurnRateFastGrpc`/`SLOBurnRateSlowGrpc` (`slo-burn-rate.yml`) | gRPC error burn rate vs. each service's own target, same 2-window shape                  | Availability (gRPC) — per-service                         |
+| `SLOBurnRateFastGrpc`/`SLOBurnRateSlowGrpc` (`slo-burn-rate.yml`) | gRPC server-fault burn rate vs. each service's own target, same 2-window shape           | Availability (gRPC) — per-service                         |
 | `HostDiskSpaceLow` (`host-resources.yml`)                         | host root filesystem free % (`node_filesystem_*`)                                        | Host capacity — see `postgres-disk-full.md`               |
 | `HostMemoryPressure` (`host-resources.yml`)                       | host memory available % (`node_memory_*`)                                                | Host capacity                                             |
 | `ContainerRestarting` (`host-resources.yml`)                      | `changes(container_start_time_seconds[15m]) > 2`                                         | Crash-loop detection                                      |
