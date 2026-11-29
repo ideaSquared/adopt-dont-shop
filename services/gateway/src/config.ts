@@ -175,6 +175,11 @@ export type GatewayConfig = {
   // exists, the onRequest hook in middleware/maintenance.ts rejects every
   // /api/* request with 503, except /health/* and the allowlisted IPs /
   // bypass token below. See docs/runbooks/maintenance-mode.md.
+  // Sentry tunnel for the SPAs (routes/monitoring-tunnel.ts). The DSN of the
+  // GlitchTip project that frontend errors go to, as the gateway reaches it on
+  // the Docker network (http://<key>@glitchtip-web:8080/<id>). Unset (the
+  // default) leaves POST /api/v1/monitoring/errors unregistered.
+  sentryTunnelDsn: string | undefined;
   maintenance: {
     filePath: string;
     // Client IPs (matched against the trust-proxy-resolved req.ip) that
@@ -242,6 +247,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): GatewayConfig 
     rateLimit: buildRateLimitConfig(env),
     enquiryRateLimit: buildEnquiryRateLimitConfig(env, environment),
     erasureRateLimit: buildErasureRateLimitConfig(env, environment),
+    sentryTunnelDsn: env.SENTRY_TUNNEL_DSN?.trim() || undefined,
     maintenance: buildMaintenanceConfig(env),
   };
 };

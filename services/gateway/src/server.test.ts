@@ -57,6 +57,7 @@ const baseConfig: GatewayConfig = {
   enquiryRateLimit: { ipMax: 200, userMax: 20 },
   erasureRateLimit: { ipMax: 5 },
   cors: { origins: ['http://localhost:3000'] },
+  sentryTunnelDsn: undefined,
   // ADS-1325: maintenance-mode file check defaults to "off" — no test in
   // this suite creates the file, so fileExists() (real node:fs.existsSync)
   // never finds it.
@@ -1598,5 +1599,53 @@ describe('createServer — CORS', () => {
       headers: { origin: 'http://evil.example.com' },
     });
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});
+
+describe('createServer — Sentry tunnel', () => {
+  const envelopeFor = (dsn: string): string => `${JSON.stringify({ dsn })}\n{"type":"event"}\n{}`;
+
+  it('does not register the tunnel route when SENTRY_TUNNEL_DSN is unset', async () => {
+    const server = await createServer({ config: baseConfig, logger: quietLogger });
+    try {
+      const res = await server.inject({
+        method: 'POST',
+        url: '/api/v1/monitoring/errors',
+        headers: { 'content-type': 'text/plain' },
+        payload: envelopeFor('https://k@x.example/1'),
+      });
+      expect(res.statusCode).toBe(404);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('serves the tunnel without a token or CSRF header when SENTRY_TUNNEL_DSN is set', async () => {
+    const server = await createServer({
+      config: { ...baseConfig, sentryTunnelDsn: 'http://k@glitchtip-web:8080/1' },
+      logger: quietLogger,
+    });
+    try {
+      // An envelope for another project is refused by the route itself (400),
+      // which shows the request got past authentication and CSRF.
+      const res = await server.inject({
+        method: 'POST',
+        url: '/api/v1/monitoring/errors',
+        headers: { 'content-type': 'text/plain', cookie: 'csrfToken=abc; accessToken=a.b.c' },
+        payload: envelopeFor('https://k@x.example/2'),
+      });
+      expect(res.statusCode).toBe(400);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('refuses to start when SENTRY_TUNNEL_DSN is not a DSN', async () => {
+    await expect(
+      createServer({
+        config: { ...baseConfig, sentryTunnelDsn: 'glitchtip-web:8080' },
+        logger: quietLogger,
+      })
+    ).rejects.toThrow('SENTRY_TUNNEL_DSN is not a valid Sentry DSN');
   });
 });

@@ -4,6 +4,7 @@ import {
   captureException,
   createSentryWebVitalsReporter,
   initSentry,
+  sentryTunnelUrl,
   reportWebVitals,
 } from '@adopt-dont-shop/lib.observability';
 import React from 'react';
@@ -25,6 +26,7 @@ document.querySelectorAll<HTMLLinkElement>('link[data-deferred-stylesheet]').for
 initSentry({
   dsn: import.meta.env.VITE_SENTRY_DSN,
   appName: 'client',
+  tunnel: sentryTunnelUrl(import.meta.env.VITE_API_BASE_URL),
   environment: import.meta.env.MODE,
   release: import.meta.env.VITE_APP_RELEASE,
 });

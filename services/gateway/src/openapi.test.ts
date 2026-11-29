@@ -50,6 +50,7 @@ const baseConfig: GatewayConfig = {
   enquiryRateLimit: { ipMax: 200, userMax: 20 },
   erasureRateLimit: { ipMax: 5 },
   cors: { origins: ['http://localhost:3000'] },
+  sentryTunnelDsn: undefined,
   maintenance: {
     filePath: '/run/maintenance-not-created-in-tests',
     allowlistIps: [],

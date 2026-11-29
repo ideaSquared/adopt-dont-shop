@@ -43,6 +43,15 @@ import { ACCESS_TOKEN_COOKIE_NAME } from './auth-cookies.js';
 import { extractBearerToken } from './authenticate.js';
 import { type ServiceLogger } from '../logger.js';
 
+// A route opts out of the double-submit check with `config: { csrfExempt: true }`.
+// Only for routes that change no user's state and are called by code that cannot
+// attach the header: today the Sentry tunnel (routes/monitoring-tunnel.ts).
+declare module 'fastify' {
+  interface FastifyContextConfig {
+    csrfExempt?: boolean;
+  }
+}
+
 export const CSRF_COOKIE_NAME = 'csrfToken';
 export const CSRF_HEADER_NAME = 'x-csrf-token';
 
@@ -76,6 +85,9 @@ export type CsrfProtectionOptions = {
 export const registerCsrfProtection = (app: FastifyInstance, opts: CsrfProtectionOptions): void => {
   app.addHook('onRequest', async (req, reply) => {
     if (!STATE_CHANGING_METHODS.has(req.method)) {
+      return;
+    }
+    if (req.routeOptions?.config?.csrfExempt === true) {
       return;
     }
     if (extractBearerToken(req)) {

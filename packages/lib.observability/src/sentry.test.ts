@@ -5,6 +5,7 @@ import {
   initSentry,
   redactSentryContext,
   redactSentryUser,
+  sentryTunnelUrl,
 } from './sentry';
 
 const { sentryInitSpy, sentryCaptureExceptionSpy, sentryCaptureMessageSpy } = vi.hoisted(() => ({
@@ -280,5 +281,41 @@ describe('captureMessage', () => {
     captureMessage('something failed', 'error');
 
     expect(sentryCaptureMessageSpy).toHaveBeenCalledWith('something failed', 'error');
+  });
+});
+
+describe('sentryTunnelUrl', () => {
+  it("points at the gateway's tunnel route on the API host", () => {
+    expect(sentryTunnelUrl('https://api.adoptdontshop.app')).toBe(
+      'https://api.adoptdontshop.app/api/v1/monitoring/errors'
+    );
+  });
+
+  it('drops a trailing slash on the base URL', () => {
+    expect(sentryTunnelUrl('https://api.adoptdontshop.app/')).toBe(
+      'https://api.adoptdontshop.app/api/v1/monitoring/errors'
+    );
+  });
+
+  it('gives a same-origin path when no base URL is set', () => {
+    expect(sentryTunnelUrl(undefined)).toBe('/api/v1/monitoring/errors');
+    expect(sentryTunnelUrl('')).toBe('/api/v1/monitoring/errors');
+  });
+});
+
+describe('initSentry tunnel', () => {
+  it('passes the tunnel to Sentry.init so envelopes go to the gateway', () => {
+    sentryInitSpy.mockClear();
+
+    initSentry({
+      dsn: 'https://key@staging.adoptdontshop.app/1',
+      appName: 'client',
+      environment: 'staging',
+      tunnel: 'https://api.adoptdontshop.app/api/v1/monitoring/errors',
+    });
+
+    expect(sentryInitSpy.mock.calls[0][0]).toMatchObject({
+      tunnel: 'https://api.adoptdontshop.app/api/v1/monitoring/errors',
+    });
   });
 });

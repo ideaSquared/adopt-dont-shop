@@ -1,5 +1,5 @@
 // Public API for @adopt-dont-shop/lib.observability
-export { initSentry, captureException, captureMessage } from './sentry';
+export { initSentry, captureException, captureMessage, sentryTunnelUrl } from './sentry';
 export type { SentryInitOptions } from './sentry';
 export { reportWebVitals } from './web-vitals';
 export type { WebVitalsReporter, WebVitalMetric } from './web-vitals';

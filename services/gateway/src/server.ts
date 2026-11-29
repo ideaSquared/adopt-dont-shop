@@ -75,6 +75,7 @@ import { registerFieldPermissionsRoutes } from './routes/field-permissions.js';
 import { registerGdprRoutes } from './routes/gdpr.js';
 import { registerLegalRoutes } from './routes/legal.js';
 import { registerMatchingRoutes } from './routes/matching.js';
+import { parseSentryDsn, registerMonitoringTunnelRoutes } from './routes/monitoring-tunnel.js';
 import { registerAdminInboxRoutes } from './routes/admin-inbox.js';
 import { registerModerationAdminRoutes } from './routes/moderation-admin.js';
 import { registerSupportRoutes } from './routes/support.js';
@@ -934,6 +935,16 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
   // implementation was log-only (winston → Loki, no DB). Folds here so
   // the SPA's analytics flushes don't pay an extra http-proxy hop.
   await registerAnalyticsRoutes(server, { logger });
+  // POST /api/v1/monitoring/errors — forwards the SPAs' Sentry envelopes to
+  // the private GlitchTip. Only when SENTRY_TUNNEL_DSN is set; a value that is
+  // not a DSN fails boot rather than silently dropping frontend errors.
+  if (config.sentryTunnelDsn) {
+    const tunnelDsn = parseSentryDsn(config.sentryTunnelDsn);
+    if (!tunnelDsn) {
+      throw new Error('SENTRY_TUNNEL_DSN is not a valid Sentry DSN');
+    }
+    await registerMonitoringTunnelRoutes(server, { dsn: tunnelDsn, logger });
+  }
 
   // /api/v1/analytics/{adoption-metrics,application-analytics,
   // pet-performance,stage-distribution} — the rescue SPA's Analytics

@@ -89,6 +89,18 @@ export const redactSentryContext = <
   return event;
 };
 
+// The gateway route that forwards envelopes to the private GlitchTip
+// (services/gateway/src/routes/monitoring-tunnel.ts).
+const SENTRY_TUNNEL_PATH = '/api/v1/monitoring/errors';
+
+/**
+ * The URL the SDK sends error reports to: the gateway's tunnel route on the
+ * API host. The error tracker itself is private, so browsers never reach it
+ * directly. An empty base URL gives a same-origin path.
+ */
+export const sentryTunnelUrl = (apiBaseUrl: string | undefined): string =>
+  `${(apiBaseUrl ?? '').replace(/\/+$/, '')}${SENTRY_TUNNEL_PATH}`;
+
 export type SentryInitOptions = {
   /** Sentry DSN — typically read from VITE_SENTRY_DSN by the caller. */
   dsn: string | undefined;
@@ -96,6 +108,11 @@ export type SentryInitOptions = {
   appName: 'admin' | 'client' | 'rescue';
   /** Vite mode (e.g. development / production / staging). */
   environment: string;
+  /**
+   * Where the SDK posts envelopes instead of the DSN host — normally
+   * `sentryTunnelUrl(import.meta.env.VITE_API_BASE_URL)`. Optional.
+   */
+  tunnel?: string;
   /** Build/release identifier. Optional. */
   release?: string;
   /** Sample rate for performance traces. Defaults to 0.1. */
@@ -144,6 +161,7 @@ export const initSentry = (options: SentryInitOptions): void => {
     appName,
     environment,
     release,
+    tunnel,
     tracesSampleRate = 0.1,
     replaysSessionSampleRate = 0,
     replaysOnErrorSampleRate = 0,
@@ -162,6 +180,7 @@ export const initSentry = (options: SentryInitOptions): void => {
 
   Sentry.init({
     dsn,
+    tunnel,
     dataCollection: DATA_COLLECTION,
     environment,
     release,
