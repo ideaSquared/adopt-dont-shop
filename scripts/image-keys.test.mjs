@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   IMAGES,
+  appArgs,
   bakeTarget,
   buildInputs,
   contentKey,
@@ -65,9 +66,37 @@ describe('buildInputs', () => {
         'vite.shared.config.ts',
         'scripts/check-css-vars.mjs',
         'scripts/app-runtime-config.sh',
+        'scripts/upload-sourcemaps.sh',
         'packages/lib.api',
       ])
     );
+  });
+});
+
+describe('appArgs', () => {
+  // A frontend built before the source map upload was pointed somewhere new
+  // never uploaded there, so a new target means a rebuild, not a reuse.
+  it('includes where the source maps are uploaded', () => {
+    const env = {
+      SENTRY_ORG: 'ideasquared',
+      SENTRY_URL: 'https://glitchtip.example.com/',
+      SENTRY_PROJECT_CLIENT: 'ads-staging',
+    };
+    expect(appArgs('app-client', env)).toMatchObject({
+      SENTRY_ORG: 'ideasquared',
+      SENTRY_URL: 'https://glitchtip.example.com/',
+      SENTRY_PROJECT: 'ads-staging',
+    });
+  });
+
+  it('never hashes the upload secrets', () => {
+    const env = {
+      SENTRY_AUTH_TOKEN: 't',
+      SENTRY_ACCESS_CLIENT_ID: 'i',
+      SENTRY_ACCESS_CLIENT_SECRET: 's',
+    };
+    const values = Object.values(appArgs('app-client', env));
+    ['t', 'i', 's'].forEach(secret => expect(values).not.toContain(secret));
   });
 });
 

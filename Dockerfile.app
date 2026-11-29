@@ -95,6 +95,7 @@ ARG VITE_STATSIG_CLIENT_KEY=""
 # Sentry sourcemap upload args (optional — build skips upload when secret absent)
 ARG SENTRY_ORG=""
 ARG SENTRY_PROJECT=""
+ARG SENTRY_URL=""
 ARG DEPLOY_SHA=""
 
 # Workspace metadata + pruned lockfile (cache-friendly install layer).
@@ -144,21 +145,16 @@ RUN node scripts/check-runtime-require.mjs /app/apps/${APP_NAME}/dist
 COPY --chown=viteuser:nodejs scripts/check-css-vars.mjs ./scripts/
 RUN node scripts/check-css-vars.mjs /app/apps/${APP_NAME}/dist
 
-# Upload sourcemaps to Sentry using a BuildKit secret so the auth token never
-# lands in an image layer. Gracefully skips when the secret is absent so local
-# and CI builds work without Sentry credentials configured.
+# Inject debug IDs and upload the source maps to GlitchTip (SENTRY_URL) through
+# its Cloudflare Access hostname. The auth token and the Access service token
+# are BuildKit secrets, so they never land in an image layer or the image
+# history. Skips with a warning when not configured, and warns rather than
+# fails when the upload does: see scripts/upload-sourcemaps.sh.
+COPY --chown=viteuser:nodejs scripts/upload-sourcemaps.sh ./scripts/
 RUN --mount=type=secret,id=sentry_auth \
-    if [ -s /run/secrets/sentry_auth ] && [ -n "$SENTRY_ORG" ] && [ -n "$SENTRY_PROJECT" ]; then \
-      export SENTRY_AUTH_TOKEN=$(cat /run/secrets/sentry_auth); \
-      pnpm dlx @sentry/cli sourcemaps inject /app/apps/${APP_NAME}/dist && \
-      pnpm dlx @sentry/cli sourcemaps upload \
-        --org "$SENTRY_ORG" \
-        --project "$SENTRY_PROJECT" \
-        --release "$DEPLOY_SHA" \
-        /app/apps/${APP_NAME}/dist; \
-    else \
-      echo "WARNING: SENTRY_AUTH_TOKEN (or SENTRY_ORG/SENTRY_PROJECT) not set — skipping sourcemap upload. Production stack traces for this image will NOT be symbolicated (ADS-1319)."; \
-    fi
+    --mount=type=secret,id=sentry_access_client_id \
+    --mount=type=secret,id=sentry_access_client_secret \
+    sh scripts/upload-sourcemaps.sh /app/apps/${APP_NAME}/dist
 
 # Strip sourcemaps from the dist directory before they are copied into the
 # nginx image — sourcemaps must never be served to end users.
