@@ -61,7 +61,37 @@ cd /opt/ads/$ENV
    | `ERROR: <VAR> missing from .env`, empty password                                       | A host `.env` value is missing.                                                                                                  |
    | `OOMKilled` (`docker inspect <name> -f '{{.State.OOMKilled}}'`)                        | The host ran out of memory.                                                                                                      |
 
-2. Check which overlays this host has turned on:
+   An empty or normal-looking log means the process is fine and only its healthcheck fails. Go to
+   step 2.
+
+2. Read the healthcheck's own output, which `docker logs` does not show:
+
+   ```bash
+   docker inspect <failing container> --format '{{json .State.Health.Log}}' | tail -c 800
+   ```
+
+   | Healthcheck output says                                                          | Cause                                                                                                                                           | Fix                                                                                                                                         |
+   | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `exec: "/bin/sh": stat /bin/sh: no such file or directory`, `wget: not found`    | The image is distroless (no shell, no `wget`), so a `CMD-SHELL wget …` probe can never pass. Loki 3.x and Tempo 3.x are.                        | Use the binary's own probe (Tempo: `/tempo -health`), or drop the healthcheck and make dependents wait for `service_started` (Loki, #1847). |
+   | `wget: can't connect to remote host: Connection refused` while the service is up | busybox `wget` resolves `localhost` to `::1` first and does not fall back to IPv4, and the service listens on IPv4 only (nginx `listen 2375;`). | Probe `127.0.0.1`, not `localhost` (docker-socket-proxy, #1849).                                                                            |
+   | Nothing: the log is empty and the container exits within a second                | The container never got far enough to run its healthcheck. Back to step 1.                                                                      | Postgres under `cap_drop: ALL` without `cap_add` (glitchtip-postgres, #1844).                                                               |
+
+   Lines that look alarming but are not the cause:
+   - docker-socket-proxy logs `[emerg] initgroups(root, 0) failed (1: Operation not permitted)`. Its
+     nginx workers run as root without `CAP_SETGID`; the worker logs this and serves requests anyway.
+
+3. If a container is `Restarting (0)`, exit code 0, it is exiting cleanly in a loop. It does not fail
+   the deploy if nothing waits on it, so you may only notice afterwards:
+
+   ```bash
+   docker inspect <name> --format '{{json .Config.Cmd}} exit={{.State.ExitCode}}'
+   ```
+
+   `null exit=0` means it has no command. Compose clears an image's default CMD whenever a service
+   sets `entrypoint:`, so a wrapper entrypoint that ends in `exec "$@"` runs nothing. Set `command:`
+   explicitly to the image's own CMD (glitchtip-web, #1850).
+
+4. Check which overlays this host has turned on:
 
    ```bash
    grep -E '^(OBSERVABILITY|GLITCHTIP)_ENABLED=' .env
@@ -125,10 +155,41 @@ switch overlays off without deleting their volumes. To undo step 1, set the flag
 
 ## Fix and re-enable
 
-1. Fix the cause from Diagnosis step 1 in the repo (compose file, secret mode) by PR, or on the host
-   (`.env` value, file mode).
-2. Set the overlay flag back to `true` in `/opt/ads/$ENV/.env`.
-3. Deploy again with `ship deploy ads <env>`, and check that the run passes its health gate.
+1. Fix the cause from Diagnosis in the repo (compose file, secret mode) by PR, or on the host (`.env`
+   value, file mode).
+2. **Test the overlay before deploying it.** A deploy finds one broken container at a time and takes
+   the app down each time. This starts only the overlay's containers and leaves the app alone
+   (`--no-deps`), so every remaining failure shows at once. Copy the fixed compose file to the host
+   first, or make the same one-line edit there; the next deploy overwrites it either way.
+
+   ```bash
+   docker compose -f $COMPOSE -f docker-compose.observability.yml --env-file .env up -d --no-deps \
+     loki tempo prometheus alertmanager grafana node-exporter docker-socket-proxy cadvisor \
+     postgres-exporter redis-exporter blackbox-exporter
+   ```
+
+   For GlitchTip, use `-f docker-compose.glitchtip.yml` and `glitchtip-postgres glitchtip-redis
+glitchtip-migrate glitchtip-web glitchtip-worker`. After about 3 minutes every one should be `Up` or
+   `Up (healthy)`, and none `Restarting`:
+
+   ```bash
+   docker ps -a --format 'table {{.Names}}\t{{.Status}}' | grep -E "$ENV-|${ENV}_"
+   ```
+
+3. Set the overlay flag back to `true` in `/opt/ads/$ENV/.env`.
+4. Deploy again with `ship deploy ads <env>`, and check that the run passes its health gate.
+
+## History
+
+Enabling both overlays on staging for the first time (2026-11-29) failed four times in a row, one
+container each. All four were config bugs that had never run on a host:
+
+| Container           | Symptom                                  | Cause                                | Fixed by |
+| ------------------- | ---------------------------------------- | ------------------------------------ | -------- |
+| glitchtip-postgres  | unhealthy within 1s, deploy aborted      | `cap_drop: ALL` with no `cap_add`    | #1844    |
+| loki                | unhealthy after ~2.5 min, deploy aborted | distroless image, `wget` healthcheck | #1847    |
+| docker-socket-proxy | unhealthy after ~2.5 min, deploy aborted | `localhost` probe, IPv4-only nginx   | #1849    |
+| glitchtip-web       | `Restarting (0)`, deploy passed          | `entrypoint:` cleared the image CMD  | #1850    |
 
 ## Escalate
 
@@ -138,8 +199,10 @@ Hand over the failing container's name and its `docker logs`, plus the deploy ru
 ## Capture
 
 ```bash
-docker ps -a --format 'table {{.Names}}\t{{.Status}}' > /tmp/deploy-up-failed-$(date +%s).txt
-docker logs <failing container> --tail 200 >> /tmp/deploy-up-failed-$(date +%s).txt 2>&1
+OUT=/tmp/deploy-up-failed-$(date +%s).txt
+docker ps -a --format 'table {{.Names}}\t{{.Status}}' > "$OUT"
+docker logs <failing container> --tail 200 >> "$OUT" 2>&1
+docker inspect <failing container> --format '{{json .State.Health.Log}}' >> "$OUT"
 ```
 
 ## Related

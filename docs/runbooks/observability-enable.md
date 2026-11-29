@@ -30,9 +30,11 @@ The two are independent — enable either or both.
 
 ## 1. Provision files onto the host
 
-The deploy host holds no repo checkout (`deploy.yml`), so copy the overlay
-compose file(s) and the config tree to `/opt/ads/<env>/` alongside the base
-compose, preserving paths:
+Nothing to copy by hand: since ADS-1312, every deploy (`deploy.yml`'s "Copy
+deploy config to server" step) ships the overlay compose files, `observability/`
+and `infra/prometheus/rules/` to `/opt/ads/<env>/`, overwriting what is there.
+The one exception is the git-ignored secret in step 4, which you create on the
+host. For reference, the host ends up with:
 
 ```
 /opt/ads/<env>/
@@ -59,15 +61,16 @@ compose file already provisions.
 
 `observability/prometheus/prometheus.yml`'s `blackbox-public-endpoints` job
 ships with a placeholder target (`https://REPLACE_WITH_PUBLIC_HOSTNAME/`).
-Prometheus config has no env-var interpolation, so edit the file on the host
-before starting the stack:
+Prometheus config has no env-var interpolation. Editing the file on the host
+works only until the next deploy, which overwrites it:
 
 ```bash
 sed -i 's#https://REPLACE_WITH_PUBLIC_HOSTNAME/#https://<your-prod-hostname>/#' \
   /opt/ads/<env>/observability/prometheus/prometheus.yml
 ```
 
-(e.g. `scp -r docker-compose.observability.yml infra observability deploy@$HOST:/opt/ads/production/`)
+To keep it, change the target in the repo by PR. Until then the probe fails
+against the placeholder; nothing else depends on it.
 
 ## 2. Set host `.env` values
 
@@ -106,6 +109,15 @@ pattern as the base stack's `db_password`/`redis_password` (see
 Leave `SENTRY_DSN` unset for now — you mint it from GlitchTip in step 6.
 
 ## 3. Deploy
+
+> ⚠️ **One unhealthy overlay container takes the app down.** If any container
+> in an overlay fails its healthcheck, `docker compose up -d` stops part-way,
+> after it has already recreated the app containers, and leaves them stopped.
+> The deploy's auto-rollback never runs. The first staging enable hit this four
+> times. Before the first deploy with an overlay on, start the overlay alone
+> with `--no-deps` and check every container comes up, as described in
+> [`deploy-stack-down.md`](./deploy-stack-down.md#fix-and-re-enable) step 2.
+> If a deploy does take the stack down, that runbook brings it back.
 
 Re-run `.github/workflows/deploy.yml` for the environment. With the flags set,
 the deploy layers the overlay(s) into `docker compose up -d` automatically.
