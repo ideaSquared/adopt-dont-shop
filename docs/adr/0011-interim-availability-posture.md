@@ -2,7 +2,8 @@
 
 - Status: Accepted (2026-08-28). The first promotion-trigger item —
   auto-rollback-on-failed-health — is now **implemented** in `deploy.yml` (see
-  the note under "Promotion triggers"). The rest of the HA build (start-first,
+  the note under "Promotion triggers"), per image since
+  [ADR 0018](./0018-independent-image-deploys.md). The rest of the HA build (start-first,
   multi-host, managed datastores) remains deferred per the decision below.
 - Date: 2026-08-28
 - Scope: production availability / SLA posture. Builds on
@@ -71,6 +72,10 @@ ADR 0009's Option A → B → C order:
   — so a bad rollout self-heals to the last-known-good version instead of
   waiting on a manual `rollback.yml` dispatch. (Reverts images only; safe under
   the expand/contract migration contract — proposed ADR 0008.)
+  **Amended (2026-11-29, [ADR 0018](./0018-independent-image-deploys.md)):** the
+  rollback is now per image, not whole stack. The failed image rolls back with
+  every caller that changed in the same deploy (`scripts/deploy-rollout.sh`);
+  healthy, independent changes stay deployed.
 - **A committed availability SLA, or an RPO/RTO tighter than 24h / 2h** → build
   PITR (ADR 0007) and/or a warm Postgres standby.
 - **Traffic that can no longer absorb the deploy-window downtime** → build

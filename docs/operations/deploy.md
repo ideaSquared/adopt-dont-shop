@@ -146,6 +146,8 @@ docker compose -f docker-compose.prod.yml exec -T service-gateway \
 
 ## Rollout order and per-image rollback
 
+Decision record: [ADR 0018](../adr/0018-independent-image-deploys.md).
+
 The host does not `up -d` everything at once. `scripts/deploy-plan.mjs` (run on the Actions runner) reads the gRPC call graph from the source (a service calls another when its code reads that service's `<NAME>_GRPC_URL`; the frontends call the gateway) and orders the images into tiers, servers before callers. Services that call each other (pets and rescue) share a tier. `scripts/deploy-rollout.sh` then, on the host:
 
 1. starts the non-release services (database, redis, nats, nginx, observability);

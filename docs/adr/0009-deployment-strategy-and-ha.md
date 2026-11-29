@@ -3,8 +3,10 @@
 - Status: Superseded by [ADR 0011](./0011-interim-availability-posture.md)
   (2026-08-28) for the eyes-on launch phase. Option A step 1
   (auto-rollback-on-failed-health) is implemented in
-  `.github/workflows/deploy.yml` (`rollback_and_fail`); the remaining options
-  survive as the option survey ADR 0011 defers to.
+  `.github/workflows/deploy.yml`, per image since
+  [ADR 0018](./0018-independent-image-deploys.md) (`scripts/deploy-rollout.sh`;
+  the whole-stack `rollback_and_fail` described below is gone); the remaining
+  options survive as the option survey ADR 0011 defers to.
 - Date: 2026-08-05
 - Scope: `.github/workflows/deploy.yml`, `.github/workflows/rollback.yml`,
   `docker-compose.prod.yml` — production release mechanics and single-host
