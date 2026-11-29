@@ -6,6 +6,7 @@ vi.mock('@opentelemetry/api', () => ({
 }));
 
 import { BASE_LOG_FIELDS, createLogger, memorySink } from './logger.js';
+import { __resetMetricsForTest, getMetricsRegistry } from './metrics.js';
 import { runWithRequestId } from './request-id.js';
 
 const ENV_KEYS = ['LOG_LEVEL', 'LOKI_URL', 'NODE_ENV', 'DEPLOY_ENV'] as const;
@@ -41,6 +42,21 @@ describe('createLogger', () => {
       message: 'pet archived',
       meta: { petId: 'p1' },
     });
+  });
+
+  it('counts each event by level in log_events_total, so a rise in errors can alert', async () => {
+    __resetMetricsForTest();
+    const logger = createLogger({ serviceName: 'svc', fields: [], sink: memorySink() });
+
+    logger.error('sync failed');
+    logger.error('sync failed');
+    logger.warn('retrying');
+
+    const metrics = await getMetricsRegistry().metrics();
+    expect(metrics).toContain('log_events_total{level="error"} 2');
+    expect(metrics).toContain('log_events_total{level="warn"} 1');
+    expect(metrics).toContain('log_events_total{level="info"} 0');
+    __resetMetricsForTest();
   });
 
   it('refuses to declare a field that holds personal data', () => {

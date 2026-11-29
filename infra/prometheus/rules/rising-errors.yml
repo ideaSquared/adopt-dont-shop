@@ -1,0 +1,54 @@
+# Rising-error rules.
+#
+# The error-rate and burn-rate rules fire on a fixed share of failed requests.
+# These fire when errors climb well above the same signal's own previous day,
+# which also catches failures outside a request (scheduled jobs, NATS
+# subscribers) and attacks that return correct 4xx answers.
+#
+#   log_events_total{level}        counter — every log event a service writes
+#     (packages/observability/src/metrics.ts). Service identity is the scrape
+#     `job` label. Every level is exported at 0 from start-up, so the baseline
+#     exists before the first error.
+#   auth_logins_total{outcome}     counter — login attempts by outcome
+#     (services/auth/src/grpc/auth-metrics.ts)
+#
+# Each rule needs both an absolute floor (so one error on a quiet service does
+# not fire) and a rate of at least 3x the previous 24 hours.
+groups:
+  - name: ads-rising-errors
+    interval: 30s
+    rules:
+      - alert: ErrorLogsRising
+        expr: |
+          sum by (job) (increase(log_events_total{level="error"}[15m])) > 10
+          and
+          sum by (job) (rate(log_events_total{level="error"}[15m]))
+            > 3 * sum by (job) (rate(log_events_total{level="error"}[1d] offset 15m))
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.job }} is logging errors at over 3x its usual rate'
+          description: >-
+            {{ $labels.job }} wrote more than 10 error-level log events in 15
+            minutes, at over three times its rate across the previous 24 hours.
+          runbook: docs/runbooks/rising-errors.md
+
+      # Credential stuffing or password spraying: rejected logins are correct
+      # answers, so no error-rate rule sees them.
+      - alert: FailedLoginsRising
+        expr: |
+          sum(increase(auth_logins_total{outcome="invalid_credentials"}[15m])) > 20
+          and
+          sum(rate(auth_logins_total{outcome="invalid_credentials"}[15m]))
+            > 3 * (sum(rate(auth_logins_total{outcome="invalid_credentials"}[1d] offset 15m)) or vector(0))
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Failed logins at over 3x the usual rate'
+          description: >-
+            More than 20 logins were rejected for invalid credentials in 15
+            minutes, at over three times the rate across the previous 24 hours.
+            Possible credential stuffing or password spraying.
+          runbook: docs/runbooks/failed-login-spike.md

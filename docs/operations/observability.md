@@ -85,6 +85,21 @@ the logs.
 
 - Rules: `infra/prometheus/rules/`, with promtool unit tests in `infra/prometheus/tests/` (CI runs them in
   "Validate Observability Config").
+- **Every alert names its runbook** in the `runbook` annotation (a path under `docs/runbooks/`).
+  `scripts/alert-runbooks.test.mjs` fails the build if an alert has none or points at a file that does not exist.
+- **Every alert carries `env`** (`staging` / `production`): a Prometheus external label, set from the Compose
+  project name by `docker-compose.observability.yml`. Staging and production post to the same Discord channel, so
+  this label is what tells them apart.
+- **Rising errors** (`rising-errors.yml`), both `warning`:
+  - `ErrorLogsRising`: a service wrote more than 10 error-level log events in 15 minutes, at over 3x its own
+    previous 24 hours (`log_events_total{level}`, counted by the shared logger). Catches failures that never
+    return a 5xx: scheduled jobs, NATS subscribers. Runbook: [`rising-errors.md`](../runbooks/rising-errors.md).
+  - `FailedLoginsRising`: more than 20 rejected logins in 15 minutes, at over 3x the previous 24 hours. Runbook:
+    [`failed-login-spike.md`](../runbooks/failed-login-spike.md).
+  - GlitchTip posts a new issue once, and again when one issue passes 20 events in 5 minutes (runbook §6c). This
+    is the only rising-error alert that covers the three browser apps.
+- Fixed-threshold error alerts: `HighErrorRate` (HTTP 5xx over 1%), `HighGrpcErrorRate`, and the `SLOBurnRate*`
+  pairs (`critical` on the fast window).
 - Routing: Alertmanager → ideasquared-bot `/alert/alertmanager/ads` → Discord. **Only `critical` firing alerts
   ping `@everyone`**; warnings and resolved alerts post without a ping. GlitchTip new-issue posts never ping.
 - gRPC error-rate alerts (`HighGrpcErrorRate`, `SLOBurnRate*Grpc`) count only server faults: `UNKNOWN` 2,
@@ -94,6 +109,42 @@ the logs.
   `active.yml` on every deploy and rollback. Staging probes `https://staging.adoptdontshop.app/` with module
   `http_reachable` (200 **or 401**, because staging is behind the staging password).
 - Silence noise during setup: Alertmanager UI over an SSH tunnel → **New silence**.
+
+## From an alert to the cause
+
+1. Discord post: the alert name, `env`, and the runbook path. Open the runbook.
+2. `idea errors ads --env staging --frames` or GlitchTip: which error, in which release.
+3. The GlitchTip issue's `request_id` tag → that request's log lines in Loki
+   ([above](#from-an-error-to-its-logs)).
+4. A log line's `meta.trace_id` → the request's spans in Tempo (Grafana → Explore → Tempo), across the gateway
+   and every service it called.
+
+Warnings are traceable the same way: `idea logs ads --level warn`, or `{level="warn"}` in Loki, each line with
+its `requestId` and `trace_id`.
+
+## Security signals
+
+What is recorded today for running a safe platform, and what watches it.
+
+| Signal                                             | Where                                                                                     | Watched by                         |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------- |
+| Logins, registrations, token refreshes by outcome  | `auth_logins_total`, `auth_registrations_total`, `auth_token_refreshes_total`             | `FailedLoginsRising` (logins only) |
+| Rate-limit hits and per-email login limiter trips  | `gateway_rate_limit_hits_total`, `gateway_login_email_ratelimit_trips_total`              | `GatewayRateLimitSpike`            |
+| WebSocket handshake rejects, revoked-session drops | `gateway_ws_handshake_ratelimit_rejects_total`, `gateway_ws_revocation_disconnects_total` | nothing                            |
+| Every state change (`*.actionTaken`)               | `services/audit`, kept in Postgres                                                        | admin app audit views; no alert    |
+| Login history and active sessions per user         | admin app → Security Center                                                               | a person, during an incident       |
+| GDPR erasure progress                              | `gdpr_sagas`                                                                              | `GdprSaga*` alerts                 |
+| Permission denials                                 | `grpc_handler_duration_seconds_count{code="7"}`                                           | nothing (see gaps)                 |
+
+Known gaps, none fixed here:
+
+- No alert on a rise in permission denials (`code="7"`) or failed token refreshes, which is what a stolen or
+  replayed token looks like.
+- Content-Security-Policy violations are not collected: the policy has no report endpoint.
+- Browser error volume is not in Prometheus, so the GlitchTip threshold alert is its only alert.
+- There is no personal-data-breach runbook (who decides, the ICO 72-hour report). `failed-login-spike.md` points
+  at the obligation but there is no procedure.
+- `idea logs ads` cannot filter by request id (Agent Idea reads labels only), so step 3 above needs Grafana.
 
 ## Analytics
 
@@ -122,7 +173,10 @@ Each item links to the step-by-step guide. Ticked items were done on 2026-11-29.
       `docs/ads-tunnel.md` §1–6.
 - [x] Staff browser access to GlitchTip (GitHub sign-in, `GLITCHTIP_DOMAIN`): agent-idea `docs/ads-tunnel.md`.
 - [ ] Invite each developer to GlitchTip: runbook §6 step 4.
-- [ ] GlitchTip new-issue alerts to Discord: runbook §6c.
+- [ ] GlitchTip alerts to Discord, new issue and 20 events in 5 minutes: runbook §6c.
+- [ ] ideasquared-bot: show the `env` label in the Discord post. Today (`src/alert.ts`) it prints the alert
+      name, summary, description and `Runbook: <path>` as plain text, and ignores `env`, so a post does not yet
+      say which environment fired.
 - [ ] Frontend source maps: runbook §6b.
 - [ ] Production: repeat with `production-vars`, `/opt/ads/production`, a production GlitchTip project and Statsig
       project.
@@ -195,14 +249,15 @@ doesn't fall back from `localhost` to IPv4 (use `127.0.0.1`); Compose clears an 
 
 ## Where everything is
 
-| Topic                                                              | Document                                                                                                                      |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| Turning the stack on, DSNs, source maps, alerts                    | [`runbooks/observability-enable.md`](../runbooks/observability-enable.md)                                                     |
-| A deploy took the stack down                                       | [`runbooks/deploy-stack-down.md`](../runbooks/deploy-stack-down.md)                                                           |
-| Prometheus/Grafana/Loki down                                       | [`runbooks/observability-stack-down.md`](../runbooks/observability-stack-down.md)                                             |
-| Maintenance mode (gateway file switch; there is no Statsig switch) | [`runbooks/maintenance-mode.md`](../runbooks/maintenance-mode.md)                                                             |
-| SLOs and alert severities                                          | [`slo.md`](../slo.md), [`runbooks/README.md`](../runbooks/README.md)                                                          |
-| Tunnel, Access, `idea logs/errors ads`, staff access to GlitchTip  | agent-idea [`docs/ads-tunnel.md`](https://github.com/ideaSquared/agent-idea/blob/main/docs/ads-tunnel.md)                     |
-| Alertmanager and GlitchTip → Discord                               | ideasquared-bot [`README.md`](https://github.com/ideaSquared/ideasquared-bot/blob/master/README.md)                           |
-| Feature flags (Statsig)                                            | [`apps/client/src/docs/STATSIG_FEATURE_FLAGS.md`](../../apps/client/src/docs/STATSIG_FEATURE_FLAGS.md), `feature-flags` skill |
-| Environment variables                                              | [`env-reference.md`](../env-reference.md)                                                                                     |
+| Topic                                                              | Document                                                                                                                           |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Turning the stack on, DSNs, source maps, alerts                    | [`runbooks/observability-enable.md`](../runbooks/observability-enable.md)                                                          |
+| Errors rising, failed logins rising                                | [`runbooks/rising-errors.md`](../runbooks/rising-errors.md), [`runbooks/failed-login-spike.md`](../runbooks/failed-login-spike.md) |
+| A deploy took the stack down                                       | [`runbooks/deploy-stack-down.md`](../runbooks/deploy-stack-down.md)                                                                |
+| Prometheus/Grafana/Loki down                                       | [`runbooks/observability-stack-down.md`](../runbooks/observability-stack-down.md)                                                  |
+| Maintenance mode (gateway file switch; there is no Statsig switch) | [`runbooks/maintenance-mode.md`](../runbooks/maintenance-mode.md)                                                                  |
+| SLOs and alert severities                                          | [`slo.md`](../slo.md), [`runbooks/README.md`](../runbooks/README.md)                                                               |
+| Tunnel, Access, `idea logs/errors ads`, staff access to GlitchTip  | agent-idea [`docs/ads-tunnel.md`](https://github.com/ideaSquared/agent-idea/blob/main/docs/ads-tunnel.md)                          |
+| Alertmanager and GlitchTip → Discord                               | ideasquared-bot [`README.md`](https://github.com/ideaSquared/ideasquared-bot/blob/master/README.md)                                |
+| Feature flags (Statsig)                                            | [`apps/client/src/docs/STATSIG_FEATURE_FLAGS.md`](../../apps/client/src/docs/STATSIG_FEATURE_FLAGS.md), `feature-flags` skill      |
+| Environment variables                                              | [`env-reference.md`](../env-reference.md)                                                                                          |

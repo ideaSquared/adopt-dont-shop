@@ -16,6 +16,7 @@ import {
 
 import { deployEnvironment } from './deploy-environment.js';
 import { createLokiSink, type LokiSink } from './loki-sink.js';
+import { recordLogEvent } from './metrics.js';
 import { getRequestId } from './request-id.js';
 
 // Fields every service may log. Shared packages (service-bootstrap, events, scheduler) type their
@@ -153,7 +154,10 @@ export const createLogger = <const F extends string>(opts: LoggerOptions<F>): Lo
     service: opts.serviceName,
     fields: opts.fields,
     level: resolveLogLevel(opts.logLevel),
-    sink: event => target(stampTraceContext(stampRequestId(event))),
+    sink: event => {
+      recordLogEvent(event.level);
+      target(stampTraceContext(stampRequestId(event)));
+    },
   });
 };
 

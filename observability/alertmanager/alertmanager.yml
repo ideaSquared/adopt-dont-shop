@@ -2,8 +2,11 @@
 #
 # Routes the SLO alert rules (infra/prometheus/rules/, loaded by Prometheus) by
 # their `severity` label. `critical` and `warning` both deliver to the
-# ideasquared-bot Worker (`ads-bot`), which posts them to Discord: firing alerts
-# with an @everyone ping, resolved notifications without one. The bot reads the
+# ideasquared-bot Worker (`ads-bot`), which posts them to Discord: only a firing
+# `critical` alert pings @everyone; warnings and resolved notifications post
+# without a ping. Every alert carries an `env` label (staging | production,
+# Prometheus external label), since both environments post to the same
+# channel. The bot reads the
 # severity from each alert's `severity` label, so one receiver serves both
 # routes; the routes below differ only in timing. `deadman` pings an external
 # dead-man's-switch service. There is no Slack/email/PagerDuty path, and
@@ -68,7 +71,7 @@ inhibit_rules:
 receivers:
   # ---- CRITICAL + WARNING -> ideasquared-bot -> Discord --------------------
   # Body is Alertmanager's standard webhook JSON (version 4), unchanged. The
-  # bot @everyone-pings on firing and stays quiet on resolved.
+  # bot @everyone-pings on a firing critical and posts everything else quietly.
   - name: 'ads-bot'
     webhook_configs:
       - url: https://ideasquared-bot.idea-squared.workers.dev/alert/alertmanager/ads

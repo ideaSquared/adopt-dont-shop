@@ -80,6 +80,8 @@ Documentation for the adopt-don't-shop monorepo, organised by audience: **Start 
 
 - [Runbooks index](./runbooks/README.md) — the on-call catalogue, with shared preconditions and routing
 - [5xx spike](./runbooks/5xx-spike.md) — diagnose elevated server errors
+- [Errors rising](./runbooks/rising-errors.md) — a service logs errors well above its usual rate
+- [Failed logins rising](./runbooks/failed-login-spike.md) — possible credential stuffing or password spraying
 - [DB pool exhaustion](./runbooks/db-pool-exhaustion.md) — recover from connection saturation
 - [Postgres disk full](./runbooks/postgres-disk-full.md) — out of disk; writes failing with "No space left on device"
 - [NATS down](./runbooks/nats-down.md) — the NATS/JetStream broker is down and events can't flow
