@@ -10,17 +10,19 @@ disable-model-invocation: true
 
 ## Existing components
 
-!`ls packages/lib.components/src/components/{ui,form,layout,navigation,data}/ 2>/dev/null`
+!`ls packages/lib.components/src/components/{ui,form,layout,navigation,data,charts,reports}/ 2>/dev/null`
 
 ## Component categories
 
 | Category     | Path                         | What goes here                                               |
 | ------------ | ---------------------------- | ------------------------------------------------------------ |
-| `ui`         | `src/components/ui/`         | Standalone display components (Badge, Alert, Avatar, Modal)  |
+| `ui`         | `src/components/ui/`         | Standalone display components (Badge, Alert, Card, Modal)    |
 | `form`       | `src/components/form/`       | Form inputs and controls (Input, SelectInput, CheckboxInput) |
-| `layout`     | `src/components/layout/`     | Structural layout components (Card, Container, Stack)        |
+| `layout`     | `src/components/layout/`     | Structural layout components (Container, Stack, BaseSidebar) |
 | `navigation` | `src/components/navigation/` | Navigation components (Navbar, Breadcrumbs, Footer)          |
 | `data`       | `src/components/data/`       | Data display (tables, lists) — add here if data-heavy        |
+| `charts`     | `src/components/charts/`     | Charts and metrics (BarChart, LineChart, MetricCard)         |
+| `reports`    | `src/components/reports/`    | Report builder parts (ReportBuilder, ReportRenderer)         |
 
 ## Step 1 — Write the test first (TDD)
 

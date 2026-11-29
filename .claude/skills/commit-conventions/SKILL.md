@@ -16,7 +16,7 @@ messages to:
 2. Generate the changelog automatically
 3. Group commits by section
 
-A commit that doesn't follow the convention is rejected by the husky pre-commit
+A commit that doesn't follow the convention is rejected by the husky commit-msg
 hook, and even if force-pushed, lands in the changelog as "Other" — invisible
 to reviewers.
 
@@ -174,7 +174,7 @@ handles a multi-commit PR fine.
 - Forgetting `BREAKING CHANGE:` → users get bitten by a silent major-shape change
 - Ticket at the front of the subject (`feat: ADS-712 add foo`) → put it at the
   end in parentheses (`feat: add foo (ADS-712)`)
-- Skipping the type → commitlint rejects the commit at pre-commit
+- Skipping the type → commitlint rejects the commit at commit-msg
 
 ## Quick reference
 

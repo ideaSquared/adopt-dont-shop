@@ -204,7 +204,7 @@ E2E tests are expensive — slow, flaky-prone, hard to debug. Prefer:
 | --------------------------------- | --------------------------------------------- |
 | Service business logic            | Backend Vitest (`backend-test` skill)         |
 | Component rendering / interaction | Frontend Vitest + RTL (`frontend-test` skill) |
-| API contract                      | Backend route test + supertest                |
+| API contract                      | Backend route test + `app.inject`             |
 | Cross-app or auth-state journey   | E2E                                           |
 | Real CSRF / cookie / proxy flow   | E2E                                           |
 

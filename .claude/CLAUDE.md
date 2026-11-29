@@ -159,8 +159,9 @@ HTTP response               gateway maps HandlerError → grpc.status → HTTP s
   `search_path` is `<schema>, public`. No cross-schema foreign keys; store the other
   aggregate's UUID and enforce integrity application-side.
 - Handlers throw `HandlerError` with one of `INVALID_ARGUMENT`, `UNAUTHENTICATED`,
-  `PERMISSION_DENIED`, `NOT_FOUND`, `ALREADY_EXISTS`, `INTERNAL`; the per-service `adapter.ts`
-  translates to grpc-js. `requirePermission` returns a boolean; the handler throws on `false`.
+  `PERMISSION_DENIED`, `NOT_FOUND`, `ALREADY_EXISTS`, `FAILED_PRECONDITION`, `UNAVAILABLE`,
+  `INTERNAL`; the per-service `adapter.ts` translates to grpc-js. `requirePermission` returns a
+  boolean; the handler throws on `false`.
 - Writes plus events go through `withTransaction(deps, async ({ client, publish }) => …)` from
   `@adopt-dont-shop/events`. Events are staged in a transactional outbox and relayed to NATS
   after commit. `services/audit` subscribes to `*.actionTaken` and persists every event.

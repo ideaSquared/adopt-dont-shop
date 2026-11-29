@@ -103,12 +103,16 @@ export async function createPet(
       type: 'pets.actionTaken',
       id: `pets.created.${petId}`,
       payload: {
+        eventId: randomUUID(),
         service: 'service.pets',
+        subject: 'pets.actionTaken',
         aggregateType: 'pet',
         aggregateId: petId,
-        action: 'create',
         actorUserId: principal.userId,
-        details: { name: req.name, rescueId: req.rescueId },
+        action: 'create',
+        outcome: 'success',
+        occurredAt: new Date().toISOString(),
+        payload: { name: req.name, rescueId: req.rescueId },
       },
     });
   });
@@ -126,7 +130,9 @@ Key points:
   string is the usual pattern; append a timestamp when the same aggregate
   can legitimately fire the same action twice.
 - `payload` conforms to `AuditEventPayload` in
-  `services/audit/src/nats/event-types.ts`.
+  `services/audit/src/nats/event-types.ts`. `eventId`, `outcome` and
+  `occurredAt` are required; the free-form event body goes in its own
+  `payload` field (there is no `details` field).
 
 ## Capturing before/after for UPDATEs
 
@@ -155,12 +161,16 @@ await withTransaction(deps, async ({ client, publish }) => {
     type: 'pets.actionTaken',
     id: `pets.updated.${petId}.${before.updated_at.toISOString()}`,
     payload: {
+      eventId: randomUUID(),
       service: 'service.pets',
+      subject: 'pets.actionTaken',
       aggregateType: 'pet',
       aggregateId: petId,
-      action: 'update',
       actorUserId: principal.userId,
-      details: { before, after },
+      action: 'update',
+      outcome: 'success',
+      occurredAt: new Date().toISOString(),
+      payload: { before, after },
     },
   });
 });
@@ -219,7 +229,7 @@ noise, audit for forensics.
   `services/audit` and no other service has grants against it. Publish the
   NATS event instead.
 - **Auditing reads that aren't sensitive** — noisy table, no value.
-- **Putting secrets in `details`** — durable leak.
+- **Putting secrets in `payload`** — durable leak.
 - **Inventing new `action` verbs that overlap with existing ones** (e.g.
   `user_created` when `create` + `aggregateType: 'user'` already conveys
   it).

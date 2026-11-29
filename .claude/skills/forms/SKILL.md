@@ -222,14 +222,14 @@ Use `FileUpload` from `lib.components/src/components/form/FileUpload`. It handle
   <FileUpload
     id="docs"
     accept="application/pdf,image/*"
-    maxSizeBytes={5 * 1024 * 1024}
-    onFilesAdded={files => setValues(v => ({ ...v, docs: files }))}
+    maxSize={5 * 1024 * 1024}
+    onFilesSelect={files => setValues(v => ({ ...v, docs: files }))}
   />
 </FormField>
 ```
 
-The backend upload guard checks MIME types again — see `enforceUploadMime`
-middleware. Don't rely on frontend filtering alone for security.
+The gateway checks uploads again — see `verifyUploadContent` in
+`services/gateway/src/routes/upload-content-checks.ts`. Don't rely on frontend filtering alone for security.
 
 ## Multi-step forms
 
