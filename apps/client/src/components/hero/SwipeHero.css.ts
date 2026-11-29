@@ -22,7 +22,10 @@ const floatIcon = keyframes({
 });
 
 export const heroContainer = style({
-  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+  // The original #667eea start stop measured 3.7:1 against white text, below
+  // AA (4.5:1) for the subtitle and feature cards. #4a5acf keeps the hue and
+  // measures 5.8:1 (4.7:1 under the featureCard overlay).
+  background: 'linear-gradient(135deg, #4a5acf 0%, #764ba2 100%)',
   position: 'relative',
   overflow: 'hidden',
   padding: '4rem 0 5rem',
@@ -90,9 +93,10 @@ export const mainHeading = style({
 });
 
 export const subtitle = style({
+  // Set here, not inherited: GlobalStyles colours every `p` slate.
+  color: 'white',
   fontSize: vars.typography.size.xl,
   marginBottom: vars.spacing['6'],
-  opacity: 0.9,
   maxWidth: '600px',
   marginLeft: 'auto',
   marginRight: 'auto',
@@ -255,13 +259,14 @@ globalStyle(`${featureCard} .icon`, {
 });
 
 globalStyle(`${featureCard} h3`, {
+  color: 'white',
   fontSize: vars.typography.size.xl,
   fontWeight: vars.typography.weight.semibold,
   marginBottom: '0.75rem',
 });
 
 globalStyle(`${featureCard} p`, {
-  opacity: 0.8,
+  color: 'white',
   lineHeight: 1.5,
 });
 
