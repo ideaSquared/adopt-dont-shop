@@ -415,10 +415,11 @@ to confirm an upload.
    reads repository-level values; it builds a staging frontend only when
    `publish-images` did not publish one, and such a rebuild skips the upload
    unless the same names are also set at repository level.
-   **While `publish-images` keeps failing** ("Expected 4 pushed images, got 5",
-   a known issue), every staging frontend is built by `deploy.yml`, so set the
-   same three secrets and five variables at repository level too: Settings →
-   Secrets and variables → Actions.
+   Until the fix for the "Expected 4 pushed images, got 5" failure of
+   `publish-images` is merged, every staging frontend is built by `deploy.yml`,
+   so set the same three secrets and five variables at repository level too:
+   Settings → Secrets and variables → Actions. Once it is merged, `publish-images`
+   signs and publishes the frontends and this is no longer needed.
 
 7. **Merge to `main`** (or re-run `publish-images`). `SENTRY_URL`,
    `SENTRY_ORG` and the projects are part of each frontend's content key
