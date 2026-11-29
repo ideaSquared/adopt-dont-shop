@@ -137,3 +137,30 @@ export function skipNodeModules(plugins: Plugin[]): Plugin[] {
     };
   });
 }
+
+/**
+ * sonner (the toast library) bakes its stylesheet into its JS and appends it to
+ * <head> as a <style> element when the module loads. The apps' CSP has
+ * `style-src 'self'` with no 'unsafe-inline', so the browser blocks that element
+ * and every toast renders unstyled. This stubs the injector out; the stylesheet
+ * itself is imported as a normal CSS file by lib.components' Toaster, so Vite
+ * emits it as a same-origin .css asset. The build fails if a sonner upgrade
+ * changes the injector's shape, rather than silently shipping the violation again.
+ * scripts/check-no-inline-style-injection.mjs checks the built output.
+ */
+export const sonnerNoInlineStyles: Plugin = {
+  name: 'sonner-no-inline-styles',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!/[\\/]sonner[\\/]dist[\\/]index\.m?js$/.test(id.split('?')[0])) {
+      return;
+    }
+    const injector = 'function __insertCSS(code) {';
+    if (!code.includes(injector)) {
+      this.error(
+        'sonner no longer defines __insertCSS(code): update sonnerNoInlineStyles in vite.shared.config.ts'
+      );
+    }
+    return { code: code.replace(injector, `${injector} return;`), map: null };
+  },
+};
