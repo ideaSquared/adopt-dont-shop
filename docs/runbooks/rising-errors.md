@@ -2,7 +2,7 @@
 
 > **Audience:** on-call, shell access on the host, no context.
 > **Last reviewed:** 2026-11-29
-> **Related alerts:** `ErrorLogsRising` (`warning`,
+> **Related alerts:** `ErrorLogsRising`, `FrontendErrorsRising` (`warning`,
 > `infra/prometheus/rules/rising-errors.yml`); a GlitchTip `🐞` post in Discord
 > (new issue, or an issue passing its event threshold).
 
@@ -10,6 +10,9 @@
 
 - Discord (`ads-github`): `ErrorLogsRising — service-<name> is logging errors at over 3x its usual rate`.
 - Or a `🐞 <error type>` post from GlitchTip.
+- Or `FrontendErrorsRising — Browser error reports at over 3x the usual rate`:
+  the browser apps are reporting errors, not a service. See
+  [Browser errors](#browser-errors).
 - Users may see nothing: errors in scheduled jobs and NATS subscribers never
   reach a browser, which is why this alert exists beside `HighErrorRate`.
 
@@ -64,6 +67,20 @@ this is an outage: switch to [`5xx-spike.md`](./5xx-spike.md).
    | NATS publish or subscribe errors              | [`nats-down.md`](./nats-down.md)                   |
    | Outbox relay or dead-letter errors            | [`outbox-backlog.md`](./outbox-backlog.md)         |
    | Started right after a deploy with a migration | [`migration-failure.md`](./migration-failure.md)   |
+
+## Browser errors
+
+`FrontendErrorsRising` counts reports the gateway forwarded to GlitchTip
+(`gateway_frontend_error_reports_total{outcome="forwarded"}`), not service
+logs, so skip `idea logs`. Open GlitchTip: the busiest issue names the app and
+its `release`. A release that shipped just before the alert: roll the frontend
+back ([`deploy-rollback.md`](./deploy-rollback.md)). Compare the outcomes in
+Prometheus; `rejected` or `upstream_error` climbing means the tunnel or
+GlitchTip is the problem, not the apps:
+
+```promql
+sum by (outcome) (increase(gateway_frontend_error_reports_total[15m]))
+```
 
 ## Mitigation
 

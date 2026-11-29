@@ -15,6 +15,7 @@
 // SDK's own fetch, which carries no CSRF header. Accepting a report changes no
 // user's state, so a forged one can do nothing an anonymous caller cannot.
 
+import { Counter, getMetricsRegistry } from '@adopt-dont-shop/observability';
 import type { FastifyInstance } from 'fastify';
 
 import type { ServiceLogger } from '../logger.js';
@@ -32,6 +33,33 @@ const TUNNEL_RATE_LIMIT = { max: 60, timeWindow: '1 minute' } as const;
 
 // The response headers the SDK reads to back off when GlitchTip rate-limits it.
 const PASSTHROUGH_HEADERS = ['retry-after', 'x-sentry-rate-limits'] as const;
+
+// Browser error reports by what became of them. Only these three values are
+// ever used as a label: nothing from the envelope reaches a metric.
+const REPORT_OUTCOMES = ['forwarded', 'rejected', 'upstream_error'] as const;
+type ReportOutcome = (typeof REPORT_OUTCOMES)[number];
+
+// Registry-change-aware singleton, as getOrCreateRateLimitCounter in server.ts,
+// so repeated registrations in tests do not throw "already registered". Every
+// outcome is exported at zero so the FrontendErrorsRising alert has a baseline
+// before the first report.
+let reportCounterEntry: { registryRef: object; counter: Counter<'outcome'> } | null = null;
+
+const getReportCounter = (): Counter<'outcome'> => {
+  const registry = getMetricsRegistry();
+  if (reportCounterEntry && reportCounterEntry.registryRef === registry) {
+    return reportCounterEntry.counter;
+  }
+  const counter = new Counter<'outcome'>({
+    name: 'gateway_frontend_error_reports_total',
+    help: 'Browser error reports received by the Sentry tunnel, by outcome (forwarded / rejected / upstream_error).',
+    labelNames: ['outcome'],
+    registers: [registry],
+  });
+  REPORT_OUTCOMES.forEach(outcome => counter.inc({ outcome }, 0));
+  reportCounterEntry = { registryRef: registry, counter };
+  return counter;
+};
 
 export type SentryDsn = {
   publicKey: string;
@@ -99,6 +127,8 @@ export const registerMonitoringTunnelRoutes = async (
 ): Promise<void> => {
   const { dsn, logger } = config;
   const fetchImpl = config.fetchImpl ?? fetch;
+  const reportCounter = getReportCounter();
+  const countReport = (outcome: ReportOutcome): void => reportCounter.inc({ outcome });
   const upstreamUrl = `${dsn.envelopeUrl}?sentry_key=${encodeURIComponent(dsn.publicKey)}`;
 
   // Encapsulated so the raw-body parser applies to this route only. The SDK
@@ -124,6 +154,7 @@ export const registerMonitoringTunnelRoutes = async (
       async (req, reply) => {
         const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
         if (!envelopeMatchesDsn(body.toString('utf8'), dsn)) {
+          countReport('rejected');
           return reply.code(400).send({ error: 'unknown project' });
         }
 
@@ -136,10 +167,12 @@ export const registerMonitoringTunnelRoutes = async (
             signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
           });
         } catch (err) {
+          countReport('upstream_error');
           logger.warn('error tracker unreachable', { route: MONITORING_TUNNEL_PATH }, err);
           return reply.code(502).send({ error: 'error tracker unreachable' });
         }
 
+        countReport(upstream.ok ? 'forwarded' : 'upstream_error');
         if (!upstream.ok) {
           // GlitchTip's body can echo the envelope: log the status only.
           logger.warn('error tracker rejected envelope', {

@@ -90,12 +90,21 @@ the logs.
 - **Every alert carries `env`** (`staging` / `production`): a Prometheus external label, set from the Compose
   project name by `docker-compose.observability.yml`. Staging and production post to the same Discord channel, so
   this label is what tells them apart.
-- **Rising errors** (`rising-errors.yml`), both `warning`:
+- **Rising errors** (`rising-errors.yml`), all `warning`:
   - `ErrorLogsRising`: a service wrote more than 10 error-level log events in 15 minutes, at over 3x its own
     previous 24 hours (`log_events_total{level}`, counted by the shared logger). Catches failures that never
     return a 5xx: scheduled jobs, NATS subscribers. Runbook: [`rising-errors.md`](../runbooks/rising-errors.md).
   - `FailedLoginsRising`: more than 20 rejected logins in 15 minutes, at over 3x the previous 24 hours. Runbook:
     [`failed-login-spike.md`](../runbooks/failed-login-spike.md).
+  - `PermissionDenialsRising`: more than 30 `PERMISSION_DENIED` handler calls in 15 minutes, at over 3x the
+    previous 24 hours (`grpc_handler_duration_seconds_count{code="7",direction="in"}`). Runbook:
+    [`suspicious-access.md`](../runbooks/suspicious-access.md).
+  - `FailedTokenRefreshesRising`: more than 10 failed refreshes in 15 minutes
+    (`auth_token_refreshes_total{outcome!="success"}`), at over 3x the previous 24 hours. Runbook:
+    [`suspicious-access.md`](../runbooks/suspicious-access.md).
+  - `FrontendErrorsRising`: more than 50 browser error reports forwarded to GlitchTip in 15 minutes, at over 3x
+    the previous 24 hours (`gateway_frontend_error_reports_total{outcome="forwarded"}`, counted by the Sentry
+    tunnel). Runbook: [`rising-errors.md`](../runbooks/rising-errors.md).
   - GlitchTip posts a new issue once, and again when one issue passes 20 events in 5 minutes (runbook §6c). This
     is the only rising-error alert that covers the three browser apps.
 - Fixed-threshold error alerts: `HighErrorRate` (HTTP 5xx over 1%), `HighGrpcErrorRate`, and the `SLOBurnRate*`
@@ -126,15 +135,15 @@ its `requestId` and `trace_id`.
 
 What is recorded today for running a safe platform, and what watches it.
 
-| Signal                                             | Where                                                                                     | Watched by                         |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------- |
-| Logins, registrations, token refreshes by outcome  | `auth_logins_total`, `auth_registrations_total`, `auth_token_refreshes_total`             | `FailedLoginsRising` (logins only) |
-| Rate-limit hits and per-email login limiter trips  | `gateway_rate_limit_hits_total`, `gateway_login_email_ratelimit_trips_total`              | `GatewayRateLimitSpike`            |
-| WebSocket handshake rejects, revoked-session drops | `gateway_ws_handshake_ratelimit_rejects_total`, `gateway_ws_revocation_disconnects_total` | nothing                            |
-| Every state change (`*.actionTaken`)               | `services/audit`, kept in Postgres                                                        | admin app audit views; no alert    |
-| Login history and active sessions per user         | admin app → Security Center                                                               | a person, during an incident       |
-| GDPR erasure progress                              | `gdpr_sagas`                                                                              | `GdprSaga*` alerts                 |
-| Permission denials                                 | `grpc_handler_duration_seconds_count{code="7"}`                                           | nothing (see gaps)                 |
+| Signal                                             | Where                                                                                     | Watched by                                                              |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Logins, registrations, token refreshes by outcome  | `auth_logins_total`, `auth_registrations_total`, `auth_token_refreshes_total`             | `FailedLoginsRising` (logins), `FailedTokenRefreshesRising` (refreshes) |
+| Rate-limit hits and per-email login limiter trips  | `gateway_rate_limit_hits_total`, `gateway_login_email_ratelimit_trips_total`              | `GatewayRateLimitSpike`                                                 |
+| WebSocket handshake rejects, revoked-session drops | `gateway_ws_handshake_ratelimit_rejects_total`, `gateway_ws_revocation_disconnects_total` | nothing                                                                 |
+| Every state change (`*.actionTaken`)               | `services/audit`, kept in Postgres                                                        | admin app audit views; no alert                                         |
+| Login history and active sessions per user         | admin app → Security Center                                                               | a person, during an incident                                            |
+| GDPR erasure progress                              | `gdpr_sagas`                                                                              | `GdprSaga*` alerts                                                      |
+| Permission denials                                 | `grpc_handler_duration_seconds_count{code="7"}`                                           | `PermissionDenialsRising`                                               |
 
 Known gaps, none fixed here:
 

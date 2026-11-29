@@ -8,20 +8,20 @@ that **actually exists** in the current stack (see the metrics table in
 
 ## Files
 
-| File                     | Rules                                                                                                   |
-| ------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `service-down.yml`       | `ServiceDown` — scrape `up == 0` per service                                                            |
-| `high-error-rate.yml`    | `HighErrorRate` (HTTP 5xx), `HighGrpcErrorRate` (gRPC server faults)                                    |
-| `p95-latency.yml`        | `HttpP95LatencyHigh`, `GrpcP95LatencyHigh`                                                              |
-| `gdpr-saga.yml`          | `GdprSagaFailed`, `GdprSagaTimedOut`, `GdprErasureRequestedNotCompleted`                                |
-| `gateway-resilience.yml` | `GatewayCircuitOpen`, `GatewayRateLimitSpike`                                                           |
-| `watchdog.yml`           | `Watchdog` — always-firing dead-man's-switch source (ADS-1307)                                          |
-| `host-resources.yml`     | `HostDiskSpaceLow`, `HostMemoryPressure`, `ContainerRestarting` (ADS-1313)                              |
-| `datastore.yml`          | `PostgresConnectionsNearMax`, `RedisDown`, `RedisMemoryHigh` (ADS-1313)                                 |
-| `external-probes.yml`    | `PublicEndpointDown`, `TlsCertificateExpiringSoon` (ADS-1307/1324)                                      |
-| `outbox.yml`             | `OutboxBacklogGrowing`, `DeadLetterIncreasing` (ADS-1324)                                               |
-| `slo-burn-rate.yml`      | Per-service multi-window burn-rate alerts, e.g. `SLOBurnRateFastHttp`, `SLOBurnRateSlowGrpc` (ADS-1324) |
-| `rising-errors.yml`      | `ErrorLogsRising` (error-level log events vs the previous day), `FailedLoginsRising` (rejected logins)  |
+| File                     | Rules                                                                                                                                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `service-down.yml`       | `ServiceDown` — scrape `up == 0` per service                                                                                                                                            |
+| `high-error-rate.yml`    | `HighErrorRate` (HTTP 5xx), `HighGrpcErrorRate` (gRPC server faults)                                                                                                                    |
+| `p95-latency.yml`        | `HttpP95LatencyHigh`, `GrpcP95LatencyHigh`                                                                                                                                              |
+| `gdpr-saga.yml`          | `GdprSagaFailed`, `GdprSagaTimedOut`, `GdprErasureRequestedNotCompleted`                                                                                                                |
+| `gateway-resilience.yml` | `GatewayCircuitOpen`, `GatewayRateLimitSpike`                                                                                                                                           |
+| `watchdog.yml`           | `Watchdog` — always-firing dead-man's-switch source (ADS-1307)                                                                                                                          |
+| `host-resources.yml`     | `HostDiskSpaceLow`, `HostMemoryPressure`, `ContainerRestarting` (ADS-1313)                                                                                                              |
+| `datastore.yml`          | `PostgresConnectionsNearMax`, `RedisDown`, `RedisMemoryHigh` (ADS-1313)                                                                                                                 |
+| `external-probes.yml`    | `PublicEndpointDown`, `TlsCertificateExpiringSoon` (ADS-1307/1324)                                                                                                                      |
+| `outbox.yml`             | `OutboxBacklogGrowing`, `DeadLetterIncreasing` (ADS-1324)                                                                                                                               |
+| `slo-burn-rate.yml`      | Per-service multi-window burn-rate alerts, e.g. `SLOBurnRateFastHttp`, `SLOBurnRateSlowGrpc` (ADS-1324)                                                                                 |
+| `rising-errors.yml`      | `ErrorLogsRising` (error-level log events vs the previous day), `FailedLoginsRising` (rejected logins), `PermissionDenialsRising`, `FailedTokenRefreshesRising`, `FrontendErrorsRising` |
 
 ## Assumptions
 
