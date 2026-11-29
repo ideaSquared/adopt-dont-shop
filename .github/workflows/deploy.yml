@@ -329,9 +329,10 @@ jobs:
 
       # Build once, deploy many: docker.yml's publish-images job pushes (and
       # cosign-signs) the 12 service images as <sha> and the 3 frontend images
-      # as <sha>-staging for every commit on main. Per image, reuse this
-      # commit's signed tag if it is in GHCR, else a signed image with the same
-      # content key (its inputs did not change, see scripts/image-keys.mjs),
+      # as <sha>-staging for every commit on main. Per image, reuse a signed
+      # image with the same content key (its inputs, and for a frontend its
+      # VITE_*/SENTRY_* build values, did not change, see scripts/image-keys.mjs;
+      # a service's own <sha> tag also counts, a frontend's <sha>-<env> does not),
       # and build only what is left (production frontends, whose VITE_* values
       # come from production-vars, a changed image after a failed publish, a
       # new week). An image is reused only if its digest passes the same
