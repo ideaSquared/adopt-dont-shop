@@ -159,6 +159,37 @@ The run fails when anything was rolled back, and its deployment status names the
 
 A rollback reverts images only, not the database: a forward migration must be backward compatible (expand/contract) for the previous image to run against the newer schema.
 
+## Post-deploy watchdog
+
+The health gates above only see the first minutes of an image's life. `scripts/deploy-watchdog.sh` keeps watching the images a deploy changed for a window after it succeeded, and rolls back one that goes bad, the same way the rollout would have.
+
+- **Record.** A successful rollout writes `/opt/ads/<env>/.deploy_record`: the time, SHA, run id, changed images, their previous tags and the callers graph. Any other outcome removes it, and `deploy.yml` and `rollback.yml` remove it as they start.
+- **Checks.** The `ads-deploy-watchdog@<env>.timer` systemd timer runs one pass a minute. An image is unhealthy when its Docker health status is `unhealthy` (for services that is `/health/ready`), it is restarting, exited or missing, or its restart count went up since the last pass.
+- **Rollback.** When a changed image has been unhealthy for `WATCHDOG_GRACE_SECONDS` (default 120) within `WATCHDOG_WINDOW_SECONDS` of the deploy (default 1800), it rolls back together with every caller that changed in the same deploy. This is the rollback `deploy-rollout.sh` uses (`scripts/deploy-rollback-lib.sh`), re-pinned through `scripts/deploy-pin-env.sh`. It sends a `warning` alert naming the images, or a `critical` one when an image could not be restored.
+- **No rollback when a shared dependency looks down.** If one of `WATCHDOG_INFRA_SERVICES` (default `database redis nats`) is unhealthy, an image the deploy did not change is unhealthy too, or `WATCHDOG_BROAD_COUNT` (default 3) or more images are unhealthy at once, rolling code back won't help. The watchdog sends one `critical` alert and leaves the images alone.
+- **Outside the window it does nothing.** An image failing hours later is more likely an infrastructure problem; Prometheus alerts cover that.
+- **Once per deploy.** The outcome is kept in `.deploy_watchdog`, keyed by the deploy's run id. After a rollback the watchdog does nothing more for that deploy; the next deploy's record starts afresh.
+
+The settings are optional host `.env` keys ([env-reference](../env-reference.md#deploy-host-optadsenvenv)). Alerts go through `scripts/send-alert.sh`, signed with `secrets/alert_secret` (written by `deploy-secrets.sh` from the `ALERT_SECRET` repo secret); with no secret they are skipped and only the journal shows them.
+
+### Install (once per environment, as root)
+
+`deploy.yml` ships the scripts and units to `/opt/ads/<env>`, but cannot install systemd units as the `deploy` user. After the first deploy that includes them:
+
+```bash
+sudo apt-get install -y jq curl openssl util-linux   # send-alert.sh and flock
+sudo cp /opt/ads/staging/infra/systemd/ads-deploy-watchdog@.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now ads-deploy-watchdog@staging.timer
+```
+
+```bash
+systemctl list-timers 'ads-deploy-watchdog@*'          # next pass
+journalctl -u ads-deploy-watchdog@staging -n 50         # what each pass decided
+```
+
+Re-copy the units only when `infra/systemd/` changes; the scripts update on every deploy. To pause the watchdog, `sudo systemctl stop ads-deploy-watchdog@staging.timer`.
+
 ## When a service's migrations fail
 
 If a service's `db:migrate` exits non-zero, its container exits

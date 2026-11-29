@@ -4,10 +4,11 @@
 > or `rollback.yml` until it exists; the production steps below apply once it is added back.
 >
 > **Audience:** on-call, shell access on the prod host, no context.
-> **Last reviewed:** 2026-09-03
+> **Last reviewed:** 2026-11-29
 > **Related alerts:** usually accompanies `HighErrorRate` / `HighGrpcErrorRate`
 > (`warning`, `infra/prometheus/rules/high-error-rate.yml`) or a manual decision
-> after a bad release. No dedicated deploy alert.
+> after a bad release. The post-deploy watchdog alerts from
+> `ads-deploy-watchdog` when it rolls back (`warning`) or cannot (`critical`).
 
 ## Symptoms
 
@@ -73,9 +74,32 @@ docker compose -f docker-compose.prod.yml images
    previous tag, unchanged by the deploy, or new with no previous tag). Act on
    them using the steps below.
 
-2. Did the spike start >30 min after the last deploy, with no deploy in between?
-   Then this is probably not a release regression → open
-   [`5xx-spike.md`](./5xx-spike.md).
+2. Did an image go unhealthy in the 30 minutes after a deploy that passed its
+   checks? The post-deploy watchdog (`scripts/deploy-watchdog.sh`, see
+   [deploy.md](../operations/deploy.md#post-deploy-watchdog)) rolls back an
+   image that stays unhealthy for 2 minutes, with the callers that changed
+   with it, and alerts in Discord (`ads-deploy-watchdog`). On the host:
+
+   ```bash
+   cat /opt/ads/production/.deploy_watchdog     # OUTCOME=rolled_back service-auth
+   journalctl -u ads-deploy-watchdog@production -n 50
+   ```
+
+   `rolled_back`: those images are back on their previous tags (pinned in
+   `.env`); the rest of the deploy stays. Fix forward; the next deploy ships
+   them again. `rollback_failed`: act on the named images using the steps
+   below. `rolling_back` with no alert: the pass died part-way; check the
+   journal and the images by hand, the watchdog will not retry.
+   A "shared dependency trouble, no rollback" alert means the database, Redis
+   or NATS was unhealthy, or images this deploy did not change were too: open
+   that dependency's runbook ([`redis-outage.md`](./redis-outage.md),
+   [`nats-down.md`](./nats-down.md),
+   [`db-pool-exhaustion.md`](./db-pool-exhaustion.md)) before rolling anything
+   back.
+
+3. Did the spike start >30 min after the last deploy, with no deploy in between?
+   Then this is probably not a release regression (the watchdog has stopped
+   watching too) → open [`5xx-spike.md`](./5xx-spike.md).
 
 ## Diagnosis
 

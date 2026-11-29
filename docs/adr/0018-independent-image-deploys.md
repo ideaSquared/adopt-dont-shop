@@ -4,7 +4,8 @@
 - Date: 2026-11-29
 - Scope: `.github/workflows/docker.yml`, `.github/workflows/deploy.yml`, `.github/workflows/ci.yml`,
   `docker-bake.hcl`, `scripts/image-keys.mjs`, `scripts/deploy-keep-tags.sh`,
-  `scripts/deploy-plan.mjs`, `scripts/deploy-rollout.sh`, `packages/proto/buf.yaml`
+  `scripts/deploy-plan.mjs`, `scripts/deploy-rollout.sh`, `scripts/deploy-rollback-lib.sh`,
+  `scripts/deploy-watchdog.sh`, `packages/proto/buf.yaml`
 - Linear: —
 - Supersedes / Superseded by: amends [ADR 0011](./0011-interim-availability-posture.md)'s
   implemented auto-rollback (whole stack → per image)
@@ -51,7 +52,7 @@ Shipping them separately makes old callers talk to new servers while a deploy is
    (`pnpm check:proto-breaking`). Removing, renaming or retyping a field or RPC ships as
    expand/contract over two deploys.
 
-Out of scope: rollback after a deploy has finished (see Follow-on work), `rollback.yml` (a manual
+Out of scope: rollback after a deploy has finished (since added, see Follow-on work), `rollback.yml` (a manual
 rollback still pins the whole environment to one commit), and database rollback (images only, as
 before; migrations stay expand/contract per [ADR 0008](./0008-pre-deploy-migration-strategy.md)).
 
@@ -75,8 +76,14 @@ before; migrations stay expand/contract per [ADR 0008](./0008-pre-deploy-migrati
 
 ### Follow-on work
 
-- Roll back an image that goes unhealthy _after_ a deploy has finished, within a set window. Today
-  it is only restarted (`restart: always`).
+- ~~Roll back an image that goes unhealthy _after_ a deploy has finished, within a set window.~~
+  Done: `scripts/deploy-watchdog.sh`, run every minute by a host systemd timer, rolls back a changed
+  image (with its changed callers) that stays unhealthy for 2 minutes within 30 minutes of the
+  deploy, reusing the rollout's rollback (`scripts/deploy-rollback-lib.sh`). It alerts instead when
+  a shared dependency looks down, and acts at most once per deploy. See
+  [deploy.md](../operations/deploy.md#post-deploy-watchdog). A host timer was chosen over
+  Alertmanager driving a workflow dispatch: no GitHub token or relay to run, and no wait for a
+  runner during an incident.
 - Let `rollback.yml` restore individual images, not only a whole-environment SHA.
 
 ## Alternatives considered
