@@ -4,9 +4,6 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const navbarContainer = style({
   background: vars.colors.gradientPrimary,
-  position: 'sticky',
-  top: 0,
-  zIndex: 1000,
   boxShadow: vars.shadows.base,
 });
 

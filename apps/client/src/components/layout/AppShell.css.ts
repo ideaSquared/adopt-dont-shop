@@ -6,6 +6,14 @@ export const shell = style({
   flexDirection: 'column',
 });
 
+// Sticky lives on the header, not on AppNavbar inside it: a sticky element only
+// sticks within its parent, and the header is exactly the navbar's height.
+export const header = style({
+  position: 'sticky',
+  top: 0,
+  zIndex: 1000,
+});
+
 export const main = style({
   flex: '1',
 });
