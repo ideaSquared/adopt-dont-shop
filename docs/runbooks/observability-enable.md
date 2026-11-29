@@ -7,6 +7,10 @@
 > For the stack itself falling over later, see
 > [`observability-stack-down.md`](./observability-stack-down.md).
 
+Start with [`docs/operations/observability.md`](../operations/observability.md):
+how logs, errors, alerts and analytics fit together, how developers read them,
+and every gotcha hit while setting up staging.
+
 Setup guide (not a firefighting runbook) for turning on the self-hosted
 observability + error-tracking stacks in staging/production. Everything is
 **opt-in and off by default** — the app stack is unchanged until you complete
@@ -114,7 +118,22 @@ GLITCHTIP_SECRET_KEY=<random 50+ chars>
 GLITCHTIP_DB_PASSWORD=<random>
 GLITCHTIP_REDIS_PASSWORD=<random>
 GLITCHTIP_DOMAIN=http://localhost:8000   # the URL GlitchTip serves itself on
-                                          # (docker-compose.glitchtip.yml)
+                                          # (docker-compose.glitchtip.yml).
+                                          # Once staff reach it through Cloudflare
+                                          # Access, set the public URL instead:
+                                          # https://ads-glitchtip.adoptdontshop.app
+```
+
+Each name must appear **once**. Appending with `echo … >> .env` twice leaves two
+lines and Compose silently uses the last. Check with
+`grep -c '^GLITCHTIP_DOMAIN=' .env` (expect `1`); to replace a value use
+`sed -i '/^NAME=/d' .env && echo 'NAME=value' >> .env`.
+
+A changed `.env` value only reaches a container when Compose **recreates** it.
+`docker restart` keeps the old environment. Recreate with:
+
+```bash
+cd /opt/ads/<env> && docker compose -f docker-compose.<env>.yml $(bash scripts/deploy-overlay-args.sh) --env-file .env up -d [service]
 ```
 
 These three secrets never reach the containers as plaintext env — `deploy.yml`
@@ -227,12 +246,37 @@ Tempo datasources and the three dashboards (`service-overview`,
 
 ## 6. GlitchTip project + DSN (if enabled)
 
-1. Tunnel to GlitchTip web (`ssh -L 8000:localhost:8000 deploy@$HOST`, published
-   on host loopback) and create an org + project in the UI.
-2. Copy the project DSN and set it in the host `.env`:
+1. Open GlitchTip and create an org + project in the UI (staging: org
+   `ideasquared`, project `ads-staging`).
+   - Before staff access is set up: SSH tunnel to the host loopback port,
+     `ssh -L 8000:localhost:8000 deploy@$HOST`, then http://localhost:8000.
+     Create the first admin with
+     `docker exec -it <env>-glitchtip-web-1 ./manage.py createsuperuser`.
+   - After staff access is set up (agent-idea `docs/ads-tunnel.md`, "Staff
+     browser access to GlitchTip"): https://ads-glitchtip.adoptdontshop.app with
+     a GitHub sign-in. The SSH tunnel may then fail with a CSRF error, because
+     `GLITCHTIP_DOMAIN` names the public URL.
+2. Copy the project DSN from Settings → Projects → `<project>` → Client Keys
+   (DSN) and set it in the host `.env`, **rewriting the host and port**:
    `SENTRY_DSN=http://<publicKey>@glitchtip-web:8080/<projectId>`
-3. Re-deploy so the app services pick it up. `initializeSentry` activates
-   automatically (NODE_ENV is production/staging).
+   - GlitchTip shows `localhost:8000`, the _host_ port for the SSH tunnel.
+     Inside Docker it listens on **8080**. With `:8000` nothing can send to it
+     (the gateway tunnel answers `502 {"error":"error tracker unreachable"}`).
+   - `<projectId>` is the **number** at the end of the DSN, not the slug.
+3. Re-deploy (or recreate the services, see §2) so they pick it up.
+   `initializeSentry` activates automatically (NODE_ENV is production/staging).
+   Check: `docker logs <gateway container> 2>&1 | grep -i sentry` prints
+   `Sentry initialized successfully` with a timestamp after your change.
+4. Invite each developer. GlitchTip has no mail server here (`EMAIL_URL` is
+   `consolemail://`, so emails go to its log) and open sign-up is off:
+   - In GlitchTip: the org → Settings → Members → **Invite member**, role
+     **Member**.
+   - On the host:
+     `docker logs <env>-glitchtip-web-1 2>&1 | grep -iE 'invit|accept' | tail -10`
+     and send the `https://…` link to the developer privately.
+   - To remove someone: delete them in Members and remove them from the
+     `AdoptDontShop` GitHub team (Cloudflare refuses them at their next
+     sign-in; Zero Trust → My Team → Users → Revoke session to cut access now).
 
 ### 6a. Frontend errors (the three SPAs)
 
@@ -242,17 +286,29 @@ the gateway forwards them to GlitchTip on the Docker network. It forwards only
 envelopes for the configured key and project, up to 1 MB, 60 per minute per IP.
 
 1. Pick the project for frontend errors: the backend one, or a separate one
-   (for example `ads-staging-web`) to keep them apart. Copy its DSN.
+   (for example `ads-staging-web`) to keep them apart. Copy its DSN. Staging
+   uses the backend project, `ads-staging`. `idea errors ads` reads only that
+   project, so a separate project's frontend errors would not appear there.
 2. In the host `.env`, give the gateway that DSN, with the host rewritten to the
-   Docker name:
+   Docker name and port **8080** (see §6):
    `SENTRY_TUNNEL_DSN=http://<publicKey>@glitchtip-web:8080/<projectId>`
+   With the same project as the backend, copy the existing line:
+   `grep '^SENTRY_DSN=' .env | sed 's/^SENTRY_DSN=/SENTRY_TUNNEL_DSN=/' >> .env`
 3. In GitHub, Settings → Environments → `staging-vars` (or `production-vars`),
    set the variable `VITE_SENTRY_DSN` to the same key and project on the public
    site: `https://<publicKey>@staging.adoptdontshop.app/<projectId>`. The host
    is only a label (the SDK sends to the tunnel), and the DSN is public by
    design: it only names the project and grants no read access.
-4. Re-deploy. The apps are rebuilt with the DSN and the gateway registers the
-   route. Check it:
+   - It must be an **Environment variable** in **`staging-vars`**. Not an
+     environment secret (the build reads `vars.*` and never sees secrets) and
+     not the `staging` environment (that is only the deploy approval gate).
+   - The key and project number must match `SENTRY_TUNNEL_DSN`, or the gateway
+     answers 400 to every report.
+4. Get the apps rebuilt, then deploy. Staging app images are built once per
+   `main` commit and reused by `ship deploy`, so a changed `staging-vars` value
+   reaches the site only after the next commit on `main` (known issue, see
+   `docs/operations/observability.md`): merge something to `main` or re-run the
+   Docker workflow on `main`, then `ship deploy ads staging`. Check the route:
 
    ```bash
    # 400 "unknown project" means the route is on. 404 means SENTRY_TUNNEL_DSN is unset.
@@ -260,9 +316,30 @@ envelopes for the configured key and project, up to 1 MB, 60 per minute per IP.
      -H 'content-type: text/plain' --data '{"dsn":"https://x@example.com/0"}'
    ```
 
-5. Open the site, run `throw new Error('glitchtip test')` from a click handler
-   or let a real error happen, and confirm the issue appears in GlitchTip with
-   the `app` tag (`client`, `admin` or `rescue`).
+5. Open the site in a fresh tab. The DevTools console must **not** show
+   `[observability] VITE_SENTRY_DSN is not set`; if it does, the build didn't
+   get the variable (check step 3, then rebuild as in step 4). Then run, in the
+   console:
+
+   ```js
+   setTimeout(() => {
+     throw new Error('glitchtip frontend test');
+   });
+   ```
+
+   An error thrown directly in the console is not captured; `setTimeout` makes
+   it a page error. In the Network tab, `POST /api/v1/monitoring/errors` should
+   answer **200**:
+
+   | Answer                          | Meaning                                                                                                                                                                                                                            |
+   | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | 200                             | Forwarded. The issue appears in GlitchTip with the `app` tag (`client`, `admin` or `rescue`) and in `idea errors ads`.                                                                                                             |
+   | 400 `unknown project`           | `VITE_SENTRY_DSN`'s key or project number differs from `SENTRY_TUNNEL_DSN`.                                                                                                                                                        |
+   | 404                             | `SENTRY_TUNNEL_DSN` is unset in the gateway (recreate it after editing `.env`).                                                                                                                                                    |
+   | 502 `error tracker unreachable` | The gateway can't reach GlitchTip: usually `:8000` instead of `:8080` in `SENTRY_TUNNEL_DSN`. Test from the gateway: `docker exec <gateway> node -e "fetch('http://glitchtip-web:8080/_health/').then(r=>console.log(r.status))"`. |
+   | no request                      | The apps have no DSN (see the console warning above).                                                                                                                                                                              |
+
+   Resolve the test issue in GlitchTip afterwards.
 
 ### 6b. Frontend source maps
 
@@ -290,8 +367,9 @@ to confirm an upload.
    to post chunks back to the host it called, not to `GLITCHTIP_DOMAIN`
    (`http://localhost:8000`, unreachable from CI). Deploy once with this change
    so the running GlitchTip has it.
-2. **GlitchTip auth token.** Open GlitchTip (SSH tunnel to `127.0.0.1:8000`) as
-   a member of the `ideasquared` organization. Profile → Auth Tokens →
+2. **GlitchTip auth token.** Open GlitchTip
+   (https://ads-glitchtip.adoptdontshop.app, or the SSH tunnel before staff
+   access exists) as a member of the `ideasquared` organization. Profile → Auth Tokens →
    **Create**, label it `ads-ci-sourcemaps`, and tick `project:releases` (the
    scope GlitchTip's chunk-upload and artifact-bundle endpoints accept, along
    with the broader `project:write` / `project:admin`) and `project:read`.
@@ -302,13 +380,13 @@ to confirm an upload.
    it before it expires: an expired token only turns into upload warnings).
    Copy the Client ID and Client Secret; the secret is shown once.
 4. **Let it through Access.** Zero Trust → Access controls → Applications →
-   the application that covers `ads-glitchtip.adoptdontshop.app`
-   (`ads-staging-observability`) → Policies → the **Service Auth** policy →
-   Include → Service Token → add `ads-ci-sourcemaps` next to `agent-idea`.
-   Save. Note that this application also covers the Loki hostname, so the CI
-   token can read staging logs too; to avoid that, put
-   `ads-glitchtip.adoptdontshop.app` in its own Access application with its own
-   Service Auth policy (`agent-idea` and `ads-ci-sourcemaps`) instead.
+   the application that covers `ads-glitchtip.adoptdontshop.app` (on staging
+   that is the GlitchTip-only app created for staff access, not
+   `ads-staging-observability`, which now covers Loki only) → Policies → the
+   **Service Auth** policy → Include → Service Token → add `ads-ci-sourcemaps`
+   next to `agent-idea`. Save. If GlitchTip still shares an application with
+   Loki, the CI token could read staging logs too; split them first (agent-idea
+   `docs/ads-tunnel.md`, "Staff browser access to GlitchTip").
 5. **Check the route** from any machine (expect JSON whose `url` starts with
    `/api/0/`, not `http://localhost`, and whose `accept` lists
    `artifact_bundles`):
@@ -338,6 +416,10 @@ to confirm an upload.
    reads repository-level values; it builds a staging frontend only when
    `publish-images` did not publish one, and such a rebuild skips the upload
    unless the same names are also set at repository level.
+   **While `publish-images` keeps failing** ("Expected 4 pushed images, got 5",
+   a known issue), every staging frontend is built by `deploy.yml`, so set the
+   same three secrets and five variables at repository level too: Settings →
+   Secrets and variables → Actions.
 
 7. **Merge to `main`** (or re-run `publish-images`). `SENTRY_URL`,
    `SENTRY_ORG` and the projects are part of each frontend's content key
@@ -350,6 +432,55 @@ to confirm an upload.
 Rotating: create a new token (GlitchTip or Access), update the GitHub secret,
 add a new Access token to the policy before removing the old one, then delete
 the old one.
+
+Check the route from Windows with `curl.exe` (PowerShell's `curl` is an alias
+for `Invoke-WebRequest`, and `head`/`grep` don't exist; use `findstr`).
+
+| Route check shows                         | Meaning                                                                                                                                |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare HTML page or 403               | `ads-ci-sourcemaps` isn't in the app's Service Auth policy (step 4).                                                                   |
+| 401 from GlitchTip                        | Wrong GlitchTip token or missing `project:releases` (step 2).                                                                          |
+| `url` starts with `http://localhost:8000` | Step 1 hasn't been deployed. Check `docker exec <env>-glitchtip-web-1 printenv GLITCHTIP_CHUNK_UPLOAD_USE_RELATIVE_URL` prints `true`. |
+
+### 6c. New GlitchTip issues in Discord
+
+ideasquared-bot posts a GlitchTip alert to the product's Discord channel
+(`ads-github`) as a `🐞 <error type>` embed with a link, **without** `@everyone`.
+It keeps only the error type, never the message (it can contain personal data).
+Full details: ideasquared-bot `README.md` → "GlitchTip alerts".
+
+1. Make a secret on your machine: `openssl rand -hex 32`.
+2. In a checkout of `ideasquared-bot`:
+   `pnpm exec wrangler secret put GLITCHTIP_WEBHOOK_SECRET_ADS` and paste it.
+3. In GlitchTip: the project → Settings → Alerts → **Create alert**, trigger
+   "new issue" (for example 1 event in 1 minute).
+4. Add a recipient of type **Generic webhook** (not GlitchTip's native
+   "Discord" type; the bot only reads the generic shape), URL
+   `https://ideasquared-bot.idea-squared.workers.dev/alert/glitchtip/ads?secret=<secret>`.
+5. **Send test notification**: a `🐞 Error` post should appear in `ads-github`.
+
+The secret travels in the URL (GlitchTip webhooks can't set headers), so it
+appears in Cloudflare's request logs. It is a separate secret per product and
+only lets a holder post a ping-free GlitchTip embed to one channel. Rotate it
+by repeating steps 1, 2 and 4. Links in the posts use `GLITCHTIP_DOMAIN`, so set
+it to the public URL first (§2).
+
+### 6d. Statsig (product analytics)
+
+Statsig receives `logEvent` events and, after analytics consent, autocapture and
+session replay. No app reads a Statsig gate or dynamic config (settings live in
+code; see the `feature-flags` skill), so a Statsig project needs no gates.
+
+1. Use a separate Statsig project per environment (staging: "AdoptDontShop
+   Staging"). The SDK sets no environment tier, so one shared project would
+   count staging traffic as production.
+2. In the project: Project Settings → Keys & Environments → copy the **Client
+   API Key** (`client-…`), not the server secret.
+3. Set it as the **Environment variable** `VITE_STATSIG_CLIENT_KEY` in
+   `staging-vars`, then get the apps rebuilt and deploy (§6a step 4).
+4. Check: the browser console no longer shows `VITE_STATSIG_CLIENT_KEY is not
+set` or `client-invalid-key` CORS/401 errors. (`ERR_BLOCKED_BY_CLIENT` on
+   `statsigapi.net` is the visitor's ad blocker, not a fault.)
 
 ## 7. Verify signals
 
