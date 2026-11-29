@@ -10,12 +10,12 @@
 //     species enum comparison, the case-insensitive match, the unique
 //     (species, name) index).
 //
-// Every suite here uses withTestDatabase with the exact schema name `pets`,
-// so they must never run at the same time (one would hit "schema already
-// exists", or drop the schema under the other). Vitest runs separate files
-// in parallel but the tests inside one file in order, which is why they all
-// live in this single file. Do not split them into several *.integration
-// files.
+// Every test here shares one schema with the exact name `pets` (see
+// createTestDatabase below), so nothing else may use that schema at the same
+// time (it would hit "schema already exists", or drop the schema under these
+// tests). Vitest runs separate files in parallel but the tests inside one
+// file in order, which is why they all live in this single file. Do not split
+// them into several *.integration files.
 //
 // Skipped (not silently passed) when DATABASE_URL isn't set — see
 // docs/testing.md for how to run these locally and in CI.
@@ -23,11 +23,16 @@ import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import type { Permission, RescueId, UserId } from '@adopt-dont-shop/lib.types';
 import { PetsV1, RescueV1 } from '@adopt-dont-shop/proto';
-import { makeNatsDouble, testPrincipal, withTestDatabase } from '@adopt-dont-shop/test-utils';
+import {
+  createTestDatabase,
+  makeNatsDouble,
+  testPrincipal,
+  type TestDatabase,
+} from '@adopt-dont-shop/test-utils';
 
 import { createPet, updatePet, updatePetStatus, type HandlerDeps } from './handlers.js';
 import type { RescueClient } from './rescue-client.js';
@@ -63,6 +68,27 @@ const DB_OPTIONS = {
   registerTsxLoader: true,
 } as const;
 
+// Creating the schema and running every migration is most of the cost of a
+// test here, so it happens once for the file rather than once per test: per
+// test, it pushed the slower tests past Vitest's 10 s timeout on a loaded CI
+// runner, and a timed-out test left the `pets` schema behind for the next
+// one. Each test instead starts with no pets (nor anything that references
+// one) and an empty outbox; the breeds reference data the migrations seed is
+// kept. Vitest skips these hooks when every suite below is skipped.
+let db: TestDatabase;
+
+beforeAll(async () => {
+  db = await createTestDatabase(DB_OPTIONS);
+});
+
+afterAll(async () => {
+  await db?.drop();
+});
+
+beforeEach(async () => {
+  await db.pool.query('TRUNCATE pets.pets, pets.event_outbox CASCADE');
+});
+
 const insertAvailablePet = async (pool: HandlerDeps['pool']): Promise<string> => {
   const petId = randomUUID();
   await pool.query(
@@ -78,65 +104,62 @@ const moveTo = (deps: HandlerDeps, petId: string, toStatus: PetsV1.PetStatus) =>
 
 describe.skipIf(!process.env.DATABASE_URL)('updatePetStatus (real Postgres)', () => {
   it('moves a pet to pending and logs the transition', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const deps: HandlerDeps = {
-        pool,
-        nats: makeNatsDouble().connection,
-        rescueClient: RESCUE_CLIENT,
-      };
-      const petId = await insertAvailablePet(pool);
+    const { pool } = db;
+    const deps: HandlerDeps = {
+      pool,
+      nats: makeNatsDouble().connection,
+      rescueClient: RESCUE_CLIENT,
+    };
+    const petId = await insertAvailablePet(pool);
 
-      const res = await moveTo(deps, petId, PetsV1.PetStatus.PET_STATUS_PENDING);
+    const res = await moveTo(deps, petId, PetsV1.PetStatus.PET_STATUS_PENDING);
 
-      expect(res.pet?.status).toBe(PetsV1.PetStatus.PET_STATUS_PENDING);
-      const transitions = await pool.query<{ from_status: string; to_status: string }>(
-        `SELECT from_status, to_status FROM pets.pet_status_transitions WHERE pet_id = $1`,
-        [petId]
-      );
-      expect(transitions.rows).toEqual([{ from_status: 'available', to_status: 'pending' }]);
-    });
+    expect(res.pet?.status).toBe(PetsV1.PetStatus.PET_STATUS_PENDING);
+    const transitions = await pool.query<{ from_status: string; to_status: string }>(
+      `SELECT from_status, to_status FROM pets.pet_status_transitions WHERE pet_id = $1`,
+      [petId]
+    );
+    expect(transitions.rows).toEqual([{ from_status: 'available', to_status: 'pending' }]);
   });
 
   it('stamps adopted_date when the pet is adopted', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const deps: HandlerDeps = {
-        pool,
-        nats: makeNatsDouble().connection,
-        rescueClient: RESCUE_CLIENT,
-      };
-      const petId = await insertAvailablePet(pool);
+    const { pool } = db;
+    const deps: HandlerDeps = {
+      pool,
+      nats: makeNatsDouble().connection,
+      rescueClient: RESCUE_CLIENT,
+    };
+    const petId = await insertAvailablePet(pool);
 
-      await moveTo(deps, petId, PetsV1.PetStatus.PET_STATUS_PENDING);
-      await moveTo(deps, petId, PetsV1.PetStatus.PET_STATUS_ADOPTED);
+    await moveTo(deps, petId, PetsV1.PetStatus.PET_STATUS_PENDING);
+    await moveTo(deps, petId, PetsV1.PetStatus.PET_STATUS_ADOPTED);
 
-      const { rows } = await pool.query<{ status: string; adopted_date: Date | null }>(
-        `SELECT status, adopted_date FROM pets.pets WHERE pet_id = $1`,
-        [petId]
-      );
-      expect(rows[0].status).toBe('adopted');
-      expect(rows[0].adopted_date).not.toBeNull();
-    });
+    const { rows } = await pool.query<{ status: string; adopted_date: Date | null }>(
+      `SELECT status, adopted_date FROM pets.pets WHERE pet_id = $1`,
+      [petId]
+    );
+    expect(rows[0].status).toBe('adopted');
+    expect(rows[0].adopted_date).not.toBeNull();
   });
 
   it('restamps available_since when a pet becomes available again', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const deps: HandlerDeps = {
-        pool,
-        nats: makeNatsDouble().connection,
-        rescueClient: RESCUE_CLIENT,
-      };
-      const petId = await insertAvailablePet(pool);
+    const { pool } = db;
+    const deps: HandlerDeps = {
+      pool,
+      nats: makeNatsDouble().connection,
+      rescueClient: RESCUE_CLIENT,
+    };
+    const petId = await insertAvailablePet(pool);
 
-      await moveTo(deps, petId, PetsV1.PetStatus.PET_STATUS_PENDING);
-      await moveTo(deps, petId, PetsV1.PetStatus.PET_STATUS_AVAILABLE);
+    await moveTo(deps, petId, PetsV1.PetStatus.PET_STATUS_PENDING);
+    await moveTo(deps, petId, PetsV1.PetStatus.PET_STATUS_AVAILABLE);
 
-      const { rows } = await pool.query<{ recent: boolean }>(
-        `SELECT available_since > now() - interval '1 minute' AS recent
-           FROM pets.pets WHERE pet_id = $1`,
-        [petId]
-      );
-      expect(rows[0].recent).toBe(true);
-    });
+    const { rows } = await pool.query<{ recent: boolean }>(
+      `SELECT available_since > now() - interval '1 minute' AS recent
+         FROM pets.pets WHERE pet_id = $1`,
+      [petId]
+    );
+    expect(rows[0].recent).toBe(true);
   });
 });
 
@@ -148,89 +171,85 @@ const ADOPTER = testPrincipal({
 
 describe.skipIf(!process.env.DATABASE_URL)('pet views (real Postgres)', () => {
   it('stores a single view per user, pet and hour even under concurrent requests', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const deps: HandlerDeps = {
-        pool,
-        nats: makeNatsDouble().connection,
-        rescueClient: RESCUE_CLIENT,
-      };
-      const petId = await insertAvailablePet(pool);
+    const { pool } = db;
+    const deps: HandlerDeps = {
+      pool,
+      nats: makeNatsDouble().connection,
+      rescueClient: RESCUE_CLIENT,
+    };
+    const petId = await insertAvailablePet(pool);
 
-      const results = await Promise.all(
-        Array.from({ length: 4 }, () => recordPetView(deps, ADOPTER, { petId }))
-      );
+    const results = await Promise.all(
+      Array.from({ length: 4 }, () => recordPetView(deps, ADOPTER, { petId }))
+    );
 
-      expect(results.filter(r => r.recorded)).toHaveLength(1);
-      const { rows } = await pool.query(`SELECT 1 FROM pets.pet_views WHERE pet_id = $1`, [petId]);
-      expect(rows).toHaveLength(1);
-    });
+    expect(results.filter(r => r.recorded)).toHaveLength(1);
+    const { rows } = await pool.query(`SELECT 1 FROM pets.pet_views WHERE pet_id = $1`, [petId]);
+    expect(rows).toHaveLength(1);
   });
 
   it('counts each distinct viewer once and ignores views older than a day', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const deps: HandlerDeps = {
-        pool,
-        nats: makeNatsDouble().connection,
-        rescueClient: RESCUE_CLIENT,
-      };
-      const petId = await insertAvailablePet(pool);
-      await recordPetView(deps, ADOPTER, { petId });
-      const other = testPrincipal({
-        userId: randomUUID() as UserId,
-        roles: ['adopter'],
-        permissions: ['pets.read' as Permission],
-      });
-      await recordPetView(deps, other, { petId });
-      await pool.query(
-        `INSERT INTO pets.pet_views (view_id, pet_id, viewer_id, viewed_at)
-         VALUES ($1, $2, $3, now() - interval '2 days')`,
-        [randomUUID(), petId, randomUUID()]
-      );
-
-      const res = await getViewsToday(deps, ADOPTER, { petIds: [petId] });
-
-      expect(res.counts).toEqual([{ petId, views: 2 }]);
+    const { pool } = db;
+    const deps: HandlerDeps = {
+      pool,
+      nats: makeNatsDouble().connection,
+      rescueClient: RESCUE_CLIENT,
+    };
+    const petId = await insertAvailablePet(pool);
+    await recordPetView(deps, ADOPTER, { petId });
+    const other = testPrincipal({
+      userId: randomUUID() as UserId,
+      roles: ['adopter'],
+      permissions: ['pets.read' as Permission],
     });
+    await recordPetView(deps, other, { petId });
+    await pool.query(
+      `INSERT INTO pets.pet_views (view_id, pet_id, viewer_id, viewed_at)
+       VALUES ($1, $2, $3, now() - interval '2 days')`,
+      [randomUUID(), petId, randomUUID()]
+    );
+
+    const res = await getViewsToday(deps, ADOPTER, { petIds: [petId] });
+
+    expect(res.counts).toEqual([{ petId, views: 2 }]);
   });
 
   it('counts a viewer who came back in several different hours once', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const deps: HandlerDeps = {
-        pool,
-        nats: makeNatsDouble().connection,
-        rescueClient: RESCUE_CLIENT,
-      };
-      const petId = await insertAvailablePet(pool);
-      const viewerId = randomUUID();
-      await pool.query(
-        `INSERT INTO pets.pet_views (view_id, pet_id, viewer_id, viewed_at)
-         VALUES ($1, $4, $5, now() - interval '1 hour'),
-                ($2, $4, $5, now() - interval '3 hours'),
-                ($3, $4, $5, now() - interval '5 hours')`,
-        [randomUUID(), randomUUID(), randomUUID(), petId, viewerId]
-      );
+    const { pool } = db;
+    const deps: HandlerDeps = {
+      pool,
+      nats: makeNatsDouble().connection,
+      rescueClient: RESCUE_CLIENT,
+    };
+    const petId = await insertAvailablePet(pool);
+    const viewerId = randomUUID();
+    await pool.query(
+      `INSERT INTO pets.pet_views (view_id, pet_id, viewer_id, viewed_at)
+       VALUES ($1, $4, $5, now() - interval '1 hour'),
+              ($2, $4, $5, now() - interval '3 hours'),
+              ($3, $4, $5, now() - interval '5 hours')`,
+      [randomUUID(), randomUUID(), randomUUID(), petId, viewerId]
+    );
 
-      const res = await getViewsToday(deps, ADOPTER, { petIds: [petId] });
+    const res = await getViewsToday(deps, ADOPTER, { petIds: [petId] });
 
-      expect(res.counts).toEqual([{ petId, views: 1 }]);
-    });
+    expect(res.counts).toEqual([{ petId, views: 1 }]);
   });
 
   it('drops views older than the retention window and keeps recent ones', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const petId = await insertAvailablePet(pool);
-      await pool.query(
-        `INSERT INTO pets.pet_views (view_id, pet_id, viewer_id, viewed_at)
-         VALUES ($1, $2, $3, now() - interval '30 days'), ($4, $2, $5, now())`,
-        [randomUUID(), petId, randomUUID(), randomUUID(), randomUUID()]
-      );
+    const { pool } = db;
+    const petId = await insertAvailablePet(pool);
+    await pool.query(
+      `INSERT INTO pets.pet_views (view_id, pet_id, viewer_id, viewed_at)
+       VALUES ($1, $2, $3, now() - interval '30 days'), ($4, $2, $5, now())`,
+      [randomUUID(), petId, randomUUID(), randomUUID(), randomUUID()]
+    );
 
-      const deleted = await prunePetViews(pool);
+    const deleted = await prunePetViews(pool);
 
-      expect(deleted).toBe(1);
-      const { rows } = await pool.query(`SELECT 1 FROM pets.pet_views`);
-      expect(rows).toHaveLength(1);
-    });
+    expect(deleted).toBe(1);
+    const { rows } = await pool.query(`SELECT 1 FROM pets.pet_views`);
+    expect(rows).toHaveLength(1);
   });
 });
 
@@ -293,85 +312,81 @@ describe.skipIf(!process.env.DATABASE_URL)(
   'createPet / updatePet breed names (real Postgres)',
   () => {
     it('stores the breed_id for a breed name on create', async () => {
-      await withTestDatabase(DB_OPTIONS, async pool => {
-        const deps: HandlerDeps = {
-          pool,
-          nats: makeNatsDouble().connection,
-          rescueClient: RESCUE_CLIENT,
-        };
-        const breeds = await seedBreeds(pool);
+      const { pool } = db;
+      const deps: HandlerDeps = {
+        pool,
+        nats: makeNatsDouble().connection,
+        rescueClient: RESCUE_CLIENT,
+      };
+      const breeds = await seedBreeds(pool);
 
-        const { pet } = await createPet(deps, STAFF, {
-          ...BASE_CREATE,
-          breedName: 'labrador retriever',
-          secondaryBreedName: 'Poodle',
-        });
-
-        expect(await storedBreeds(pool, pet?.petId ?? '')).toEqual({
-          breed_id: breeds.labrador,
-          secondary_breed_id: breeds.poodle,
-        });
-        expect(pet?.breedId).toBe(breeds.labrador);
+      const { pet } = await createPet(deps, STAFF, {
+        ...BASE_CREATE,
+        breedName: 'labrador retriever',
+        secondaryBreedName: 'Poodle',
       });
+
+      expect(await storedBreeds(pool, pet?.petId ?? '')).toEqual({
+        breed_id: breeds.labrador,
+        secondary_breed_id: breeds.poodle,
+      });
+      expect(pet?.breedId).toBe(breeds.labrador);
     });
 
     it("matches the breed on the pet's species when a name exists for several", async () => {
-      await withTestDatabase(DB_OPTIONS, async pool => {
-        const deps: HandlerDeps = {
-          pool,
-          nats: makeNatsDouble().connection,
-          rescueClient: RESCUE_CLIENT,
-        };
-        const breeds = await seedBreeds(pool);
+      const { pool } = db;
+      const deps: HandlerDeps = {
+        pool,
+        nats: makeNatsDouble().connection,
+        rescueClient: RESCUE_CLIENT,
+      };
+      const breeds = await seedBreeds(pool);
 
-        const { pet } = await createPet(deps, STAFF, {
-          ...BASE_CREATE,
-          name: 'Luna',
-          type: PetsV1.PetType.PET_TYPE_CAT,
-          breedName: 'Domestic Shorthair',
-        });
-
-        expect((await storedBreeds(pool, pet?.petId ?? ''))?.breed_id).toBe(breeds.catShorthair);
+      const { pet } = await createPet(deps, STAFF, {
+        ...BASE_CREATE,
+        name: 'Luna',
+        type: PetsV1.PetType.PET_TYPE_CAT,
+        breedName: 'Domestic Shorthair',
       });
+
+      expect((await storedBreeds(pool, pet?.petId ?? ''))?.breed_id).toBe(breeds.catShorthair);
     });
 
     it('rejects a breed that does not exist for the pet species, creating no pet', async () => {
-      await withTestDatabase(DB_OPTIONS, async pool => {
-        const deps: HandlerDeps = {
-          pool,
-          nats: makeNatsDouble().connection,
-          rescueClient: RESCUE_CLIENT,
-        };
-        await seedBreeds(pool);
+      const { pool } = db;
+      const deps: HandlerDeps = {
+        pool,
+        nats: makeNatsDouble().connection,
+        rescueClient: RESCUE_CLIENT,
+      };
+      await seedBreeds(pool);
 
-        await expect(
-          createPet(deps, STAFF, {
-            ...BASE_CREATE,
-            type: PetsV1.PetType.PET_TYPE_CAT,
-            breedName: 'Labrador Retriever',
-          })
-        ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+      await expect(
+        createPet(deps, STAFF, {
+          ...BASE_CREATE,
+          type: PetsV1.PetType.PET_TYPE_CAT,
+          breedName: 'Labrador Retriever',
+        })
+      ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
 
-        const { rows } = await pool.query(`SELECT 1 FROM pets.pets`);
-        expect(rows).toHaveLength(0);
-      });
+      const { rows } = await pool.query(`SELECT 1 FROM pets.pets`);
+      expect(rows).toHaveLength(0);
     });
 
     it('stores the breed_id for a breed name on update', async () => {
-      await withTestDatabase(DB_OPTIONS, async pool => {
-        const deps: HandlerDeps = {
-          pool,
-          nats: makeNatsDouble().connection,
-          rescueClient: RESCUE_CLIENT,
-        };
-        const breeds = await seedBreeds(pool);
-        const { pet } = await createPet(deps, STAFF, BASE_CREATE);
-        expect((await storedBreeds(pool, pet?.petId ?? ''))?.breed_id).toBeNull();
+      const { pool } = db;
+      const deps: HandlerDeps = {
+        pool,
+        nats: makeNatsDouble().connection,
+        rescueClient: RESCUE_CLIENT,
+      };
+      const breeds = await seedBreeds(pool);
+      const { pet } = await createPet(deps, STAFF, BASE_CREATE);
+      expect((await storedBreeds(pool, pet?.petId ?? ''))?.breed_id).toBeNull();
 
-        await updatePet(deps, STAFF, { petId: pet?.petId ?? '', breedName: 'Poodle' });
+      await updatePet(deps, STAFF, { petId: pet?.petId ?? '', breedName: 'Poodle' });
 
-        expect((await storedBreeds(pool, pet?.petId ?? ''))?.breed_id).toBe(breeds.poodle);
-      });
+      expect((await storedBreeds(pool, pet?.petId ?? ''))?.breed_id).toBe(breeds.poodle);
     });
   }
 );

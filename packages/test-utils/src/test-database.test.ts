@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { Client } from 'pg';
 import { describe, expect, it } from 'vitest';
 
-import { withTestDatabase } from './test-database.js';
+import { createTestDatabase, withTestDatabase } from './test-database.js';
 
 function writeTrivialMigrationsDir(): string {
   const dir = mkdtempSync(join(tmpdir(), 'with-test-database-spec-migrations-'));
@@ -92,6 +92,41 @@ describe('withTestDatabase', () => {
       } finally {
         await client.end();
       }
+    });
+
+    it('keeps one migrated schema across uses until drop is called, then removes it', async () => {
+      const migrationsDir = writeTrivialMigrationsDir();
+      const schema = `test_utils_shared_${Date.now()}`;
+      const schemaExists = async (): Promise<boolean> => {
+        const client = new Client({ connectionString: process.env.DATABASE_URL });
+        await client.connect();
+        try {
+          const { rows } = await client.query('SELECT 1 FROM pg_namespace WHERE nspname = $1', [
+            schema,
+          ]);
+          return rows.length > 0;
+        } finally {
+          await client.end();
+        }
+      };
+
+      const db = await createTestDatabase({
+        schemaPrefix: schema,
+        exactSchemaName: true,
+        migrationsDir,
+      });
+      await db.pool.query('INSERT INTO widget (id) VALUES (gen_random_uuid())');
+      await db.pool.query('INSERT INTO widget (id) VALUES (gen_random_uuid())');
+      const { rows } = await db.pool.query<{ count: number }>(
+        'SELECT count(*)::int AS count FROM widget'
+      );
+
+      expect(rows[0].count).toBe(2);
+      expect(await schemaExists()).toBe(true);
+
+      await db.drop();
+
+      expect(await schemaExists()).toBe(false);
     });
 
     it('refuses an exact schema that already exists instead of migrating into it and dropping it', async () => {

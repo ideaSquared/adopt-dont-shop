@@ -104,17 +104,30 @@ async function assertSchemaAbsent(databaseUrl: string, schema: string): Promise<
   }
 }
 
+export type TestDatabase = {
+  // A real `pg.Pool` scoped to the migrated schema.
+  pool: DbClient;
+  // Drop the schema and close the pool. Best-effort: a failure to drop must
+  // not mask the test's own result behind a teardown error.
+  drop: () => Promise<void>;
+};
+
 /**
- * Run `fn` against a real, migrated, throwaway Postgres schema, then drop it.
+ * Create and migrate a throwaway Postgres schema, and return a pool scoped
+ * to it plus a `drop` to call when done.
+ *
+ * Use this from `beforeAll` / `afterAll` when a file's tests can share one
+ * schema: creating it and running every migration is most of the cost of a
+ * real-Postgres test, so doing it once per file instead of once per test
+ * keeps each test well inside Vitest's timeout on a loaded CI runner. Reset
+ * the rows the tests touch between tests (e.g. TRUNCATE in `beforeEach`).
+ * For a single self-contained test, `withTestDatabase` is simpler.
  *
  * @throws if DATABASE_URL is not set (directly or via `options.databaseUrl`)
  *   — callers should never reach this in CI because the describe block
  *   should already be skipped; this is a fail-fast guard for local misuse.
  */
-export async function withTestDatabase<T>(
-  options: WithTestDatabaseOptions,
-  fn: (pool: DbClient) => Promise<T>
-): Promise<T> {
+export async function createTestDatabase(options: WithTestDatabaseOptions): Promise<TestDatabase> {
   if (!SAFE_PREFIX.test(options.schemaPrefix)) {
     throw new Error(
       `withTestDatabase: invalid schemaPrefix "${options.schemaPrefix}" (must match ${SAFE_PREFIX})`
@@ -146,13 +159,33 @@ export async function withTestDatabase<T>(
 
   const pool = createDbClient({ connectionString: databaseUrl, schema });
 
+  return {
+    pool,
+    drop: async () => {
+      // Best-effort cleanup — a failure to drop the throwaway schema must not
+      // mask the test's own passing result or failure behind a teardown error.
+      // CI Postgres containers are ephemeral anyway.
+      await pool.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});
+      await pool.end();
+    },
+  };
+}
+
+/**
+ * Run `fn` against a real, migrated, throwaway Postgres schema, then drop it.
+ *
+ * @throws if DATABASE_URL is not set (directly or via `options.databaseUrl`)
+ *   — callers should never reach this in CI because the describe block
+ *   should already be skipped; this is a fail-fast guard for local misuse.
+ */
+export async function withTestDatabase<T>(
+  options: WithTestDatabaseOptions,
+  fn: (pool: DbClient) => Promise<T>
+): Promise<T> {
+  const db = await createTestDatabase(options);
   try {
-    return await fn(pool);
+    return await fn(db.pool);
   } finally {
-    // Best-effort cleanup — a failure to drop the throwaway schema must not
-    // mask the test's own passing result or failure behind a teardown error.
-    // CI Postgres containers are ephemeral anyway.
-    await pool.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});
-    await pool.end();
+    await db.drop();
   }
 }
