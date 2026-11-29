@@ -202,8 +202,8 @@ hard-code `768px`, `769px`, `480px` and friends.
 
 ## Dark mode
 
-`vars` already resolves to the correct theme via the `data-theme` attribute on
-`<html>`. You don't need to write `@media (prefers-color-scheme: dark)` blocks —
+`vars` already resolves to the correct theme via the vanilla-extract theme
+class that `ThemeProvider` puts on `<html>`. You don't need to write `@media (prefers-color-scheme: dark)` blocks —
 the theme tokens themselves swap. If a token looks wrong in dark mode, fix the
 token definition in `theme.css.ts`, not the component.
 

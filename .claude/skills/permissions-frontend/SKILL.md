@@ -204,11 +204,19 @@ exposes fields whose access depends on role. The service merges defaults +
 DB overrides + the sensitive denylist (see `field-permissions` skill).
 
 ```typescript
+import { useQuery } from '@tanstack/react-query';
 import { FieldPermissionsService } from '@adopt-dont-shop/lib.permissions';
+
+const fieldPermissionsService = new FieldPermissionsService();
 
 const PetForm = ({ pet }: { pet: Pet }) => {
   const { user } = useAuth();
-  const access = FieldPermissionsService.getEffectiveAccessMap('pets', user!.userType);
+  // getEffectiveFieldAccessMap is an async instance method.
+  const { data: access } = useQuery({
+    queryKey: ['field-access', 'pets', user!.userType],
+    queryFn: () => fieldPermissionsService.getEffectiveFieldAccessMap('pets', user!.userType),
+  });
+  if (!access) return null;
 
   return (
     <form>

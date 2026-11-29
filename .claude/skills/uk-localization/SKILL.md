@@ -39,7 +39,8 @@ in the schema — only at render.
 formatCurrency(150); // "£150.00"
 formatCurrency(1500.5); // "£1,500.50"
 formatCurrencyWhole(150); // "£150"      — for round numbers
-formatNumber(1234567); // "1,234,567"
+formatNumber(1234567); // "1,234,567.00" — 2 decimals by default
+formatNumber(1234567, 0); // "1,234,567"
 ```
 
 Currency is always GBP. There's no multi-currency support — don't introduce one

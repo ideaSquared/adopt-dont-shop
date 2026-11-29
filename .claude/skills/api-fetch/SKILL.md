@@ -101,7 +101,7 @@ implications.
 ## CSRF Token Lifecycle
 
 1. On first state-changing request, `apiService` calls `GET /api/v1/csrf-token`
-2. The backend sets a `psifi.x-csrf-token` cookie and returns a token in the response body
+2. The backend sets a `csrfToken` cookie and returns a token in the response body
 3. `apiService` caches the token and adds it as `x-csrf-token` on all subsequent
    POST/PUT/PATCH/DELETE requests
 4. On a 403 CSRF error, `apiService` clears the cache and will re-fetch on the next request
