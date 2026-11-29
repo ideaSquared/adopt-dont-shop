@@ -76,8 +76,8 @@ Copy the issue's `request_id` tag, then in Grafana → Explore → Loki:
 {service=~".+"} |= "<id>" | json | meta_requestId="<id>"
 ```
 
-The id is at `meta.requestId` in each log line (Loki's `json` stage names it `meta_requestId`). `idea logs ads`
-cannot filter by request id. The gateway reuses a caller's `x-request-id` only if it is 1–128 characters of
+The id is at `meta.requestId` in each log line (Loki's `json` stage names it `meta_requestId`). From a terminal,
+`idea logs ads --request-id <id>` returns the same request's lines, sanitised. The gateway reuses a caller's `x-request-id` only if it is 1–128 characters of
 letters, digits and `. _ : -`; anything else is replaced by a fresh UUID, so a caller cannot put free text into
 the logs.
 
@@ -148,15 +148,14 @@ What is recorded today for running a safe platform, and what watches it.
 | GDPR erasure progress                              | `gdpr_sagas`                                                                                                                                    | `GdprSaga*` alerts                                                      |
 | Permission denials                                 | `grpc_handler_duration_seconds_count{code="7"}`                                                                                                 | `PermissionDenialsRising`                                               |
 
-Known gaps, none fixed here:
+Known gaps:
 
-- No alert on a rise in permission denials (`code="7"`) or failed token refreshes, which is what a stolen or
-  replayed token looks like.
-- Content-Security-Policy violations are not collected: the policy has no report endpoint.
-- Browser error volume is not in Prometheus, so the GlitchTip threshold alert is its only alert.
-- There is no personal-data-breach runbook (who decides, the ICO 72-hour report). `failed-login-spike.md` points
-  at the obligation but there is no procedure.
-- `idea logs ads` cannot filter by request id (Agent Idea reads labels only), so step 3 above needs Grafana.
+- Production does not exist yet. `idea logs ads --env production` and `idea errors ads --env production` fail
+  until production's Loki and GlitchTip are behind the tunnel.
+- The personal data breach runbook has two open TODOs for the owner: who decides whether to notify the ICO, and
+  whether Adopt Don't Shop is controller or processor for each kind of data.
+- Browsers report Content-Security-Policy violations with `report-uri` only; no `Reporting-Endpoints` header is
+  sent, so a browser that drops `report-uri` in future would stop reporting.
 
 ## Analytics
 

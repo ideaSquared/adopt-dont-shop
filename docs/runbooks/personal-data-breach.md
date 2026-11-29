@@ -135,8 +135,9 @@ Contain first, assess in parallel. Least disruptive first. Do not delete anythin
      escalations, not solo actions). A leaked backup or the S3 credentials used
      for it: rotate the credentials in the bucket provider and the repo's backup
      secrets, then tell whoever made the decision in the Preconditions TODO.
-   - A leaking feature: turn it off if it is behind a Statsig gate, or roll back
-     the release ([`deploy-rollback.md`](./deploy-rollback.md)).
+   - A leaking feature: roll back the release
+     ([`deploy-rollback.md`](./deploy-rollback.md)). There are no feature
+     switches to turn off; no app reads a Statsig gate.
    - Still being exposed and nothing narrower works: maintenance mode
      ([`maintenance-mode.md`](./maintenance-mode.md)). It answers every `/api/*`
      call with 503, so use it only when the exposure outweighs the outage.
