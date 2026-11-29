@@ -77,7 +77,8 @@ afterEach(() => {
 });
 
 // .env as deploy-pin-env.sh leaves it: DEPLOY_SHA=NEW, unchanged images kept on OLD.
-const deploy = ({ changed, bad = '', alwaysBad = '' }) => {
+const deploy = ({ changed, bad = '', alwaysBad = '', staleRecord = false }) => {
+  if (staleRecord) writeFileSync(join(dir, '.deploy_record'), 'SHA=stale\n');
   const kept = IMAGES.filter(i => !changed.includes(i)).map(
     i => `${i.toUpperCase().replace(/-/g, '_')}_TAG=${OLD}`
   );
@@ -120,6 +121,13 @@ const deploy = ({ changed, bad = '', alwaysBad = '' }) => {
     output: result.stdout + result.stderr,
     running,
     outcome: readFileSync(join(dir, '.deploy_outcome'), 'utf8').trim(),
+    record: (() => {
+      try {
+        return readFileSync(join(dir, '.deploy_record'), 'utf8');
+      } catch {
+        return undefined;
+      }
+    })(),
     calls: readFileSync(join(dir, 'calls.log'), 'utf8'),
   };
 };
@@ -188,5 +196,33 @@ describe('deploy-rollout.sh', () => {
     const r = deploy({ changed: ['service-pets'], alwaysBad: 'service-audit' });
     expect(r.outcome).toBe('run-1 rollback_failed service-audit');
     expect(r.status).toBe(1);
+  });
+
+  describe('deploy record for the post-deploy watchdog', () => {
+    const field = (record, key) =>
+      record
+        .split('\n')
+        .find(l => l.startsWith(`${key}=`))
+        ?.slice(key.length + 1);
+
+    it('writes what the watchdog needs to roll back after a successful rollout', () => {
+      const before = Math.floor(Date.now() / 1000);
+      const r = deploy({ changed: ['service-pets', 'service-auth'] });
+      expect(r.status).toBe(0);
+      expect(Number(field(r.record, 'DEPLOYED_AT'))).toBeGreaterThanOrEqual(before);
+      expect(field(r.record, 'RUN_ID')).toBe('run-1');
+      expect(field(r.record, 'SHA')).toBe(NEW);
+      expect(field(r.record, 'CHANGED')).toBe('service-pets service-auth');
+      expect(field(r.record, 'PREVIOUS')).toBe(previous);
+      expect(field(r.record, 'DEPLOY_CALLERS')).toBe(CALLERS);
+      expect(field(r.record, 'DEPLOY_TIERS')).toBe(TIERS);
+      expect(field(r.record, 'COMPOSE_FILE')).toBe('docker-compose.prod.yml');
+    });
+
+    it('drops an earlier record when a rollout does not succeed', () => {
+      const r = deploy({ changed: ['service-pets'], bad: 'service-pets', staleRecord: true });
+      expect(r.status).toBe(1);
+      expect(r.record).toBeUndefined();
+    });
   });
 });

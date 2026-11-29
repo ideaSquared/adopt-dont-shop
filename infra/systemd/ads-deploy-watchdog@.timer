@@ -1,0 +1,12 @@
+# Runs ads-deploy-watchdog@<env>.service every minute. A pass still running
+# when the next one is due is not started twice. Install once per environment:
+# see docs/operations/deploy.md ("Post-deploy watchdog").
+[Unit]
+Description=Adopt Don't Shop post-deploy watchdog every minute (%i)
+
+[Timer]
+OnCalendar=minutely
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

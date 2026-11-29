@@ -1,0 +1,15 @@
+# One pass of the post-deploy watchdog for /opt/ads/<env> (the instance name):
+# rolls back an image that goes unhealthy within WATCHDOG_WINDOW_SECONDS of
+# its deploy. See scripts/deploy-watchdog.sh and docs/operations/deploy.md.
+[Unit]
+Description=Adopt Don't Shop post-deploy watchdog (%i)
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/opt/ads/%i
+ExecStart=/bin/bash /opt/ads/%i/scripts/deploy-watchdog.sh
+# A rollback waits for each rolled-back image's health check.
+TimeoutStartSec=15min

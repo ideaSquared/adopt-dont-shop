@@ -28,14 +28,31 @@ body=$(jq -cn \
   '{project: "ads", severity: $severity, title: $title[0:200],
     details: $details[0:1500], source: $source[0:100]}')
 
-# The key goes in through the environment, not argv, so it never shows in a process listing.
-signature=$(printf '%s' "$body" | node -e '
-  const { createHmac } = require("node:crypto");
-  let input = "";
-  process.stdin.on("data", chunk => (input += chunk));
-  process.stdin.on("end", () =>
-    process.stdout.write(createHmac("sha256", process.env.ALERT_SECRET).update(input).digest("hex")));
-')
+# HMAC-SHA256 (RFC 2104) built from `openssl dgst`, so it runs on the deploy host, which has no
+# node. `openssl dgst -hmac <key>` would put the key in argv, where a process listing shows it;
+# here it only ever passes through bash builtins and pipes.
+hmac_sha256_hex() {  # <message>; key in ALERT_SECRET
+  local key_hex ipad="" opad="" byte esc
+  if [ "$(printf '%s' "$ALERT_SECRET" | LC_ALL=C wc -c)" -gt 64 ]; then
+    key_hex=$(printf '%s' "$ALERT_SECRET" | openssl dgst -sha256 -binary | od -An -tx1 -v)
+  else
+    key_hex=$(printf '%s' "$ALERT_SECRET" | od -An -tx1 -v)
+  fi
+  key_hex=$(printf '%s' "$key_hex" | tr -d ' \n')
+  while [ "${#key_hex}" -lt 128 ]; do key_hex="${key_hex}00"; done
+  while [ -n "$key_hex" ]; do
+    byte=$((16#${key_hex:0:2}))
+    key_hex="${key_hex:2}"
+    printf -v esc '\\x%02x' $((byte ^ 0x36))
+    ipad="$ipad$esc"
+    printf -v esc '\\x%02x' $((byte ^ 0x5c))
+    opad="$opad$esc"
+  done
+  # shellcheck disable=SC2059  # the pads are escape sequences printf must expand
+  { printf "$opad"; { printf "$ipad"; printf '%s' "$1"; } | openssl dgst -sha256 -binary; } |
+    openssl dgst -sha256 | awk '{print $NF}'
+}
+signature=$(hmac_sha256_hex "$body")
 
 status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$ALERT_URL" \
   -H 'Content-Type: application/json' \

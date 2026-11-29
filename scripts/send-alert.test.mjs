@@ -1,6 +1,8 @@
 import { execFile } from 'child_process';
 import { createHmac } from 'crypto';
+import { mkdtempSync, rmSync, symlinkSync } from 'fs';
 import { createServer } from 'http';
+import { tmpdir } from 'os';
 import { join } from 'path';
 import { promisify } from 'util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -58,6 +60,36 @@ describe('send-alert.sh', () => {
       source: 'ads-deploy',
     });
     const expected = createHmac('sha256', SECRET).update(body).digest('hex');
+    expect(headers['x-alert-signature-256']).toBe(`sha256=${expected}`);
+  });
+
+  // The deploy host has no node: the watchdog (scripts/deploy-watchdog.sh) sends alerts from there.
+  it('signs with only bash, jq, curl and openssl on the PATH (no node)', async () => {
+    const bin = mkdtempSync(join(tmpdir(), 'send-alert-bin-'));
+    try {
+      const tools = ['bash', 'jq', 'curl', 'openssl', 'od', 'tr', 'awk', 'wc'];
+      const { stdout } = await run('bash', ['-c', `command -v ${tools.join(' ')}`]);
+      stdout
+        .trim()
+        .split('\n')
+        .forEach((path, i) => symlinkSync(path, join(bin, tools[i])));
+      await send({ ALERT_URL: alertUrl(), ALERT_SECRET: SECRET, PATH: bin });
+    } finally {
+      rmSync(bin, { recursive: true, force: true });
+    }
+
+    expect(received).toHaveLength(1);
+    const [{ headers, body }] = received;
+    const expected = createHmac('sha256', SECRET).update(body).digest('hex');
+    expect(headers['x-alert-signature-256']).toBe(`sha256=${expected}`);
+  });
+
+  it('signs correctly with a key longer than one SHA-256 block', async () => {
+    const longSecret = 'k'.repeat(64) + 'ü-extra';
+    await send({ ALERT_URL: alertUrl(), ALERT_SECRET: longSecret });
+
+    const [{ headers, body }] = received;
+    const expected = createHmac('sha256', longSecret).update(body).digest('hex');
     expect(headers['x-alert-signature-256']).toBe(`sha256=${expected}`);
   });
 
