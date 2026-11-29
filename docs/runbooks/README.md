@@ -97,8 +97,10 @@ The order is always:
 Prometheus rules (`infra/prometheus/rules/`) carry three severities.
 Alertmanager (`observability/alertmanager/alertmanager.yml`) routes `critical`
 and `warning` to one receiver, `ads-bot`, which posts to the ideasquared-bot
-Worker; the bot relays them to Discord (firing alerts ping `@everyone`,
-resolved ones don't) using each alert's `severity` label. The always-firing
+Worker; the bot relays them to Discord using each alert's `severity` label:
+only a firing `critical` alert pings `@everyone`; firing warnings and resolved
+alerts post without a ping. GlitchTip new-issue posts never ping (see
+[`observability-enable.md`](./observability-enable.md) §6c). The always-firing
 `Watchdog` alert (`none`) goes to an external dead-man's switch instead. There is no PagerDuty, no `#oncall-page` tool, and
 no `info` tier. See [`docs/slo.md`](../slo.md#severity--on-call) for the
 authoritative table.

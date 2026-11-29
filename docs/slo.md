@@ -163,8 +163,9 @@ As of ADS-1041 the rules are **loaded** by Prometheus and routed by
 Alertmanager on their `severity` label in the deployed observability stack
 (`docker-compose.observability.yml` / dev `observability` profile). `critical`
 and `warning` both go to the `ads-bot` receiver, a webhook to the
-ideasquared-bot Worker that posts to **Discord** (firing alerts ping
-`@everyone`, resolved ones don't; severity comes from the `severity` label); a
+ideasquared-bot Worker that posts to **Discord** (only firing `critical`
+alerts ping `@everyone`; firing warnings and resolved alerts post without a
+ping; severity comes from the `severity` label); a
 third, always-firing `severity: none` alert (`Watchdog`, `watchdog.yml`) goes
 to `deadman`, a generic webhook pointed at an external dead-man's-switch
 service (Healthchecks.io/Cronitor-style — see below). Secrets are files so they
