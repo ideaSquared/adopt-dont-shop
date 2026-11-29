@@ -765,9 +765,11 @@ jobs:
       - name: Install cosign
         uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532  # v4.1.3
 
-      # Per image: reuse this commit's signed :<sha> tag if it is already
-      # published, else a signed image with the same content key (unchanged
-      # inputs, see scripts/image-keys.mjs); anything else is built below.
+      # Per image: a service reuses this commit's signed :<sha> tag if it is
+      # already published, else a signed image with the same content key
+      # (unchanged inputs, see scripts/image-keys.mjs). A frontend is reused
+      # only by content key, which includes the build vars; anything else is
+      # built below.
       - name: Find images whose inputs did not change
         id: keys
         env:

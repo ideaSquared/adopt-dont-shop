@@ -304,11 +304,10 @@ envelopes for the configured key and project, up to 1 MB, 60 per minute per IP.
      not the `staging` environment (that is only the deploy approval gate).
    - The key and project number must match `SENTRY_TUNNEL_DSN`, or the gateway
      answers 400 to every report.
-4. Get the apps rebuilt, then deploy. Staging app images are built once per
-   `main` commit and reused by `ship deploy`, so a changed `staging-vars` value
-   reaches the site only after the next commit on `main` (known issue, see
-   `docs/operations/observability.md`): merge something to `main` or re-run the
-   Docker workflow on `main`, then `ship deploy ads staging`. Check the route:
+4. Deploy. An app image is reused only when its build values match, so
+   `ship deploy ads staging` rebuilds the apps after a `staging-vars` change; no
+   new `main` commit is needed (the `build-and-push` log shows `build app-client`
+   rather than `reuse`). Check the route:
 
    ```bash
    # 400 "unknown project" means the route is on. 404 means SENTRY_TUNNEL_DSN is unset.

@@ -8,6 +8,8 @@ import {
   contentKey,
   isoWeek,
   keyTag,
+  lookup,
+  lookupCandidates,
   pushedRefs,
   releaseTag,
   workspaceClosure,
@@ -177,5 +179,56 @@ describe('pushedRefs', () => {
       'ghcr.io/x/ads/service-auth@sha256:11',
       'ghcr.io/x/ads/app-client@sha256:22',
     ]);
+  });
+});
+
+describe('lookup', () => {
+  const PREFIX = 'ghcr.io/ideasquared/adopt-dont-shop';
+  // A fake registry: tag ref -> digest. Everything in it is signed.
+  const io = tags => ({
+    registryDigest: ref => tags[ref],
+    signed: () => true,
+  });
+  const args = image => ({ image, sha: 'sha1', env: 'staging', key: 'newkey' });
+
+  it('rebuilds an app whose release tag exists but was built with a different key', () => {
+    const registry = io({
+      [`${PREFIX}/app-client:sha1-staging`]: 'sha256:old',
+      [`${PREFIX}/app-client:ck-oldkey-staging`]: 'sha256:old',
+    });
+    expect(lookup(args('app-client'), registry)).toBeUndefined();
+  });
+
+  it('reuses an app by its content key and retags it to the release tag', () => {
+    const registry = io({
+      [`${PREFIX}/app-client:sha1-staging`]: 'sha256:old',
+      [`${PREFIX}/app-client:ck-newkey-staging`]: 'sha256:new',
+    });
+    expect(lookup(args('app-client'), registry)).toEqual({
+      tag: 'ck-newkey-staging',
+      inPlace: false,
+      digest: 'sha256:new',
+    });
+  });
+
+  it('never reuses an app from its release tag alone', () => {
+    expect(lookupCandidates(args('app-admin')).map(c => c.tag)).toEqual(['ck-newkey-staging']);
+  });
+
+  it('still reuses a service from its own sha tag, then its content key', () => {
+    expect(lookupCandidates(args('service-auth'))).toEqual([
+      { tag: 'sha1', inPlace: true },
+      { tag: 'ck-newkey', inPlace: false },
+    ]);
+    const registry = io({ [`${PREFIX}/service-auth:sha1`]: 'sha256:s' });
+    expect(lookup(args('service-auth'), registry)).toMatchObject({ tag: 'sha1', inPlace: true });
+  });
+
+  it('skips an unsigned image', () => {
+    const registry = {
+      registryDigest: () => 'sha256:x',
+      signed: () => false,
+    };
+    expect(lookup(args('app-client'), registry)).toBeUndefined();
   });
 });
