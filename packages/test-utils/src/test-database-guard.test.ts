@@ -56,4 +56,23 @@ describe('withTestDatabase with an exact schema name', () => {
     expect(runMigrations).toHaveBeenCalledWith(expect.objectContaining({ schema: 'pets' }));
     expect(pool.query).toHaveBeenCalledWith('DROP SCHEMA IF EXISTS "pets" CASCADE');
   });
+
+  it('drops the schema it created when a migration fails, so the next run is not blocked', async () => {
+    clientQuery.mockResolvedValue({ rows: [] });
+    runMigrations.mockRejectedValue(new Error('migration 003 failed'));
+    const fn = vi.fn();
+
+    await expect(withTestDatabase(OPTIONS, fn)).rejects.toThrow('migration 003 failed');
+
+    expect(fn).not.toHaveBeenCalled();
+    expect(clientQuery).toHaveBeenCalledWith('DROP SCHEMA IF EXISTS "pets" CASCADE');
+  });
+
+  it('does not drop a pre-existing schema when the guard refuses it', async () => {
+    clientQuery.mockResolvedValue({ rows: [{ '?column?': 1 }] });
+
+    await expect(withTestDatabase(OPTIONS, vi.fn())).rejects.toThrow(/already exists/);
+
+    expect(clientQuery).not.toHaveBeenCalledWith(expect.stringContaining('DROP SCHEMA'));
+  });
 });
