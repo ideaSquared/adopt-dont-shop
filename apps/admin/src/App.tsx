@@ -8,6 +8,7 @@ import {
   redirectTargetFromState,
 } from '@adopt-dont-shop/lib.auth';
 import { ErrorBoundary, NotFoundPage, Spinner } from '@adopt-dont-shop/lib.components';
+import { shouldShowDevPanel } from '@adopt-dont-shop/lib.dev-tools';
 import { captureException } from '@adopt-dont-shop/lib.observability';
 import { CookieBanner, LegalReacceptanceModal } from '@adopt-dont-shop/lib.legal';
 import { permissionsService } from './services/libraryServices';
@@ -86,7 +87,7 @@ const AdminApp: React.FC = () => {
           </Routes>
         </Suspense>
 
-        {import.meta.env.DEV && <DevLoginPanel />}
+        {shouldShowDevPanel(import.meta.env) && <DevLoginPanel />}
 
         {/* ADS-497 (slice 5): cookie banner is shown to anonymous visitors
             too, so first-time choices are persisted before sign-in. */}
@@ -283,7 +284,7 @@ const AdminApp: React.FC = () => {
       </ProtectedRoute>
 
       {/* Dev Login Panel - only shows in development */}
-      {import.meta.env.DEV && <DevLoginPanel />}
+      {shouldShowDevPanel(import.meta.env) && <DevLoginPanel />}
 
       {/* ADS-497 (slice 5): on-page cookie banner. Mounted before the
           re-acceptance modal so the modal stacks on top if both surface. */}

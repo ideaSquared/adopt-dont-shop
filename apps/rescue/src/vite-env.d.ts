@@ -1,6 +1,8 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
+  // Set to 'true' by docker-compose.e2e.yml: hides the dev login panel (shouldShowDevPanel).
+  readonly VITE_E2E?: string;
   readonly VITE_API_BASE_URL: string;
   readonly VITE_WS_BASE_URL: string;
   // ADS-406: Sentry DSN — when unset Sentry init is a no-op.

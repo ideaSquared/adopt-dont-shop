@@ -42,6 +42,10 @@ x-app-env: &e2e-app-env
   # Never talk to Statsig / Sentry from a throwaway run, whatever the dev .env has.
   VITE_STATSIG_CLIENT_KEY: ''
   VITE_SENTRY_DSN: ''
+  # The apps run Vite dev servers here, where import.meta.env.DEV is true. This
+  # hides the dev login panel (shouldShowDevPanel in lib.dev-tools): it is a fixed
+  # button over the top-right corner and covers the sticky navbar the tests click.
+  VITE_E2E: 'true'
   # Dev servers sit at 450-600 MB but spike to about 1 GB while Vite optimises
   # dependencies on the first request (a 1 GB cap OOM-killed app-admin on CI).
   NODE_OPTIONS: '--max-old-space-size=1280'
