@@ -34,7 +34,7 @@ export const AppShell: React.FC = () => {
   return (
     <div className={`${styles.shell} ${styles.shellWithBottomNav}`}>
       <SkipLink />
-      <header>
+      <header className={styles.header}>
         <AppNavbar />
       </header>
       {/* ADS C4-5: dismissible sanction banner sits above the main-content
