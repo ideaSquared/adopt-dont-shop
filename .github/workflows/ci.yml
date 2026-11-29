@@ -915,6 +915,7 @@ jobs:
           filters: |
             observability:
               - 'infra/prometheus/rules/**'
+              - 'infra/prometheus/tests/**'
               - 'observability/prometheus/**'
               - 'observability/alertmanager/**'
 
@@ -928,6 +929,16 @@ jobs:
             -v "$PWD/infra/prometheus/rules:/rules:ro" \
             prom/prometheus:v3.1.0@sha256:6559acbd5d770b15bb3c954629ce190ac3cbbdb2b7f1c30f0385c4e05104e218 \
             -c 'promtool check rules /rules/*.yml'
+
+      # Unit tests for alert behaviour (e.g. client gRPC codes must not fire
+      # HighGrpcErrorRate). Test files reference ../rules/, so mount both.
+      - name: promtool test rules
+        if: steps.changed.outputs.observability == 'true' || github.event_name != 'pull_request'
+        run: |
+          docker run --rm --entrypoint sh \
+            -v "$PWD/infra/prometheus:/prom:ro" \
+            prom/prometheus:v3.1.0@sha256:6559acbd5d770b15bb3c954629ce190ac3cbbdb2b7f1c30f0385c4e05104e218 \
+            -c 'promtool test rules /prom/tests/*.test.yml'
 
       - name: promtool check config
         if: steps.changed.outputs.observability == 'true' || github.event_name != 'pull_request'
