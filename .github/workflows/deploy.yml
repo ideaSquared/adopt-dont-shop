@@ -643,7 +643,7 @@ jobs:
           username: deploy
           key: ${{ secrets.NETCUP_SSH_KEY }}
           fingerprint: ${{ secrets.NETCUP_HOST_FINGERPRINT }}
-          source: 'scripts/wait-for-services.sh,scripts/deploy-secrets.sh,scripts/deploy-pin-env.sh,scripts/deploy-release-images.sh,scripts/deploy-overlay-args.sh,scripts/deploy-glitchtip-secrets.sh,scripts/deploy-reload-prometheus.sh,docker-compose.prod.yml,docker-compose.staging.yml,docker-compose.observability.yml,docker-compose.glitchtip.yml,nginx,observability,infra/prometheus/rules'
+          source: 'scripts/wait-for-services.sh,scripts/deploy-secrets.sh,scripts/deploy-pin-env.sh,scripts/deploy-keep-tags.sh,scripts/deploy-release-images.sh,scripts/deploy-overlay-args.sh,scripts/deploy-glitchtip-secrets.sh,scripts/deploy-reload-prometheus.sh,docker-compose.prod.yml,docker-compose.staging.yml,docker-compose.observability.yml,docker-compose.glitchtip.yml,nginx,observability,infra/prometheus/rules'
           target: /opt/ads/${{ inputs.environment }}
           overwrite: true
 
@@ -824,12 +824,24 @@ jobs:
               docker pull "$IMAGE_PREFIX/$image:$(tag_for "$image" "$SHA")"
             done
 
-            # Pin DEPLOY_SHA and this run's per-service overrides (validated
-            # again on the host). Clears overrides left by earlier deploys and
-            # adds DEPLOY_SHA on a first deploy — see scripts/deploy-pin-env.sh.
+            # Only restart what changed: an image whose new tag has the same
+            # image id as the running one (its inputs did not change, so
+            # build-and-push copied the digest) keeps its running tag as an
+            # override, and compose leaves its container alone. This run's
+            # manual overrides are merged in — see scripts/deploy-keep-tags.sh.
             # TAG_OVERRIDES arrives via `envs:`, never interpolated here.
+            chmod +x scripts/deploy-keep-tags.sh
+            PLAN="$(SHA="$SHA" ENV="$ENV" IMAGE_PREFIX="$IMAGE_PREFIX" IMAGES="$IMAGES" \
+              TAG_OVERRIDES="${TAG_OVERRIDES:-}" scripts/deploy-keep-tags.sh)"
+            CHANGED="$(printf '%s\n' "$PLAN" | sed -n 's/^changed=//p')"
+            echo "Images this deploy changes: ${CHANGED:-none}"
+
+            # Pin DEPLOY_SHA and the overrides above (validated again on the
+            # host). Clears overrides left by earlier deploys and adds
+            # DEPLOY_SHA on a first deploy — see scripts/deploy-pin-env.sh.
             chmod +x scripts/deploy-pin-env.sh
-            scripts/deploy-pin-env.sh "$SHA"
+            TAG_OVERRIDES="$(printf '%s\n' "$PLAN" | sed -n 's/^overrides=//p')" \
+              scripts/deploy-pin-env.sh "$SHA"
 
             # Pull every override image too. verify-images checked the
             # registry's current artifact for each override tag; without an
@@ -1067,8 +1079,9 @@ jobs:
             echo "$RUN_ID success" > .deploy_outcome
             echo "Deployed $SHA to $ENV successfully."
 
-            # Every deploy pulls 14 new images; without pruning, a small VPS
-            # disk fills within weeks and takes the database down with it.
+            # Every deploy pulls new image tags (the changed ones bring new
+            # layers); without pruning, a small VPS disk fills within weeks and
+            # takes the database down with it.
             # Removes only images no container uses and built over 7 days ago —
             # an older SHA is still re-pulled from GHCR on rollback. Never
             # fails a deploy that has already succeeded.
