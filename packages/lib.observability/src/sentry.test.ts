@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  addRequestIdToBreadcrumb,
   captureException,
   captureMessage,
   initSentry,
   redactSentryContext,
   redactSentryUser,
   sentryTunnelUrl,
+  tagRequestId,
 } from './sentry';
 
 const { sentryInitSpy, sentryCaptureExceptionSpy, sentryCaptureMessageSpy } = vi.hoisted(() => ({
@@ -323,5 +325,92 @@ describe('initSentry tunnel', () => {
     expect(sentryInitSpy.mock.calls[0][0]).toMatchObject({
       tunnel: 'https://api.adoptdontshop.app/api/v1/monitoring/errors',
     });
+  });
+});
+
+describe('request id on error reports', () => {
+  const failedApiCall = Object.assign(new Error('HTTP 500'), {
+    name: 'ApiError',
+    status: 500,
+    requestId: 'req-abc-123',
+  });
+
+  it('tags an error from a failed API call with its request id', () => {
+    const event = tagRequestId({ tags: { app: 'admin' } }, { originalException: failedApiCall });
+
+    expect(event.tags).toEqual({ app: 'admin', request_id: 'req-abc-123' });
+  });
+
+  it('leaves errors without a request id untagged', () => {
+    const untagged: { tags?: Record<string, unknown> } = {};
+    const event = tagRequestId(untagged, { originalException: new Error('plain') });
+
+    expect(event.tags).toBeUndefined();
+  });
+
+  it.each([
+    ['a thrown string', 'boom'],
+    ['an empty request id', { requestId: '' }],
+    ['a non-string request id', { requestId: 42 }],
+    ['nothing', undefined],
+  ])('leaves %s untagged', (_label, originalException) => {
+    const untagged: { tags?: Record<string, unknown> } = {};
+
+    expect(tagRequestId(untagged, { originalException }).tags).toBeUndefined();
+    expect(tagRequestId(untagged, undefined).tags).toBeUndefined();
+  });
+
+  it('tags events through the beforeSend hook, keeping the PII scrub', () => {
+    sentryInitSpy.mockClear();
+    initSentry({
+      dsn: 'https://example@o0.ingest.sentry.io/0',
+      appName: 'client',
+      environment: 'production',
+    });
+    const { beforeSend } = sentryInitSpy.mock.calls[0][0] as {
+      beforeSend: (
+        event: { tags?: Record<string, unknown>; user?: Record<string, unknown> },
+        hint: { originalException?: unknown }
+      ) => { tags?: Record<string, unknown>; user?: Record<string, unknown> };
+    };
+
+    const sent = beforeSend(
+      { user: { id: 'uuid-1', email: 'leak@example.com' } },
+      { originalException: failedApiCall }
+    );
+
+    expect(sent.tags).toEqual({ request_id: 'req-abc-123' });
+    expect(sent.user).toEqual({ id: 'uuid-1' });
+  });
+
+  it('records the request id on fetch breadcrumbs, so a later error leads to the failed call', () => {
+    sentryInitSpy.mockClear();
+    initSentry({
+      dsn: 'https://example@o0.ingest.sentry.io/0',
+      appName: 'client',
+      environment: 'production',
+    });
+    const { beforeBreadcrumb } = sentryInitSpy.mock.calls[0][0] as {
+      beforeBreadcrumb: typeof addRequestIdToBreadcrumb;
+    };
+    const response = new Response(null, { status: 502, headers: { 'x-request-id': 'req-502' } });
+
+    const crumb = beforeBreadcrumb(
+      { category: 'fetch', data: { method: 'GET', status_code: 502 } },
+      { response }
+    );
+
+    expect(crumb.data).toEqual({ method: 'GET', status_code: 502, request_id: 'req-502' });
+  });
+
+  it('leaves other breadcrumbs and responses without the header alone', () => {
+    const ui = { category: 'ui.click', data: { target: 'button' } };
+    const noHeader = { category: 'fetch', data: { status_code: 500 } };
+
+    expect(addRequestIdToBreadcrumb(ui, { response: new Response(null) })).toEqual(ui);
+    expect(addRequestIdToBreadcrumb(noHeader)).toEqual(noHeader);
+    expect(
+      addRequestIdToBreadcrumb(noHeader, { response: new Response(null, { status: 500 }) })
+    ).toEqual(noHeader);
   });
 });

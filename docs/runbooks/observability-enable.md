@@ -289,6 +289,39 @@ route's `repeat_interval` (5m) of the stack coming up — that ping is the
 `Watchdog` alert (always firing) reaching the `deadman` receiver, proving the
 off-host detection path works _before_ you need it.
 
+## 8. From an error to its logs
+
+Every request has one id. The gateway takes the caller's `x-request-id` or mints
+a UUID, returns it in the `x-request-id` response header, and forwards it to the
+services in gRPC metadata. Every log line written while the request runs carries
+it as `requestId`, and every error report from that request carries it as the
+`request_id` tag:
+
+- backend errors: a route that fails with a 5xx in the gateway, or an unexpected
+  (non-`HandlerError`) error in a service handler;
+- frontend errors: an error thrown by `apiService` for a failed response, and the
+  `fetch` breadcrumbs before any error, carry the id from the response header.
+
+To go from an error to its logs:
+
+1. In GlitchTip, open the issue and copy the `request_id` tag from the event.
+2. In Grafana → Explore → Loki, run:
+
+   ```logql
+   {service=~".+"} |= "<request_id>" | json | meta_requestId="<request_id>"
+   ```
+
+   The line filter (`|=`) keeps the query cheap; the `json` stage turns the
+   `meta.requestId` field into `meta_requestId`. Add `env="staging"` to the
+   selector to narrow it to one environment. The result is that request's lines
+   from the gateway and from every service it called, in order.
+
+`idea logs ads` (Agent Idea) cannot filter by request id: its `--search` only
+matches the sanitised message, route, service and error type. Use Grafana.
+
+Errors captured outside a request (boot, scheduled jobs, event consumers) have
+no `request_id` tag.
+
 ## Disabling / rollback
 
 Set `OBSERVABILITY_ENABLED=false` (and/or `GLITCHTIP_ENABLED=false`) in the host

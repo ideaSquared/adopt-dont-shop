@@ -6,6 +6,7 @@ vi.mock('@opentelemetry/api', () => ({
 }));
 
 import { BASE_LOG_FIELDS, createLogger, memorySink } from './logger.js';
+import { runWithRequestId } from './request-id.js';
 
 const ENV_KEYS = ['LOG_LEVEL', 'LOKI_URL', 'NODE_ENV', 'DEPLOY_ENV'] as const;
 
@@ -188,6 +189,34 @@ describe('createLogger', () => {
       getActiveSpanMock.mockReturnValue({ spanContext: () => ({ traceId: '', spanId: '' }) });
       const sink = memorySink();
       createLogger({ serviceName: 'svc', fields: [], sink }).info('degenerate span context');
+      expect(sink.events[0]?.meta).toBeUndefined();
+    });
+  });
+
+  describe('request-id stamping', () => {
+    it('stamps the request id on every event logged during a request', async () => {
+      const sink = memorySink();
+      const log = createLogger({ serviceName: 'svc', fields: ['count'], sink });
+
+      await runWithRequestId('req-123', () => log.info('in a request', { count: 1 }));
+
+      expect(sink.events[0]?.meta).toEqual({ count: 1, requestId: 'req-123' });
+    });
+
+    it('keeps a request id the caller logged explicitly', async () => {
+      const sink = memorySink();
+      const log = createLogger({ serviceName: 'svc', fields: ['requestId'], sink });
+
+      await runWithRequestId('req-ambient', () =>
+        log.info('explicit id', { requestId: 'req-explicit' })
+      );
+
+      expect(sink.events[0]?.meta).toEqual({ requestId: 'req-explicit' });
+    });
+
+    it('adds no request id outside a request', () => {
+      const sink = memorySink();
+      createLogger({ serviceName: 'svc', fields: [], sink }).info('no request');
       expect(sink.events[0]?.meta).toBeUndefined();
     });
   });

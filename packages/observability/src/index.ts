@@ -3,7 +3,7 @@ export type { OpenTelemetryOptions } from './opentelemetry.js';
 
 export { deployEnvironment } from './deploy-environment.js';
 
-export { initializeSentry, redactSentryEvent } from './sentry.js';
+export { captureError, initializeSentry, redactSentryEvent } from './sentry.js';
 export type { SentryOptions } from './sentry.js';
 
 export { BASE_LOG_FIELDS, createLogger, flushLogs, memorySink } from './logger.js';

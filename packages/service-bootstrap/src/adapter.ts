@@ -27,6 +27,7 @@ import type { Principal } from '@adopt-dont-shop/authz';
 import type { NatsConnection } from 'nats';
 import type { Pool } from 'pg';
 import {
+  captureError,
   extractRequestIdFromMetadata,
   REQUEST_ID_HEADER_NAME,
   runWithRequestId,
@@ -140,7 +141,7 @@ export function adapt<Deps, Req, Res>(
         stop(status.OK);
         callback(null, response);
       } catch (err) {
-        const svcErr = toServiceError(err, call.metadata, logger);
+        const svcErr = toServiceError(err, call.metadata, logger, requestId);
         stop(svcErr.code ?? status.INTERNAL);
         callback(svcErr, null);
       }
@@ -170,7 +171,7 @@ export function adaptUnauth<Deps, Req, Res>(
         stop(status.OK);
         callback(null, response);
       } catch (err) {
-        const svcErr = toServiceError(err, call.metadata, logger);
+        const svcErr = toServiceError(err, call.metadata, logger, requestId);
         stop(svcErr.code ?? status.INTERNAL);
         callback(svcErr, null);
       }
@@ -206,7 +207,12 @@ function echoResponseHeaders<Req, Res>(
   }
 }
 
-function toServiceError(err: unknown, metadata: Metadata, logger: BaseLogger): ServiceError {
+function toServiceError(
+  err: unknown,
+  metadata: Metadata,
+  logger: BaseLogger,
+  requestId: string
+): ServiceError {
   // MissingPrincipalError — check by name for cross-module identity safety.
   if (isMissingPrincipalError(err)) {
     return makeServiceError(status.UNAUTHENTICATED, (err as Error).message, metadata);
@@ -225,6 +231,8 @@ function toServiceError(err: unknown, metadata: Metadata, logger: BaseLogger): S
     return makeServiceError(grpcCode, (err as Error).message, metadata);
   }
   logger.error('unhandled handler error', {}, err);
+  // Only unexpected failures go to GlitchTip, tagged with the request id the gateway sent.
+  captureError(err, requestId);
   return makeServiceError(status.INTERNAL, 'internal error', metadata);
 }
 

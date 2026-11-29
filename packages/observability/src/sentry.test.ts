@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@sentry/node', async () => {
   return {
     init: vi.fn(),
+    captureException: vi.fn(),
   };
 });
 vi.mock('@sentry/profiling-node', () => ({
@@ -11,7 +12,8 @@ vi.mock('@sentry/profiling-node', () => ({
 
 import * as Sentry from '@sentry/node';
 
-import { initializeSentry, redactSentryEvent } from './sentry.js';
+import { runWithRequestId } from './request-id.js';
+import { captureError, initializeSentry, redactSentryEvent } from './sentry.js';
 
 const ENV_KEYS = ['SENTRY_DSN', 'NODE_ENV', 'SENTRY_RELEASE', 'HOSTNAME', 'DEPLOY_ENV'] as const;
 
@@ -322,5 +324,57 @@ describe('initializeSentry', () => {
     const callArg = vi.mocked(Sentry.init).mock.calls[0][0]!;
     expect(callArg.tracesSampleRate).toBe(1.0);
     expect(callArg.profileSessionSampleRate).toBe(1.0);
+  });
+});
+
+describe('request id on error reports', () => {
+  beforeEach(() => {
+    vi.mocked(Sentry.captureException).mockReset();
+    vi.mocked(Sentry.init).mockReset();
+  });
+
+  it('tags an error captured during a request with that request id', async () => {
+    const error = new Error('boom');
+
+    await runWithRequestId('req-123', () => captureError(error));
+
+    expect(Sentry.captureException).toHaveBeenCalledWith(error, {
+      tags: { request_id: 'req-123' },
+    });
+  });
+
+  it('tags an error with an explicit request id', () => {
+    const error = new Error('boom');
+
+    captureError(error, 'req-explicit');
+
+    expect(Sentry.captureException).toHaveBeenCalledWith(error, {
+      tags: { request_id: 'req-explicit' },
+    });
+  });
+
+  it('sends an error outside any request without a request id tag', () => {
+    const error = new Error('boom');
+
+    captureError(error);
+
+    expect(Sentry.captureException).toHaveBeenCalledWith(error, undefined);
+  });
+
+  it('stamps the request id on events Sentry captures by itself during a request', async () => {
+    const envSnap = snapshotEnv();
+    process.env.SENTRY_DSN = 'https://example.ingest.sentry.io/123';
+    process.env.NODE_ENV = 'production';
+    initializeSentry({ serviceName: 'svc', logger: { info: vi.fn(), error: vi.fn() } });
+    restoreEnv(envSnap);
+    const beforeSend = vi.mocked(Sentry.init).mock.calls[0][0]!.beforeSend!;
+
+    const inRequest = await runWithRequestId('req-auto', () =>
+      Promise.resolve(beforeSend({ type: undefined } as Sentry.ErrorEvent, {}))
+    );
+    const outside = await Promise.resolve(beforeSend({ type: undefined } as Sentry.ErrorEvent, {}));
+
+    expect(inRequest?.tags).toEqual(expect.objectContaining({ request_id: 'req-auto' }));
+    expect(outside?.tags?.request_id).toBeUndefined();
   });
 });

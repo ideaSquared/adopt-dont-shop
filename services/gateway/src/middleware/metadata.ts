@@ -47,6 +47,11 @@ export const buildMetadata = (req: FastifyRequest): Metadata => {
       m.set(key, raw);
     }
   }
+  // The request-id middleware mints an id when the caller sent none. Forward that one, so the
+  // service's logs and error reports carry the same id as the gateway's.
+  if (typeof req.requestId === 'string' && req.requestId.length > 0) {
+    m.set('x-request-id', req.requestId);
+  }
   if (typeof req.ip === 'string' && req.ip.length > 0) {
     m.set(CLIENT_IP_HEADER, req.ip);
   }
