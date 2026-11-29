@@ -43,6 +43,11 @@ x-glitchtip-env: &gt-env
   # Base URL used to build links in emails / the UI. Reached via SSH tunnel by
   # default; set to your reverse-proxy URL if you front it.
   GLITCHTIP_DOMAIN: "${GLITCHTIP_DOMAIN:-http://localhost:8000}"
+  # sentry-cli asks GlitchTip where to send source map chunks and posts them
+  # there. With an absolute URL that is GLITCHTIP_DOMAIN (localhost), which CI
+  # cannot reach; a relative one makes sentry-cli use the host it called, the
+  # Cloudflare Access hostname (Dockerfile.app, scripts/upload-sourcemaps.sh).
+  GLITCHTIP_CHUNK_UPLOAD_USE_RELATIVE_URL: "true"
   DEFAULT_FROM_EMAIL: "${GLITCHTIP_FROM_EMAIL:-alerts@adoptdontshop.app}"
   EMAIL_URL: "${GLITCHTIP_EMAIL_URL:-consolemail://}"
   # Lock the instance down — no open sign-up; invite users from the admin.
