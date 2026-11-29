@@ -67,6 +67,7 @@ Documentation for the adopt-don't-shop monorepo, organised by audience: **Start 
 
 - [Operations — deploy](./operations/deploy.md) — the full release procedure (source of truth)
 - [Deploy rollback runbook](./runbooks/deploy-rollback.md) — roll back a bad release (incident path)
+- [Deploy left the stack down](./runbooks/deploy-stack-down.md) — a deploy failed during `up -d` (`dependency failed to start`) and the app containers never started
 - [Backend deployment](./backend/deployment.md) — how the backend is built and shipped
 - [Container image signing](./security/image-signing.md) — Cosign / Sigstore image-signing pipeline
 - [Deployment plan](./infrastructure/DEPLOYMENT-PLAN.md) — hosting model, sizing, secrets reference, and the order of the setup guides

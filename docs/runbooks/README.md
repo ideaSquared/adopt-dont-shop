@@ -48,6 +48,7 @@ Tools the runbooks call, and where each comes from:
 | [`redis-outage.md`](./redis-outage.md)                           | `redis` container unhealthy; rate-limiters misbehaving                                                   |
 | [`db-pool-exhaustion.md`](./db-pool-exhaustion.md)               | `HttpP95LatencyHigh` / `GrpcP95LatencyHigh`; `acquire timeout` errors                                    |
 | [`deploy-rollback.md`](./deploy-rollback.md)                     | Bad deploy: image is live but error rate is up                                                           |
+| [`deploy-stack-down.md`](./deploy-stack-down.md)                 | Deploy failed during `up -d` (`dependency failed to start`) and left the stack down                      |
 | [`migration-failure.md`](./migration-failure.md)                 | A schema-owning service stuck in `restarting` after a deploy ran a migration                             |
 | [`maintenance-mode.md`](./maintenance-mode.md)                   | Planned outage, controlled brownout, or kill-switch needed (`GatewayRateLimitSpike`)                     |
 | [`jetstream-backlog.md`](./jetstream-backlog.md)                 | NATS JetStream consumer lag / DLQ growth                                                                 |
