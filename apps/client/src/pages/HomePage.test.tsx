@@ -24,10 +24,6 @@ vi.mock('@adopt-dont-shop/lib.auth', async () => {
   return { ...actual, useAuth: () => ({ isAuthenticated: false, user: null, isLoading: false }) };
 });
 
-vi.mock('@adopt-dont-shop/lib.feature-flags', () => ({
-  useFeatureGate: () => ({ value: true }),
-}));
-
 vi.mock('@/contexts/AnalyticsContext', () => ({
   useAnalytics: () => ({ trackPageView: vi.fn(), trackEvent: trackEventMock }),
 }));
@@ -39,13 +35,27 @@ vi.mock('@/hooks/useStatsig', () => ({
 vi.mock('@/components/PetCard', () => ({
   PetCard: ({ pet }: { pet: { name: string } }) => <div>{pet.name}</div>,
 }));
-vi.mock('@/components/hero/SwipeHero', () => ({ SwipeHero: () => null }));
+vi.mock('@/components/hero/SwipeHero', () => ({
+  SwipeHero: () => <div data-testid='swipe-hero' />,
+}));
 vi.mock('@/components/home/TopPicksHomeModule', () => ({ TopPicksHomeModule: () => null }));
 vi.mock('@/components/skeletons', () => ({
   PetCardSkeletonGrid: () => <div data-testid='pet-skeletons' />,
 }));
 
 import { HomePage } from './HomePage';
+
+describe('HomePage hero', () => {
+  it('always shows the swipe hero, with no feature gate deciding', () => {
+    getFeaturedPetsMock.mockResolvedValue([]);
+    getRecentPetsMock.mockResolvedValue([]);
+
+    render(<HomePage />);
+
+    expect(screen.getByTestId('swipe-hero')).toBeInTheDocument();
+    expect(screen.queryByText('Find Your Next Companion')).not.toBeInTheDocument();
+  });
+});
 
 describe('HomePage featured pets', () => {
   beforeEach(() => {

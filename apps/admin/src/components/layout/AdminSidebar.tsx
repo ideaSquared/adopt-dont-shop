@@ -12,7 +12,6 @@ import {
   MessageSquare,
   PanelsTopLeft,
   Send,
-  Settings,
   Shield,
   SlidersHorizontal,
   TriangleAlert,
@@ -93,7 +92,6 @@ export const AdminSidebar = ({
         { to: '/audit', label: 'Audit Logs', icon: <Activity size='1em' /> },
         { to: '/security', label: 'Security Center', icon: <Shield size='1em' /> },
         { to: '/privacy-tools', label: 'Privacy Tools', icon: <Lock size='1em' /> },
-        { to: '/configuration', label: 'Configuration', icon: <Settings size='1em' /> },
         {
           to: '/field-permissions',
           label: 'Field Permissions',

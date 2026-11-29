@@ -94,11 +94,10 @@ Pick the fastest reversible action:
    Watch the 5xx rate fall in Grafana. If it doesn't, the cause isn't
    restart-local.
 3. **Specific route hot** — if the failing route is non-critical (e.g.
-   `/api/v1/reports/*`), consider flipping a feature flag to disable
-   the code path. See [`maintenance-mode.md`](./maintenance-mode.md)
-   for the kill-switch pattern.
-4. **All else** — flip `APPLICATION_SETTINGS.maintenance_mode = true`
-   to shed traffic while you investigate. See
+   `/api/v1/reports/*`), revert the change that broke it. There is no
+   per-route kill switch.
+4. **All else** — turn on the gateway's maintenance file switch to shed
+   traffic while you investigate. See
    [`maintenance-mode.md`](./maintenance-mode.md).
 
 ## Verify

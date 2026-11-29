@@ -4,7 +4,6 @@ import { TopPicksHomeModule } from '@/components/home/TopPicksHomeModule';
 import { useAuth } from '@adopt-dont-shop/lib.auth';
 import { useAnalytics } from '@/contexts/AnalyticsContext';
 import { useStatsig } from '@/hooks/useStatsig';
-import { useFeatureGate } from '@adopt-dont-shop/lib.feature-flags';
 import { petService } from '@/services';
 import { Button, EmptyState, ErrorState } from '@adopt-dont-shop/lib.components';
 import { useQuery } from '@tanstack/react-query';
@@ -19,22 +18,8 @@ export const HomePage: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const { logEvent } = useStatsig();
   const { trackPageView, trackEvent } = useAnalytics();
-  const { value: showNewHero } = useFeatureGate('new_hero_design');
 
   useEffect(() => {
-    // Track feature flag impression
-    trackEvent({
-      category: 'feature_flags',
-      action: 'hero_variant_shown',
-      label: showNewHero ? 'new_hero' : 'original_hero',
-      sessionId: 'homepage-session',
-      timestamp: new Date(),
-      properties: {
-        variant: showNewHero ? 'new_hero' : 'original_hero',
-        user_authenticated: isAuthenticated,
-      },
-    });
-
     // Track page view with new analytics service
     trackPageView('/');
 
@@ -43,7 +28,7 @@ export const HomePage: React.FC = () => {
       user_authenticated: isAuthenticated.toString(),
       timestamp: new Date().toISOString(),
     });
-  }, [isAuthenticated, logEvent, trackPageView, trackEvent, showNewHero]);
+  }, [isAuthenticated, logEvent, trackPageView]);
 
   const featuredQuery = useQuery({
     queryKey: ['pets', 'featured', FEATURED_PET_COUNT],
@@ -151,7 +136,6 @@ export const HomePage: React.FC = () => {
         source: 'homepage_cta',
         user_authenticated: isAuthenticated,
         featured_pets_visible: featuredPets.length,
-        hero_variant: showNewHero ? 'new_hero' : 'original_hero',
       },
     });
 
@@ -160,40 +144,12 @@ export const HomePage: React.FC = () => {
       cta_action: action,
       user_authenticated: isAuthenticated.toString(),
       featured_pets_visible: featuredPets.length.toString(),
-      hero_variant: showNewHero ? 'new_hero' : 'original_hero',
     });
   };
 
   return (
     <div>
-      {/* Hero Section - A/B Test with Feature Flags */}
-      {showNewHero ? (
-        <section className={styles.heroSection}>
-          <div className={styles.heroGlow} aria-hidden />
-          <div className={`${styles.container} ${styles.heroInner}`}>
-            <span className={styles.heroEyebrow}>Rescue pets, matched to you</span>
-            <h1 className={styles.heroTitle}>Find Your Next Companion</h1>
-            <p className={styles.heroSubtitle}>
-              Every pet deserves a loving home. Browse adoptable pets from verified rescues and
-              start your adoption journey.
-            </p>
-            <div className={styles.heroActions}>
-              <Link to='/search' onClick={() => handleCTAClick('browse_pets')}>
-                <Button variant='primary' size='lg' className={styles.heroPrimaryButton}>
-                  Start Browsing Pets
-                </Button>
-              </Link>
-              <Link to='/help' onClick={() => handleCTAClick('learn_more')}>
-                <Button variant='outline' size='lg' className={styles.heroSecondaryButton}>
-                  Learn More
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </section>
-      ) : (
-        <SwipeHero />
-      )}
+      <SwipeHero />
 
       {/* ADS-636: surface personalised picks when the user has prefs */}
       <TopPicksHomeModule />

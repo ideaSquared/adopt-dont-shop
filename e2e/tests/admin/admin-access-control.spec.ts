@@ -103,7 +103,7 @@ test.describe('moderator role limits', () => {
     }
   });
 
-  for (const path of ['/configuration', '/audit', '/notifications/broadcast']) {
+  for (const path of ['/audit', '/notifications/broadcast']) {
     test(`a moderator is blocked from ${path}`, async ({ browser }) => {
       const page = await openModeratorPage(browser);
       try {
@@ -115,7 +115,7 @@ test.describe('moderator role limits', () => {
         await expect(
           page.getByRole('heading', {
             level: 1,
-            name: /system configuration|audit logs|broadcast notifications/i,
+            name: /audit logs|broadcast notifications/i,
           })
         ).toHaveCount(0);
       } finally {

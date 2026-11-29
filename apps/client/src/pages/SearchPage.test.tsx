@@ -60,10 +60,6 @@ vi.mock('@/contexts/AnalyticsContext', () => ({
   useAnalytics: () => analyticsMock,
 }));
 
-vi.mock('@adopt-dont-shop/lib.feature-flags', () => ({
-  useFeatureGate: () => ({ value: false }),
-}));
-
 vi.mock('@/components/PetCard', () => ({
   PetCard: ({ pet }: { pet: { name: string } }) => <div>{pet.name}</div>,
 }));

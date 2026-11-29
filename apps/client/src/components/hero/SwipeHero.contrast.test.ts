@@ -4,9 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * ADS-1326: axe-core's Playwright smoke gate (e2e/tests/a11y/axe-smoke.spec.ts)
- * caught three text elements in SwipeHero (the client home page's default
- * hero, rendered whenever the `new_hero_design` feature gate is off — e.g.
- * with no Statsig client key configured, as in CI) failing WCAG AA (4.5:1):
+ * caught three text elements in SwipeHero (the client home page's hero)
+ * failing WCAG AA (4.5:1):
  * swipeBadge's gold text, secondaryButton's white text, and primaryButton's
  * white text, all against `heroContainer`'s `#667eea -> #764ba2` gradient
  * background (with a translucent overlay for the first two).

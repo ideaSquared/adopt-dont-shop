@@ -29,7 +29,6 @@ const Applications = lazy(() => import('./pages/Applications'));
 const Moderation = lazy(() => import('./pages/Moderation'));
 const Support = lazy(() => import('./pages/Support'));
 const Analytics = lazy(() => import('./pages/Analytics'));
-const Configuration = lazy(() => import('./pages/Configuration'));
 const Audit = lazy(() => import('./pages/Audit'));
 const Messages = lazy(() => import('./pages/Messages'));
 const Inbox = lazy(() => import('./pages/Inbox'));
@@ -201,40 +200,6 @@ const AdminApp: React.FC = () => {
               <Route path='/reports/new' element={<ReportBuilderPage />} />
               <Route path='/reports/:id' element={<ReportViewPage />} />
               <Route path='/reports/:id/edit' element={<ReportBuilderPage />} />
-
-              {/* System Configuration — admin/super_admin only */}
-              <Route
-                path='/configuration'
-                element={
-                  <ProtectedRoute requiredPermission='admin.config.update'>
-                    <Configuration />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path='/configuration/features'
-                element={
-                  <ProtectedRoute requiredPermission='admin.config.update'>
-                    <Configuration />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path='/configuration/settings'
-                element={
-                  <ProtectedRoute requiredPermission='admin.config.update'>
-                    <Configuration />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path='/configuration/questions'
-                element={
-                  <ProtectedRoute requiredPermission='admin.config.update'>
-                    <Configuration />
-                  </ProtectedRoute>
-                }
-              />
 
               {/* Content Management */}
               <Route path='/content-management' element={<ContentManagement />} />

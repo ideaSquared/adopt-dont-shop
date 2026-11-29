@@ -1,6 +1,5 @@
 import { StatsigContext } from '@statsig/react-bindings';
 import { useContext } from 'react';
-import { KnownGate } from '../types';
 
 /**
  * Module-level set of gate names that have already emitted the
@@ -17,16 +16,16 @@ const warnedGates = _warnedGatesForTesting;
  *
  * @example
  * ```tsx
- * import { useFeatureGate, KNOWN_GATES } from '@adopt-dont-shop/lib.feature-flags';
+ * import { useFeatureGate } from '@adopt-dont-shop/lib.feature-flags';
  *
  * function MyComponent() {
- *   const { value: isEnabled } = useFeatureGate(KNOWN_GATES.ENABLE_REAL_TIME_MESSAGING);
+ *   const { value: isEnabled } = useFeatureGate('real_time_messaging');
  *
  *   return isEnabled ? <ChatFeature /> : <ComingSoon />;
  * }
  * ```
  */
-export const useFeatureGate = (gateName: KnownGate | string): { value: boolean } => {
+export const useFeatureGate = (gateName: string): { value: boolean } => {
   const { client } = useContext(StatsigContext);
 
   if (!client) {

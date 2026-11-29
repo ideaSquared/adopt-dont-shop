@@ -2,17 +2,16 @@
 
 ## Purpose
 
-Typed hooks and constants for Statsig feature-flag integration across the apps.
-Provides React hooks layered on `@statsig/react-bindings`, the known-gate /
-known-config constants, and type-safe config shapes. This library no longer
+The shared Statsig provider and a feature-gate hook for the apps, layered on
+`@statsig/react-bindings`. No app reads a gate or dynamic config today; settings
+that never change at runtime live in code, not Statsig. This library no longer
 contains a backend flag service — flags are managed through Statsig
 (`@statsig/react-bindings` in apps, `statsig-node` in services).
 
 ## Location in the architecture
 
 See [`docs/README.md`](../../docs/README.md#libraries) for where the shared
-libraries sit. Apps consume `KNOWN_GATES` / `KNOWN_CONFIGS` alongside the
-Statsig bindings; the frontend integration patterns are documented in
+libraries sit. The frontend integration patterns are documented in
 [`apps/client/src/docs/STATSIG_FEATURE_FLAGS.md`](../../apps/client/src/docs/STATSIG_FEATURE_FLAGS.md).
 For the broader gating conventions see the `feature-flags` guidance.
 
@@ -30,18 +29,13 @@ pnpm type-check   # TypeScript type-check
 
 The canonical list lives in [`src/index.ts`](src/index.ts):
 
-- Hooks (on top of `@statsig/react-bindings`):
-  `useFeatureGate(name)` → `{ value: boolean }` (not a bare boolean);
-  `useDynamicConfig(name)` → `ConfigValue<T> | null`;
-  `useConfigValue(name, key, defaultValue)` → the typed value at `key`.
+- Hook (on top of `@statsig/react-bindings`):
+  `useFeatureGate(name)` → `{ value: boolean }` (not a bare boolean). A gate
+  that does not exist in Statsig, or a missing client key, reads as `false`.
 - `StatsigWrapper` — the shared Statsig provider all three apps mount. Props: `app`, `clientKey`,
   `user` (passed in, so this lib does not depend on `lib.auth`), optional `extraCustom`, `plugins`
   (e.g. the client's consent-gated session replay) and `loadingLabel`.
-- Constants: `KNOWN_GATES` (e.g. `ENABLE_REAL_TIME_MESSAGING`,
-  `ENABLE_ADVANCED_SEARCH`, `UI_SHOW_BETA_FEATURES`, …) and `KNOWN_CONFIGS`
-  (`APPLICATION_SETTINGS`, `SYSTEM_SETTINGS`, `MODERATION_SETTINGS`).
-- Types: the strongly-typed dynamic-config shapes (e.g.
-  `ApplicationSettingsConfig`).
+- Types: `StatsigUser`.
 
 ## Environment variables consumed
 
@@ -52,7 +46,7 @@ list.
 
 ## Testing notes
 
-Vitest — the hooks and constant shapes are tested against a stubbed Statsig
+Vitest — the hook and the provider are tested against a stubbed Statsig
 binding. See [`docs/testing.md`](../../docs/testing.md) for anything
 not library-specific.
 

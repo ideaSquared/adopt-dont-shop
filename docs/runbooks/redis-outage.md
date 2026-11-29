@@ -101,9 +101,8 @@ Match the symptom:
    cache miss for ~minutes). Acceptable in an outage; the caches are read-through
    so no source-of-truth data is lost.
 
-3. **If Redis is down for >5 min** — flip
-   `APPLICATION_SETTINGS.maintenance_mode = true` to shed write
-   traffic that depends on auth rate-limiting. See
+3. **If Redis is down for >5 min** — turn on the gateway's maintenance
+   file switch to shed write traffic that depends on auth rate-limiting. See
    [`maintenance-mode.md`](./maintenance-mode.md).
 
 4. **Confirm dependents recover** — once Redis is back, hit a

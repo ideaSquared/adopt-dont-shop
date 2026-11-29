@@ -28,77 +28,6 @@ globalStyle(`${section} h2`, {
   color: vars.text.primary,
 });
 
-export const heroSection = style({
-  position: 'relative',
-  overflow: 'hidden',
-  padding: `${vars.spacing['7']} 0`,
-  background: vars.colors.gradientBrand,
-  color: vars.background.body,
-  textAlign: 'center',
-  '@media': {
-    '(max-width: 768px)': {
-      padding: `${vars.spacing['7']} 0`,
-    },
-  },
-});
-
-export const heroGlow = style({
-  position: 'absolute',
-  inset: 0,
-  background: 'radial-gradient(80% 60% at 70% 30%, rgba(255,255,255,0.18), transparent 60%)',
-  pointerEvents: 'none',
-});
-
-export const heroInner = style({
-  position: 'relative',
-});
-
-export const heroEyebrow = style({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: vars.spacing['2'],
-  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
-  borderRadius: vars.border.radius.pill,
-  background: 'rgba(255,255,255,0.18)',
-  border: '1px solid rgba(255,255,255,0.35)',
-  backdropFilter: 'blur(4px)',
-  color: 'white',
-  fontSize: vars.typography.size.sm,
-  fontWeight: vars.typography.weight.semibold,
-  marginBottom: vars.spacing['3'],
-});
-
-export const heroTitle = style({
-  fontFamily: vars.typography.family.display,
-  fontSize: '3.5rem',
-  fontWeight: vars.typography.weight.bold,
-  lineHeight: 1.05,
-  letterSpacing: '-0.03em',
-  margin: `${vars.spacing['2']} 0 ${vars.spacing['3']}`,
-  color: 'white',
-  '@media': {
-    '(max-width: 768px)': {
-      fontSize: '2.5rem',
-    },
-  },
-});
-
-export const heroSubtitle = style({
-  fontSize: vars.typography.size.xl,
-  lineHeight: vars.typography.lineHeight.normal,
-  color: 'rgba(255,255,255,0.92)',
-  maxWidth: '560px',
-  margin: '0 auto',
-  marginBottom: vars.spacing['5'],
-});
-
-export const heroActions = style({
-  display: 'flex',
-  gap: vars.spacing['2'],
-  justifyContent: 'center',
-  flexWrap: 'wrap',
-});
-
 export const petGrid = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
@@ -172,18 +101,6 @@ globalStyle(`${ctaSection} p`, {
   marginLeft: 'auto',
   marginRight: 'auto',
   color: 'rgba(255,255,255,0.92)',
-});
-
-export const heroPrimaryButton = style({
-  background: 'white',
-  color: '#BE123C',
-  borderColor: 'white',
-});
-
-export const heroSecondaryButton = style({
-  color: 'white',
-  borderColor: 'rgba(255,255,255,0.5)',
-  background: 'rgba(255,255,255,0.08)',
 });
 
 export const ctaSecondaryButton = style({
