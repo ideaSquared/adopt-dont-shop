@@ -33,8 +33,8 @@ host would happily pull and run it. Cosign keyless signing closes that gap:
 The `build-and-push` job:
 
 1. Has `permissions: id-token: write` so the runner can mint an OIDC token.
-2. After `docker push <image>:<sha>`, captures the registry digest from
-   `docker inspect ... .RepoDigests`.
+2. After `docker buildx bake --push`, reads each pushed image's registry
+   digest from the bake metadata (`scripts/image-keys.mjs sign`).
 3. Runs `cosign sign --yes <image>@<digest>` through `scripts/cosign-sign.sh`,
    which retries a failed sign up to five times (the Actions OIDC token
    endpoint occasionally answers with a non-JSON error body). `docker.yml`'s
@@ -46,6 +46,12 @@ The `build-and-push` job:
    - Signs the image digest with the cert's ephemeral private key.
    - Uploads the signature + cert + Rekor inclusion proof to GHCR (next
      to the image, as a `sha256-<digest>.sig` tag).
+
+An image reused instead of built (this commit's tag already published, or an
+earlier image with the same content key, see `scripts/image-keys.mjs`) is
+copied by digest, so the signature on that digest carries over; it is reused
+only if that signature passes the same check as `verify-images`. Its
+`ck-<key>` tag is added only after it was signed.
 
 Each of the fifteen images built by `deploy.yml` is signed individually:
 the twelve `service-*` images (`service-gateway`, `service-auth`,

@@ -46,3 +46,4 @@ index line to match.
 | [0015](./0015-solo-maintainer-review-posture.md) | Solo-maintainer review posture                           | Accepted               | 2026-09-07 | —                                     |
 | [0016](./0016-developer-ops-cli.md)              | Developer ops CLI and server-side ops service            | Accepted — implemented | 2026-11-08 | —                                     |
 | [0017](./0017-ops-contract-over-https.md)        | Serve the shared ops contract over HTTPS                 | Accepted               | 2026-11-15 | Amends ADR 0016 for `/ops/v1`         |
+| [0018](./0018-independent-image-deploys.md)      | Build, deploy and roll back each image independently     | Accepted — implemented | 2026-11-29 | Amends ADR 0011's auto-rollback       |

@@ -2,8 +2,9 @@
 # Turns the deploy outcome the host recorded into a GitHub deployment status.
 #
 # deploy.yml's "Deploy to server" step writes /opt/ads/<env>/.deploy_outcome
-# as "<run id> <outcome> [<sha>]" as it goes: `started`, then `success`,
-# `rolled_back <sha>`, `rollback_failed <sha>` or `no_rollback_target`. The
+# as "<run id> <outcome> [<images>]" as it goes: `started`, then (from
+# scripts/deploy-rollout.sh) `success`, `rolled_back <img,img>` (those were
+# reverted, the rest deployed) or `rollback_failed <img,img>` (manual action). The
 # workflow's final step reads that file back and runs this script, which
 # prints `state=` and `description=` lines for $GITHUB_OUTPUT. A marker from
 # another run, or none at all, means this run never reached the server.
@@ -16,7 +17,7 @@
 set -euo pipefail
 
 marker="${MARKER:-}"
-read -r marker_run outcome target <<< "$marker" || true
+read -r marker_run outcome images <<< "$marker" || true
 
 short() { printf '%s' "${1:0:7}"; }
 
@@ -30,15 +31,23 @@ if [ "${marker_run:-}" != "$RUN_ID" ]; then
   exit 0
 fi
 
+# "service-auth, service-pets", or "12 images" when naming them would not fit.
+named() {
+  local list="${1//,/, }"
+  if [ "${#list}" -le 50 ]; then
+    printf '%s' "$list"
+  else
+    printf '%s images' "$(printf '%s' "$1" | tr ',' '\n' | grep -c .)"
+  fi
+}
+
 case "${outcome:-}" in
   success)
     emit success "Deployed $(short "$SHA"); health checks passed." ;;
   rolled_back)
-    emit failure "Health check failed; rolled back to $(short "${target:-}"), which is healthy." ;;
+    emit failure "Health check failed; rolled back $(named "${images:-}"). The rest of $(short "$SHA") is deployed and healthy." ;;
   rollback_failed)
-    emit failure "Health check failed; rollback to $(short "${target:-}") also failed. Manual action needed." ;;
-  no_rollback_target)
-    emit failure "Health check failed; no earlier version to roll back to. Manual action needed." ;;
+    emit failure "Health check failed; could not restore $(named "${images:-}"). Manual action needed." ;;
   *)
     emit failure "Deploy failed before the health check. See the logs." ;;
 esac

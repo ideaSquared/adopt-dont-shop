@@ -28,9 +28,18 @@ pnpm build        # tsc build
 pnpm dev          # tsc --watch
 pnpm test         # smoke test: encode/decode round-trip, dual-binding shape
 pnpm check:fresh  # CI guard — generated output and schema map must match the .proto sources
+pnpm check:breaking  # CI guard — no backward-incompatible change vs origin/main (PROTO_BASE_REF overrides)
 pnpm lint         # ESLint
 pnpm type-check   # TypeScript type-check
 ```
+
+## Backward compatibility
+
+Deploys roll images out in gRPC call order (servers before their callers, see
+`scripts/deploy-plan.mjs`), so during a deploy old callers talk to new servers. Every change
+must therefore be backward compatible: add fields and RPCs freely, but remove, rename or retype
+one in two steps (stop using it and ship, then delete it). `pnpm check:breaking` (`buf breaking`,
+rules in `buf.yaml`) fails CI otherwise.
 
 ## Field sensitivity
 

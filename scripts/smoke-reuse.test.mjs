@@ -8,6 +8,7 @@ import {
   promotionPlan,
   retagPairs,
   reuseDecision,
+  servicesFrom,
 } from './smoke-reuse.mjs';
 
 const BEFORE = 'a'.repeat(40);
@@ -127,10 +128,27 @@ describe('promoting by digest', () => {
     });
   });
 
+  it('promotes only the services asked for, when some were reused by content key', () => {
+    const plan = promotionPlan(tested, 'abc', ['pets', 'auth']);
+    expect(plan.map(p => p.dst)).toEqual([`${P}/service-pets:abc`, `${P}/service-auth:abc`]);
+  });
+
   it('refuses a plan that is missing a service or names one by tag', () => {
     expect(() => promotionPlan(tested.slice(1), 'abc')).toThrow(/gateway/);
     expect(() =>
       promotionPlan([`${P}/service-gateway:abc-candidate`, ...tested.slice(1)], 'abc')
     ).toThrow();
+  });
+});
+
+describe('servicesFrom', () => {
+  it('reads a space-separated image list, ignoring anything that is not a service', () => {
+    expect(servicesFrom('service-pets  service-auth app-client')).toEqual(['pets', 'auth']);
+  });
+
+  it('means every service when unset or "all", and none when empty', () => {
+    expect(servicesFrom(undefined)).toEqual(SERVICES);
+    expect(servicesFrom('all')).toEqual(SERVICES);
+    expect(servicesFrom('')).toEqual([]);
   });
 });

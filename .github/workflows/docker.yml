@@ -529,7 +529,9 @@ jobs:
   # On a push to main that changed no image or smoke-test input (the `docker`
   # and `deploy` filters above), the images would be the previous commit's, so
   # this reuses that commit's passing result instead of rebuilding and booting
-  # all 15 again (scripts/smoke-reuse.mjs). Any doubt runs the full test.
+  # all 15 again (scripts/smoke-reuse.mjs). Otherwise it still boots all 15,
+  # but pulls each service image whose inputs did not change (same content key,
+  # scripts/image-keys.mjs) instead of rebuilding it. Any doubt builds.
   prod-image-smoke:
     name: Production Image Smoke (boot)
     needs: changes
@@ -589,8 +591,69 @@ jobs:
             [worker.oci]
               max-parallelism = 4
 
+      # Service images whose inputs did not change (same content key, see
+      # scripts/image-keys.mjs) are pulled by digest instead of rebuilt, so the
+      # smoke test boots exactly the digests deploy.yml will ship. Any failure
+      # here (no GHCR access, e.g. a fork PR) builds all 15 as before.
+      - name: Install cosign
+        if: steps.reuse.outputs.reuse != 'true'
+        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532  # v4.1.3
+
+      - name: Log in to GHCR
+        if: steps.reuse.outputs.reuse != 'true'
+        # Optional: without it nothing is reused and every image is built.
+        continue-on-error: true
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Find service images whose inputs did not change
+        id: keys
+        if: steps.reuse.outputs.reuse != 'true'
+        continue-on-error: true
+        env:
+          SHA: ${{ github.sha }}
+          IMAGES: >-
+            service-gateway service-auth service-notifications service-pets
+            service-rescue service-applications service-chat service-moderation
+            service-matching service-audit service-cms service-ops
+        run: node scripts/image-keys.mjs resolve
+
+      - name: Pull the unchanged service images
+        id: pulled
+        if: steps.reuse.outputs.reuse != 'true' && steps.keys.outcome == 'success'
+        continue-on-error: true
+        env:
+          IMAGE_PREFIX: ghcr.io/ideasquared/adopt-dont-shop
+          REUSABLE: ${{ steps.keys.outputs.reusable }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$REUSABLE" | jq -r 'to_entries[] | "\(.key) \(.value.digest)"' |
+            while read -r image digest; do
+              docker pull "$IMAGE_PREFIX/$image@$digest"
+              docker tag "$IMAGE_PREFIX/$image@$digest" "$IMAGE_PREFIX/$image:smoke"
+            done
+
+      - name: Choose what to build
+        id: targets
+        if: steps.reuse.outputs.reuse != 'true'
+        env:
+          REUSED: ${{ steps.pulled.outcome == 'success' }}
+          MISSING_TARGETS: ${{ steps.keys.outputs.missing_targets }}
+          MISSING_SERVICES: ${{ steps.keys.outputs.missing_services }}
+        run: |
+          if [ "$REUSED" = "true" ]; then
+            echo "targets=${MISSING_TARGETS:+$MISSING_TARGETS,}app-client,app-admin,app-rescue" >> "$GITHUB_OUTPUT"
+            echo "built_services=$MISSING_SERVICES" >> "$GITHUB_OUTPUT"
+          else
+            echo "targets=smoke" >> "$GITHUB_OUTPUT"
+            echo "built_services=all" >> "$GITHUB_OUTPUT"
+          fi
+
       # Same definition `pnpm smoke:prod` builds locally (docker-bake.hcl).
-      - name: Build the 15 production images
+      - name: Build the changed production images
         if: steps.reuse.outputs.reuse != 'true'
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e  # v7.5.0
         env:
@@ -600,7 +663,7 @@ jobs:
         with:
           source: .
           files: docker-bake.hcl
-          targets: smoke
+          targets: ${{ steps.targets.outputs.targets }}
           load: true
 
       # Boots the full production stack (docker-compose.prod.yml as shipped,
@@ -611,27 +674,19 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true'
         run: scripts/smoke-prod.sh --no-build
 
-      # Build once: on a push to main, push the 12 service images this job just
-      # booted as service-<name>:<sha>-candidate, so publish-images promotes
-      # them instead of building them again. A candidate is not deployable
-      # (deploy.yml pulls only a signed :<sha>); if this fails, publish-images
-      # builds them as before.
-      - name: Log in to GHCR
-        if: steps.reuse.outputs.reuse != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        # Optional like the push below: a failed login means publish-images builds all 15.
-        continue-on-error: true
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
+      # Build once: on a push to main, push the service images this job just
+      # built and booted as service-<name>:<sha>-candidate, so publish-images
+      # promotes them instead of building them again. A candidate is not
+      # deployable (deploy.yml pulls only a signed :<sha>); if this fails,
+      # publish-images builds them as before.
       - name: Push the tested service images as candidates
         id: candidates
         if: steps.reuse.outputs.reuse != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         continue-on-error: true
         env:
           SHA: ${{ github.sha }}
+          # 'all' or the images built here; the reused ones are already published.
+          BUILT_SERVICES: ${{ steps.targets.outputs.built_services }}
         run: node scripts/smoke-reuse.mjs push-candidates
 
   # ============================================================================
@@ -649,16 +704,15 @@ jobs:
   # and falls back to building whichever image is missing.
   #
   # Runs for a docs-only commit too, because deploy.yml deploys whatever main's
-  # head is and needs images for it. When the smoke job reused the previous
-  # commit's result, the 12 service images are copied from that commit's tag
-  # by digest (signatures included) instead of rebuilt; the 3 staging
-  # frontends are always rebuilt, so a changed staging-vars value still lands.
-  # On a full run, the 12 service images the smoke job booted are promoted
-  # from their :<sha>-candidate tags and signed, so each is built once; only
-  # the 3 staging frontends (which bake staging-vars) are built here. The `if:` is
-  # `!cancelled()` rather than `success()` so a skipped build-apps/
-  # build-services (no image-affecting change) does not skip this, while a
-  # failed one (Trivy found a fixable CRITICAL/HIGH) does.
+  # head is and needs images for it. Each image is handled on its own: one
+  # whose inputs did not change (same content key, scripts/image-keys.mjs) is
+  # copied from the earlier signed image by digest, signatures included; a
+  # changed service the smoke job built is promoted from its :<sha>-candidate
+  # tag and signed, so it is built once; anything else is built here. Newly
+  # pushed images get a ck-<key> tag once signed, for later commits to reuse.
+  # The `if:` is `!cancelled()` rather than `success()` so a skipped
+  # build-apps/build-services (no image-affecting change) does not skip this,
+  # while a failed one (Trivy found a fixable CRITICAL/HIGH) does.
   # ============================================================================
   publish-images:
     name: Publish release images (GHCR)
@@ -711,38 +765,71 @@ jobs:
       - name: Install cosign
         uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532  # v4.1.3
 
-      # Unchanged inputs mean unchanged images: copy the previous commit's 12
-      # signed service images to this commit's tag. If any copy fails, the
-      # bake below builds all 15 as before.
-      - name: Reuse the previous commit's service images
-        id: services
-        if: needs.prod-image-smoke.outputs.reused == 'true'
-        continue-on-error: true
+      # Per image: reuse this commit's signed :<sha> tag if it is already
+      # published, else a signed image with the same content key (unchanged
+      # inputs, see scripts/image-keys.mjs); anything else is built below.
+      - name: Find images whose inputs did not change
+        id: keys
         env:
-          BEFORE: ${{ github.event.before }}
           SHA: ${{ github.sha }}
-        run: node scripts/smoke-reuse.mjs retag
+          ENVIRONMENT: staging
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_WS_BASE_URL: ${{ vars.VITE_WS_BASE_URL }}
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+          VITE_STATSIG_CLIENT_KEY: ${{ vars.VITE_STATSIG_CLIENT_KEY }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT_CLIENT: ${{ vars.SENTRY_PROJECT_CLIENT }}
+          SENTRY_PROJECT_ADMIN: ${{ vars.SENTRY_PROJECT_ADMIN }}
+          SENTRY_PROJECT_RESCUE: ${{ vars.SENTRY_PROJECT_RESCUE }}
+        run: node scripts/image-keys.mjs resolve
 
-      # Build once: promote the exact digests the smoke job booted and pushed
-      # (now that Trivy has also passed) to this commit's tag. They are signed
-      # in the step below. If any promotion fails, the bake builds all 15.
+      # Copy each reusable digest to this commit's tag (its signature is on
+      # the digest, so it carries over).
+      - name: Reuse the unchanged images
+        env:
+          SHA: ${{ github.sha }}
+          ENVIRONMENT: staging
+          REUSABLE: ${{ steps.keys.outputs.reusable }}
+        run: node scripts/image-keys.mjs retag
+
+      # Build once: promote the exact digests the smoke job built, booted and
+      # pushed (now that Trivy has also passed) to this commit's tag. They are
+      # signed in the step below. A service with no candidate (the promotion
+      # failed, or the smoke job reused it but its key has since changed) is
+      # built by the bake instead.
       - name: Promote the smoke-tested service images
         id: promoted
-        if: needs.prod-image-smoke.outputs.reused != 'true' && needs.prod-image-smoke.outputs.candidates == 'true'
+        if: needs.prod-image-smoke.outputs.candidates == 'true' && steps.keys.outputs.missing_services != ''
         continue-on-error: true
         env:
           SHA: ${{ github.sha }}
+          MISSING_SERVICES: ${{ steps.keys.outputs.missing_services }}
           # The digests the smoke job pushed (image@sha256:...), not the candidate tags: a tag can be
           # moved after the test, a digest cannot.
           CANDIDATE_REFS: ${{ needs.prod-image-smoke.outputs.candidate_refs }}
           REFS_FILE: ${{ runner.temp }}/promoted-refs
         run: node scripts/smoke-reuse.mjs promote
 
+      - name: Choose what to build
+        id: targets
+        env:
+          MISSING: ${{ steps.keys.outputs.missing }}
+          PROMOTED: ${{ steps.promoted.outcome == 'success' && steps.promoted.outputs.promoted || '' }}
+        run: |
+          set -euo pipefail
+          build=$(printf '%s' "$MISSING" | jq -r --arg promoted " $PROMOTED " '
+            map(select(($promoted | contains(" \(.) ")) | not))
+            | map(if startswith("app-") then "release-" + . else . end) | join(",")')
+          echo "Building: ${build:-nothing}"
+          echo "targets=$build" >> "$GITHUB_OUTPUT"
+          echo "promoted=$PROMOTED" >> "$GITHUB_OUTPUT"
+
       # Same definition the smoke test built, so the service layers come out of
       # the shared GHA cache (the frontends differ by their build args, so only
-      # their last stages rebuild).
-      - name: Build and push the 15 release images
+      # their last stages rebuild). Only the images not reused or promoted.
+      - name: Build and push the changed release images
         id: bake
+        if: steps.targets.outputs.targets != ''
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e  # v7.5.0
         env:
           TAG: ${{ github.sha }}
@@ -763,38 +850,28 @@ jobs:
         with:
           source: .
           files: docker-bake.hcl
-          targets: ${{ (steps.services.outputs.reused == 'true' || steps.promoted.outputs.promoted == 'true') && 'publish-staging-apps' || 'publish-services,publish-staging-apps' }}
+          targets: ${{ steps.targets.outputs.targets }}
           push: true
 
       # Sign each pushed image by digest (immutable), keyless, exactly as
       # deploy.yml's build step does. The signing identity is this workflow on
-      # refs/heads/main, which deploy.yml's verify-images gate accepts.
+      # refs/heads/main, which deploy.yml's verify-images gate accepts. Reused
+      # images are already signed by digest.
       - name: Sign the pushed images
+        id: sign
         env:
           METADATA: ${{ steps.bake.outputs.metadata }}
-          # The copied service images are already signed by digest.
-          EXPECTED: ${{ steps.services.outputs.reused == 'true' && '3' || '15' }}
-          # Promoted service images are signed here too, by the digest promote recorded.
-          PROMOTED: ${{ steps.promoted.outputs.promoted }}
-          REFS_FILE: ${{ runner.temp }}/promoted-refs
-        run: |
-          set -euo pipefail
-          refs=$(printf '%s' "$METADATA" | jq -r '
-            to_entries[]
-            | .value | select(type == "object")
-            | select(.["containerimage.digest"] != null)
-            | "\(.["image.name"] | split(",")[0] | split(":")[0])@\(.["containerimage.digest"])"')
-          if [ "$PROMOTED" = "true" ]; then
-            refs=$(printf '%s\n%s' "$refs" "$(cat "$REFS_FILE")")
-          fi
-          [ "$(printf '%s\n' "$refs" | wc -l)" -eq "$EXPECTED" ] || {
-            echo "::error::Expected $EXPECTED pushed images, got: $refs"
-            exit 1
-          }
-          printf '%s\n' "$refs" | while read -r ref; do
-            echo "Signing $ref"
-            bash scripts/cosign-sign.sh "$ref"
-          done
+          EXTRA_REFS_FILE: ${{ steps.targets.outputs.promoted != '' && format('{0}/promoted-refs', runner.temp) || '' }}
+          EXPECTED: ${{ steps.keys.outputs.missing_count }}
+        run: node scripts/image-keys.mjs sign
+
+      # Only now, signed, may a later commit with the same inputs reuse them.
+      - name: Tag the new images with their content keys
+        env:
+          ENVIRONMENT: staging
+          KEYS: ${{ steps.keys.outputs.keys }}
+          BUILT_REFS: ${{ steps.sign.outputs.refs }}
+        run: node scripts/image-keys.mjs tag-keys
 
   # Alerts through ideasquared-bot's /alert endpoint when the production smoke
   # test did not pass (a pass is not an alert: the endpoint pings @everyone).
