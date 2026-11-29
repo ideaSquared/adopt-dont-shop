@@ -2,9 +2,11 @@
 # `pnpm smoke:prod`, and the `prod-image-smoke` job in
 # .github/workflows/docker.yml). One definition so CI and a local run build
 # exactly the same 15 images, tagged the way docker-compose.prod.yml pulls
-# them. The `publish-services` and `publish-staging-apps` groups below are what the
-# `publish-images` job in docker.yml pushes (by commit SHA) on main for deploy.yml to
-# reuse; deploy.yml still builds any image it cannot find, so it stays self-sufficient.
+# them. The `services` and `release-apps` targets below are what the `publish-images`
+# job in docker.yml pushes (by commit SHA) on main for deploy.yml to reuse; deploy.yml
+# builds any image it cannot reuse from the same targets, so it stays self-sufficient.
+# Both pick the images to build per run (scripts/image-keys.mjs), by target name:
+# service-<name> and release-app-<name>.
 #
 #   TAG=smoke docker buildx bake -f docker-bake.hcl smoke --load
 
@@ -96,10 +98,10 @@ group "publish-services" {
 }
 
 # Frontend images bake VITE_* values and the Sentry settings per environment,
-# so they are published for staging only (the environment whose variables the
-# job reads) as app-*:<sha>-staging. Production frontends are still built by
-# deploy.yml from the production-vars environment. Keep the args in step with
-# deploy.yml's "Build and push app.*" fallback steps.
+# so they are tagged app-*:<sha>-<DEPLOY_ENV>. docker.yml publishes them for
+# staging; deploy.yml builds the production ones from the production-vars
+# environment. scripts/image-keys.mjs hashes the same args into each
+# frontend's content key.
 variable "DEPLOY_ENV" {
   default = "staging"
 }

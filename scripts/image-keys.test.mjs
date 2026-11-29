@@ -7,6 +7,7 @@ import {
   contentKey,
   isoWeek,
   keyTag,
+  pushedRefs,
   releaseTag,
   workspaceClosure,
 } from './image-keys.mjs';
@@ -126,5 +127,25 @@ describe('tags', () => {
 describe('IMAGES', () => {
   it('lists the 12 services and 3 apps', () => {
     expect(IMAGES).toHaveLength(15);
+  });
+});
+
+describe('pushedRefs', () => {
+  it('reads image@digest for each pushed image from bake metadata', () => {
+    const metadata = {
+      'service-auth': {
+        'image.name': 'ghcr.io/x/ads/service-auth:abc',
+        'containerimage.digest': 'sha256:11',
+      },
+      'release-app-client': {
+        'image.name': 'ghcr.io/x/ads/app-client:abc-production,ghcr.io/x/ads/app-client:other',
+        'containerimage.digest': 'sha256:22',
+      },
+      'buildx.build.warnings': [],
+    };
+    expect(pushedRefs(metadata)).toEqual([
+      'ghcr.io/x/ads/service-auth@sha256:11',
+      'ghcr.io/x/ads/app-client@sha256:22',
+    ]);
   });
 });

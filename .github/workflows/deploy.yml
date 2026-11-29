@@ -329,221 +329,107 @@ jobs:
 
       # Build once, deploy many: docker.yml's publish-images job pushes (and
       # cosign-signs) the 12 service images as <sha> and the 3 frontend images
-      # as <sha>-staging for every commit on main, after its smoke test and
-      # Trivy scans pass. Reuse whatever is already in GHCR for this commit
-      # and environment, and build only what is missing (a manual run of an
-      # old SHA, production frontends — their VITE_* values come from
-      # production-vars, so docker.yml never builds them —, or a failed
-      # publish). Any lookup failure counts as missing: the cost is a slower
-      # build, never a skipped one. An image is reused only if its digest
-      # also passes the same cosign identity/issuer check as verify-images
-      # (a publish that stopped after pushing but before signing leaves an
-      # unsigned tag; reusing it would fail verify-images on every retry), so
-      # an unsigned image is rebuilt and signed here like a missing one.
+      # as <sha>-staging for every commit on main. Per image, reuse this
+      # commit's signed tag if it is in GHCR, else a signed image with the same
+      # content key (its inputs did not change, see scripts/image-keys.mjs),
+      # and build only what is left (production frontends, whose VITE_* values
+      # come from production-vars, a changed image after a failed publish, a
+      # new week). An image is reused only if its digest passes the same
+      # cosign identity/issuer check as verify-images; any lookup failure
+      # counts as missing, so the cost of doubt is a build, never a skip.
       # verify-images below remains the final gate.
-      - name: Find images already published for this commit
-        id: existing
+      - name: Find images whose inputs did not change
+        id: keys
         env:
           SHA: ${{ github.sha }}
           ENVIRONMENT: ${{ inputs.environment }}
           SKIP_VERIFY: ${{ inputs.skip_cosign_verify }}
-        run: |
-          set -uo pipefail
-          # Same identity and issuer as verify-images.
-          IDENTITY_REGEX='^https://github.com/ideaSquared/adopt-dont-shop/\.github/workflows/.+@refs/heads/main$'
-          ISSUER='https://token.actions.githubusercontent.com'
-          all=true
-          for image in service-gateway service-auth service-notifications service-pets \
-            service-rescue service-applications service-chat service-moderation \
-            service-matching service-audit service-cms service-ops \
-            app-client app-admin app-rescue; do
-            case "$image" in
-              app-*) tag="$SHA-$ENVIRONMENT" ;;
-              *) tag="$SHA" ;;
-            esac
-            ref="$IMAGE_PREFIX/$image:$tag"
-            reusable=false
-            if digest=$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}' 2>/dev/null) && [ -n "$digest" ]; then
-              if [ "$SKIP_VERIFY" = "true" ] ||
-                cosign verify \
-                  --certificate-identity-regexp "$IDENTITY_REGEX" \
-                  --certificate-oidc-issuer "$ISSUER" \
-                  "$IMAGE_PREFIX/$image@$digest" > /dev/null 2>&1; then
-                reusable=true
-              fi
-            fi
-            if [ "$reusable" = "true" ]; then
-              echo "Reusing $image:$tag"
-              echo "$image=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "::notice title=Building $image::$image:$tag is missing or unsigned in GHCR; building it here."
-              all=false
-            fi
-          done
-          echo "all=$all" >> "$GITHUB_OUTPUT"
+          VITE_API_BASE_URL: ${{ needs.resolve-frontend-vars.outputs.vite_api_base_url }}
+          VITE_WS_BASE_URL: ${{ needs.resolve-frontend-vars.outputs.vite_ws_base_url }}
+          VITE_SENTRY_DSN: ${{ needs.resolve-frontend-vars.outputs.vite_sentry_dsn }}
+          VITE_STATSIG_CLIENT_KEY: ${{ needs.resolve-frontend-vars.outputs.vite_statsig_client_key }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT_CLIENT: ${{ vars.SENTRY_PROJECT_CLIENT }}
+          SENTRY_PROJECT_ADMIN: ${{ vars.SENTRY_PROJECT_ADMIN }}
+          SENTRY_PROJECT_RESCUE: ${{ vars.SENTRY_PROJECT_RESCUE }}
+        run: node scripts/image-keys.mjs resolve
 
-      - name: Setup workspace (Node + pnpm)
-        if: steps.existing.outputs.all != 'true'
-        uses: ./.github/actions/setup-workspace
-
-      - name: Build and push gateway + services
-        if: steps.existing.outputs.all != 'true'
+      # Copy each reusable digest to this commit's release tag (cosign
+      # signatures are on the digest, so they carry over). An image whose
+      # digest is unchanged is not restarted by the deploy below.
+      - name: Reuse the unchanged images
         env:
-          EXISTING_GATEWAY: ${{ steps.existing.outputs.service-gateway }}
-          EXISTING_AUTH: ${{ steps.existing.outputs.service-auth }}
-          EXISTING_NOTIFICATIONS: ${{ steps.existing.outputs.service-notifications }}
-          EXISTING_PETS: ${{ steps.existing.outputs.service-pets }}
-          EXISTING_RESCUE: ${{ steps.existing.outputs.service-rescue }}
-          EXISTING_APPLICATIONS: ${{ steps.existing.outputs.service-applications }}
-          EXISTING_CHAT: ${{ steps.existing.outputs.service-chat }}
-          EXISTING_MODERATION: ${{ steps.existing.outputs.service-moderation }}
-          EXISTING_MATCHING: ${{ steps.existing.outputs.service-matching }}
-          EXISTING_AUDIT: ${{ steps.existing.outputs.service-audit }}
-          EXISTING_CMS: ${{ steps.existing.outputs.service-cms }}
-          EXISTING_OPS: ${{ steps.existing.outputs.service-ops }}
-        run: |
-          # ADS-1322: no :latest tag. Every deploy — staging or production —
-          # pins docker-compose.prod.yml / .staging.yml to an explicit
-          # DEPLOY_SHA (see deploy.yml's "Deploy to server" step); nothing
-          # ever pulls :latest, so a mutable pointer only added a second,
-          # unpinned way to reference a production image with no consumer.
-          # The SHA tag is always pushed so every build is individually
-          # addressable for rollback.
-          #
-          # Post-monolith: the service.backend image is gone. We build the
-          # Fastify gateway + the 11 extracted services (10 gRPC + the ops HTTP service) from the shared,
-          # parameterised Dockerfile.service (SERVICE = workspace package,
-          # SERVICE_DIR = path under the repo). Image name is service-<name>.
-          # "<image-name> <workspace-package> <service-dir>"
-          SERVICES=(
-            "service-gateway       @adopt-dont-shop/service.gateway       services/gateway"
-            "service-auth          @adopt-dont-shop/service.auth          services/auth"
-            "service-notifications @adopt-dont-shop/service.notifications services/notifications"
-            "service-pets          @adopt-dont-shop/service.pets          services/pets"
-            "service-rescue        @adopt-dont-shop/service.rescue        services/rescue"
-            "service-applications  @adopt-dont-shop/service.applications  services/applications"
-            "service-chat          @adopt-dont-shop/service.chat          services/chat"
-            "service-moderation    @adopt-dont-shop/service.moderation    services/moderation"
-            "service-matching      @adopt-dont-shop/service.matching      services/matching"
-            "service-audit         @adopt-dont-shop/service.audit         services/audit"
-            "service-cms           @adopt-dont-shop/service.cms           services/cms"
-            "service-ops           @adopt-dont-shop/service.ops           services/ops"
-          )
-          for entry in "${SERVICES[@]}"; do
-            read -r image pkg dir <<< "$entry"
-            ref="$IMAGE_PREFIX/$image:${{ github.sha }}"
-            # Already published by docker.yml for this commit: reuse it.
-            existing_var="EXISTING_$(printf '%s' "${image#service-}" | tr 'a-z' 'A-Z')"
-            if [ "${!existing_var:-}" = "true" ]; then
-              echo "Skipping $image: $ref is already published"
-              continue
-            fi
-            echo "::group::Build $image"
-            docker build \
-              -f Dockerfile.service \
-              --target production \
-              --build-arg SERVICE="$pkg" \
-              --build-arg SERVICE_DIR="$dir" \
-              -t "$ref" \
-              .
-            bash scripts/ghcr-push.sh "$ref"
-            # ADS-673: sign by digest (immutable) via cosign keyless OIDC.
-            DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$ref" | cut -d@ -f2)
-            echo "Signing $IMAGE_PREFIX/$image@$DIGEST"
-            bash scripts/cosign-sign.sh "$IMAGE_PREFIX/$image@$DIGEST"
-            echo "::endgroup::"
-          done
+          SHA: ${{ github.sha }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          REUSABLE: ${{ steps.keys.outputs.reusable }}
+        run: node scripts/image-keys.mjs retag
 
-      - name: Build and push app.client
-        if: steps.existing.outputs.app-client != 'true'
+      - name: Free disk space
+        if: steps.keys.outputs.all_reused != 'true'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+        if: steps.keys.outputs.all_reused != 'true'
+        with:
+          driver-opts: |
+            image=moby/buildkit:v0.23.0
+            network=host
+          # Bound concurrent build steps so parallel `pnpm install`s don't
+          # exhaust the runner's memory.
+          buildkitd-config-inline: |
+            [worker.oci]
+              max-parallelism = 4
+
+      # The missing images only, in parallel, from the same docker-bake.hcl
+      # definition docker.yml uses, reading its per-image GHA layer cache.
+      # ADS-1322: no :latest tag; every image is tagged by full commit SHA
+      # (frontends <sha>-<environment>, since they bake that environment's
+      # VITE_* values) so every build is individually addressable for rollback.
+      - name: Build and push the missing images
+        id: bake
+        if: steps.keys.outputs.all_reused != 'true'
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e  # v7.5.0
         env:
-          # ADS-1319: the Dockerfile.app secret is sourced from this env var
-          # (--secret id=sentry_auth,env=SENTRY_AUTH_TOKEN below) — it was
-          # never wired in, so the sourcemap upload always took the "skip"
-          # branch. Empty when the repo secret isn't configured; the
+          TAG: ${{ github.sha }}
+          DEPLOY_ENV: ${{ inputs.environment }}
+          VITE_API_BASE_URL: ${{ needs.resolve-frontend-vars.outputs.vite_api_base_url }}
+          VITE_WS_BASE_URL: ${{ needs.resolve-frontend-vars.outputs.vite_ws_base_url }}
+          VITE_SENTRY_DSN: ${{ needs.resolve-frontend-vars.outputs.vite_sentry_dsn }}
+          VITE_STATSIG_CLIENT_KEY: ${{ needs.resolve-frontend-vars.outputs.vite_statsig_client_key }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT_CLIENT: ${{ vars.SENTRY_PROJECT_CLIENT }}
+          SENTRY_PROJECT_ADMIN: ${{ vars.SENTRY_PROJECT_ADMIN }}
+          SENTRY_PROJECT_RESCUE: ${{ vars.SENTRY_PROJECT_RESCUE }}
+          # ADS-1319: read by the release-app-* targets' `secret` (sourcemap
+          # upload). Empty when the repo secret isn't configured; the
           # Dockerfile logs loudly (not fails) in that case.
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-        run: |
-          # ADS-1322: no :latest tag — see the backend build step above.
-          # Frontend images bake VITE_* values from the <environment>-vars
-          # GitHub Environment, so staging and production builds of one SHA
-          # differ. The tag is therefore environment-qualified
-          # (app-*:<sha>-<environment>); a shared app-*:<sha> tag would let
-          # whichever environment built last own it. Backend service images
-          # bake no per-environment values and keep the bare <sha> tag.
-          docker build \
-            -f Dockerfile.app \
-            --target production \
-            --build-arg APP_NAME=client \
-            --build-arg VITE_API_BASE_URL="${{ needs.resolve-frontend-vars.outputs.vite_api_base_url }}" \
-            --build-arg VITE_WS_BASE_URL="${{ needs.resolve-frontend-vars.outputs.vite_ws_base_url }}" \
-            --build-arg VITE_SENTRY_DSN="${{ needs.resolve-frontend-vars.outputs.vite_sentry_dsn }}" \
-            --build-arg VITE_STATSIG_CLIENT_KEY="${{ needs.resolve-frontend-vars.outputs.vite_statsig_client_key }}" \
-            --build-arg SENTRY_ORG="${{ vars.SENTRY_ORG }}" \
-            --build-arg SENTRY_PROJECT="${{ vars.SENTRY_PROJECT_CLIENT }}" \
-            --build-arg DEPLOY_SHA="${{ github.sha }}" \
-            --secret id=sentry_auth,env=SENTRY_AUTH_TOKEN \
-            -t $IMAGE_PREFIX/app-client:${{ github.sha }}-${{ inputs.environment }} \
-            .
-          bash scripts/ghcr-push.sh "$IMAGE_PREFIX/app-client:${{ github.sha }}-${{ inputs.environment }}"
-          # ADS-673: cosign keyless sign by digest.
-          DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE_PREFIX/app-client:${{ github.sha }}-${{ inputs.environment }}" | cut -d@ -f2)
-          echo "Signing $IMAGE_PREFIX/app-client@$DIGEST"
-          bash scripts/cosign-sign.sh "$IMAGE_PREFIX/app-client@$DIGEST"
+          GHA_CACHE: read
+        with:
+          source: .
+          files: docker-bake.hcl
+          targets: ${{ steps.keys.outputs.missing_targets }}
+          push: true
 
-      - name: Build and push app.admin
-        if: steps.existing.outputs.app-admin != 'true'
+      # ADS-673: cosign keyless sign by digest (immutable).
+      - name: Sign the built images
+        id: sign
+        if: steps.keys.outputs.all_reused != 'true'
         env:
-          # ADS-1319: see app.client for why this is needed.
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-        run: |
-          # ADS-1322: no :latest tag — see the backend build step above.
-          docker build \
-            -f Dockerfile.app \
-            --target production \
-            --build-arg APP_NAME=admin \
-            --build-arg VITE_API_BASE_URL="${{ needs.resolve-frontend-vars.outputs.vite_api_base_url }}" \
-            --build-arg VITE_WS_BASE_URL="${{ needs.resolve-frontend-vars.outputs.vite_ws_base_url }}" \
-            --build-arg VITE_SENTRY_DSN="${{ needs.resolve-frontend-vars.outputs.vite_sentry_dsn }}" \
-            --build-arg VITE_STATSIG_CLIENT_KEY="${{ needs.resolve-frontend-vars.outputs.vite_statsig_client_key }}" \
-            --build-arg SENTRY_ORG="${{ vars.SENTRY_ORG }}" \
-            --build-arg SENTRY_PROJECT="${{ vars.SENTRY_PROJECT_ADMIN }}" \
-            --build-arg DEPLOY_SHA="${{ github.sha }}" \
-            --secret id=sentry_auth,env=SENTRY_AUTH_TOKEN \
-            -t $IMAGE_PREFIX/app-admin:${{ github.sha }}-${{ inputs.environment }} \
-            .
-          bash scripts/ghcr-push.sh "$IMAGE_PREFIX/app-admin:${{ github.sha }}-${{ inputs.environment }}"
-          # ADS-673: cosign keyless sign by digest.
-          DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE_PREFIX/app-admin:${{ github.sha }}-${{ inputs.environment }}" | cut -d@ -f2)
-          echo "Signing $IMAGE_PREFIX/app-admin@$DIGEST"
-          bash scripts/cosign-sign.sh "$IMAGE_PREFIX/app-admin@$DIGEST"
+          METADATA: ${{ steps.bake.outputs.metadata }}
+          EXPECTED: ${{ steps.keys.outputs.missing_count }}
+        run: node scripts/image-keys.mjs sign
 
-      - name: Build and push app.rescue
-        if: steps.existing.outputs.app-rescue != 'true'
+      # Only now, signed, may a later deploy with the same inputs reuse them.
+      - name: Tag the built images with their content keys
+        if: steps.keys.outputs.all_reused != 'true'
         env:
-          # ADS-1319: see app.client for why this is needed.
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-        run: |
-          # ADS-1322: no :latest tag — see the backend build step above.
-          docker build \
-            -f Dockerfile.app \
-            --target production \
-            --build-arg APP_NAME=rescue \
-            --build-arg VITE_API_BASE_URL="${{ needs.resolve-frontend-vars.outputs.vite_api_base_url }}" \
-            --build-arg VITE_WS_BASE_URL="${{ needs.resolve-frontend-vars.outputs.vite_ws_base_url }}" \
-            --build-arg VITE_SENTRY_DSN="${{ needs.resolve-frontend-vars.outputs.vite_sentry_dsn }}" \
-            --build-arg VITE_STATSIG_CLIENT_KEY="${{ needs.resolve-frontend-vars.outputs.vite_statsig_client_key }}" \
-            --build-arg SENTRY_ORG="${{ vars.SENTRY_ORG }}" \
-            --build-arg SENTRY_PROJECT="${{ vars.SENTRY_PROJECT_RESCUE }}" \
-            --build-arg DEPLOY_SHA="${{ github.sha }}" \
-            --secret id=sentry_auth,env=SENTRY_AUTH_TOKEN \
-            -t $IMAGE_PREFIX/app-rescue:${{ github.sha }}-${{ inputs.environment }} \
-            .
-          bash scripts/ghcr-push.sh "$IMAGE_PREFIX/app-rescue:${{ github.sha }}-${{ inputs.environment }}"
-          # ADS-673: cosign keyless sign by digest.
-          DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE_PREFIX/app-rescue:${{ github.sha }}-${{ inputs.environment }}" | cut -d@ -f2)
-          echo "Signing $IMAGE_PREFIX/app-rescue@$DIGEST"
-          bash scripts/cosign-sign.sh "$IMAGE_PREFIX/app-rescue@$DIGEST"
+          ENVIRONMENT: ${{ inputs.environment }}
+          KEYS: ${{ steps.keys.outputs.keys }}
+          BUILT_REFS: ${{ steps.sign.outputs.refs }}
+        run: node scripts/image-keys.mjs tag-keys
 
   # ADS-673: Cosign signature verification gate. Runs BEFORE the deploy job
   # so a tampered or unsigned image cannot reach the production host.

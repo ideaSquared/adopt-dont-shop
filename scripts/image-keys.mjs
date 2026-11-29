@@ -18,6 +18,9 @@
 //                                          must be built
 //   node scripts/image-keys.mjs retag      copy the reusable digests to
 //                                          this commit's release tags
+//   node scripts/image-keys.mjs sign       sign by digest every image a bake
+//                                          pushed (METADATA) plus EXTRA_REFS_FILE,
+//                                          failing unless there are EXPECTED
 //   node scripts/image-keys.mjs tag-keys   add `ck-` tags to images built in
 //                                          this run (after they are signed)
 //
@@ -261,6 +264,7 @@ const resolve = () => {
   writeOutput('keys', keys);
   writeOutput('reusable', reusable);
   writeOutput('missing', missing);
+  writeOutput('missing_count', String(missing.length));
   writeOutput('missing_targets', missing.map(bakeTarget).join(','));
   writeOutput('missing_services', missing.filter(i => !isApp(i)).join(' '));
   writeOutput('all_reused', String(missing.length === 0));
@@ -301,7 +305,39 @@ const tagKeys = () => {
     });
 };
 
-const MODES = { resolve, retag, 'tag-keys': tagKeys };
+// `image@digest` for every image in a `docker buildx bake` metadata file.
+export const pushedRefs = metadata =>
+  Object.values(metadata)
+    .filter(v => v !== null && typeof v === 'object' && v['containerimage.digest'])
+    .map(v => {
+      const name = v['image.name'].split(',')[0];
+      return `${name.slice(0, name.lastIndexOf(':'))}@${v['containerimage.digest']}`;
+    });
+
+const sign = () => {
+  const env = process.env;
+  const extra =
+    env.EXTRA_REFS_FILE && existsSync(env.EXTRA_REFS_FILE)
+      ? readFileSync(env.EXTRA_REFS_FILE, 'utf8').split('\n')
+      : [];
+  const refs = [...pushedRefs(JSON.parse(env.METADATA || '{}')), ...extra]
+    .map(r => r.trim())
+    .filter(Boolean);
+  const expected = Number(env.EXPECTED);
+  if (refs.length !== expected) {
+    console.error(`Expected ${expected} pushed images, got ${refs.length}: ${refs.join(' ')}`);
+    process.exit(1);
+  }
+  refs.forEach(ref => {
+    console.log(`Signing ${ref}`);
+    execFileSync('bash', ['scripts/cosign-sign.sh', ref], { stdio: 'inherit' });
+  });
+  if (env.GITHUB_OUTPUT) {
+    appendFileSync(env.GITHUB_OUTPUT, `refs<<REFS_EOF\n${refs.join('\n')}\nREFS_EOF\n`);
+  }
+};
+
+const MODES = { resolve, retag, sign, 'tag-keys': tagKeys };
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const mode = MODES[process.argv[2]];

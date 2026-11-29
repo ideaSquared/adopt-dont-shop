@@ -861,37 +861,9 @@ jobs:
         id: sign
         env:
           METADATA: ${{ steps.bake.outputs.metadata }}
-          MISSING: ${{ steps.keys.outputs.missing }}
-          PROMOTED: ${{ steps.targets.outputs.promoted }}
-          REFS_FILE: ${{ runner.temp }}/promoted-refs
-        run: |
-          set -euo pipefail
-          meta="${METADATA:-}"
-          [ -n "$meta" ] || meta='{}'
-          refs=$(printf '%s' "$meta" | jq -r '
-            to_entries[]
-            | .value | select(type == "object")
-            | select(.["containerimage.digest"] != null)
-            | "\(.["image.name"] | split(",")[0] | split(":")[0])@\(.["containerimage.digest"])"')
-          if [ -n "$PROMOTED" ]; then
-            refs=$(printf '%s\n%s' "$refs" "$(cat "$REFS_FILE")")
-          fi
-          refs=$(printf '%s\n' "$refs" | sed '/^$/d')
-          expected=$(printf '%s' "$MISSING" | jq 'length')
-          [ "$(printf '%s' "$refs" | grep -c . || true)" -eq "$expected" ] || {
-            echo "::error::Expected $expected pushed images, got: $refs"
-            exit 1
-          }
-          printf '%s\n' "$refs" | while read -r ref; do
-            [ -z "$ref" ] && continue
-            echo "Signing $ref"
-            bash scripts/cosign-sign.sh "$ref"
-          done
-          {
-            echo 'refs<<EOF'
-            printf '%s\n' "$refs"
-            echo 'EOF'
-          } >> "$GITHUB_OUTPUT"
+          EXTRA_REFS_FILE: ${{ steps.targets.outputs.promoted != '' && format('{0}/promoted-refs', runner.temp) || '' }}
+          EXPECTED: ${{ steps.keys.outputs.missing_count }}
+        run: node scripts/image-keys.mjs sign
 
       # Only now, signed, may a later commit with the same inputs reuse them.
       - name: Tag the new images with their content keys
