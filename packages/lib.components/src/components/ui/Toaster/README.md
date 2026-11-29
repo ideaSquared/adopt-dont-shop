@@ -76,9 +76,10 @@ safe: the toast shows once it does.
 ## Accessibility
 
 - Two live regions are always present, even before the first toast, so the
-  first announcement is not lost: `role="status"` / `aria-live="polite"` for
-  success and info, `role="alert"` / `aria-live="assertive"` for error and
-  warning. Error and warning toasts therefore stack above success and info.
+  first announcement is not lost: `aria-live="polite"` for success and info,
+  `aria-live="assertive"` for error and warning. They deliberately have no
+  `role="status"` / `role="alert"`: an empty alert on every page would make
+  each page's own `getByRole('alert')` ambiguous. Error and warning toasts therefore stack above success and info.
 - The notifications area is a `<section aria-label="Notifications">` landmark.
 - Focus is never moved into a toast. The close button is a real `<button>` named
   "Dismiss notification"; action buttons are named by their label. Both show a

@@ -138,11 +138,13 @@ export const Toaster = ({
       className={clsx(styles.viewport[position], className)}
       data-testid={testId}
     >
-      {/* Both live regions exist before any toast so the first one is announced. */}
-      <div role='alert' aria-live='assertive' aria-atomic='false' className={styles.region}>
+      {/* Both live regions exist before any toast so the first one is announced.
+          They carry aria-live without role="alert"/"status": an always-present
+          empty alert would be a second match for any page's own alert. */}
+      <div aria-live='assertive' aria-atomic='false' className={styles.region}>
         {renderItems(visible.filter(isAssertive))}
       </div>
-      <div role='status' aria-live='polite' aria-atomic='false' className={styles.region}>
+      <div aria-live='polite' aria-atomic='false' className={styles.region}>
         {renderItems(visible.filter(record => !isAssertive(record)))}
       </div>
     </section>,

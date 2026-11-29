@@ -4,8 +4,17 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Toaster, toast } from './index';
 
-const politeRegion = () => screen.getByRole('status');
-const assertiveRegion = () => screen.getByRole('alert');
+// The live regions carry aria-live only, no role: an always-present empty
+// role="alert" would be a second match for every page's getByRole('alert').
+const liveRegion = (politeness: 'polite' | 'assertive'): HTMLElement => {
+  const region = screen
+    .getByRole('region', { name: /notifications/i })
+    .querySelector<HTMLElement>(`[aria-live="${politeness}"]`);
+  if (!region) throw new Error(`no ${politeness} live region rendered`);
+  return region;
+};
+const politeRegion = () => liveRegion('polite');
+const assertiveRegion = () => liveRegion('assertive');
 
 const toastItem = (message: string): HTMLElement => {
   const item = screen.getByText(message).closest<HTMLElement>('[data-toast]');
@@ -32,6 +41,13 @@ describe('Toaster live regions', () => {
     expect(politeRegion()).toBeEmptyDOMElement();
     expect(assertiveRegion()).toHaveAttribute('aria-live', 'assertive');
     expect(assertiveRegion()).toBeEmptyDOMElement();
+  });
+
+  it('adds no alert or status role to the page while idle', () => {
+    render(<Toaster />);
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('labels the notifications area for assistive technology', () => {
