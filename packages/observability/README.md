@@ -56,7 +56,8 @@ The canonical list lives in [`src/index.ts`](src/index.ts):
   set shared packages log with; each service extends it. `memorySink()` is for tests;
   `flushLogs()` pushes buffered Loki events during shutdown.
 - `getMetricsRegistry` / `registerMetrics` — the shared Prometheus registry +
-  `/metrics` wiring.
+  `/metrics` wiring. Every logger also counts its events in
+  `log_events_total{level}`, which the `ErrorLogsRising` alert reads.
 - `redactSecretFields`, `REDACTED`, `SECRET_KEY_PATTERN`, `maskPiiFields`,
   `maskPiiValue`, `PII_KEY_PATTERN`, `redactUrl`, `registerRequestId` —
   redaction + request-id helpers. Secret-shaped keys (password, token, …)

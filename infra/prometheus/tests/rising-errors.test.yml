@@ -1,0 +1,71 @@
+# promtool unit tests for the rising-error rules. Run from the repo root:
+#   promtool test rules infra/prometheus/tests/*.test.yml
+# CI runs this in "Validate Observability Config" (.github/workflows/ci.yml).
+rule_files:
+  - ../rules/rising-errors.yml
+evaluation_interval: 30s
+tests:
+  # A steady error a minute for two days is that service's normal (over the
+  # floor, but no higher than the day before): nothing fires.
+  - interval: 1m
+    input_series:
+      - series: 'log_events_total{job="service-pets",level="error"}'
+        values: '0+1x2880'
+    alert_rule_test:
+      - eval_time: 47h
+        alertname: ErrorLogsRising
+        exp_alerts: []
+
+  # A quiet day, then 4 errors a minute: fires.
+  - interval: 1m
+    input_series:
+      - series: 'log_events_total{job="service-pets",level="error"}'
+        values: '0x1440 4+4x60'
+    alert_rule_test:
+      - eval_time: 24h30m
+        alertname: ErrorLogsRising
+        exp_alerts:
+          - exp_labels: { severity: warning, job: service-pets }
+            exp_annotations:
+              summary: 'service-pets is logging errors at over 3x its usual rate'
+              description: 'service-pets wrote more than 10 error-level log events in 15 minutes, at over three times its rate across the previous 24 hours.'
+              runbook: docs/runbooks/rising-errors.md
+
+  # A handful of errors on a quiet service stays under the floor: nothing fires.
+  - interval: 1m
+    input_series:
+      - series: 'log_events_total{job="service-pets",level="error"}'
+        values: '0x1440 1 2 3 3x60'
+    alert_rule_test:
+      - eval_time: 24h30m
+        alertname: ErrorLogsRising
+        exp_alerts: []
+
+  # Rejected logins jump from none to 5 a minute, with no earlier series for
+  # that outcome: fires.
+  - interval: 1m
+    input_series:
+      - series: 'auth_logins_total{job="service-auth",outcome="success"}'
+        values: '0+1x1500'
+      - series: 'auth_logins_total{job="service-auth",outcome="invalid_credentials"}'
+        values: '_x1440 5+5x60'
+    alert_rule_test:
+      - eval_time: 24h30m
+        alertname: FailedLoginsRising
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: 'Failed logins at over 3x the usual rate'
+              description: 'More than 20 logins were rejected for invalid credentials in 15 minutes, at over three times the rate across the previous 24 hours. Possible credential stuffing or password spraying.'
+              runbook: docs/runbooks/failed-login-spike.md
+
+  # The usual level of mistyped passwords (one every two minutes, all day):
+  # nothing fires.
+  - interval: 2m
+    input_series:
+      - series: 'auth_logins_total{job="service-auth",outcome="invalid_credentials"}'
+        values: '0+1x800'
+    alert_rule_test:
+      - eval_time: 26h
+        alertname: FailedLoginsRising
+        exp_alerts: []

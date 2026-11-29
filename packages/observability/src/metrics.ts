@@ -27,8 +27,10 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 let registry: Registry | null = null;
 let httpHistogram: Histogram<string> | null = null;
 let grpcHistogram: Histogram<string> | null = null;
+let logEventsCounter: Counter<string> | null = null;
 let defaultsCollected = false;
 
+const LOG_LEVELS = ['debug', 'info', 'warn', 'error'] as const;
 const HTTP_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
 const GRPC_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5];
 
@@ -51,6 +53,15 @@ export const getMetricsRegistry = (): Registry => {
     buckets: GRPC_BUCKETS,
     registers: [registry],
   });
+  logEventsCounter = new Counter({
+    name: 'log_events_total',
+    help: 'Log events written, by level.',
+    labelNames: ['level'],
+    registers: [registry],
+  });
+  // Export every level at zero from the start: an alert that compares errors with
+  // the previous day needs the series to exist before the first error.
+  LOG_LEVELS.forEach(level => logEventsCounter?.inc({ level }, 0));
   if (!defaultsCollected) {
     collectDefaultMetrics({ register: registry });
     defaultsCollected = true;
@@ -72,6 +83,14 @@ const getGrpcHistogram = (): Histogram<string> => {
     throw new Error('grpc histogram not initialised');
   }
   return grpcHistogram;
+};
+
+// Counts every log event the service writes. The ErrorLogsRising alert
+// (infra/prometheus/rules/rising-errors.yml) compares the error rate with the
+// same service's previous day.
+export const recordLogEvent = (level: string): void => {
+  getMetricsRegistry();
+  logEventsCounter?.inc({ level });
 };
 
 export type GrpcDirection = 'in' | 'out';
@@ -171,6 +190,7 @@ export const __resetMetricsForTest = (): void => {
   registry = null;
   httpHistogram = null;
   grpcHistogram = null;
+  logEventsCounter = null;
   defaultsCollected = false;
 };
 
