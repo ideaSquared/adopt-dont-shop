@@ -13,6 +13,9 @@ export {
   type DevPanelProps,
 } from './components/DevPanel';
 
+// Whether an app renders its dev login panel (hidden under the e2e stack)
+export { shouldShowDevPanel, type DevPanelEnv } from './shouldShowDevPanel';
+
 // Seeded dev user data and utilities
 export {
   seededDevUsers,

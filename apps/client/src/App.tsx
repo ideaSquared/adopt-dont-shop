@@ -1,6 +1,7 @@
 import { ReactNode, lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { ErrorBoundary, NotFoundPage, Spinner } from '@adopt-dont-shop/lib.components';
+import { shouldShowDevPanel } from '@adopt-dont-shop/lib.dev-tools';
 import { captureException } from '@adopt-dont-shop/lib.observability';
 import { useAuth, PermissionsProvider } from '@adopt-dont-shop/lib.auth';
 import { permissionsService } from '@/services/libraryServices';
@@ -145,7 +146,7 @@ function App() {
           <ChatProvider>
             <FavoritesProvider>
               <MatchAcknowledgementProvider>
-                {import.meta.env.DEV && <DevLoginPanel />}
+                {shouldShowDevPanel(import.meta.env) && <DevLoginPanel />}
                 {/* ADS-497 slice 5 (CookieBanner) + slice 2 (LegalReacceptanceModal).
                   Bundled into one lazy boundary so they share a single module
                   load — see LegalUI declaration above. The banner is anchored
