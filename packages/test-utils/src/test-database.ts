@@ -104,6 +104,26 @@ async function assertSchemaAbsent(databaseUrl: string, schema: string): Promise<
   }
 }
 
+// Drop a schema this harness created, on a connection of its own. Used when
+// setup fails part-way: no pool exists yet, and the caller never receives a
+// `drop`, so nothing else would remove the half-migrated schema (and with an
+// exact name, the next file's guard would then refuse to run).
+async function dropSchemaQuietly(databaseUrl: string, schema: string): Promise<void> {
+  const client = new Client({ connectionString: databaseUrl });
+  try {
+    await client.connect();
+    await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+  } catch {
+    // Best-effort, like `drop`: the setup error is the one worth reporting.
+  } finally {
+    try {
+      await client.end();
+    } catch {
+      // Same: never let teardown mask the setup error.
+    }
+  }
+}
+
 export type TestDatabase = {
   // A real `pg.Pool` scoped to the migrated schema.
   pool: DbClient;
@@ -155,7 +175,14 @@ export async function createTestDatabase(options: WithTestDatabaseOptions): Prom
     await assertSchemaAbsent(databaseUrl, schema);
   }
 
-  await runMigrations({ databaseUrl, schema, migrationsDir: options.migrationsDir });
+  // From here the schema is ours (the exact-name guard above proved it was
+  // absent), so a failure while building it must not leave it behind.
+  try {
+    await runMigrations({ databaseUrl, schema, migrationsDir: options.migrationsDir });
+  } catch (error) {
+    await dropSchemaQuietly(databaseUrl, schema);
+    throw error;
+  }
 
   const pool = createDbClient({ connectionString: databaseUrl, schema });
 

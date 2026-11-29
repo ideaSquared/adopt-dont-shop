@@ -77,13 +77,17 @@ const DB_OPTIONS = {
 // kept. Vitest skips these hooks when every suite below is skipped.
 let db: TestDatabase;
 
+// Migrating once is still the slow step, and Vitest's hooks share the 10 s
+// default of the tests, so give setup and teardown room on a loaded runner.
+const SETUP_TIMEOUT_MS = 120_000;
+
 beforeAll(async () => {
   db = await createTestDatabase(DB_OPTIONS);
-});
+}, SETUP_TIMEOUT_MS);
 
 afterAll(async () => {
   await db?.drop();
-});
+}, SETUP_TIMEOUT_MS);
 
 beforeEach(async () => {
   await db.pool.query('TRUNCATE pets.pets, pets.event_outbox CASCADE');
