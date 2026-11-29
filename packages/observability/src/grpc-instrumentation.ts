@@ -12,7 +12,7 @@ import { randomUUID } from 'node:crypto';
 import type { Metadata } from '@grpc/grpc-js';
 
 import { recordGrpcDuration, type GrpcDirection } from './metrics.js';
-import { REQUEST_ID_HEADER_NAME } from './request-id.js';
+import { isValidRequestId, REQUEST_ID_HEADER_NAME } from './request-id.js';
 
 // Pull x-request-id off incoming gRPC metadata, fall back to a fresh
 // UUID. Adapter uses this to seed the AsyncLocalStorage context (via
@@ -20,7 +20,7 @@ import { REQUEST_ID_HEADER_NAME } from './request-id.js';
 export const extractRequestIdFromMetadata = (metadata: Metadata): string => {
   const raw = metadata.get(REQUEST_ID_HEADER_NAME);
   for (const v of raw) {
-    if (typeof v === 'string' && v.length > 0) {
+    if (typeof v === 'string' && isValidRequestId(v)) {
       return v;
     }
   }

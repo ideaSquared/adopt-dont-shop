@@ -44,6 +44,7 @@ export type { GrpcDirection, RecordGrpcOptions, RegisterMetricsOptions } from '.
 export {
   getRequestId,
   REQUEST_ID_HEADER_NAME,
+  isValidRequestId,
   registerRequestId,
   runWithRequestId,
 } from './request-id.js';
