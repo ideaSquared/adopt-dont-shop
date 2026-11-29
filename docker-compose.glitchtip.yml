@@ -53,12 +53,11 @@ x-glitchtip-env: &gt-env
   # gt-entrypoint below (ADS-1342).
 
 # ADS-1342: exports DATABASE_URL/SECRET_KEY/REDIS_URL by reading the three
-# file-mounted secrets, then execs the container's real command — whatever
-# `command:` the service sets, or the image's own default CMD when it
-# doesn't (glitchtip-web). Generalises the redis/nats "$$(cat secret-file)"
-# pattern instead of hardcoding glitchtip-web's start command, which this
-# compose file never has (and the image's Dockerfile sets no ENTRYPOINT of
-# its own to preserve).
+# file-mounted secrets, then execs the container's real command, which every
+# service must set with `command:`: Compose clears the image's default CMD when
+# a service sets `entrypoint:`, so there is no default to fall back on.
+# Generalises the redis/nats "$$(cat secret-file)" pattern. The image's
+# Dockerfile sets no ENTRYPOINT of its own to preserve.
 x-glitchtip-entrypoint: &gt-entrypoint
   - /bin/sh
   - -c
@@ -168,10 +167,12 @@ services:
   glitchtip-web:
     <<: *gt-hardening
     image: glitchtip/glitchtip:7.0@sha256:c245745b4179667da3aebd73fb8d4f1fd918f7d68ba07d1fd73ea688933b6e01
-    # No `command:` override — the entrypoint wrapper execs whatever the
-    # image's own default CMD is (its Dockerfile sets no ENTRYPOINT, so this
-    # is equivalent to running it directly, just with the env exported first).
+    # The image's default CMD, set explicitly: Compose clears an image's CMD
+    # whenever a service sets `entrypoint:`, so without this the wrapper's
+    # `exec "$$@"` got no arguments and the container exited 0 and restarted
+    # forever. glitchtip/glitchtip:7.0 has Cmd ["./bin/start.sh"], WorkingDir /code.
     entrypoint: *gt-entrypoint
+    command: ./bin/start.sh
     environment:
       <<: *gt-env
     secrets:
