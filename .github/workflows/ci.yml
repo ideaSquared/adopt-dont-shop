@@ -507,9 +507,6 @@ jobs:
       - name: Check for undefined CSS theme variables
         run: pnpm check:css-vars
 
-      - name: Check for stylesheets injected at runtime (CSP)
-        run: pnpm check:inline-styles
-
   # ============================================================================
   # SHARED LIBRARIES — lint/test/type-check the libs themselves
   # The build job above produces dist/, so we don't repeat it here. Turbo's

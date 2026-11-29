@@ -109,7 +109,7 @@ UI:
 - [`SkipLink`](../../packages/lib.components/docs/SkipLink.md) — skip-to-content a11y link
 - [`Stepper`](../../packages/lib.components/src/components/ui/Stepper/README.md) — multi-step indicator
 - [`Toast`](../../packages/lib.components/src/components/ui/Toast/README.md) — legacy toast (superseded by `Toaster`)
-- [`Toaster`](../../packages/lib.components/src/components/ui/Toaster/README.md) — sonner-based toast provider + `toast`
+- [`Toaster`](../../packages/lib.components/src/components/ui/Toaster/README.md) — in-house toast provider + `toast`
 - [`Tooltip`](../../packages/lib.components/src/components/ui/Tooltip/README.md) — hover/focus tooltip
 
 Charts:
