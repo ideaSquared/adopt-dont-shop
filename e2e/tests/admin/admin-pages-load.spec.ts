@@ -28,7 +28,6 @@ const ADMIN_PAGES: readonly AdminPageRoute[] = [
   { path: '/analytics', heading: 'Platform Analytics' },
   { path: '/reports', heading: 'Reports' },
   { path: '/content-management', heading: 'Content Management' },
-  { path: '/configuration', heading: 'System Configuration' },
   { path: '/field-permissions', heading: 'Field Permissions' },
   { path: '/privacy-tools', heading: 'Privacy Tools' },
   { path: '/audit', heading: 'Audit Logs' },

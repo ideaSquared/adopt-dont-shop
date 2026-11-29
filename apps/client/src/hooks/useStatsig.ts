@@ -3,8 +3,7 @@ import { useCallback, useContext } from 'react';
 
 /**
  * Custom hook to access Statsig client and common functionality for feature flags
- * and event logging. For gates and dynamic configs in components, prefer `useFeatureGate`
- * and `useDynamicConfig` from `lib.feature-flags`.
+ * and event logging. For gates in components, prefer `useFeatureGate` from `lib.feature-flags`.
  *
  * @example
  * ```tsx

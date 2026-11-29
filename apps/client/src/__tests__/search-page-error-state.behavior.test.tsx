@@ -36,10 +36,6 @@ vi.mock('@/hooks/useStatsig', () => ({
   }),
 }));
 
-vi.mock('@adopt-dont-shop/lib.feature-flags', () => ({
-  useFeatureGate: () => ({ value: false }),
-}));
-
 vi.mock('@adopt-dont-shop/lib.auth', () => ({
   useAuth: () => ({ user: null, isAuthenticated: false, isLoading: false }),
   AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,

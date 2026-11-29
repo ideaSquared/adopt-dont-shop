@@ -119,14 +119,12 @@ is up and tracking the saturation, capacity is the cause.
    applications, chat, notifications, moderation, matching, cms, audit) and leave
    headroom for backups, migrations, `psql` + the operator — the full formula is
    in [`docs/operations/connection-budget.md`](../operations/connection-budget.md).
-   A targeted `pg_terminate_backend` or a feature-flag flip is usually a faster
-   first response than a compose edit.
+   A targeted `pg_terminate_backend` is usually a faster first response than a
+   compose edit.
 
 3. **Disable a hot endpoint** — if a known feature is driving the
-   load (e.g. a search endpoint hitting a missing index), flip its
-   feature gate. The `ALLOW_BULK_OPERATIONS` gate in
-   `lib.feature-flags/src/types/index.ts` can be turned off to drop
-   bulk write traffic.
+   load (e.g. a search endpoint hitting a missing index), revert or
+   hotfix it. There is no feature gate to turn it off.
 
 4. **If still failing** — declare maintenance mode per
    [`maintenance-mode.md`](./maintenance-mode.md) and call DB on-call.

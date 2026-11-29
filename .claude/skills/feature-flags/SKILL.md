@@ -2,106 +2,68 @@
 name: feature-flags
 description: >
   How to gate code with Statsig feature flags via lib.feature-flags. Apply when
-  introducing a new feature toggle, A/B test, reading a dynamic config value,
-  or working with useFeatureGate / useDynamicConfig / useConfigValue.
+  introducing a new feature toggle or A/B test, when tempted to put a setting in
+  Statsig, or when working with useFeatureGate.
 ---
 
 # Feature Flags (Statsig via lib.feature-flags)
 
 Feature flags are managed through **Statsig**, accessed via
-`@adopt-dont-shop/lib.feature-flags`. The library wraps Statsig's SDK with typed
-hooks and a list of known gates/configs.
+`@adopt-dont-shop/lib.feature-flags`. The library provides the shared
+`StatsigWrapper` provider and one hook, `useFeatureGate`.
 
 The backend-managed feature flag system was removed — Statsig is the only path.
 
-## The three hooks
+**No app reads a gate or dynamic config today.** A missing client key or an
+empty Statsig project changes nothing a visitor sees.
 
-| Hook                                  | Returns                                   | Use when                                 |
-| ------------------------------------- | ----------------------------------------- | ---------------------------------------- |
-| `useFeatureGate(name)`                | `{ value: boolean }` — **destructure it** | Simple on/off toggle                     |
-| `useDynamicConfig(name)`              | full config object                        | You need multiple values from one config |
-| `useConfigValue(name, key, fallback)` | a single value                            | You only need one value from a config    |
+## Code first, Statsig only when needed
 
-**`useFeatureGate` returns an object, not a boolean.** `const x = useFeatureGate(...)` is always
-truthy — the gate reads as permanently on. Always destructure `{ value }`:
+A value that does not need to change without a deploy belongs in code: a
+constant, the gateway's config, or a database setting. Add a Statsig gate only
+for a feature you must switch on or off without deploying (a staged rollout, a
+kill switch for a risky feature, an experiment), and remove it once that is over.
+
+Statsig is not a settings store. The old `application_settings`,
+`system_settings` and `moderation_settings` dynamic configs were only displayed
+on an admin page and enforced by nothing, and they were removed for that reason.
+
+## useFeatureGate
+
+`useFeatureGate(name)` returns `{ value: boolean }`. **Destructure it**:
+`const x = useFeatureGate(...)` is always truthy, so the gate reads as
+permanently on.
 
 ```typescript
-import {
-  useFeatureGate,
-  useConfigValue,
-  KNOWN_GATES,
-  KNOWN_CONFIGS,
-} from '@adopt-dont-shop/lib.feature-flags';
+import { useFeatureGate } from '@adopt-dont-shop/lib.feature-flags';
 
-const AdvancedSearch = () => {
-  const { value: isEnabled } = useFeatureGate(KNOWN_GATES.ENABLE_ADVANCED_SEARCH);
-  const maxResults = useConfigValue(
-    KNOWN_CONFIGS.SYSTEM_SETTINGS,
-    'api_rate_limit_per_minute',
-    20
-  );
+// One constant per gate, next to the feature, so a typo cannot silently read false.
+const SEARCH_V2_GATE = 'search_v2';
 
-  if (!isEnabled) return <LegacySearch />;
-  return <SearchV2 maxResults={maxResults} />;
+const PetSearchEntry = () => {
+  const { value: searchV2 } = useFeatureGate(SEARCH_V2_GATE);
+  return searchV2 ? <SearchV2 /> : <LegacySearch />;
 };
 ```
 
-The real gate names are in `KNOWN_GATES` (`packages/lib.feature-flags/src/types/index.ts`):
-`ENABLE_REAL_TIME_MESSAGING`, `ENABLE_ADVANCED_SEARCH`, `ENABLE_NOTIFICATION_CENTER`,
-`ENABLE_APPLICATION_WORKFLOW`, `ENABLE_CONTENT_MODERATION`, `UI_SHOW_BETA_FEATURES`,
-`FEATURE_SOCIAL_SHARING`, `ENABLE_ANALYTICS_TRACKING`, `ALLOW_BULK_OPERATIONS`,
-`FEATURE_RATING_SYSTEM`. The real configs are `APPLICATION_SETTINGS`, `SYSTEM_SETTINGS`,
-`MODERATION_SETTINGS`.
+A gate that does not exist in Statsig, a missing client key and the moment
+before the SDK has loaded all read as `false`.
 
-> Note: as of today no `KNOWN_GATES` constant is referenced anywhere in `apps/*/src` — the only live
-> gates are two string literals (`advanced_search_filters`, `new_hero_design`). Treat `KNOWN_GATES`
-> as the catalogue to add to when you deploy a named gate.
+When adding a gate:
 
-## Use the constants, not string literals
-
-`KNOWN_GATES` and `KNOWN_CONFIGS` are the source of truth for what's currently
-deployed. Using them gives type safety + autocomplete:
-
-```typescript
-// GOOD — typo here is a compile error
-useFeatureGate(KNOWN_GATES.ENABLE_ADVANCED_SEARCH);
-
-// BAD — silently returns { value: false } if the gate name is misspelled
-useFeatureGate('enable_advnaced_search');
-```
-
-When adding a new gate or config:
-
-1. Define it in Statsig first
-2. Add it to `KNOWN_GATES` / `KNOWN_CONFIGS` in
-   `packages/lib.feature-flags/src/types/index.ts`
-3. In dev the Vite alias picks up the source directly; for a production build run
-   `pnpm build:libs` (see the `new-lib` skill)
+1. Create it in the Statsig project for each environment (staging and
+   production are separate projects).
+2. Reference it through one named constant in the code.
+3. Plan its removal: note in the PR when the rollout ends.
 
 ## Flag patterns
 
 ### Simple toggle
 
 ```typescript
-const { value: showCenter } = useFeatureGate(KNOWN_GATES.ENABLE_NOTIFICATION_CENTER);
+const { value: showCenter } = useFeatureGate(NOTIFICATION_CENTER_GATE);
 return showCenter ? <NotificationCenter /> : null;
 ```
-
-### A/B variant
-
-```typescript
-const variant = useConfigValue(KNOWN_CONFIGS.APPLICATION_SETTINGS, 'variant', 'control');
-
-switch (variant) {
-  case 'control': return <SignupControl />;
-  case 'simplified': return <SignupSimplified />;
-  case 'with-onboarding': return <SignupOnboarding />;
-  default: return <SignupControl />;
-}
-```
-
-The fallback is critical — if Statsig is unreachable, the user sees the safe
-default, not a blank screen.
 
 ### Gated route
 
@@ -109,7 +71,7 @@ default, not a blank screen.
 import { Navigate } from 'react-router';
 
 const ReportsRoute = () => {
-  const { value: enabled } = useFeatureGate(KNOWN_GATES.UI_SHOW_BETA_FEATURES);
+  const { value: enabled } = useFeatureGate(REPORTS_V2_GATE);
   if (!enabled) return <Navigate to="/dashboard" replace />;
   return <ReportsV2Page />;
 };
@@ -121,55 +83,46 @@ Don't roll your own backend gate — pass the flag to the API and let the backen
 decide:
 
 ```typescript
-const { value: includeBeta } = useFeatureGate(KNOWN_GATES.ENABLE_APPLICATION_WORKFLOW);
+const { value: includeBeta } = useFeatureGate(BETA_LISTINGS_GATE);
 const { data } = usePets({ ...filters, beta: includeBeta });
 ```
 
 The backend should accept the parameter and act on it. Backend code MUST NOT
 re-check Statsig — only the frontend evaluates user-targeted gates.
 
-## Loading state
-
-Statsig evaluates client-side after a roundtrip. Until the SDK is ready, every
-gate returns `{ value: false }`. For most UI this is fine — the safe default
-renders, then flips when the SDK loads. Frame gates so that "off" is the safe
-state and no readiness check is needed.
-
 ## Fallback safety
 
 Every flag check needs a safe default. Ask: "if Statsig is down, what should
-the user see?" — usually the existing behaviour, not the new one.
+the user see?" — usually the existing behaviour, not the new one. Frame gates as
+"show the new thing", never "hide the new thing", so `false` is the safe state:
 
 ```typescript
-// GOOD — feature is off when SDK is down or slow
-const { value: showBeta } = useFeatureGate(KNOWN_GATES.UI_SHOW_BETA_FEATURES);
+// GOOD — feature is off when the SDK is down or slow
+const { value: showBeta } = useFeatureGate(SHOW_BETA_GATE);
 return showBeta ? <Experimental /> : <Stable />;
 
-// BAD — a gate named to mean "hide the new thing" shows experimental UI on outage
-const { value: hideBeta } = useFeatureGate(KNOWN_GATES.UI_SHOW_BETA_FEATURES);
+// BAD — an outage shows experimental UI to everyone
+const { value: hideBeta } = useFeatureGate(HIDE_BETA_GATE);
 return hideBeta ? <Stable /> : <Experimental />;
 ```
 
-Frame gates as "show the new thing" not "hide the new thing" — the false default
-is safer.
-
 ## Don't gate forever
 
-Feature flags are temporary. Once a feature is fully rolled out:
+Once a feature is fully rolled out:
 
-1. Remove the gate from the code
-2. Delete the entry from `KNOWN_GATES`
-3. Archive the gate in Statsig
+1. Remove the gate and the losing branch from the code
+2. Archive the gate in Statsig
 
-Leaving flags around indefinitely creates dead code paths, confuses developers,
-and the underlying code drifts from the gated branch.
+Leftover flags create dead code paths, confuse developers, and the gated branch
+drifts from the code around it.
 
 ## What NOT to flag
 
 - Permission/auth decisions — those are RBAC, not feature flags
 - Schema/validation rules — those are versioned, not flagged
-- Hotfix toggles — those should be config, not flags
+- Settings and limits — those are code or config, not flags
 - Anything that needs server-side enforcement — flags are advisory, not security
+- Maintenance mode — use the gateway's file switch (`docs/runbooks/maintenance-mode.md`)
 
 If a user shouldn't be able to do something, the backend RBAC must enforce it
 (see the `permissions-frontend` and field-permissions skills). A frontend flag
@@ -177,13 +130,11 @@ is bypassable.
 
 ## Testing flagged code
 
-Mock the hook in tests:
+Mock the hook in tests and test both branches — the off branch is the rollback
+path:
 
 ```typescript
-vi.mock('@adopt-dont-shop/lib.feature-flags', () => ({
-  useFeatureGate: vi.fn(),
-  KNOWN_GATES: { ENABLE_ADVANCED_SEARCH: 'enable_advanced_search' },
-}));
+vi.mock('@adopt-dont-shop/lib.feature-flags', () => ({ useFeatureGate: vi.fn() }));
 
 import { useFeatureGate } from '@adopt-dont-shop/lib.feature-flags';
 
@@ -200,19 +151,15 @@ it('renders v2 when flag on', () => {
 });
 ```
 
-Test both branches — that's the entire point of the flag.
-
 ## Common mistakes
 
-- String-literal flag names (`useFeatureGate('foo')`) → typo silently returns false
-- No fallback value on `useConfigValue` → undefined breaks downstream consumers
+- Putting a setting in Statsig instead of code → nothing enforces it, and it drifts
+- Repeating a gate's name as a string literal → a typo silently reads false
 - Defaulting to the new behaviour when Statsig is down → outage = experimental
   UI for everyone
-- Backend re-evaluating the same gate → either source-of-truth ambiguity or a
-  redundant SDK call. Frontend evaluates, server accepts a parameter.
+- Backend re-evaluating the same gate → frontend evaluates, server accepts a parameter
 - Flag left in code after full rollout → dead code, confused readers
 - Using flags for permission gates → bypassable, use RBAC instead
-- Testing only the "flag on" branch — the off branch is the rollback path, test it
 - Not destructuring `useFeatureGate` — `{ value }`, never the bare object
 
 Canonical doc: [`packages/lib.feature-flags/README.md`](../../../packages/lib.feature-flags/README.md).

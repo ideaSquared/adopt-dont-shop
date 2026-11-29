@@ -12,8 +12,8 @@ permanently on:
 import { useFeatureGate } from '@adopt-dont-shop/lib.feature-flags';
 
 function MyComponent() {
-  const { value: enabled } = useFeatureGate('advanced_search_filters');
-  return enabled ? <AdvancedFilters /> : <BasicFilters />;
+  const { value: enabled } = useFeatureGate('search_v2');
+  return enabled ? <SearchV2 /> : <LegacySearch />;
 }
 ```
 
@@ -54,14 +54,10 @@ function MyComponent() {
 
 ### Currently Used Gates:
 
-- `advanced_search_filters` — toggles the advanced filter UI in `SearchPage`
-- `new_hero_design` — toggles the new hero variant in `HomePage`
-
-These two are passed as string literals to `useFeatureGate(...)` and are the only gates evaluated in
-the client today. The `KNOWN_GATES` catalogue in `@adopt-dont-shop/lib.feature-flags` currently has
-10 entries and **zero call sites** across `apps/*/src` — treat it as a placeholder catalogue of
-platform-wide gate names, not deployed gates. If you add a gate that appears there, prefer the
-constant.
+None. No app evaluates a gate or dynamic config today, so a missing client key or an empty Statsig
+project changes nothing a visitor sees. Settings that do not change at runtime belong in code, not
+Statsig: add a gate only for a feature you need to switch without a deploy, and remove it once the
+rollout is done.
 
 ### Setting up new gates in Statsig Console:
 
@@ -86,21 +82,12 @@ return <button style={{ backgroundColor: buttonColor }}>Click me</button>;
 
 ### Dynamic Configuration
 
-The real dynamic configs are `application_settings`, `system_settings`, and `moderation_settings`
-(`KNOWN_CONFIGS` in `@adopt-dont-shop/lib.feature-flags`). Prefer the `useConfigValue` hook:
-
-```tsx
-import { useConfigValue, KNOWN_CONFIGS } from '@adopt-dont-shop/lib.feature-flags';
-
-const maxFileSize = useConfigValue(KNOWN_CONFIGS.SYSTEM_SETTINGS, 'max_file_upload_size_mb', 10);
-```
-
-`apps/admin/src/pages/Configuration.tsx` is the live example. The imperative `useStatsig` form is:
+No dynamic config is read today. The imperative `useStatsig` form, if one is needed:
 
 ```tsx
 const { getDynamicConfig } = useStatsig();
-const config = getDynamicConfig('system_settings');
-const maxFileSize = config?.get('max_file_upload_size_mb', 10) || 10;
+const config = getDynamicConfig('some_config');
+const value = config?.get('some_key', 10) ?? 10;
 ```
 
 ### Event Logging
@@ -132,10 +119,9 @@ logEvent('feature_used', 1, {
 
 ## Examples in the Codebase
 
-- **`SearchPage.tsx`** — `useFeatureGate('advanced_search_filters')` toggles the advanced filter UI.
-- **`HomePage.tsx`** — `useFeatureGate('new_hero_design')` swaps the hero variant.
-
-Prefer the `useFeatureGate` / `useDynamicConfig` hooks from `@adopt-dont-shop/lib.feature-flags` for new code; the `useStatsig` hook is the imperative escape hatch for places that need to log events or fetch experiments alongside a gate check.
+None today. Use `useFeatureGate` from `@adopt-dont-shop/lib.feature-flags` for a new gate; the
+`useStatsig` hook is the imperative escape hatch for places that need to log events or fetch
+experiments alongside a gate check.
 
 ## Troubleshooting
 

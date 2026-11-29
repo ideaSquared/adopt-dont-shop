@@ -1,7 +1,7 @@
 import { createContext, useContext, ReactNode, useMemo, useState } from 'react';
 
-// lib.feature-flags is now hook-based (Statsig): use `useFeatureGate`,
-// `useDynamicConfig`, `useConfigValue` directly in components. This context is
+// lib.feature-flags is now hook-based (Statsig): use `useFeatureGate`
+// directly in components. This context is
 // a minimal scaffold stub for app-wide loading state; wire `isFeatureEnabled`
 // to a real source (or drop it in favour of the hooks) once your gates exist.
 interface FeatureFlagsContextType {

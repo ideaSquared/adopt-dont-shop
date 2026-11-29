@@ -501,9 +501,8 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
 
   // In-stack maintenance-mode switch (ADS-1325) — runs before every other
   // hook so a maintenance-mode 503 never reaches auth/CSRF/upstream gRPC.
-  // The Statsig `application_settings.maintenance_mode` dynamic config is
-  // unchanged and still drives the frontend banner; this is the server-side
-  // backstop. See middleware/maintenance.ts and docs/runbooks/maintenance-mode.md.
+  // It is the only maintenance switch. See middleware/maintenance.ts and
+  // docs/runbooks/maintenance-mode.md.
   registerMaintenanceMode(server, {
     filePath: config.maintenance.filePath,
     allowlistIps: config.maintenance.allowlistIps,

@@ -168,10 +168,8 @@ export type GatewayConfig = {
     // Override with GATEWAY_RATE_LIMIT_WINDOW env var.
     timeWindow: string;
   };
-  // In-stack maintenance-mode fallback (ADS-1325). The Statsig
-  // `application_settings.maintenance_mode` dynamic config is
-  // frontend-only — a determined client can still hit the API directly.
-  // This is a hard, server-side switch: when the file at `filePath`
+  // In-stack maintenance-mode switch (ADS-1325), the only one there is.
+  // A hard, server-side switch: when the file at `filePath`
   // exists, the onRequest hook in middleware/maintenance.ts rejects every
   // /api/* request with 503, except /health/* and the allowlisted IPs /
   // bypass token below. See docs/runbooks/maintenance-mode.md.

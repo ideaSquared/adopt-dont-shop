@@ -69,8 +69,7 @@ _Removed from PRD:_ Media library (no consumers; CMS uses direct image URLs). Em
 
 _Status: Shipped (roadmap items noted inline)._
 
-- **Feature Flags**: **Read-only display** of Statsig gates with link to Statsig console. Backend feature-flag system was removed; Statsig is single source of truth. See the migration note at the top of `packages/lib.feature-flags/src/index.ts`. Toggling happens in Statsig console, not in-app.
-- **System Settings**: Read-only display of platform configuration
+- **Feature Flags and System Settings**: none in the admin app. The read-only Configuration page that showed Statsig gates and settings was removed, because nothing enforced those settings. Gates, when there are any, are toggled in the Statsig console.
 - **Application Questions**: Question library lives per-rescue in `app.rescue` (cross-app concern; not duplicated in admin)
 - **Security Settings**: Full Security Center (`SecurityCenter.tsx`) covering MFA, sessions, IP rules, login history, suspicious activity, account recovery
 - **Field-Level Permissions**: Full override grid via `FieldPermissions.tsx`

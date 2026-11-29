@@ -65,7 +65,6 @@ describe('AdminSidebar System section [ADS-652]', () => {
     { label: 'Audit Logs', href: '/audit' },
     { label: 'Security Center', href: '/security' },
     { label: 'Privacy Tools', href: '/privacy-tools' },
-    { label: 'Configuration', href: '/configuration' },
     { label: 'Field Permissions', href: '/field-permissions' },
     { label: 'Reports', href: '/reports' },
   ];
@@ -149,7 +148,6 @@ describe('AdminSidebar navigation structure [ADS-1077]', () => {
       { label: 'Audit Logs', href: '/audit' },
       { label: 'Security Center', href: '/security' },
       { label: 'Privacy Tools', href: '/privacy-tools' },
-      { label: 'Configuration', href: '/configuration' },
       { label: 'Field Permissions', href: '/field-permissions' },
       { label: 'Reports', href: '/reports' },
       { label: 'Account Settings', href: '/account' },

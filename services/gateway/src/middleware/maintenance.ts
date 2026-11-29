@@ -1,17 +1,12 @@
 // In-stack maintenance-mode switch (ADS-1325).
 //
-// docs/runbooks/maintenance-mode.md previously documented a single kill
-// switch: the Statsig dynamic config `application_settings.maintenance_mode`.
-// That flag is frontend-only — the SPAs read it and render a banner, but a
-// determined client can still hit the API directly, and Statsig being
-// unreachable leaves no fallback at all. This is the second, server-side
-// layer: an onRequest hook that checks for a file on disk (MAINTENANCE_MODE_FILE,
+// The only maintenance-mode switch. (A Statsig `maintenance_mode` config was
+// once documented as a frontend banner, but no app read it; it was removed.)
+// An onRequest hook that checks for a file on disk (MAINTENANCE_MODE_FILE,
 // e.g. /run/maintenance) and, when present, rejects every /api/* request with
 // 503 + Retry-After — except /health/* (so the container healthcheck and
 // readiness probe keep passing) and the allowlisted operator IP / bypass
-// token below. The Statsig flag is unchanged and still drives the UI banner;
-// this hook is the hard backstop when Statsig itself is the thing that's
-// down, or when a direct API hit needs to be blocked too.
+// token below.
 
 import { existsSync } from 'node:fs';
 

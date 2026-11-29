@@ -3,7 +3,6 @@ import { useAnalytics } from '@/contexts/AnalyticsContext';
 import { useNearbySearch } from '@/hooks/useNearbySearch';
 import { useSearchFilters } from '@/hooks/useSearchFilters';
 import { useStatsig } from '@/hooks/useStatsig';
-import { useFeatureGate } from '@adopt-dont-shop/lib.feature-flags';
 import {
   Button,
   Container,
@@ -29,7 +28,6 @@ export const SearchPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { logEvent } = useStatsig();
   const { trackPageView, trackEvent } = useAnalytics();
-  const { value: advancedFiltersEnabled } = useFeatureGate('advanced_search_filters');
   const nearby = useNearbySearch();
   const filterState = useSearchFilters(searchParams, setSearchParams);
 
@@ -39,15 +37,6 @@ export const SearchPage: React.FC = () => {
   useEffect(() => {
     const initialQuery = initialSearchQueryRef.current;
     const initialFilters = initialFiltersRef.current;
-
-    trackEvent({
-      category: 'feature_flags',
-      action: 'search_filters_variant_shown',
-      label: advancedFiltersEnabled ? 'advanced_filters' : 'basic_filters',
-      sessionId: 'search-session',
-      timestamp: new Date(),
-      properties: { variant: advancedFiltersEnabled ? 'advanced_filters' : 'basic_filters' },
-    });
 
     trackPageView('/search');
     trackEvent({
@@ -68,7 +57,7 @@ export const SearchPage: React.FC = () => {
       initial_type_filter: initialFilters.type || 'none',
       page_number: (initialFilters.page || 1).toString(),
     });
-  }, [trackPageView, trackEvent, logEvent, advancedFiltersEnabled]);
+  }, [trackPageView, trackEvent, logEvent]);
 
   // Results follow the filters and typed text after a short pause, so typing in
   // the search or location box doesn't fire a request per keystroke.
