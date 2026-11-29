@@ -1,0 +1,15 @@
+# blackbox-public-endpoints targets for staging (file_sd format).
+#
+# scripts/deploy-probe-targets.sh copies this file to active.yml on the
+# staging host on every deploy and rollback; Prometheus reads it through the
+# mount in docker-compose.observability.yml.
+#
+# Every staging vhost sits behind deploy/gateway/snippets/staging-access.conf
+# (IP allowlist or basic auth), so an unauthenticated probe gets 401. The
+# http_reachable module accepts 200 or 401: the probe proves DNS, TLS and the
+# edge nginx answer, which is what PublicEndpointDown is for. Whether the app
+# behind it is healthy is covered by the service-down and error-rate alerts.
+- targets:
+    - https://staging.adoptdontshop.app/
+  labels:
+    module: http_reachable

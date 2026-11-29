@@ -1,8 +1,10 @@
 # blackbox_exporter module config (ADS-1307d).
 #
-# `http_2xx` also probes TLS when the target URL is https:// — that's what
+# Both modules also probe TLS when the target URL is https:// — that's what
 # populates `probe_ssl_earliest_cert_expiry`, which
-# infra/prometheus/rules/tls-cert.yml's TlsCertificateExpiringSoon alerts on.
+# infra/prometheus/rules/external-probes.yml's TlsCertificateExpiringSoon
+# alerts on. Which module a target uses is set per environment in
+# observability/prometheus/targets/<env>.yml.
 modules:
   http_2xx:
     prober: http
@@ -11,3 +13,17 @@ modules:
       method: GET
       preferred_ip_protocol: ip4
       valid_http_versions: ['HTTP/1.1', 'HTTP/2.0']
+
+  # For a host that is up but deliberately not public: staging answers every
+  # unauthenticated request with 401 (deploy/gateway/snippets/staging-access.conf).
+  # Accepting 401 proves DNS, TLS and the edge nginx are up without giving the
+  # probe credentials or an exemption from the staging access rules.
+  http_reachable:
+    prober: http
+    timeout: 5s
+    http:
+      method: GET
+      preferred_ip_protocol: ip4
+      valid_http_versions: ['HTTP/1.1', 'HTTP/2.0']
+      valid_status_codes: [200, 401]
+      fail_if_not_ssl: true
