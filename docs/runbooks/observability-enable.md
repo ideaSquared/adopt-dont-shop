@@ -14,10 +14,10 @@ these steps.
 
 ## What you get
 
-| Overlay                            | Services                                        | Signals                                          |
-| ---------------------------------- | ----------------------------------------------- | ------------------------------------------------ |
-| `docker-compose.observability.yml` | Prometheus, Loki, Tempo, Grafana, Alertmanager  | metrics, logs, traces, dashboards, alert routing |
-| `docker-compose.glitchtip.yml`     | GlitchTip web + worker + its own Postgres/Redis | backend error tracking (Sentry-compatible)       |
+| Overlay                            | Services                                                      | Signals                                          |
+| ---------------------------------- | ------------------------------------------------------------- | ------------------------------------------------ |
+| `docker-compose.observability.yml` | Prometheus, Loki, Tempo, Grafana, Alertmanager                | metrics, logs, traces, dashboards, alert routing |
+| `docker-compose.glitchtip.yml`     | GlitchTip (one process: web + tasks) + its own Postgres/Redis | backend error tracking (Sentry-compatible)       |
 
 The two are independent — enable either or both.
 
