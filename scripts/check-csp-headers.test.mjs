@@ -9,6 +9,7 @@ import {
   findApexIncludeProblems,
   findMissingOrigins,
   findReportUriProblems,
+  findUnterminatedHeaderValues,
   REQUIRED_ORIGINS,
 } from './check-csp-headers.mjs';
 
@@ -74,6 +75,34 @@ describe('findReportUriProblems', () => {
 
   it('flags a report-uri that points somewhere else', () => {
     expect(findReportUriProblems("default-src 'self'; report-uri /other")).toHaveLength(1);
+  });
+});
+
+describe('findUnterminatedHeaderValues', () => {
+  it('passes a header whose quoted value is followed by a space or the semicolon', () => {
+    const text = [
+      `        add_header Content-Security-Policy "default-src 'self'" always;`,
+      '        add_header X-Frame-Options "DENY";',
+    ].join('\n');
+    expect(findUnterminatedHeaderValues(text)).toEqual([]);
+  });
+
+  it('flags a closing quote run straight into the next word, which nginx refuses to load', () => {
+    const text = [
+      '        add_header X-Frame-Options "DENY" always;',
+      `        add_header Content-Security-Policy "default-src 'self'"always;`,
+    ].join('\n');
+    expect(findUnterminatedHeaderValues(text)).toEqual([2]);
+  });
+
+  it.each([
+    'deploy/gateway/nginx.conf',
+    'deploy/gateway/snippets/apex-landing.conf',
+    'deploy/gateway/snippets/apex-production.conf',
+    'nginx/nginx.conf',
+    'nginx/nginx.prod.conf',
+  ])('%s has no such header', path => {
+    expect(findUnterminatedHeaderValues(read(path))).toEqual([]);
   });
 });
 

@@ -87,6 +87,16 @@ export const findReportUriProblems = policy => {
     : [`report-uri does not name ${CSP_REPORT_PATH}`];
 };
 
+// 1-based line numbers of add_header lines whose quoted value runs straight
+// into the next word (`"…"always;`). nginx refuses to load such a file, which
+// takes the whole edge down; this once passed every other check here.
+export const findUnterminatedHeaderValues = text =>
+  text
+    .split('\n')
+    .map((line, index) => ({ line, number: index + 1 }))
+    .filter(({ line }) => /^\s*add_header\s+\S+\s+"[^"]*"[^\s;]/.test(line))
+    .map(({ number }) => number);
+
 // The apex vhost lives in one of two snippets; exactly one must be included.
 export const findApexIncludeProblems = text => {
   const includes = text
@@ -228,6 +238,13 @@ function main() {
       for (const problem of findReportUriProblems(policy)) {
         failures.push(`${source.label}: ${problem}: ${policy}`);
       }
+    }
+  }
+
+  // Check 8: every add_header value is properly terminated, or nginx will not start.
+  for (const source of cspSources) {
+    for (const number of findUnterminatedHeaderValues(source.text)) {
+      failures.push(`${source.label}:${number}: header value is not followed by a space or ';'`);
     }
   }
 
