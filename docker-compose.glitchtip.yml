@@ -83,6 +83,17 @@ services:
   glitchtip-postgres:
     <<: *gt-hardening
     image: postgis/postgis:16-3.6@sha256:d07ce3f06f657b6516c7511412232e97174d7e9dcf4c9fe520109b682b44a201
+    # The postgres entrypoint starts as root, fixes ownership of the data dir
+    # and then drops to the postgres user, on every start. With cap_drop: ALL
+    # alone it exits at boot and the healthcheck never passes, which aborts the
+    # whole `up -d`. Same five capabilities as the base `database` container;
+    # every other capability stays dropped.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     environment:
       POSTGRES_USER: glitchtip
       # ADS-1342: read from the file-mounted secret, not the env var — mirrors
