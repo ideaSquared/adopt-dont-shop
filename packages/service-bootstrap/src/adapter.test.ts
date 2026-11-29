@@ -1,7 +1,12 @@
 import { Metadata, status, type ServerUnaryCall, type sendUnaryData } from '@grpc/grpc-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { BASE_LOG_FIELDS, createLogger, memorySink } from '@adopt-dont-shop/observability';
+import {
+  BASE_LOG_FIELDS,
+  captureError,
+  createLogger,
+  memorySink,
+} from '@adopt-dont-shop/observability';
 
 import { adapt, adaptUnauth, HandlerError, type HandlerDeps } from './adapter.js';
 import {
@@ -9,6 +14,11 @@ import {
   resetDefaultPrincipalSigningKeyForTests,
   signPrincipalToken,
 } from './principal-token.js';
+
+vi.mock('@adopt-dont-shop/observability', async importOriginal => ({
+  ...(await importOriginal<typeof import('@adopt-dont-shop/observability')>()),
+  captureError: vi.fn(),
+}));
 
 function makeLogger() {
   const sink = memorySink();
@@ -152,6 +162,62 @@ describe('adapt — error code mapping (canonical CODE_TO_GRPC table)', () => {
       message: 'unhandled handler error',
       error: { message: 'pg: connection lost' },
     });
+  });
+});
+
+describe('adapt — error reports carry the request id', () => {
+  afterEach(() => {
+    vi.mocked(captureError).mockReset();
+  });
+
+  it('reports an unknown error tagged with the request id from the call metadata', async () => {
+    const boom = new Error('pg: connection lost');
+    const handler = vi.fn(async () => {
+      throw boom;
+    });
+    const { logger, events } = makeLogger();
+    const wrapped = adapt('service.test', handler, { deps, logger });
+
+    const callback = vi.fn() as unknown as sendUnaryData<unknown>;
+    wrapped(
+      makeCall({}, buildMetadata({ ...VALID_HEADERS, 'x-request-id': 'req-from-gateway' })),
+      callback
+    );
+    await new Promise(r => setImmediate(r));
+
+    expect(captureError).toHaveBeenCalledWith(boom, 'req-from-gateway');
+    expect(events.find(e => e.level === 'error')?.meta).toMatchObject({
+      requestId: 'req-from-gateway',
+    });
+  });
+
+  it('reports an unknown error from an unauthenticated handler too', async () => {
+    const boom = new Error('boom');
+    const handler = vi.fn(async () => {
+      throw boom;
+    });
+    const { logger } = makeLogger();
+    const wrapped = adaptUnauth('service.test', handler, { deps, logger });
+
+    const callback = vi.fn() as unknown as sendUnaryData<unknown>;
+    wrapped(makeCall({}, buildMetadata({ 'x-request-id': 'req-unauth' })), callback);
+    await new Promise(r => setImmediate(r));
+
+    expect(captureError).toHaveBeenCalledWith(boom, 'req-unauth');
+  });
+
+  it('does not report caller errors (HandlerError)', async () => {
+    const handler = vi.fn(async () => {
+      throw new HandlerError('NOT_FOUND', 'pet not found');
+    });
+    const { logger } = makeLogger();
+    const wrapped = adapt('service.test', handler, { deps, logger });
+
+    const callback = vi.fn() as unknown as sendUnaryData<unknown>;
+    wrapped(makeCall({}, buildMetadata(VALID_HEADERS)), callback);
+    await new Promise(r => setImmediate(r));
+
+    expect(captureError).not.toHaveBeenCalled();
   });
 });
 

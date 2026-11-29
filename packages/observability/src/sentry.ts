@@ -25,6 +25,11 @@ import { nodeProfilingIntegration } from '@sentry/profiling-node';
 import { deployEnvironment } from './deploy-environment.js';
 import { BASE_LOG_FIELDS, createLogger, type BaseLogger } from './logger.js';
 import { maskPiiFields, REDACTED, redactSecretFields, SECRET_KEY_PATTERN } from './redact.js';
+import { getRequestId } from './request-id.js';
+
+// The Sentry tag that carries the request id: the same value as `requestId` on that request's log
+// lines in Loki, so an error in GlitchTip leads straight to its logs.
+const REQUEST_ID_TAG = 'request_id';
 
 export type SentryOptions = {
   // Used as `serverName` on Sentry events when HOSTNAME isn't set, and
@@ -250,6 +255,12 @@ export const initializeSentry = (opts: SentryOptions): void => {
           }
         }
 
+        // Events Sentry captures by itself during a request carry the request id too.
+        const requestId = getRequestId();
+        if (requestId && !event.tags?.[REQUEST_ID_TAG]) {
+          event.tags = { ...event.tags, [REQUEST_ID_TAG]: requestId };
+        }
+
         return redactSentryEvent(event);
       },
     });
@@ -258,4 +269,14 @@ export const initializeSentry = (opts: SentryOptions): void => {
   } catch (error) {
     log.error('Failed to initialize Sentry', {}, error);
   }
+};
+
+// Report an error to Sentry / GlitchTip, tagged `request_id` with the id of the request it happened
+// in (the AsyncLocalStorage request context, unless the caller passes one). Safe to call when Sentry
+// is disabled: the SDK no-ops without a client.
+export const captureError = (
+  error: unknown,
+  requestId: string | undefined = getRequestId()
+): void => {
+  Sentry.captureException(error, requestId ? { tags: { [REQUEST_ID_TAG]: requestId } } : undefined);
 };

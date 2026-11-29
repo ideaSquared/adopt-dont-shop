@@ -24,6 +24,7 @@
 // Anything else under /api/* now returns 404 — there's no fallback.
 
 import {
+  captureError,
   createLogger,
   getMetricsRegistry,
   registerMetrics,
@@ -285,7 +286,12 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
       { method: req.method, route: req.routeOptions?.url ?? null, requestId: req.requestId },
       err
     );
-    void reply.status(err.statusCode ?? 500).send({ error: 'internal_error' });
+    const statusCode = err.statusCode ?? 500;
+    // Server faults go to GlitchTip, tagged with the id the caller got in x-request-id.
+    if (statusCode >= 500) {
+      captureError(err, req.requestId);
+    }
+    void reply.status(statusCode).send({ error: 'internal_error' });
   });
 
   // Security headers (defence-in-depth alongside nginx). All Helmet defaults
@@ -336,6 +342,8 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
     origin: config.cors?.origins ?? [],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    // The apps read x-request-id off failed responses and tag their error reports with it.
+    exposedHeaders: ['x-request-id'],
   });
 
   // Cookie support (ADS-919 Phase 0). No signing secret — the CSRF

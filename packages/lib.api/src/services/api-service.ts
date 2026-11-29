@@ -1,6 +1,12 @@
 import { ApiServiceConfig, FetchOptions } from '../types';
 import { InterceptorManager } from '../interceptors';
-import { createHttpError, parseRetryAfterSeconds, TimeoutError, NetworkError } from '../errors';
+import {
+  createHttpError,
+  NetworkError,
+  parseRetryAfterSeconds,
+  REQUEST_ID_HEADER,
+  TimeoutError,
+} from '../errors';
 import { UPLOAD_PATHS } from '../constants/api-paths';
 import { ImageUploadResponseSchema, type ImageUploadResponse } from '../schemas/upload-schemas';
 
@@ -104,7 +110,8 @@ export class ApiService {
           errorMessage,
           undefined,
           errorDetails,
-          parseRetryAfterSeconds(response.headers.get('Retry-After'))
+          parseRetryAfterSeconds(response.headers.get('Retry-After')),
+          response.headers.get(REQUEST_ID_HEADER) ?? undefined
         );
       }
       return response;

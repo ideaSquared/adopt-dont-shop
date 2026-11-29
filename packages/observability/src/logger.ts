@@ -16,6 +16,7 @@ import {
 
 import { deployEnvironment } from './deploy-environment.js';
 import { createLokiSink, type LokiSink } from './loki-sink.js';
+import { getRequestId } from './request-id.js';
 
 // Fields every service may log. Shared packages (service-bootstrap, events, scheduler) type their
 // logger against this set, so a service's own field list must start with it. Never add a field that
@@ -112,6 +113,15 @@ const stampTraceContext = (event: LogEvent): LogEvent => {
   };
 };
 
+// Every line logged during a request carries its `requestId` (the AsyncLocalStorage request
+// context), so the `request_id` tag on an error report finds all of that request's log lines.
+// An id the caller logged explicitly wins.
+const stampRequestId = (event: LogEvent): LogEvent => {
+  const requestId = getRequestId();
+  if (!requestId || event.meta?.requestId !== undefined) return event;
+  return { ...event, meta: { ...event.meta, requestId } };
+};
+
 const lokiSinks = new Set<LokiSink>();
 
 // Push buffered Loki events now. Call during shutdown, before the process exits.
@@ -143,7 +153,7 @@ export const createLogger = <const F extends string>(opts: LoggerOptions<F>): Lo
     service: opts.serviceName,
     fields: opts.fields,
     level: resolveLogLevel(opts.logLevel),
-    sink: event => target(stampTraceContext(event)),
+    sink: event => target(stampTraceContext(stampRequestId(event))),
   });
 };
 

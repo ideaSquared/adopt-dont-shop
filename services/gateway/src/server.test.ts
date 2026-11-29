@@ -2,11 +2,16 @@ import { type FastifyInstance } from 'fastify';
 import Redis from 'ioredis';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createLogger, memorySink } from '@adopt-dont-shop/observability';
+import { captureError, createLogger, memorySink } from '@adopt-dont-shop/observability';
 
 import type { GatewayConfig } from './config.js';
 import { LOG_FIELDS } from './logger.js';
 import { createServer } from './server.js';
+
+vi.mock('@adopt-dont-shop/observability', async importOriginal => ({
+  ...(await importOriginal<typeof import('@adopt-dont-shop/observability')>()),
+  captureError: vi.fn(),
+}));
 
 // Quiet logger so the test output stays readable; log assertions use their own memory sink.
 const makeLogger = () => {
@@ -271,7 +276,12 @@ describe('createServer — /api/* fallback', () => {
     await server.inject({ method: 'GET', url });
     // Boot logs its own warnings (e.g. "REDIS_URL not set") before any request is injected.
     const event = events.find(e => e.message === 'unmatched API route');
-    expect(event?.meta).toEqual({ method: 'GET', route: 'unmatched' });
+    // The request id is the gateway-minted UUID: every line logged during a request carries it.
+    expect(event?.meta).toEqual({
+      method: 'GET',
+      route: 'unmatched',
+      requestId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    });
     const logged = JSON.stringify(event);
     for (const leak of ['alex', 'bob', 'super-secret', 'example.com', 'unknown']) {
       expect(logged).not.toContain(leak);
@@ -334,6 +344,59 @@ describe('createServer — x-request-id', () => {
       headers: { 'x-request-id': 'gw-test-id-1234' },
     });
     expect(res.headers['x-request-id']).toBe('gw-test-id-1234');
+  });
+
+  it('mints a request id and returns it when the caller sends none', async () => {
+    server = await createServer({ config: baseConfig, logger: quietLogger });
+    const res = await server.inject({ method: 'GET', url: '/health/simple' });
+    expect(res.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('lets a cross-origin app read the x-request-id response header', async () => {
+    server = await createServer({ config: baseConfig, logger: quietLogger });
+    const res = await server.inject({
+      method: 'GET',
+      url: '/health/simple',
+      headers: { origin: 'http://localhost:3000' },
+    });
+    expect(res.headers['access-control-expose-headers']).toContain('x-request-id');
+  });
+});
+
+describe('createServer — error reports carry the request id', () => {
+  let server: FastifyInstance;
+  afterEach(async () => {
+    vi.mocked(captureError).mockReset();
+    await server?.close();
+  });
+
+  it('reports a route that throws, tagged with the id returned to the caller', async () => {
+    const { logger, events } = makeLogger();
+    server = await createServer({ config: baseConfig, logger });
+    const boom = new Error('kaboom');
+    server.get('/test-only/boom', async () => {
+      throw boom;
+    });
+
+    const res = await server.inject({ method: 'GET', url: '/test-only/boom' });
+
+    expect(res.statusCode).toBe(500);
+    const requestId = res.headers['x-request-id'];
+    expect(typeof requestId).toBe('string');
+    expect(captureError).toHaveBeenCalledWith(boom, requestId);
+    expect(events.find(e => e.message === 'request failed')?.meta).toMatchObject({ requestId });
+  });
+
+  it('does not report caller errors (4xx)', async () => {
+    server = await createServer({ config: baseConfig, logger: quietLogger });
+    const res = await server.inject({
+      method: 'POST',
+      url: '/api/some/path',
+      headers: { 'content-type': 'application/json' },
+      payload: 'not-json',
+    });
+    expect(res.statusCode).toBe(400);
+    expect(captureError).not.toHaveBeenCalled();
   });
 });
 

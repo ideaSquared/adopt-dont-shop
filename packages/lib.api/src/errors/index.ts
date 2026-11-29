@@ -1,5 +1,8 @@
 // HTTP Error Classes for lib.api
 export class ApiError extends Error {
+  /** The gateway's x-request-id for the failed response (see createHttpError). */
+  public requestId?: string;
+
   constructor(
     message: string,
     public status: number,
@@ -82,10 +85,39 @@ export function parseRetryAfterSeconds(value: string | null): number | undefined
   return seconds > 0 ? seconds : undefined;
 }
 
+/** The response header the gateway puts its request id in. */
+export const REQUEST_ID_HEADER = 'x-request-id';
+
 /**
- * Factory function to create appropriate error based on HTTP status
+ * The gateway request id carried by an error from a failed API response, if any.
+ * It matches `requestId` on that request's backend log lines.
+ */
+export function getErrorRequestId(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null || !('requestId' in error)) {
+    return undefined;
+  }
+  return typeof error.requestId === 'string' && error.requestId.length > 0
+    ? error.requestId
+    : undefined;
+}
+
+/**
+ * Factory function to create appropriate error based on HTTP status.
+ * Every error it returns carries `requestId` when the response had one.
  */
 export function createHttpError(
+  status: number,
+  message: string,
+  code?: string,
+  details?: unknown,
+  retryAfterSeconds?: number,
+  requestId?: string
+): Error {
+  const error = createHttpErrorForStatus(status, message, code, details, retryAfterSeconds);
+  return requestId ? Object.assign(error, { requestId }) : error;
+}
+
+function createHttpErrorForStatus(
   status: number,
   message: string,
   code?: string,

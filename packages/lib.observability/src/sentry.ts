@@ -89,6 +89,61 @@ export const redactSentryContext = <
   return event;
 };
 
+// The gateway returns its request id in this header; the same value is `requestId` on that
+// request's backend log lines and the `request_id` tag on backend error reports.
+const REQUEST_ID_HEADER = 'x-request-id';
+const REQUEST_ID_TAG = 'request_id';
+
+// lib.api puts the response's request id on the errors it throws (`error.requestId`). Read it by
+// shape so this package does not depend on lib.api.
+const requestIdOf = (error: unknown): string | undefined => {
+  if (typeof error !== 'object' || error === null || !('requestId' in error)) {
+    return undefined;
+  }
+  return typeof error.requestId === 'string' && error.requestId.length > 0
+    ? error.requestId
+    : undefined;
+};
+
+/**
+ * Tag an event whose error came from a failed API call with that call's request id
+ * (`request_id`), so the error leads to the backend logs. Exported for testing.
+ */
+export const tagRequestId = <T extends { tags?: { [key: string]: unknown } }>(
+  event: T,
+  hint: { originalException?: unknown } | undefined
+): T => {
+  const requestId = requestIdOf(hint?.originalException);
+  if (!requestId) {
+    return event;
+  }
+  event.tags = { ...event.tags, [REQUEST_ID_TAG]: requestId };
+  return event;
+};
+
+// Sentry's fetch breadcrumb hint carries the Response as `response`.
+const responseRequestId = (response: unknown): string | undefined =>
+  response instanceof Response ? (response.headers.get(REQUEST_ID_HEADER) ?? undefined) : undefined;
+
+/**
+ * Record the request id on fetch breadcrumbs, so an error thrown after a failed API call still
+ * shows which request it followed. Exported for testing.
+ */
+export const addRequestIdToBreadcrumb = <
+  T extends { category?: string; data?: { [key: string]: unknown } },
+>(
+  breadcrumb: T,
+  hint?: { [key: string]: unknown }
+): T => {
+  if (breadcrumb.category !== 'fetch') {
+    return breadcrumb;
+  }
+  const requestId = responseRequestId(hint?.response);
+  return requestId
+    ? { ...breadcrumb, data: { ...breadcrumb.data, [REQUEST_ID_TAG]: requestId } }
+    : breadcrumb;
+};
+
 // The gateway route that forwards envelopes to the private GlitchTip
 // (services/gateway/src/routes/monitoring-tunnel.ts).
 const SENTRY_TUNNEL_PATH = '/api/v1/monitoring/errors';
@@ -200,7 +255,8 @@ export const initSentry = (options: SentryInitOptions): void => {
     // Defensive PII scrub: no Sentry.setUser({ email }) call exists in
     // the codebase today, but lock the invariant so a future change
     // can't accidentally ship identifiable user fields to the SaaS.
-    beforeSend: event => redactSentryContext(redactSentryUser(event)),
+    beforeSend: (event, hint) => tagRequestId(redactSentryContext(redactSentryUser(event)), hint),
+    beforeBreadcrumb: addRequestIdToBreadcrumb,
   });
 };
 
