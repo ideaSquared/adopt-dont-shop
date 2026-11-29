@@ -21,6 +21,7 @@ that **actually exists** in the current stack (see the metrics table in
 | `external-probes.yml`    | `PublicEndpointDown`, `TlsCertificateExpiringSoon` (ADS-1307/1324)                                      |
 | `outbox.yml`             | `OutboxBacklogGrowing`, `DeadLetterIncreasing` (ADS-1324)                                               |
 | `slo-burn-rate.yml`      | Per-service multi-window burn-rate alerts, e.g. `SLOBurnRateFastHttp`, `SLOBurnRateSlowGrpc` (ADS-1324) |
+| `rising-errors.yml`      | `ErrorLogsRising` (error-level log events vs the previous day), `FailedLoginsRising` (rejected logins)  |
 
 ## Assumptions
 

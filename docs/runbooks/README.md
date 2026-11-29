@@ -45,6 +45,8 @@ Tools the runbooks call, and where each comes from:
 | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | [`dev-stack-troubleshooting.md`](./dev-stack-troubleshooting.md) | Local `pnpm docker:dev` failures (not prod on-call)                                                      |
 | [`5xx-spike.md`](./5xx-spike.md)                                 | `HighErrorRate` / `HighGrpcErrorRate` / `ServiceDown` / `GatewayCircuitOpen`; HTTP 5xx ratio up          |
+| [`rising-errors.md`](./rising-errors.md)                         | `ErrorLogsRising`; a GlitchTip post in Discord; errors climbing without a 5xx spike                      |
+| [`failed-login-spike.md`](./failed-login-spike.md)               | `FailedLoginsRising`; possible credential stuffing or password spraying                                  |
 | [`redis-outage.md`](./redis-outage.md)                           | `redis` container unhealthy; rate-limiters misbehaving                                                   |
 | [`db-pool-exhaustion.md`](./db-pool-exhaustion.md)               | `HttpP95LatencyHigh` / `GrpcP95LatencyHigh`; `acquire timeout` errors                                    |
 | [`deploy-rollback.md`](./deploy-rollback.md)                     | Bad deploy: image is live but error rate is up                                                           |

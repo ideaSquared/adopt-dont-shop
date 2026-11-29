@@ -18,11 +18,16 @@ import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { hasPermission } from '@adopt-dont-shop/authz';
 import type { Permission, UserId } from '@adopt-dont-shop/lib.types';
-import { makeNatsDouble, testPrincipal, withTestDatabase } from '@adopt-dont-shop/test-utils';
+import {
+  createTestDatabase,
+  makeNatsDouble,
+  testPrincipal,
+  type TestDatabase,
+} from '@adopt-dont-shop/test-utils';
 
 import { bootstrapSuperAdmin } from '../db/bootstrap-admin-core.js';
 import { loadPrincipal, type HandlerDeps } from './handlers.js';
@@ -34,8 +39,38 @@ const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'migr
 // Migration 027_encrypt_totp_secrets.ts reads ENCRYPTION_KEY directly from
 // process.env to backfill existing TOTP secrets — the same env var
 // `pnpm db:migrate` requires in every real environment. Set before any
-// withTestDatabase() call below runs the migrations.
+// createTestDatabase() call below runs the migrations.
 process.env.ENCRYPTION_KEY ??= 'a'.repeat(64);
+
+const DB_OPTIONS = {
+  schemaPrefix: 'auth',
+  exactSchemaName: true,
+  migrationsDir: MIGRATIONS_DIR,
+  registerTsxLoader: true,
+} as const;
+
+// Creating the schema and running every migration is most of the cost of a
+// test here, so it happens once for the file rather than once per test: per
+// test, it pushed the slower tests past Vitest's 10 s timeout on a loaded CI
+// runner. Vitest skips these hooks when every suite below is skipped. The
+// hooks share the 10 s default of the tests, so they get room to migrate.
+const SETUP_TIMEOUT_MS = 120_000;
+let db: TestDatabase;
+
+beforeAll(async () => {
+  db = await createTestDatabase(DB_OPTIONS);
+}, SETUP_TIMEOUT_MS);
+
+afterAll(async () => {
+  await db?.drop();
+}, SETUP_TIMEOUT_MS);
+
+beforeEach(async () => {
+  await db.pool.query('TRUNCATE auth.users, auth.event_outbox CASCADE');
+});
+
+// Each test starts with no users (nor anything that references one); the roles
+// and grants the migrations seed are kept, since the tests resolve them.
 
 // loadPrincipal only touches deps.pool; the rest of HandlerDeps is unused by
 // it but required by the type, so these are inert stubs (never invoked) —
@@ -67,139 +102,102 @@ describe.skipIf(!process.env.DATABASE_URL)(
   'RBAC seed grants resolving through loadPrincipal / hasPermission (real Postgres)',
   () => {
     it('grants an adopter their seeded permissions and denies a rescue_staff-only permission', async () => {
-      await withTestDatabase(
-        {
-          schemaPrefix: 'auth',
-          exactSchemaName: true,
-          migrationsDir: MIGRATIONS_DIR,
-          registerTsxLoader: true,
-        },
-        async pool => {
-          const deps = buildDeps(pool);
-          const userId = randomUUID();
+      const { pool } = db;
+      const deps = buildDeps(pool);
+      const userId = randomUUID();
 
-          await pool.query(
-            `INSERT INTO auth.users (user_id, email, password, user_type)
-             VALUES ($1, $2, 'hashed', 'adopter')`,
-            [userId, `${userId}@example.test`]
-          );
-
-          const { roles, permissions } = await loadPrincipal(deps, userId);
-
-          expect(roles).toEqual(['adopter']);
-
-          // randomUUID() returns a plain string; UserId is a branded string
-          // with no runtime representation, so a cast is the only way to
-          // construct one — mirrors testPrincipal's own default in
-          // principal-builders.ts.
-          const principal = testPrincipal({
-            userId: userId as UserId,
-            roles,
-            permissions,
-          });
-
-          // Seeded for `adopter` by 016_seed_core_rbac.ts.
-          expect(hasPermission(principal, 'pets.read' as Permission)).toBe(true);
-          // Seeded for `rescue_staff`, NOT `adopter` — proves the grant is
-          // role-scoped, not a blanket allow.
-          expect(hasPermission(principal, 'applications.approve' as Permission)).toBe(false);
-        }
+      await pool.query(
+        `INSERT INTO auth.users (user_id, email, password, user_type)
+         VALUES ($1, $2, 'hashed', 'adopter')`,
+        [userId, `${userId}@example.test`]
       );
+
+      const { roles, permissions } = await loadPrincipal(deps, userId);
+
+      expect(roles).toEqual(['adopter']);
+
+      // randomUUID() returns a plain string; UserId is a branded string
+      // with no runtime representation, so a cast is the only way to
+      // construct one — mirrors testPrincipal's own default in
+      // principal-builders.ts.
+      const principal = testPrincipal({
+        userId: userId as UserId,
+        roles,
+        permissions,
+      });
+
+      // Seeded for `adopter` by 016_seed_core_rbac.ts.
+      expect(hasPermission(principal, 'pets.read' as Permission)).toBe(true);
+      // Seeded for `rescue_staff`, NOT `adopter` — proves the grant is
+      // role-scoped, not a blanket allow.
+      expect(hasPermission(principal, 'applications.approve' as Permission)).toBe(false);
     });
 
     it('grants a rescue_staff user permissions an adopter does not have', async () => {
-      await withTestDatabase(
-        {
-          schemaPrefix: 'auth',
-          exactSchemaName: true,
-          migrationsDir: MIGRATIONS_DIR,
-          registerTsxLoader: true,
-        },
-        async pool => {
-          const deps = buildDeps(pool);
-          const userId = randomUUID();
+      const { pool } = db;
+      const deps = buildDeps(pool);
+      const userId = randomUUID();
 
-          await pool.query(
-            `INSERT INTO auth.users (user_id, email, password, user_type)
-             VALUES ($1, $2, 'hashed', 'rescue_staff')`,
-            [userId, `${userId}@example.test`]
-          );
-
-          const { roles, permissions } = await loadPrincipal(deps, userId);
-          // See the comment on the first test's testPrincipal() call for why
-          // this cast is needed.
-          const principal = testPrincipal({ userId: userId as UserId, roles, permissions });
-
-          expect(hasPermission(principal, 'applications.approve' as Permission)).toBe(true);
-          expect(hasPermission(principal, 'pets.create' as Permission)).toBe(true);
-        }
+      await pool.query(
+        `INSERT INTO auth.users (user_id, email, password, user_type)
+         VALUES ($1, $2, 'hashed', 'rescue_staff')`,
+        [userId, `${userId}@example.test`]
       );
+
+      const { roles, permissions } = await loadPrincipal(deps, userId);
+      // See the comment on the first test's testPrincipal() call for why
+      // this cast is needed.
+      const principal = testPrincipal({ userId: userId as UserId, roles, permissions });
+
+      expect(hasPermission(principal, 'applications.approve' as Permission)).toBe(true);
+      expect(hasPermission(principal, 'pets.create' as Permission)).toBe(true);
     });
 
     it('resolves no permissions (real NOT_FOUND) for a user that does not exist', async () => {
-      await withTestDatabase(
-        {
-          schemaPrefix: 'auth',
-          exactSchemaName: true,
-          migrationsDir: MIGRATIONS_DIR,
-          registerTsxLoader: true,
-        },
-        async pool => {
-          const deps = buildDeps(pool);
+      const { pool } = db;
+      const deps = buildDeps(pool);
 
-          await expect(loadPrincipal(deps, randomUUID())).rejects.toThrow(/not found/);
-        }
-      );
+      await expect(loadPrincipal(deps, randomUUID())).rejects.toThrow(/not found/);
     });
   }
 );
 
-// Lives in this file, not its own, because withTestDatabase's exactSchemaName
-// ("auth") must not run in two files at once — tests within one file run
-// sequentially.
+// Lives in this file, not its own, because the exact schema ("auth") must not
+// be used by two files at once — tests within one file run sequentially.
 describe.skipIf(!process.env.DATABASE_URL)(
   'bootstrapSuperAdmin concurrency (real Postgres)',
   () => {
     it('lets exactly one of two concurrent runs create a super_admin; the other refuses', async () => {
-      await withTestDatabase(
-        {
-          schemaPrefix: 'auth',
-          exactSchemaName: true,
-          migrationsDir: MIGRATIONS_DIR,
-          registerTsxLoader: true,
-        },
-        async pool => {
-          // withTransaction checks out its own connection per call, so the two
-          // runs below are independent backend sessions racing on the lock.
-          const deps = {
-            pool,
-            nats: makeNatsDouble().connection,
-            hash: async () => 'hashed',
-          };
-          const run = (email: string) =>
-            bootstrapSuperAdmin(deps, {
-              email,
-              firstName: 'Ada',
-              lastName: 'Admin',
-              password: 'CorrectHorse-Battery1!',
-            });
+      const { pool } = db;
+      // withTransaction checks out its own connection per call, so the two
+      // runs below are independent backend sessions racing on the lock.
+      const deps = {
+        pool,
+        nats: makeNatsDouble().connection,
+        hash: async () => 'hashed',
+      };
+      const run = (email: string) =>
+        bootstrapSuperAdmin(deps, {
+          email,
+          firstName: 'Ada',
+          lastName: 'Admin',
+          password: 'CorrectHorse-Battery1!',
+        });
 
-          const results = await Promise.allSettled([
-            run('first@example.test'),
-            run('second@example.test'),
-          ]);
+      const results = await Promise.allSettled([
+        run('first@example.test'),
+        run('second@example.test'),
+      ]);
 
-          expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
-          const rejected = results.filter(r => r.status === 'rejected');
-          expect(rejected).toHaveLength(1);
-          expect(rejected[0]).toMatchObject({ reason: { code: 'ALREADY_EXISTS' } });
+      expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+      const rejected = results.filter(r => r.status === 'rejected');
+      expect(rejected).toHaveLength(1);
+      expect(rejected[0]).toMatchObject({ reason: { code: 'ALREADY_EXISTS' } });
 
-          const { rows } = await pool.query<{ count: string }>(
-            `SELECT count(*)::text AS count FROM auth.users WHERE user_type = 'super_admin'`
-          );
-          expect(rows[0]?.count).toBe('1');
-        }
+      const { rows } = await pool.query<{ count: string }>(
+        `SELECT count(*)::text AS count FROM auth.users WHERE user_type = 'super_admin'`
       );
+      expect(rows[0]?.count).toBe('1');
     });
   }
 );

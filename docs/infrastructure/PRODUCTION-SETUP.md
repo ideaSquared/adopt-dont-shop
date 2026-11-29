@@ -322,7 +322,7 @@ The nightly backup has been off since the server setup. It writes to a Cloudflar
 ALERTMANAGER_URL=http://localhost:9093 scripts/observability-fire-test-alert.sh warning
 ```
 
-It posts in the ADS channel with `@everyone`; the resolved alert posts without a ping.
+It posts in the ADS channel without a ping (only `critical` alerts ping `@everyone`; pass `critical` to test the ping); the resolved alert also posts without one.
 
 ### Step 18. Remove the old Discord webhooks
 
