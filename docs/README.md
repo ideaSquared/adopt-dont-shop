@@ -91,6 +91,7 @@ Documentation for the adopt-don't-shop monorepo, organised by audience: **Start 
 - [Redis outage](./runbooks/redis-outage.md) — degrade gracefully when Redis is down
 - [Maintenance mode](./runbooks/maintenance-mode.md) — engage / disengage maintenance mode
 - [GDPR erasure incident](./runbooks/gdpr-erasure-incident.md) — recover a failed / timed-out erasure saga
+- [Personal data breach](./runbooks/personal-data-breach.md) — contain, assess, and decide on the ICO 72-hour report
 - [GHCR pull failure](./runbooks/ghcr-pull-failure.md) — a deploy/rollback can't pull images from GHCR
 - [Host reboot](./runbooks/host-reboot.md) — the prod host rebooted; verify the stack came back
 - [TLS cert renewal](./runbooks/tls-cert-renewal.md) — the public TLS cert is expiring/expired

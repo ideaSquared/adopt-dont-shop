@@ -63,7 +63,8 @@ Least disruptive first.
    Sessions** → filter by the user → **Revoke all for user**, and have them
    reset their password. Treat it as a possible personal data breach: under
    UK GDPR a reportable breach must reach the ICO within 72 hours of being
-   found.
+   found. Open [`personal-data-breach.md`](./personal-data-breach.md) and note
+   the time you found out.
 
 ## Verify recovery
 
@@ -77,4 +78,6 @@ sum(increase(auth_logins_total{outcome="invalid_credentials"}[15m]))
 ## Escalation
 
 See the severity table in [`README.md`](./README.md). Tell whoever
-owns data protection about any confirmed account takeover the same day.
+owns data protection about any confirmed account takeover the same day, and
+follow [`personal-data-breach.md`](./personal-data-breach.md): the 72-hour
+ICO clock runs from when the team becomes aware.

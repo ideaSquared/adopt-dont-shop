@@ -256,6 +256,7 @@ doesn't fall back from `localhost` to IPv4 (use `127.0.0.1`); Compose clears an 
 | A deploy took the stack down                                       | [`runbooks/deploy-stack-down.md`](../runbooks/deploy-stack-down.md)                                                                |
 | Prometheus/Grafana/Loki down                                       | [`runbooks/observability-stack-down.md`](../runbooks/observability-stack-down.md)                                                  |
 | Maintenance mode (gateway file switch; there is no Statsig switch) | [`runbooks/maintenance-mode.md`](../runbooks/maintenance-mode.md)                                                                  |
+| Personal data breach (who decides, the ICO 72-hour report)         | [`runbooks/personal-data-breach.md`](../runbooks/personal-data-breach.md)                                                          |
 | SLOs and alert severities                                          | [`slo.md`](../slo.md), [`runbooks/README.md`](../runbooks/README.md)                                                               |
 | Tunnel, Access, `idea logs/errors ads`, staff access to GlitchTip  | agent-idea [`docs/ads-tunnel.md`](https://github.com/ideaSquared/agent-idea/blob/main/docs/ads-tunnel.md)                          |
 | Alertmanager and GlitchTip → Discord                               | ideasquared-bot [`README.md`](https://github.com/ideaSquared/ideasquared-bot/blob/master/README.md)                                |

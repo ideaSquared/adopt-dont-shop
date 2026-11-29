@@ -57,6 +57,7 @@ Tools the runbooks call, and where each comes from:
 | [`outbox-backlog.md`](./outbox-backlog.md)                       | `events_outbox_pending` climbs — events staged but not reaching JetStream                                |
 | [`nats-down.md`](./nats-down.md)                                 | `nats` container down; every service depends on it                                                       |
 | [`gdpr-erasure-incident.md`](./gdpr-erasure-incident.md)         | GDPR erasure saga failed / timed out                                                                     |
+| [`personal-data-breach.md`](./personal-data-breach.md)           | Personal data exposed, altered or lost; UK GDPR 72-hour ICO clock (manual trigger, no alert)             |
 | [`postgres-disk-full.md`](./postgres-disk-full.md)               | Postgres out of disk on the single host                                                                  |
 | [`tls-cert-renewal.md`](./tls-cert-renewal.md)                   | Let's Encrypt cert expiring / certbot renew failing                                                      |
 | [`ghcr-pull-failure.md`](./ghcr-pull-failure.md)                 | Deploy or rollback fails pulling images from GHCR                                                        |
