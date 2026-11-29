@@ -174,8 +174,9 @@ Each item links to the step-by-step guide. Ticked items were done on 2026-11-29.
 - [x] Staff browser access to GlitchTip (GitHub sign-in, `GLITCHTIP_DOMAIN`): agent-idea `docs/ads-tunnel.md`.
 - [ ] Invite each developer to GlitchTip: runbook §6 step 4.
 - [ ] GlitchTip alerts to Discord, new issue and 20 events in 5 minutes: runbook §6c.
-- [ ] Check a Discord alert post shows `env` and the runbook (a `warning` test alert: runbook §7). If the post
-      does not show them, ideasquared-bot needs to render the `env` label and `runbook` annotation.
+- [ ] ideasquared-bot: show the `env` label in the Discord post. Today (`src/alert.ts`) it prints the alert
+      name, summary, description and `Runbook: <path>` as plain text, and ignores `env`, so a post does not yet
+      say which environment fired.
 - [ ] Frontend source maps: runbook §6b.
 - [ ] Production: repeat with `production-vars`, `/opt/ads/production`, a production GlitchTip project and Statsig
       project.
