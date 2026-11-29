@@ -53,12 +53,11 @@ x-glitchtip-env: &gt-env
   # gt-entrypoint below (ADS-1342).
 
 # ADS-1342: exports DATABASE_URL/SECRET_KEY/REDIS_URL by reading the three
-# file-mounted secrets, then execs the container's real command — whatever
-# `command:` the service sets, or the image's own default CMD when it
-# doesn't (glitchtip-web). Generalises the redis/nats "$$(cat secret-file)"
-# pattern instead of hardcoding glitchtip-web's start command, which this
-# compose file never has (and the image's Dockerfile sets no ENTRYPOINT of
-# its own to preserve).
+# file-mounted secrets, then execs the container's real command, which every
+# service must set with `command:`: Compose clears the image's default CMD when
+# a service sets `entrypoint:`, so there is no default to fall back on.
+# Generalises the redis/nats "$$(cat secret-file)" pattern. The image's
+# Dockerfile sets no ENTRYPOINT of its own to preserve.
 x-glitchtip-entrypoint: &gt-entrypoint
   - /bin/sh
   - -c
@@ -83,6 +82,17 @@ services:
   glitchtip-postgres:
     <<: *gt-hardening
     image: postgis/postgis:16-3.6@sha256:d07ce3f06f657b6516c7511412232e97174d7e9dcf4c9fe520109b682b44a201
+    # The postgres entrypoint starts as root, fixes ownership of the data dir
+    # and then drops to the postgres user, on every start. With cap_drop: ALL
+    # alone it exits at boot and the healthcheck never passes, which aborts the
+    # whole `up -d`. Same five capabilities as the base `database` container;
+    # every other capability stays dropped.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     environment:
       POSTGRES_USER: glitchtip
       # ADS-1342: read from the file-mounted secret, not the env var — mirrors
@@ -157,10 +167,12 @@ services:
   glitchtip-web:
     <<: *gt-hardening
     image: glitchtip/glitchtip:7.0@sha256:c245745b4179667da3aebd73fb8d4f1fd918f7d68ba07d1fd73ea688933b6e01
-    # No `command:` override — the entrypoint wrapper execs whatever the
-    # image's own default CMD is (its Dockerfile sets no ENTRYPOINT, so this
-    # is equivalent to running it directly, just with the env exported first).
+    # The image's default CMD, set explicitly: Compose clears an image's CMD
+    # whenever a service sets `entrypoint:`, so without this the wrapper's
+    # `exec "$$@"` got no arguments and the container exited 0 and restarted
+    # forever. glitchtip/glitchtip:7.0 has Cmd ["./bin/start.sh"], WorkingDir /code.
     entrypoint: *gt-entrypoint
+    command: ./bin/start.sh
     environment:
       <<: *gt-env
     secrets:
