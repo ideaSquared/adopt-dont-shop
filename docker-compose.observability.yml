@@ -299,7 +299,12 @@ services:
     expose:
       - '2375'
     healthcheck:
-      test: ['CMD-SHELL', 'wget --no-verbose --tries=1 --spider http://localhost:2375/_ping || exit 1']
+      # 127.0.0.1, not localhost: nginx here listens on IPv4 only (`listen 2375`
+      # in server.conf). On a host with IPv6, `localhost` resolves to ::1 first
+      # and busybox wget does not fall back to IPv4, so the check never passed
+      # and aborted the whole `up -d`. Same fix as the app containers'
+      # healthchecks in docker-compose.staging.yml / prod.yml.
+      test: ['CMD-SHELL', 'wget --no-verbose --tries=1 --spider http://127.0.0.1:2375/_ping || exit 1']
       interval: 30s
       timeout: 5s
       retries: 3
