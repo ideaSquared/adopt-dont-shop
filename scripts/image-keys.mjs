@@ -9,6 +9,9 @@
 // hashed in too, so every image is rebuilt at least weekly and picks up the
 // base image's `apk upgrade` / `apt-get upgrade` security patches.
 //
+// A service image's own `<sha>` tag is reused too; an app image is reused only
+// by content key, since its build values can change after it was built.
+//
 // A built, signed release image also gets a `ck-<key>` tag (`ck-<key>-<env>`
 // for frontends). A later commit with the same key copies that digest to its
 // own `<sha>` tag (cosign signatures are on the digest, so they carry over).
@@ -221,14 +224,21 @@ const signed = (image, digest, skipVerify) => {
   }
 };
 
-// First signed hit wins: this commit's own release tag, then the content key.
-const lookup = ({ image, sha, env, key, skipVerify }) =>
-  [
-    { tag: releaseTag(image, sha, env), inPlace: true },
-    { tag: keyTag(image, key, env), inPlace: false },
-  ]
-    .map(c => ({ ...c, digest: registryDigest(`${PREFIX}/${image}:${c.tag}`) }))
-    .find(c => c.digest !== undefined && signed(image, c.digest, skipVerify));
+// Tags to try, in order. A service's `<sha>` tag is only ever pushed by a
+// build of this commit, and its inputs are all in git, so it is as good as the
+// content key. An app's `<sha>-<env>` tag is not: the build values (VITE_*,
+// Sentry) come from the environment's vars and can change after that image was
+// built, so an app is reused only through its content key, which hashes them.
+export const lookupCandidates = ({ image, sha, env, key }) => [
+  ...(isApp(image) ? [] : [{ tag: releaseTag(image, sha, env), inPlace: true }]),
+  { tag: keyTag(image, key, env), inPlace: false },
+];
+
+// First signed hit wins.
+export const lookup = ({ image, sha, env, key, skipVerify }, io = { registryDigest, signed }) =>
+  lookupCandidates({ image, sha, env, key })
+    .map(c => ({ ...c, digest: io.registryDigest(`${PREFIX}/${image}:${c.tag}`) }))
+    .find(c => c.digest !== undefined && io.signed(image, c.digest, skipVerify));
 
 const writeOutput = (name, value) => {
   const line = `${name}=${typeof value === 'string' ? value : JSON.stringify(value)}`;
