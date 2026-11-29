@@ -46,6 +46,12 @@ services:
       # 30d retention covers the 30-day SLO error-budget window (docs/slo.md).
       - '--storage.tsdb.retention.time=30d'
       - '--web.enable-lifecycle'
+    environment:
+      # The `env` external label on every alert (prometheus.yml). The Compose
+      # project name is the deploy directory's name: /opt/ads/staging ->
+      # staging, /opt/ads/production -> production, the same values the
+      # services get as DEPLOY_ENV.
+      DEPLOY_ENV: ${COMPOSE_PROJECT_NAME}
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infra/prometheus/rules:/etc/prometheus/rules:ro

@@ -1,6 +1,13 @@
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
+  # Stamped on every alert sent to Alertmanager, so a Discord post says which
+  # environment fired it (staging and production post to the same channel).
+  # Prometheus expands ${VAR} in external label values; DEPLOY_ENV is set on
+  # the container by docker-compose.observability.yml. Unset (local dev), the
+  # label is left off.
+  external_labels:
+    env: ${DEPLOY_ENV}
 
 # Alerting rules — committed in infra/prometheus/rules/ (ADS-806), loaded here
 # (ADS-1041). The rules dir is bind-mounted at /etc/prometheus/rules by the dev
