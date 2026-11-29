@@ -11,16 +11,20 @@ test.describe('pet discovery', () => {
 
   test('searching with a known seeded query yields results', async ({ page }) => {
     await gotoSearch(page);
-    const searchInput = page
-      .getByRole('searchbox')
-      .or(page.getByPlaceholder(/search/i))
-      .or(page.getByLabel(/^search$/i))
-      .first();
-    await searchInput.fill('dog');
-    await searchInput.press('Enter');
+    // Address the pet search by its placeholder. A generic searchbox locator used to
+    // resolve to the dev-login panel's own searchbox, so the query never reached
+    // the pet search and the test passed without searching at all.
+    const searchInput = page.getByPlaceholder('Search by name, breed, or description...');
+    // "Labrador" is in the seeded pet Buddy's description (scripts/lib/seed-personas.mjs).
+    // Search matches name and descriptions, not the pet type, so "dog" matches no
+    // seeded pet.
+    await searchInput.fill('Labrador');
+    // Enter does not submit this form; the Search button runs the query.
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
 
     const results = petCardLocator(page);
     await expect(results.first()).toBeVisible({ timeout: 20_000 });
+    await expect(results.filter({ hasNotText: /labrador/i })).toHaveCount(0);
   });
 
   test('searching with nonsense text shows the "No pets match" empty state and no pet cards', async ({
