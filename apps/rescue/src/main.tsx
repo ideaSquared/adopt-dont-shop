@@ -5,6 +5,7 @@ import {
   initSentry,
   sentryTunnelUrl,
   reportWebVitals,
+  runtimeConfig,
 } from '@adopt-dont-shop/lib.observability';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
@@ -25,12 +26,15 @@ document.querySelectorAll<HTMLLinkElement>('link[data-deferred-stylesheet]').for
 
 // ADS-406: initialise Sentry as early as possible so any synchronous module-load
 // error is captured. No-ops when VITE_SENTRY_DSN is unset.
+const runtime = runtimeConfig();
 initSentry({
   dsn: import.meta.env.VITE_SENTRY_DSN,
   appName: 'rescue',
   tunnel: sentryTunnelUrl(import.meta.env.VITE_API_BASE_URL),
-  environment: import.meta.env.MODE,
-  release: import.meta.env.VITE_APP_RELEASE,
+  // The deployed environment and commit SHA, published by the app container at start-up
+  // (/runtime-config.js); the dev server publishes neither, so it falls back to the Vite mode.
+  environment: runtime.environment ?? import.meta.env.MODE,
+  release: runtime.release,
 });
 
 // ADS-507 / ADS-1324: report Core Web Vitals to Sentry as performance

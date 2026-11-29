@@ -65,6 +65,7 @@ describe('buildInputs', () => {
         'Dockerfile.app',
         'vite.shared.config.ts',
         'scripts/check-css-vars.mjs',
+        'scripts/app-runtime-config.sh',
         'scripts/upload-sourcemaps.sh',
         'packages/lib.api',
       ])

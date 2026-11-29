@@ -83,6 +83,9 @@ x-service-env: &service-env
   # NODE_ENV is production on staging and prod alike; DEPLOY_ENV is the `env` label on Loki
   # streams and the Sentry/GlitchTip `environment` (packages/observability deployEnvironment).
   DEPLOY_ENV: production
+  # The Sentry/GlitchTip `release`: the deployed commit SHA, from DEPLOY_SHA in the host .env
+  # (scripts/deploy-pin-env.sh). The apps report the same value (x-app-common below).
+  SENTRY_RELEASE: ${DEPLOY_SHA:?DEPLOY_SHA must be set to a specific git SHA}
   # See the comment block above the anchor — the loader prefers the *_FILE
   # path and only consults the raw env var as a documented escape hatch.
   DATABASE_URL_FILE: /run/secrets/database_url
@@ -139,6 +142,12 @@ x-healthcheck-service: &hc-service-timing
 # hardened tier) shares this exact shape — only image/container_name differ.
 x-app-common: &app-common
   restart: always
+  # Read at container start by scripts/app-runtime-config.sh, which writes /runtime-config.js
+  # so the apps tag error reports with the deployed SHA and environment. Runtime, not build
+  # args: app images are reused across commits (scripts/image-keys.mjs).
+  environment:
+    SENTRY_RELEASE: ${DEPLOY_SHA:?DEPLOY_SHA must be set to a specific git SHA}
+    DEPLOY_ENV: production
   volumes: []  # No volumes in production
   # ADS-924: read-only root FS, matching the x-service-common hardened tier.
   # nginx (unprivileged, UID 101) only needs these writable at runtime — the
@@ -393,6 +402,8 @@ services:
     environment:
       NODE_ENV: production
       DEPLOY_ENV: production
+      # Same release as x-service-env: the gateway does not inherit it.
+      SENTRY_RELEASE: ${DEPLOY_SHA:?DEPLOY_SHA must be set to a specific git SHA}
       # ADS-1365: the HTTP trust-proxy predicate (one hop of X-Forwarded-For)
       # only applies when this is on — it is also what the WebSocket handshake
       # reads. The gateway is `expose`d only and always sits behind the
