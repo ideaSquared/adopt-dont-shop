@@ -161,7 +161,8 @@ runbook to open on fire.
 | `TlsCertificateExpiringSoon` (`external-probes.yml`)              | `probe_ssl_earliest_cert_expiry` <14 days out                                            | Cert renewal — see `tls-cert-renewal.md`                    |
 | `OutboxBacklogGrowing` (`outbox.yml`)                             | `events_outbox_pending > 100` for 10m                                                    | Event delivery lag — see `outbox-backlog.md`                |
 | `DeadLetterIncreasing` (`outbox.yml`)                             | `rate(events_dead_letter_total[15m]) > 0`                                                | DLQ growth — see `jetstream-backlog.md`                     |
-| `Watchdog` (`watchdog.yml`)                                       | `vector(1)` — always firing                                                              | Dead-man's switch — pipeline/host itself is up              |
+| `AlertmanagerNotificationsFailing` (`watchdog.yml`)               | `increase(alertmanager_notifications_failed_total[20m]) >= 2` (repeated, not one-off)    | Alert delivery — see `observability-stack-down.md`          |
+| `Watchdog` (`watchdog.yml`)                                       | `vector(1)` — always firing, except while delivery repeatedly fails                      | Dead-man's switch — pipeline/host itself is up              |
 
 ## Severity & on-call
 
