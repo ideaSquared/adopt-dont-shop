@@ -66,6 +66,33 @@ describe('parseJobs + jobEnvironment', () => {
     expect(jobEnvironment(jobs['my-job'])).toBe('production');
   });
 
+  it('reads the `name:` sub-key of an object-form `environment:` when it is not the first key', () => {
+    const yaml = [
+      'jobs:',
+      '  my-job:',
+      '    runs-on: ubuntu-latest',
+      '    environment:',
+      '      url: https://example.com',
+      '      name: production',
+      '    steps: []',
+    ].join('\n');
+    const jobs = parseJobs(yaml);
+    expect(jobEnvironment(jobs['my-job'])).toBe('production');
+  });
+
+  it('does not read a `name:` that belongs to a later key of the job', () => {
+    const yaml = [
+      'jobs:',
+      '  my-job:',
+      '    environment:',
+      '      url: https://example.com',
+      '    steps:',
+      '      - name: production',
+    ].join('\n');
+    const jobs = parseJobs(yaml);
+    expect(jobEnvironment(jobs['my-job'])).toBeNull();
+  });
+
   it('returns null when the job declares no environment', () => {
     const yaml = ['jobs:', '  my-job:', '    runs-on: ubuntu-latest'].join('\n');
     const jobs = parseJobs(yaml);

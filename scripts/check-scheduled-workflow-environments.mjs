@@ -77,9 +77,13 @@ export function jobEnvironment(jobLines) {
     if (scalar) return scalar[1].replace(/^['"]|['"]$/g, '').trim();
     const mapStart = line.match(/^\s{4}environment:\s*$/);
     if (mapStart) {
-      const next = jobLines[i + 1] || '';
-      const nameMatch = next.match(/^\s{6}name:\s*(\S.*)$/);
-      if (nameMatch) return nameMatch[1].replace(/^['"]|['"]$/g, '').trim();
+      // The object's keys are every following line indented deeper than
+      // `environment:`; `name:` may sit anywhere among them (e.g. after `url:`).
+      for (const child of jobLines.slice(i + 1)) {
+        if (/^\s{0,4}\S/.test(child)) break; // dedented to the next job-level key
+        const nameMatch = child.match(/^\s{6}name:\s*(\S.*)$/);
+        if (nameMatch) return nameMatch[1].replace(/^['"]|['"]$/g, '').trim();
+      }
     }
   }
   return null;

@@ -253,6 +253,14 @@ jobs:
       - name: Verify every pnpm.overrides pin is documented
         run: pnpm check:overrides-docs
 
+      # ADS-1446: the stories-coverage floor previously ran only in
+      # storybook.yml's "Stories coverage report" job, which is not a required
+      # check, so a lib.components regression merged green. Dependency-free
+      # script, so it runs here, inside the required aggregator's needs.
+      - name: Verify Storybook stories coverage has not regressed
+        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        run: pnpm check:stories
+
       # ADS-1075: ratchet the form-primitives debt — fail if the apps add new
       # raw <input>/<select>/<textarea> or deprecated TextInput usages beyond
       # the persisted ceiling. Forms should use FormField + Input (+ Zod).
@@ -506,6 +514,13 @@ jobs:
 
       - name: Check for undefined CSS theme variables
         run: pnpm check:css-vars
+
+      # ADS-1445: check:bundle-size only ran in `pnpm ci:local`, so a bundle
+      # regression merged green. This job already builds all three apps
+      # (test-frontend builds one app per shard, so it cannot satisfy the
+      # all-apps budget); the guard just reads their dist/ output.
+      - name: Check bundle size budgets
+        run: pnpm check:bundle-size
 
   # ============================================================================
   # SHARED LIBRARIES — lint/test/type-check the libs themselves
