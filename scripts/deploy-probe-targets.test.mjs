@@ -99,10 +99,10 @@ describe('committed probe targets', () => {
     expect(used.filter(name => !modules.includes(name))).toEqual([]);
   });
 
-  it('staging probes only staging hosts, with a module that accepts the staging 401', () => {
+  it('staging probes only staging hosts, on the path Cloudflare Access lets through, with a module that accepts its 401', () => {
     const text = read(`${TARGETS_DIR}/staging.yml`);
 
-    expect(targetUrls(text)).toEqual(['https://staging.adoptdontshop.app/']);
+    expect(targetUrls(text)).toEqual(['https://staging-api.adoptdontshop.app/ops/v1/catalog']);
     expect(moduleLabels(text)).toEqual(['http_reachable']);
   });
 

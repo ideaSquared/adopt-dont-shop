@@ -8,10 +8,10 @@ Step-by-step guide to put staging and the public landing page on the server (aud
 
 Read it top to bottom and do each step in order. When you finish, the server runs:
 
-| Address                                                         | What it shows                                                 |
-| --------------------------------------------------------------- | ------------------------------------------------------------- |
-| `adoptdontshop.app`, `www.`                                     | The public landing page with the waiting list                 |
-| `staging.`, `staging-api.`, `staging-admin.`, `staging-rescue.` | The staging site, only for allowlisted IPs or with a password |
+| Address                                                         | What it shows                                              |
+| --------------------------------------------------------------- | ---------------------------------------------------------- |
+| `adoptdontshop.app`, `www.`                                     | The public landing page with the waiting list              |
+| `staging.`, `staging-api.`, `staging-admin.`, `staging-rescue.` | The staging site, only for the `AdoptDontShop` GitHub team |
 
 Every command block starts with a **Where:** line:
 
@@ -141,7 +141,7 @@ Wait until it finishes. It pulls the images, writes `/opt/ads/staging/`, starts 
 **Where: laptop terminal.** Check the DNS records from the server setup have spread. This must print `<vps-ip>`:
 
 ```bash
-dig +short staging.adoptdontshop.app
+dig +short adoptdontshop.app
 ```
 
 **Where: deploy SSH window.** Get the certificate. Nothing is on port 80 yet, so certbot runs its own temporary web server. Put an email address you read in place of `<your email>`; expiry warnings go there.
@@ -151,32 +151,39 @@ cd /opt/ads/gateway
 docker compose -f docker-compose.gateway.yml run --rm --no-deps -p 80:80 \
   --entrypoint certbot certbot certonly --standalone \
   -d adoptdontshop.app -d www.adoptdontshop.app \
-  -d staging.adoptdontshop.app -d staging-api.adoptdontshop.app \
-  -d staging-admin.adoptdontshop.app -d staging-rescue.adoptdontshop.app \
   --email <your email> --agree-tos --no-eff-email
 ```
 
-Keep `adoptdontshop.app` as the first `-d`: the gateway looks for the certificate under that name.
+Keep `adoptdontshop.app` as the first `-d`: the gateway looks for the certificate under that name. The staging hostnames are not on this certificate: Cloudflare serves their HTTPS (step 7), and a name that points at Cloudflare would make every renewal fail.
 
 ## Step 7. Who can see staging
 
-**Where: laptop terminal.** Find your IP address:
+Staging is not reachable from the internet directly. The edge nginx serves the four staging hostnames only on port 8080, which the server does not publish. A Cloudflare Tunnel (`cloudflared`, on the staging Docker network) is the only way in, and Cloudflare Access lets through only members of the `ideaSquared` / `AdoptDontShop` GitHub team. The tunnel (`ads-staging`), the `cloudflared-agent-idea` container and the GitHub login method are set up in agent-idea [`docs/ads-tunnel.md`](https://github.com/ideaSquared/agent-idea/blob/main/docs/ads-tunnel.md) (steps 1, 3 and 7.1); do those first.
 
-```bash
-curl -4 -s https://ifconfig.me
-```
+Do 7a before 7b: a hostname with a tunnel route and no Access application is public.
 
-**Where: deploy SSH window.** Allow your IP, and create a password for everyone else. People on an allowed IP go straight in; anyone else gets a password prompt.
+### 7a. Access applications
 
-```bash
-install -d -m 755 /opt/ads/gateway/staging-access
-cd /opt/ads/gateway/staging-access
-echo 'allow <your IP>;' > team.allow     # one `allow` line per IP
-htpasswd -B -c htpasswd <first-user>     # asks for a password; drop -c for each further user
-chmod 644 htpasswd *.allow
-```
+**Where: website — Cloudflare, Zero Trust → Access controls → Applications.** For each, **Add an application** → **Self-hosted and private** → **Public DNS**.
 
-Never allow a private or Docker range (`10.`, `172.16`–`172.31.`, `192.168.`).
+| Application       | Public hostnames (domain `adoptdontshop.app`)                                    | Policy                                                                                           |
+| ----------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `ads-staging-ops` | subdomain `staging-api`, path `ops/v1`                                           | Action **Bypass**, Include → selector **Everyone**                                               |
+| `ads-staging`     | `staging`, `staging-api`, `staging-admin`, `staging-rescue`, path empty for each | Action **Allow**, Include → selector **GitHub organization** `ideaSquared`, team `AdoptDontShop` |
+
+- `ads-staging`: session duration 24 hours. Login methods: untick "Accept all available identity providers", tick **GitHub** only, turn on **Instant Auth**.
+- Type the team's display name `AdoptDontShop`, not the slug `adoptdontshop`. With the team left empty, the whole organisation gets in.
+- `ads-staging-ops` exists so `eng ops ads` works without a browser sign-in: `service-ops` checks every request against the GitHub team itself ([ADR 0017](../adr/0017-ops-contract-over-https.md)). Attach the Bypass policy to that application only; on `ads-staging` it would make staging public.
+
+### 7b. Tunnel routes
+
+**Where: website — Cloudflare, Networking → Tunnels → `ads-staging` → Routes.** **Add route** → **Published application**, once per hostname: subdomain `staging`, `staging-api`, `staging-admin`, `staging-rescue`; domain `adoptdontshop.app`; path empty; Service URL `http://ads_gateway:8080`.
+
+Saving creates the DNS record. If the form says the record already exists, delete that hostname's A record first (Cloudflare → `adoptdontshop.app` → DNS → Records).
+
+### Removing someone
+
+Remove them from the `AdoptDontShop` GitHub team: Cloudflare refuses them at their next sign-in, within the 24-hour session. To cut access at once: Zero Trust → My Team → Users → the user → **Revoke session**.
 
 ## Step 8. Start the gateway
 
@@ -193,11 +200,15 @@ docker compose -f docker-compose.gateway.yml -f docker-compose.gateway.staging.y
 
 ```bash
 curl -sI https://adoptdontshop.app | head -1                                 # HTTP/2 200
-curl -sI https://staging.adoptdontshop.app | head -1                         # 200 from your IP, otherwise 401
-curl -sI -u <user>:<password> https://staging.adoptdontshop.app | head -1    # HTTP/2 200
+# Each staging hostname must answer 302 to ideasquared.cloudflareaccess.com. 200 means it is public: fix 7a at once.
+for h in staging staging-api staging-admin staging-rescue; do
+  curl -sI "https://$h.adoptdontshop.app/" | grep -iE '^(HTTP|location)'
+done
+# The server itself must refuse a staging hostname (a TLS error, no HTTP status):
+curl -sI --resolve staging.adoptdontshop.app:443:<vps-ip> https://staging.adoptdontshop.app/
 ```
 
-Then open `https://staging.adoptdontshop.app` in a browser.
+Then open `https://staging.adoptdontshop.app` in a browser: a GitHub sign-in, then the site.
 
 **Where: deploy SSH window.** After a few minutes, check memory:
 
@@ -216,7 +227,7 @@ Staging is done. When you are ready to launch, continue with [PRODUCTION-SETUP.m
 - **Redeploy staging:** the `gh workflow run` command from step 5 (or `make staging`, where `make` is installed) deploys the latest `main`.
 - **Test accounts:** staging has no seeded users. Run `pnpm ops demo create-kit -e staging` to get an adopter, a rescue owner, an admin and a moderator login to hand to testers. See [the ops CLI README](../../packages/ops-cli/README.md#test-data-dev-and-staging-only).
 - **Emails:** staging sends no real email (`EMAIL_PROVIDER=console` in `docker-compose.staging.yml`). When a test needs the link from a verification, password-reset or invitation email, run `pnpm ops demo latest-email <address> -e staging`.
-- **Change who can see staging:** edit the files from step 7, then reload: `cd /opt/ads/gateway && docker compose -f docker-compose.gateway.yml exec nginx nginx -s reload`.
+- **Change who can see staging:** add people to, or remove them from, the `AdoptDontShop` GitHub team (step 7, "Removing someone").
 - **Gateway config changes** arrive with every deploy and go live within 12 hours, or straight away with the reload above. A change to the gateway's compose file needs step 8 again.
 - **Check which IP nginx sees for you:** `docker logs ads_gateway --tail 20`.
 

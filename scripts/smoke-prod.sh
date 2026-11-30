@@ -192,7 +192,7 @@ docker run --rm -v "$uploads_volume:/uploads" --entrypoint sh "$nginx_image" -c 
   "mkdir -p /uploads/pets && printf '%s' '$fixture' > /uploads/pets/smoke-fixture.jpg"
 
 log "Starting the edge gateway with a self-signed certificate"
-names=("$DOMAIN" "www.$DOMAIN" "api.$DOMAIN" "admin.$DOMAIN" "rescue.$DOMAIN" "staging.$DOMAIN")
+names=("$DOMAIN" "www.$DOMAIN" "api.$DOMAIN" "admin.$DOMAIN" "rescue.$DOMAIN")
 san="$(printf 'DNS:%s,' "${names[@]}")"
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=$DOMAIN" \
   -addext "subjectAltName=${san%,}" \
@@ -275,10 +275,11 @@ check "uploaded photo content is intact" match \
 check "a missing photo is a 404 (not a redirect)" 404 \
   "$(stack_status /uploads/pets/smoke-missing.jpg)"
 check "ID documents are never served directly" 403 "$(stack_status /uploads/documents/smoke.pdf)"
-# Staging is private (snippets/staging-access.conf): an anonymous request is
-# refused before nginx tries the absent staging stack. The checks above
-# passing shows the missing stack takes nothing else down.
-check "staging refuses anonymous access (no staging stack running)" 401 \
+# Staging is private: its vhosts listen only on the unpublished tunnel port, so
+# a staging hostname on the public port has its TLS handshake rejected (000).
+# The checks above passing shows the missing staging stack takes nothing else
+# down.
+check "staging is not served on the public port" 000 \
   "$(status "staging.$DOMAIN" /)"
 hsts="$({ curl -s -D - -o /dev/null --max-time 20 --noproxy '*' --cacert "$WORK/cert/fullchain.pem" \
   --resolve "$DOMAIN:$HTTPS_PORT:127.0.0.1" "https://$DOMAIN:$HTTPS_PORT/" || true; } | tr -d '\r' |

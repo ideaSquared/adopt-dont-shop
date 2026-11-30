@@ -4,12 +4,15 @@
 # staging host on every deploy and rollback; Prometheus reads it through the
 # mount in docker-compose.observability.yml.
 #
-# Every staging vhost sits behind deploy/gateway/snippets/staging-access.conf
-# (IP allowlist or basic auth), so an unauthenticated probe gets 401. The
-# http_reachable module accepts 200 or 401: the probe proves DNS, TLS and the
-# edge nginx answer, which is what PublicEndpointDown is for. Whether the app
-# behind it is healthy is covered by the service-down and error-rate alerts.
+# Staging is behind Cloudflare Access, which answers an anonymous request with
+# a redirect to its sign-in page without ever reaching the server. The one
+# path Access lets through is the ops contract (/ops/v1/, ADR 0017), where
+# service-ops answers a request without a GitHub token with 401. The
+# http_reachable module accepts 200 or 401, so this probe proves DNS, TLS, the
+# Cloudflare Tunnel, the edge nginx and service-ops answer, which is what
+# PublicEndpointDown is for. Whether the rest of the app is healthy is covered
+# by the service-down and error-rate alerts.
 - targets:
-    - https://staging.adoptdontshop.app/
+    - https://staging-api.adoptdontshop.app/ops/v1/catalog
   labels:
     module: http_reachable

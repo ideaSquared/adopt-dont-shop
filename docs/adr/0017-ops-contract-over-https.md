@@ -30,6 +30,7 @@ Worker, gated only by GitHub team membership. Agent Idea's logs work the same wa
   - staging: `https://staging-api.adoptdontshop.app/ops/v1/`;
   - production: `https://api.adoptdontshop.app/ops/v1/`.
 - That one location skips the staging IP allowlist and password, because the contract carries its own bearer token in the `Authorization` header, which basic auth would also use. `scripts/check-gateway-staging-access.mjs` fails CI if any other staging location skips them.
+  - Update 2026-11-30: staging is now behind Cloudflare Access through a Cloudflare Tunnel, not an IP allowlist and password. The exemption is an Access application (`ads-staging-ops`, path `ops/v1`, a Bypass policy) instead of nginx directives, and the CI check now guards that staging vhosts listen only on the tunnel port. See `docs/infrastructure/STAGING-SETUP.md`, "Who can see staging".
 - The rest of `service-ops` (the `/v1` API behind `pnpm ops`: device-flow sessions, unlocks, history) stays on the loopback behind the SSH tunnel, exactly as ADR 0016 says. It is the break-glass path for revealing personal data.
 - `eng ops ads` calls the HTTPS URLs directly. Engineers need only the GitHub team and `gh auth login` (with `read:org`).
 
