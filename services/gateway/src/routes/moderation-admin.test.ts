@@ -458,6 +458,87 @@ describe('moderation admin actions + tickets', () => {
     expect(mocks.listModeratorActions.mock.calls[0][0]).toMatchObject({ page: 3, limit: 5 });
   });
 
+  it('GET /admin/moderation/actions exposes enforcement state and the refusal reason', async () => {
+    mocks.listModeratorActions.mockResolvedValueOnce({
+      actions: [
+        {
+          actionId: 'act-1',
+          moderatorId: 'mod-1',
+          actionType: ModerationV1.ModeratorActionType.MODERATOR_ACTION_TYPE_USER_BANNED,
+          severity: ModerationV1.Severity.SEVERITY_HIGH,
+          reason: 'ban',
+          targetEntityType: ModerationV1.ReportEntityType.REPORT_ENTITY_TYPE_USER,
+          targetEntityId: 'usr-9',
+          isActive: false,
+          enforcementState: ModerationV1.EnforcementState.ENFORCEMENT_STATE_REFUSED,
+          refusalReason:
+            ModerationV1.EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_NOT_PERMITTED,
+          createdAt: '2026-06-01T00:00:00.000Z',
+        },
+      ],
+    });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/admin/moderation/actions?user=usr-9&enforcementState=refused',
+      headers: ADMIN,
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as {
+      data: Array<{ isActive: boolean; enforcementState: string; refusalReason: string | null }>;
+    };
+    expect(body.data[0]).toMatchObject({
+      isActive: false,
+      enforcementState: 'refused',
+      refusalReason: 'not_permitted',
+    });
+    expect(mocks.listModeratorActions.mock.calls[0][0]).toMatchObject({
+      targetUserId: 'usr-9',
+      enforcementState: ModerationV1.EnforcementState.ENFORCEMENT_STATE_REFUSED,
+    });
+  });
+
+  it('GET /admin/moderation/actions leaves enforcement unfiltered by default', async () => {
+    mocks.listModeratorActions.mockResolvedValueOnce({ actions: [] });
+    await app.inject({ method: 'GET', url: '/api/v1/admin/moderation/actions', headers: ADMIN });
+    expect(mocks.listModeratorActions.mock.calls[0][0]).toMatchObject({
+      enforcementState: ModerationV1.EnforcementState.ENFORCEMENT_STATE_UNSPECIFIED,
+    });
+  });
+
+  it('POST /admin/moderation/actions returns a new ban as pending', async () => {
+    mocks.logModeratorAction.mockResolvedValueOnce({
+      action: {
+        actionId: 'act-1',
+        moderatorId: 'mod-1',
+        actionType: ModerationV1.ModeratorActionType.MODERATOR_ACTION_TYPE_USER_BANNED,
+        severity: ModerationV1.Severity.SEVERITY_HIGH,
+        reason: 'ban',
+        targetEntityType: ModerationV1.ReportEntityType.REPORT_ENTITY_TYPE_USER,
+        targetEntityId: 'usr-9',
+        isActive: true,
+        enforcementState: ModerationV1.EnforcementState.ENFORCEMENT_STATE_PENDING,
+        createdAt: '2026-06-01T00:00:00.000Z',
+      },
+    });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/moderation/actions',
+      headers: ADMIN,
+      payload: {
+        targetEntityType: 'user',
+        targetEntityId: 'usr-9',
+        targetUserId: 'usr-9',
+        actionType: 'user_banned',
+        severity: 'high',
+        reason: 'ban',
+      },
+    });
+    expect(res.statusCode).toBe(201);
+    expect((res.json() as { data: { enforcementState: string } }).data.enforcementState).toBe(
+      'pending'
+    );
+  });
+
   it('GET /admin/moderation/metrics → { success, data } with lowercased category tokens', async () => {
     mocks.getModerationMetrics.mockResolvedValueOnce({
       totalReports: 10,

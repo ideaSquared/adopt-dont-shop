@@ -5,7 +5,9 @@ import {
   formatRelativeTime,
   getActionTypeLabel,
   getCategoryLabel,
+  getEnforcementStateLabel,
   getEntityTypeLabel,
+  getRefusalReasonText,
   getSeverityColor,
   getSeverityLabel,
   getStatusColor,
@@ -140,5 +142,30 @@ describe('buildQueryString', () => {
 
   it('coerces non-string scalars via String()', () => {
     expect(buildQueryString({ page: 2, active: true })).toBe('?page=2&active=true');
+  });
+});
+
+describe('sanction enforcement wording', () => {
+  it('labels each enforcement state in words', () => {
+    expect(getEnforcementStateLabel('pending')).toBe('Pending');
+    expect(getEnforcementStateLabel('applied')).toBe('Applied');
+    expect(getEnforcementStateLabel('refused')).toBe('Refused');
+  });
+
+  it('has no label for an action that is not enforced asynchronously', () => {
+    expect(getEnforcementStateLabel('not_applicable')).toBeNull();
+  });
+
+  it.each([
+    ['invalid_request', /invalid/i],
+    ['not_permitted', /admin or moderator/i],
+    ['target_not_found', /no longer exists/i],
+    ['target_state_conflict', /current state/i],
+  ] as const)('explains the %s refusal in a sentence a moderator can act on', (reason, pattern) => {
+    expect(getRefusalReasonText(reason)).toMatch(pattern);
+  });
+
+  it('falls back to a generic sentence when no reason was recorded', () => {
+    expect(getRefusalReasonText(undefined)).toMatch(/no reason/i);
   });
 });

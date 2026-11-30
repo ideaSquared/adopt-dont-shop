@@ -202,6 +202,38 @@ enum ModeratorActionType {
   MODERATOR_ACTION_TYPE_NO_ACTION = 10;
 }
 
+// Whether a moderator action's effect on the account has landed. Only
+// user_suspended / user_banned actions are enforced asynchronously (the
+// moderation service asks auth to restrict the account after commit), so
+// every other action type stays UNSPECIFIED (not applicable). Old clients
+// that ignore this field keep working: UNSPECIFIED is the proto3 default.
+enum EnforcementState {
+  ENFORCEMENT_STATE_UNSPECIFIED = 0;
+  // Recorded, but auth has not accepted or refused the sanction yet.
+  ENFORCEMENT_STATE_PENDING = 1;
+  // Auth restricted the account.
+  ENFORCEMENT_STATE_APPLIED = 2;
+  // Auth permanently refused the sanction; the account is NOT restricted.
+  ENFORCEMENT_STATE_REFUSED = 3;
+}
+
+// Why auth refused a sanction, as a stable code derived from the gRPC status
+// auth answered with. Set only while the state is REFUSED.
+enum EnforcementRefusalReason {
+  ENFORCEMENT_REFUSAL_REASON_UNSPECIFIED = 0;
+  // Auth rejected the request as malformed (INVALID_ARGUMENT), for example a
+  // moderator targeting their own account.
+  ENFORCEMENT_REFUSAL_REASON_INVALID_REQUEST = 1;
+  // The account may not be sanctioned through moderation (PERMISSION_DENIED),
+  // for example an admin or moderator account.
+  ENFORCEMENT_REFUSAL_REASON_NOT_PERMITTED = 2;
+  // The account no longer exists (NOT_FOUND).
+  ENFORCEMENT_REFUSAL_REASON_TARGET_NOT_FOUND = 3;
+  // The account's current state does not allow the sanction
+  // (FAILED_PRECONDITION), for example a suspension of a banned account.
+  ENFORCEMENT_REFUSAL_REASON_TARGET_STATE_CONFLICT = 4;
+}
+
 enum EvidenceParentType {
   EVIDENCE_PARENT_TYPE_UNSPECIFIED = 0;
   EVIDENCE_PARENT_TYPE_REPORT = 1;
@@ -340,6 +372,11 @@ message ModeratorAction {
   optional string acknowledged_at = 15 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string created_at = 16 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string updated_at = 17 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Enforcement of a user_suspended / user_banned action. UNSPECIFIED for
+  // every other action type.
+  EnforcementState enforcement_state = 18;
+  // Set only when enforcement_state is REFUSED.
+  optional EnforcementRefusalReason refusal_reason = 19;
 }
 
 message Evidence {
@@ -549,6 +586,9 @@ message ListModeratorActionsRequest {
   // returns an OFFSET page plus a real `total` (COUNT) instead of a keyset
   // cursor, so the shared DataTable can render "Page X of Y".
   optional uint32 page = 7;
+  // Filter by enforcement state (REFUSED powers the "sanctions that did not
+  // apply" view). Unset or UNSPECIFIED = no filter.
+  optional EnforcementState enforcement_state = 8;
 }
 
 message ListModeratorActionsResponse {

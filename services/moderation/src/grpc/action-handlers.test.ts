@@ -73,6 +73,8 @@ function actionRow(overrides: Record<string, unknown> = {}) {
     expires_at: null,
     is_active: true,
     acknowledged_at: null,
+    enforcement_state: 'not_applicable',
+    enforcement_refusal_reason: null,
     created_at: new Date('2026-06-01T12:00:00.000Z'),
     updated_at: new Date('2026-06-01T12:00:00.000Z'),
     ...overrides,
@@ -259,6 +261,29 @@ describe('logModeratorAction - user sanctions are requested through the outbox',
     }
   );
 
+  it.each([
+    ['ban', BAN_REQ, 'user_banned'],
+    ['suspension', SUSPEND_REQ, 'user_suspended'],
+  ])('records a %s as pending until auth has applied it', async (_label, req, actionType) => {
+    const { deps, query } = makeDeps([
+      { rows: [actionRow({ action_type: actionType, enforcement_state: 'pending' })] },
+    ]);
+    const res = await logModeratorAction(deps, SANCTIONER, req);
+    expect(query.mock.calls[0][1]).toContain('pending');
+    expect(res.action?.enforcementState).toBe(
+      ModerationV1.EnforcementState.ENFORCEMENT_STATE_PENDING
+    );
+  });
+
+  it('records other action types as not applicable (they are not enforced asynchronously)', async () => {
+    const { deps, query } = makeDeps([{ rows: [actionRow()] }]);
+    const res = await logModeratorAction(deps, makePrincipal(), VALID_LOG_REQ);
+    expect(query.mock.calls[0][1]).toContain('not_applicable');
+    expect(res.action?.enforcementState).toBe(
+      ModerationV1.EnforcementState.ENFORCEMENT_STATE_UNSPECIFIED
+    );
+  });
+
   it('stages no sanction request for other action types', async () => {
     const { deps } = makeDeps([{ rows: [actionRow()] }]);
     await logModeratorAction(deps, SANCTIONER, VALID_LOG_REQ);
@@ -331,6 +356,26 @@ describe('listModeratorActions', () => {
     const sql = query.mock.calls[0][0] as string;
     expect(sql).toContain('is_active = true');
     expect(sql).toContain('expires_at IS NULL OR expires_at > now()');
+  });
+
+  it('filters by enforcement state, so refused sanctions can be listed', async () => {
+    const { deps, query } = makeDeps([{ rows: [] }]);
+    await listModeratorActions(deps, makePrincipal(), {
+      targetUserId: 'usr-2',
+      enforcementState: ModerationV1.EnforcementState.ENFORCEMENT_STATE_REFUSED,
+    } as ListModeratorActionsRequest);
+    const sql = query.mock.calls[0][0] as string;
+    const params = query.mock.calls[0][1] as unknown[];
+    expect(sql).toContain('enforcement_state = $2');
+    expect(params[1]).toBe('refused');
+  });
+
+  it('does not filter on enforcement state when it is unspecified', async () => {
+    const { deps, query } = makeDeps([{ rows: [] }]);
+    await listModeratorActions(deps, makePrincipal(), {
+      enforcementState: ModerationV1.EnforcementState.ENFORCEMENT_STATE_UNSPECIFIED,
+    } as ListModeratorActionsRequest);
+    expect(query.mock.calls[0][0] as string).not.toContain('enforcement_state =');
   });
 
   it('omits the active filter when active_only is not set', async () => {

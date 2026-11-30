@@ -55,6 +55,18 @@ export const ActionTypeSchema = z.enum([
 
 export const ActionSeveritySchema = z.enum(['low', 'medium', 'high', 'critical']);
 
+// Whether a ban/suspend has reached the account. Only those two action types
+// are enforced asynchronously; every other action is 'not_applicable'.
+export const EnforcementStateSchema = z.enum(['not_applicable', 'pending', 'applied', 'refused']);
+
+// Why auth refused a sanction (stable code; see getRefusalReasonText).
+export const EnforcementRefusalReasonSchema = z.enum([
+  'invalid_request',
+  'not_permitted',
+  'target_not_found',
+  'target_state_conflict',
+]);
+
 export const EvidenceTypeSchema = z.enum(['screenshot', 'url', 'text', 'file']);
 
 // Evidence schema (used by both Report and ModeratorAction)
@@ -173,6 +185,9 @@ const ModeratorActionObjectSchema = z.object({
   duration: z.number().int().min(1).max(3650).optional(),
   expiresAt: z.coerce.date().optional(),
   isActive: z.boolean().default(true),
+  // Absent on a response from a gateway that predates the field.
+  enforcementState: EnforcementStateSchema.default('not_applicable'),
+  refusalReason: EnforcementRefusalReasonSchema.optional(),
   reversedBy: z.string().optional(),
   reversedAt: z.coerce.date().optional(),
   reversalReason: z.string().optional(),
@@ -287,6 +302,8 @@ export type ReportSeverity = z.infer<typeof ReportSeveritySchema>;
 export type ReportedEntityType = z.infer<typeof ReportedEntityTypeSchema>;
 export type ResolutionType = z.infer<typeof ResolutionTypeSchema>;
 export type ActionType = z.infer<typeof ActionTypeSchema>;
+export type EnforcementState = z.infer<typeof EnforcementStateSchema>;
+export type EnforcementRefusalReason = z.infer<typeof EnforcementRefusalReasonSchema>;
 export type ActionSeverity = z.infer<typeof ActionSeveritySchema>;
 export type EvidenceType = z.infer<typeof EvidenceTypeSchema>;
 export type EvidenceItem = z.infer<typeof EvidenceItemSchema>;

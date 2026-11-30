@@ -356,6 +356,129 @@ export function moderatorActionTypeToJSON(object: ModeratorActionType): string {
   }
 }
 
+/**
+ * Whether a moderator action's effect on the account has landed. Only
+ * user_suspended / user_banned actions are enforced asynchronously (the
+ * moderation service asks auth to restrict the account after commit), so
+ * every other action type stays UNSPECIFIED (not applicable). Old clients
+ * that ignore this field keep working: UNSPECIFIED is the proto3 default.
+ */
+export enum EnforcementState {
+  ENFORCEMENT_STATE_UNSPECIFIED = 0,
+  /** ENFORCEMENT_STATE_PENDING - Recorded, but auth has not accepted or refused the sanction yet. */
+  ENFORCEMENT_STATE_PENDING = 1,
+  /** ENFORCEMENT_STATE_APPLIED - Auth restricted the account. */
+  ENFORCEMENT_STATE_APPLIED = 2,
+  /** ENFORCEMENT_STATE_REFUSED - Auth permanently refused the sanction; the account is NOT restricted. */
+  ENFORCEMENT_STATE_REFUSED = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function enforcementStateFromJSON(object: any): EnforcementState {
+  switch (object) {
+    case 0:
+    case "ENFORCEMENT_STATE_UNSPECIFIED":
+      return EnforcementState.ENFORCEMENT_STATE_UNSPECIFIED;
+    case 1:
+    case "ENFORCEMENT_STATE_PENDING":
+      return EnforcementState.ENFORCEMENT_STATE_PENDING;
+    case 2:
+    case "ENFORCEMENT_STATE_APPLIED":
+      return EnforcementState.ENFORCEMENT_STATE_APPLIED;
+    case 3:
+    case "ENFORCEMENT_STATE_REFUSED":
+      return EnforcementState.ENFORCEMENT_STATE_REFUSED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return EnforcementState.UNRECOGNIZED;
+  }
+}
+
+export function enforcementStateToJSON(object: EnforcementState): string {
+  switch (object) {
+    case EnforcementState.ENFORCEMENT_STATE_UNSPECIFIED:
+      return "ENFORCEMENT_STATE_UNSPECIFIED";
+    case EnforcementState.ENFORCEMENT_STATE_PENDING:
+      return "ENFORCEMENT_STATE_PENDING";
+    case EnforcementState.ENFORCEMENT_STATE_APPLIED:
+      return "ENFORCEMENT_STATE_APPLIED";
+    case EnforcementState.ENFORCEMENT_STATE_REFUSED:
+      return "ENFORCEMENT_STATE_REFUSED";
+    case EnforcementState.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/**
+ * Why auth refused a sanction, as a stable code derived from the gRPC status
+ * auth answered with. Set only while the state is REFUSED.
+ */
+export enum EnforcementRefusalReason {
+  ENFORCEMENT_REFUSAL_REASON_UNSPECIFIED = 0,
+  /**
+   * ENFORCEMENT_REFUSAL_REASON_INVALID_REQUEST - Auth rejected the request as malformed (INVALID_ARGUMENT), for example a
+   * moderator targeting their own account.
+   */
+  ENFORCEMENT_REFUSAL_REASON_INVALID_REQUEST = 1,
+  /**
+   * ENFORCEMENT_REFUSAL_REASON_NOT_PERMITTED - The account may not be sanctioned through moderation (PERMISSION_DENIED),
+   * for example an admin or moderator account.
+   */
+  ENFORCEMENT_REFUSAL_REASON_NOT_PERMITTED = 2,
+  /** ENFORCEMENT_REFUSAL_REASON_TARGET_NOT_FOUND - The account no longer exists (NOT_FOUND). */
+  ENFORCEMENT_REFUSAL_REASON_TARGET_NOT_FOUND = 3,
+  /**
+   * ENFORCEMENT_REFUSAL_REASON_TARGET_STATE_CONFLICT - The account's current state does not allow the sanction
+   * (FAILED_PRECONDITION), for example a suspension of a banned account.
+   */
+  ENFORCEMENT_REFUSAL_REASON_TARGET_STATE_CONFLICT = 4,
+  UNRECOGNIZED = -1,
+}
+
+export function enforcementRefusalReasonFromJSON(object: any): EnforcementRefusalReason {
+  switch (object) {
+    case 0:
+    case "ENFORCEMENT_REFUSAL_REASON_UNSPECIFIED":
+      return EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_UNSPECIFIED;
+    case 1:
+    case "ENFORCEMENT_REFUSAL_REASON_INVALID_REQUEST":
+      return EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_INVALID_REQUEST;
+    case 2:
+    case "ENFORCEMENT_REFUSAL_REASON_NOT_PERMITTED":
+      return EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_NOT_PERMITTED;
+    case 3:
+    case "ENFORCEMENT_REFUSAL_REASON_TARGET_NOT_FOUND":
+      return EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_TARGET_NOT_FOUND;
+    case 4:
+    case "ENFORCEMENT_REFUSAL_REASON_TARGET_STATE_CONFLICT":
+      return EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_TARGET_STATE_CONFLICT;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return EnforcementRefusalReason.UNRECOGNIZED;
+  }
+}
+
+export function enforcementRefusalReasonToJSON(object: EnforcementRefusalReason): string {
+  switch (object) {
+    case EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_UNSPECIFIED:
+      return "ENFORCEMENT_REFUSAL_REASON_UNSPECIFIED";
+    case EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_INVALID_REQUEST:
+      return "ENFORCEMENT_REFUSAL_REASON_INVALID_REQUEST";
+    case EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_NOT_PERMITTED:
+      return "ENFORCEMENT_REFUSAL_REASON_NOT_PERMITTED";
+    case EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_TARGET_NOT_FOUND:
+      return "ENFORCEMENT_REFUSAL_REASON_TARGET_NOT_FOUND";
+    case EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_TARGET_STATE_CONFLICT:
+      return "ENFORCEMENT_REFUSAL_REASON_TARGET_STATE_CONFLICT";
+    case EnforcementRefusalReason.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export enum EvidenceParentType {
   EVIDENCE_PARENT_TYPE_UNSPECIFIED = 0,
   EVIDENCE_PARENT_TYPE_REPORT = 1,
@@ -905,6 +1028,13 @@ export interface ModeratorAction {
   acknowledgedAt?: string | undefined;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Enforcement of a user_suspended / user_banned action. UNSPECIFIED for
+   * every other action type.
+   */
+  enforcementState: EnforcementState;
+  /** Set only when enforcement_state is REFUSED. */
+  refusalReason?: EnforcementRefusalReason | undefined;
 }
 
 export interface Evidence {
@@ -1141,7 +1271,14 @@ export interface ListModeratorActionsRequest {
    * returns an OFFSET page plus a real `total` (COUNT) instead of a keyset
    * cursor, so the shared DataTable can render "Page X of Y".
    */
-  page?: number | undefined;
+  page?:
+    | number
+    | undefined;
+  /**
+   * Filter by enforcement state (REFUSED powers the "sanctions that did not
+   * apply" view). Unset or UNSPECIFIED = no filter.
+   */
+  enforcementState?: EnforcementState | undefined;
 }
 
 export interface ListModeratorActionsResponse {
@@ -2141,6 +2278,8 @@ function createBaseModeratorAction(): ModeratorAction {
     acknowledgedAt: undefined,
     createdAt: "",
     updatedAt: "",
+    enforcementState: 0,
+    refusalReason: undefined,
   };
 }
 
@@ -2196,6 +2335,12 @@ export const ModeratorAction: MessageFns<ModeratorAction> = {
     }
     if (message.updatedAt !== "") {
       writer.uint32(138).string(message.updatedAt);
+    }
+    if (message.enforcementState !== 0) {
+      writer.uint32(144).int32(message.enforcementState);
+    }
+    if (message.refusalReason !== undefined) {
+      writer.uint32(152).int32(message.refusalReason);
     }
     return writer;
   },
@@ -2349,6 +2494,22 @@ export const ModeratorAction: MessageFns<ModeratorAction> = {
             message.updatedAt = reader.string();
             continue;
           }
+          case 18: {
+            if (tag !== 144) {
+              break;
+            }
+
+            message.enforcementState = reader.int32() as any;
+            continue;
+          }
+          case 19: {
+            if (tag !== 152) {
+              break;
+            }
+
+            message.refusalReason = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2432,6 +2593,16 @@ export const ModeratorAction: MessageFns<ModeratorAction> = {
         : isSet(object.updated_at)
         ? globalThis.String(object.updated_at)
         : "",
+      enforcementState: isSet(object.enforcementState)
+        ? enforcementStateFromJSON(object.enforcementState)
+        : isSet(object.enforcement_state)
+        ? enforcementStateFromJSON(object.enforcement_state)
+        : 0,
+      refusalReason: isSet(object.refusalReason)
+        ? enforcementRefusalReasonFromJSON(object.refusalReason)
+        : isSet(object.refusal_reason)
+        ? enforcementRefusalReasonFromJSON(object.refusal_reason)
+        : undefined,
     };
   },
 
@@ -2488,6 +2659,12 @@ export const ModeratorAction: MessageFns<ModeratorAction> = {
     if (message.updatedAt !== "") {
       obj.updatedAt = message.updatedAt;
     }
+    if (message.enforcementState !== 0) {
+      obj.enforcementState = enforcementStateToJSON(message.enforcementState);
+    }
+    if (message.refusalReason !== undefined) {
+      obj.refusalReason = enforcementRefusalReasonToJSON(message.refusalReason);
+    }
     return obj;
   },
 
@@ -2513,6 +2690,8 @@ export const ModeratorAction: MessageFns<ModeratorAction> = {
     message.acknowledgedAt = object.acknowledgedAt ?? undefined;
     message.createdAt = object.createdAt ?? "";
     message.updatedAt = object.updatedAt ?? "";
+    message.enforcementState = object.enforcementState ?? 0;
+    message.refusalReason = object.refusalReason ?? undefined;
     return message;
   },
 };
@@ -5366,6 +5545,7 @@ function createBaseListModeratorActionsRequest(): ListModeratorActionsRequest {
     actionType: undefined,
     activeOnly: undefined,
     page: undefined,
+    enforcementState: undefined,
   };
 }
 
@@ -5391,6 +5571,9 @@ export const ListModeratorActionsRequest: MessageFns<ListModeratorActionsRequest
     }
     if (message.page !== undefined) {
       writer.uint32(56).uint32(message.page);
+    }
+    if (message.enforcementState !== undefined) {
+      writer.uint32(64).int32(message.enforcementState);
     }
     return writer;
   },
@@ -5464,6 +5647,14 @@ export const ListModeratorActionsRequest: MessageFns<ListModeratorActionsRequest
             message.page = reader.uint32();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.enforcementState = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5501,6 +5692,11 @@ export const ListModeratorActionsRequest: MessageFns<ListModeratorActionsRequest
         ? globalThis.Boolean(object.active_only)
         : undefined,
       page: isSet(object.page) ? globalThis.Number(object.page) : undefined,
+      enforcementState: isSet(object.enforcementState)
+        ? enforcementStateFromJSON(object.enforcementState)
+        : isSet(object.enforcement_state)
+        ? enforcementStateFromJSON(object.enforcement_state)
+        : undefined,
     };
   },
 
@@ -5527,6 +5723,9 @@ export const ListModeratorActionsRequest: MessageFns<ListModeratorActionsRequest
     if (message.page !== undefined) {
       obj.page = Math.round(message.page);
     }
+    if (message.enforcementState !== undefined) {
+      obj.enforcementState = enforcementStateToJSON(message.enforcementState);
+    }
     return obj;
   },
 
@@ -5542,6 +5741,7 @@ export const ListModeratorActionsRequest: MessageFns<ListModeratorActionsRequest
     message.actionType = object.actionType ?? undefined;
     message.activeOnly = object.activeOnly ?? undefined;
     message.page = object.page ?? undefined;
+    message.enforcementState = object.enforcementState ?? undefined;
     return message;
   },
 };

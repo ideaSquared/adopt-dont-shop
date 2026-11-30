@@ -193,6 +193,68 @@ export const sanctionItemReason = style({
   color: vars.text.secondary,
 });
 
+// Enforcement status of a ban/suspend. The state is written out in text; the
+// background only reinforces it (pending uses the warning tone).
+export const enforcementStatus = style({
+  alignSelf: 'flex-start',
+  fontSize: vars.typography.size.xs,
+  fontWeight: vars.typography.weight.semibold,
+  color: vars.text.primary,
+  background: vars.background.muted,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
+  borderRadius: vars.border.radius.pill,
+  padding: `${vars.spacing['1']} ${vars.spacing['2']}`,
+});
+
+export const enforcementStatusPending = style({
+  background: vars.colors.warningBgSubtle,
+  borderColor: vars.colors.warningBorderSubtle,
+  color: vars.colors.warningTextEmphasis,
+});
+
+export const refusedGroup = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['2'],
+  marginTop: vars.spacing['3'],
+});
+
+export const refusedTitle = style({
+  margin: 0,
+  fontSize: vars.typography.size.sm,
+  fontWeight: vars.typography.weight.semibold,
+  color: vars.colors.dangerTextEmphasis,
+});
+
+export const refusedList = style({
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['2'],
+});
+
+export const refusedItem = style({
+  background: vars.colors.dangerBgSubtle,
+  border: `${vars.border.width.thin} solid ${vars.colors.dangerBorderSubtle}`,
+  borderRadius: vars.border.radius.base,
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['1'],
+  fontSize: vars.typography.size.sm,
+  color: vars.text.primary,
+});
+
+export const refusedHeading = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: vars.spacing['1'],
+  fontWeight: vars.typography.weight.semibold,
+  color: vars.colors.dangerTextEmphasis,
+});
+
 // ── EntityInspector header slot ─────────────────────────────────
 
 export const headerInfo = style({

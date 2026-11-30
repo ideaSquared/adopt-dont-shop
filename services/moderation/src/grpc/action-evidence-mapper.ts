@@ -12,6 +12,8 @@ import type { Evidence, ModeratorAction } from '@adopt-dont-shop/proto';
 
 import {
   actionTypeFromDb,
+  enforcementRefusalReasonFromDb,
+  enforcementStateFromDb,
   entityTypeFromDb,
   evidenceParentTypeFromDb,
   evidenceTypeFromDb,
@@ -36,6 +38,9 @@ export type ModeratorActionRow = {
   expires_at: Date | null;
   is_active: boolean;
   acknowledged_at: Date | null;
+  // 'not_applicable' | 'pending' | 'applied' | 'refused' (migration 015).
+  enforcement_state: string;
+  enforcement_refusal_reason: string | null;
   created_at: Date;
   updated_at: Date;
 };
@@ -51,6 +56,7 @@ export function actionRowToProto(row: ModeratorActionRow): ModeratorAction {
     reason: row.reason,
     metadataJson: JSON.stringify(row.metadata ?? {}),
     isActive: row.is_active,
+    enforcementState: enforcementStateFromDb(row.enforcement_state),
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -72,6 +78,9 @@ export function actionRowToProto(row: ModeratorActionRow): ModeratorAction {
   }
   if (row.acknowledged_at !== null) {
     action.acknowledgedAt = row.acknowledged_at.toISOString();
+  }
+  if (row.enforcement_refusal_reason !== null) {
+    action.refusalReason = enforcementRefusalReasonFromDb(row.enforcement_refusal_reason);
   }
 
   return action;
