@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useHasPermission } from '@adopt-dont-shop/lib.auth';
+import { REPORTS_READ_RESCUE } from '@adopt-dont-shop/lib.permissions';
 import {
   Button,
   Card,
@@ -92,6 +94,8 @@ const Analytics: React.FC = () => {
     petQuery.isFetching ||
     stageQuery.isFetching;
 
+  const { allowed: canViewReports } = useHasPermission(REPORTS_READ_RESCUE);
+
   // Email report modal state
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [emailAddress, setEmailAddress] = useState('');
@@ -152,6 +156,29 @@ const Analytics: React.FC = () => {
     }
   };
 
+  // One-click trustee/funder summary: the same PDF export, with the
+  // `impact-report` preset. Figures come from the same gateway reads the
+  // dashboard above uses, so they match by construction.
+  const handleImpactReport = async () => {
+    try {
+      const blob = await analyticsService.exportToPDF('impact-report', { dateRange });
+
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `impact-report-${toIsoDate(dateRange.start)}-to-${toIsoDate(dateRange.end)}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (err) {
+      console.error('Impact report failed:', err);
+      toast.error('Failed to generate impact report. Please try again.', {
+        action: { label: 'Retry', onClick: handleImpactReport },
+      });
+    }
+  };
+
   const handleEmailReport = async () => {
     setEmailAddress('');
     setEmailError('');
@@ -201,6 +228,11 @@ const Analytics: React.FC = () => {
               onChange={handleDateRangeChange}
               presets={dateRangePresets}
             />
+            {canViewReports && (
+              <Button variant="outline" onClick={handleImpactReport} disabled={loading}>
+                Impact report
+              </Button>
+            )}
             <ExportButton
               onExportCSV={handleExportCSV}
               onExportPDF={handleExportPDF}

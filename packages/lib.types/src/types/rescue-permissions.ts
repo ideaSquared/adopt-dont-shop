@@ -57,6 +57,8 @@ export const RESCUE_BILLING_MANAGE = 'admin.system_settings' satisfies Permissio
 export const ANALYTICS_VIEW = 'admin.reports' satisfies Permission;
 export const ANALYTICS_EXPORT = 'admin.reports' satisfies Permission;
 export const REPORTS_GENERATE = 'admin.reports' satisfies Permission;
+// Gates the rescue Analytics page in the nav (see apps/rescue Navigation.tsx).
+export const REPORTS_READ_RESCUE = 'reports.read.rescue' satisfies Permission;
 
 /**
  * Communication Permissions
@@ -244,6 +246,7 @@ export const RescuePermissions = {
   ANALYTICS_VIEW,
   ANALYTICS_EXPORT,
   REPORTS_GENERATE,
+  REPORTS_READ_RESCUE,
 
   // Communication
   CHAT_VIEW,

@@ -187,6 +187,28 @@ describe('/api/v1/analytics gateway routes', () => {
     });
   });
 
+  describe('GET /api/v1/analytics/application-analytics outcomes', () => {
+    it('splits the period applications into outcomes that sum to the total', async () => {
+      applicationsMocks.getStats.mockResolvedValue(APP_STATS_FIXTURE);
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/analytics/application-analytics?startDate=2026-01-01T00:00:00.000Z&endDate=2026-01-31T00:00:00.000Z',
+      });
+
+      const { outcomes, totalApplications } = res.json().data;
+      expect(outcomes).toEqual({
+        draft: 5,
+        inProgress: 39,
+        approved: 4,
+        adopted: 94,
+        rejected: 12,
+        withdrawn: 2,
+      });
+      expect(Object.values<number>(outcomes).reduce((a, b) => a + b, 0)).toBe(totalApplications);
+    });
+  });
+
   describe('GET /api/v1/analytics/pet-performance', () => {
     it('returns 400 when startDate or endDate is missing', async () => {
       const res = await app.inject({ method: 'GET', url: '/api/v1/analytics/pet-performance' });
@@ -387,6 +409,83 @@ describe('/api/v1/analytics gateway routes', () => {
       // A real PDF payload begins with the %PDF- signature and is non-trivial.
       expect(res.rawPayload.subarray(0, 5).toString('latin1')).toBe('%PDF-');
       expect(res.rawPayload.length).toBeGreaterThan(500);
+    });
+
+    describe('impact-report preset', () => {
+      const impactPayload = { ...validPayload, reportType: 'impact-report' };
+      const pdfText = (raw: Buffer): string => raw.toString('latin1');
+
+      it('renders the trustee impact figures from the same reads the analytics page uses', async () => {
+        primeReads();
+        const analyticsRes = await app.inject({
+          method: 'GET',
+          url: '/api/v1/analytics/application-analytics?startDate=2026-01-08T00:00:00.000Z&endDate=2026-01-15T00:00:00.000Z',
+        });
+        const { totalApplications, outcomes } = analyticsRes.json().data;
+
+        primeReads();
+        const res = await app.inject({
+          method: 'POST',
+          url: '/api/v1/analytics/export/pdf',
+          payload: impactPayload,
+        });
+
+        expect(res.statusCode).toBe(200);
+        expect(res.headers['content-disposition']).toContain(
+          'attachment; filename="impact-report-2026-01-08-to-2026-01-15.pdf"'
+        );
+        expect(res.rawPayload.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+        const text = pdfText(res.rawPayload);
+        expect(text).toContain('Impact Report');
+        expect(text).toContain('Animals rehomed');
+        expect(text).toContain('Applications received');
+        expect(text).toContain(`${totalApplications}`);
+        expect(text).toContain('Adopted');
+        expect(text).toContain(`${outcomes.adopted}`);
+        expect(text).toContain('Rejected');
+        expect(text).toContain(`${outcomes.rejected}`);
+      });
+
+      it('shows the adoption total reported by the adoption-metrics trend', async () => {
+        petsMocks.getAdoptionTrend
+          .mockResolvedValueOnce({
+            points: [
+              { date: '2026-01-08', count: 3 },
+              { date: '2026-01-09', count: 4 },
+            ],
+          })
+          .mockResolvedValueOnce({ points: [] });
+        petsMocks.getStats.mockResolvedValue({ averageDaysToAdoption: 14 });
+        petsMocks.getTopBreedsByAdoptions.mockResolvedValue({ breeds: [] });
+        applicationsMocks.getStats.mockResolvedValue(APP_STATS_FIXTURE);
+
+        const res = await app.inject({
+          method: 'POST',
+          url: '/api/v1/analytics/export/pdf',
+          payload: impactPayload,
+        });
+
+        expect(pdfText(res.rawPayload)).toMatch(/\(Animals rehomed\)[\s\S]*\(7\)/);
+      });
+
+      it('does not render the full analytics sections', async () => {
+        primeReads();
+        const res = await app.inject({
+          method: 'POST',
+          url: '/api/v1/analytics/export/pdf',
+          payload: impactPayload,
+        });
+        expect(pdfText(res.rawPayload)).not.toContain('Most Popular Breeds');
+      });
+
+      it('returns 400 when the date range is missing', async () => {
+        const res = await app.inject({
+          method: 'POST',
+          url: '/api/v1/analytics/export/pdf',
+          payload: { reportType: 'impact-report', filters: {} },
+        });
+        expect(res.statusCode).toBe(400);
+      });
     });
 
     it('maps an upstream error to its HTTP status', async () => {
