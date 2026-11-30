@@ -201,6 +201,8 @@ done
 curl -s -o /dev/null -w '%{http_code}\n' https://staging-api.adoptdontshop.app/ops/v1/catalog
 ```
 
+When a check gives something else, see the Cloudflare Access gotchas in [observability.md](../operations/observability.md#cloudflare-access).
+
 ### Removing someone
 
 Remove them from the `AdoptDontShop` GitHub team: Cloudflare refuses them at their next sign-in, within the 24-hour session. To cut access at once: Zero Trust → My Team → Users → the user → **Revoke session**.
