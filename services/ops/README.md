@@ -18,6 +18,8 @@ Reached over an SSH tunnel for staging and prod; published on host loopback only
 staging 4101, prod 4102), never behind nginx. It holds `PRINCIPAL_SIGNING_KEY` so the key never
 reaches a laptop. For every call it mints a principal with **no roles**, `userId` = the operator's
 uuid, only the permissions the registry entry declares, and a `rescueId` from the entry's `scope`.
+The one exception is a `demo.*` step that promotes or deactivates a generated demo account: that
+single call also carries the `super_admin` role (see `CreateKit` below).
 The HTTP contract is `packages/ops-contract/src/index.ts`; every request body is parsed and every
 response validated with its schemas.
 
@@ -131,6 +133,8 @@ line to point at a release.
 | `notifications.Broadcast`              | write | `notifications.broadcast`            | native   |
 | `demo.CreateRescue` (dev, staging)     | write | per step, see below                  | preview  |
 | `demo.DeleteRescue` (dev, staging)     | write | per step, see below                  | preview  |
+| `demo.CreateKit` (dev, staging)        | write | per step, see below                  | preview  |
+| `demo.DeleteKit` (dev, staging)        | write | per step, see below                  | preview  |
 
 The two `demo.*` entries are handled in-process (`local`, `src/demo-rescue.ts`): each step calls
 an existing RPC with its own principal holding only that handler's permissions.
@@ -146,6 +150,16 @@ an existing RPC with its own principal holding only that handler's permissions.
   zeroes every field for a principal with no roles.) Then `pets.List` (`pets.read`) and
   `pets.Delete` (`pets.delete` + `pets.manage:any`) for every pet, `rescue.Delete`
   (`admin.security.manage`), and `auth.DeactivateUser` (`admin.users.deactivate`) for its staff.
+- **CreateKit** (`src/demo-kit.ts`): the CreateRescue steps, then three sign-ups (`auth.Register`
+  (none), `auth.SearchUsers` (`admin.users.search`), `auth.AdminUpdateUser`
+  (`admin.users.update`)): an adopter, an admin and a moderator. The last two are promoted with a
+  second `auth.AdminUpdateUser` whose principal also holds the `super_admin` role, because auth
+  lets only a super admin assign those roles. `service.ops` grants that role for one call, and
+  only after `auth.AdminGetUser` shows the target has a generated `demo-…@example.com` email
+  (`superAdminOverUserId` in `src/invoke.ts`). All four logins are shown in the execute result only.
+- **DeleteKit:** `auth.DeactivateUser` (`admin.users.deactivate`, as a super admin over that demo
+  account, since auth refuses to deactivate an admin or moderator otherwise) for each listed
+  account, then the DeleteRescue steps.
 
 ## Schema (`ops`)
 

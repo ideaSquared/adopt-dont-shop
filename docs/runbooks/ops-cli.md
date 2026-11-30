@@ -213,6 +213,8 @@ A broken chain is a security incident: stop, preserve the table (`pg_dump -t ops
 
 ## Clean up demo rescues
 
+`pnpm ops demo create-kit` (dev and staging only) makes a full set of test logins in one go: an adopter, a verified rescue with its owner and pets, an admin and a moderator, all `demo-…@example.com` accounts. Its result prints the matching `pnpm ops demo delete-kit <rescueId> --user-ids …` command; run that with `-e staging` when testing is done. `delete-kit` deactivates the listed accounts and removes the rescue, and refuses any account without a demo address. A demo admin or moderator can only be removed this way: `auth deactivate-user` refuses admin and moderator accounts.
+
 `pnpm ops demo create-rescue` (dev and staging only) leaves real rows behind: a verified rescue, its pets and an active `demo-…@example.com` owner. Remove each with `pnpm ops demo delete-rescue <rescueId> -e staging` when testing is done. To find leftovers, list rescues in the admin app and look for the `Demo Rescue` name prefix or a `demo-…@example.com` email. `delete-rescue` refuses any rescue with a staff member who is not a `demo-…@example.com` account, so it cannot remove a real rescue by mistake.
 
 `pnpm ops demo create-adopter` leaves an active `demo-…@example.com` adopter. Remove it with `pnpm ops demo delete-adopter <userId> -e staging`, which deactivates the account and refuses any non-demo address.

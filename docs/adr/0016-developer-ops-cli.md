@@ -62,6 +62,13 @@ ads-ops CLI (laptop) --HTTP/JSON--> service-ops (in the env's stack) --gRPC--> s
    process), which create and remove throwaway test rescues. An entry can also be limited to some
    environments (`envs`); both demo commands are refused in prod and hidden from its catalog.
 
+   _Amended 2026-11-30:_ `demo.CreateKit` and `demo.DeleteKit` make and remove a full set of test
+   logins, including an admin and a moderator. Auth lets only a super admin assign or deactivate
+   those roles, so a `local` step may carry the `super_admin` role for one call
+   (`superAdminOverUserId`). `service-ops` grants it only over an account that auth reports as
+   having a generated `demo-…@example.com` email. This is the one case where a minted principal
+   has a role; like every demo command it is refused in prod.
+
 4. **Reads run immediately; writes preview by default.** A write returns a plan, not a result.
    Executing needs the `planId` of a preview of the identical environment, RPC and request by the
    same operator, unexpired (10 minutes) and unused. A production execute also requires

@@ -94,6 +94,23 @@ eval "$(pnpm --silent ops completion zsh)"                  # then: ads-ops pets
 
 ### Test data (dev and staging only)
 
+To give a tester a login for every app, one command is enough:
+
+```bash
+pnpm ops demo create-kit -e staging                          # preview, then confirm
+pnpm ops demo delete-kit <rescueId> --user-ids <id>,<id>,<id> -e staging
+```
+
+`create-kit` makes four accounts that can sign in straight away, with no sign-up and no email to
+click: an adopter (client app), the owner of a new verified rescue with 3 sample pets (rescue app),
+an admin and a moderator (admin app). Each has a generated `demo-…@example.com` address and
+password, printed once in the result; copy them to whoever is testing. The result also prints the
+exact `delete-kit` command for that kit. `delete-kit` deactivates the listed accounts and removes
+the rescue and its pets; it refuses any account or rescue the `demo` commands did not make. Both
+are refused in prod.
+
+The single pieces are also available on their own:
+
 ```bash
 pnpm ops demo create-rescue -e staging --pet-count 5        # preview, then confirm
 pnpm ops demo delete-rescue <rescueId> -e staging

@@ -215,6 +215,7 @@ Staging is done. When you are ready to launch, continue with [PRODUCTION-SETUP.m
 ## Afterwards
 
 - **Redeploy staging:** the `gh workflow run` command from step 5 (or `make staging`, where `make` is installed) deploys the latest `main`.
+- **Test accounts:** staging has no seeded users, and signing up through the site sends a real email. Run `pnpm ops demo create-kit -e staging` to get an adopter, a rescue owner, an admin and a moderator login to hand to testers. See [the ops CLI README](../../packages/ops-cli/README.md#test-data-dev-and-staging-only).
 - **Change who can see staging:** edit the files from step 7, then reload: `cd /opt/ads/gateway && docker compose -f docker-compose.gateway.yml exec nginx nginx -s reload`.
 - **Gateway config changes** arrive with every deploy and go live within 12 hours, or straight away with the reload above. A change to the gateway's compose file needs step 8 again.
 - **Check which IP nginx sees for you:** `docker logs ads_gateway --tail 20`.

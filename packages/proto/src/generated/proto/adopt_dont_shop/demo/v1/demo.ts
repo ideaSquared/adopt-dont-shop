@@ -158,6 +158,47 @@ export interface DeleteApplicationResponse {
   deactivatedUserIds: string[];
 }
 
+export interface CreateKitRequest {
+}
+
+export interface CreateKitResponse {
+  rescueId: string;
+  rescueName: string;
+  /**
+   * Every email is a generated demo-<id>@example.com address, not a real
+   * person's. service.ops shows each password once, in the execute result only.
+   */
+  adopterUserId: string;
+  adopterEmail: string;
+  adopterPassword: string;
+  rescueOwnerUserId: string;
+  rescueOwnerEmail: string;
+  rescueOwnerPassword: string;
+  adminUserId: string;
+  adminEmail: string;
+  adminPassword: string;
+  moderatorUserId: string;
+  moderatorEmail: string;
+  moderatorPassword: string;
+  /** Which app each login is for, and the delete-kit command that removes it all. */
+  nextSteps: string;
+}
+
+export interface DeleteKitRequest {
+  rescueId: string;
+  /**
+   * The kit's adopter, admin and moderator accounts. The rescue owner is
+   * removed with the rescue.
+   */
+  userIds: string[];
+}
+
+export interface DeleteKitResponse {
+  rescueId: string;
+  deletedPetIds: string[];
+  deactivatedUserIds: string[];
+}
+
 function createBaseCreateRescueRequest(): CreateRescueRequest {
   return { name: undefined, petCount: undefined };
 }
@@ -1886,6 +1927,633 @@ export const DeleteApplicationResponse: MessageFns<DeleteApplicationResponse> = 
   },
 };
 
+function createBaseCreateKitRequest(): CreateKitRequest {
+  return {};
+}
+
+export const CreateKitRequest: MessageFns<CreateKitRequest> = {
+  encode(_: CreateKitRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateKitRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateKitRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): CreateKitRequest {
+    return {};
+  },
+
+  toJSON(_: CreateKitRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateKitRequest>, I>>(base?: I): CreateKitRequest {
+    return CreateKitRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateKitRequest>, I>>(_: I): CreateKitRequest {
+    const message = createBaseCreateKitRequest();
+    return message;
+  },
+};
+
+function createBaseCreateKitResponse(): CreateKitResponse {
+  return {
+    rescueId: "",
+    rescueName: "",
+    adopterUserId: "",
+    adopterEmail: "",
+    adopterPassword: "",
+    rescueOwnerUserId: "",
+    rescueOwnerEmail: "",
+    rescueOwnerPassword: "",
+    adminUserId: "",
+    adminEmail: "",
+    adminPassword: "",
+    moderatorUserId: "",
+    moderatorEmail: "",
+    moderatorPassword: "",
+    nextSteps: "",
+  };
+}
+
+export const CreateKitResponse: MessageFns<CreateKitResponse> = {
+  encode(message: CreateKitResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.rescueName !== "") {
+      writer.uint32(18).string(message.rescueName);
+    }
+    if (message.adopterUserId !== "") {
+      writer.uint32(26).string(message.adopterUserId);
+    }
+    if (message.adopterEmail !== "") {
+      writer.uint32(34).string(message.adopterEmail);
+    }
+    if (message.adopterPassword !== "") {
+      writer.uint32(42).string(message.adopterPassword);
+    }
+    if (message.rescueOwnerUserId !== "") {
+      writer.uint32(50).string(message.rescueOwnerUserId);
+    }
+    if (message.rescueOwnerEmail !== "") {
+      writer.uint32(58).string(message.rescueOwnerEmail);
+    }
+    if (message.rescueOwnerPassword !== "") {
+      writer.uint32(66).string(message.rescueOwnerPassword);
+    }
+    if (message.adminUserId !== "") {
+      writer.uint32(74).string(message.adminUserId);
+    }
+    if (message.adminEmail !== "") {
+      writer.uint32(82).string(message.adminEmail);
+    }
+    if (message.adminPassword !== "") {
+      writer.uint32(90).string(message.adminPassword);
+    }
+    if (message.moderatorUserId !== "") {
+      writer.uint32(98).string(message.moderatorUserId);
+    }
+    if (message.moderatorEmail !== "") {
+      writer.uint32(106).string(message.moderatorEmail);
+    }
+    if (message.moderatorPassword !== "") {
+      writer.uint32(114).string(message.moderatorPassword);
+    }
+    if (message.nextSteps !== "") {
+      writer.uint32(122).string(message.nextSteps);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateKitResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateKitResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.rescueName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.adopterUserId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.adopterEmail = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.adopterPassword = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.rescueOwnerUserId = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.rescueOwnerEmail = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.rescueOwnerPassword = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.adminUserId = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.adminEmail = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.adminPassword = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.moderatorUserId = reader.string();
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.moderatorEmail = reader.string();
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.moderatorPassword = reader.string();
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.nextSteps = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateKitResponse {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      rescueName: isSet(object.rescueName)
+        ? globalThis.String(object.rescueName)
+        : isSet(object.rescue_name)
+        ? globalThis.String(object.rescue_name)
+        : "",
+      adopterUserId: isSet(object.adopterUserId)
+        ? globalThis.String(object.adopterUserId)
+        : isSet(object.adopter_user_id)
+        ? globalThis.String(object.adopter_user_id)
+        : "",
+      adopterEmail: isSet(object.adopterEmail)
+        ? globalThis.String(object.adopterEmail)
+        : isSet(object.adopter_email)
+        ? globalThis.String(object.adopter_email)
+        : "",
+      adopterPassword: isSet(object.adopterPassword)
+        ? globalThis.String(object.adopterPassword)
+        : isSet(object.adopter_password)
+        ? globalThis.String(object.adopter_password)
+        : "",
+      rescueOwnerUserId: isSet(object.rescueOwnerUserId)
+        ? globalThis.String(object.rescueOwnerUserId)
+        : isSet(object.rescue_owner_user_id)
+        ? globalThis.String(object.rescue_owner_user_id)
+        : "",
+      rescueOwnerEmail: isSet(object.rescueOwnerEmail)
+        ? globalThis.String(object.rescueOwnerEmail)
+        : isSet(object.rescue_owner_email)
+        ? globalThis.String(object.rescue_owner_email)
+        : "",
+      rescueOwnerPassword: isSet(object.rescueOwnerPassword)
+        ? globalThis.String(object.rescueOwnerPassword)
+        : isSet(object.rescue_owner_password)
+        ? globalThis.String(object.rescue_owner_password)
+        : "",
+      adminUserId: isSet(object.adminUserId)
+        ? globalThis.String(object.adminUserId)
+        : isSet(object.admin_user_id)
+        ? globalThis.String(object.admin_user_id)
+        : "",
+      adminEmail: isSet(object.adminEmail)
+        ? globalThis.String(object.adminEmail)
+        : isSet(object.admin_email)
+        ? globalThis.String(object.admin_email)
+        : "",
+      adminPassword: isSet(object.adminPassword)
+        ? globalThis.String(object.adminPassword)
+        : isSet(object.admin_password)
+        ? globalThis.String(object.admin_password)
+        : "",
+      moderatorUserId: isSet(object.moderatorUserId)
+        ? globalThis.String(object.moderatorUserId)
+        : isSet(object.moderator_user_id)
+        ? globalThis.String(object.moderator_user_id)
+        : "",
+      moderatorEmail: isSet(object.moderatorEmail)
+        ? globalThis.String(object.moderatorEmail)
+        : isSet(object.moderator_email)
+        ? globalThis.String(object.moderator_email)
+        : "",
+      moderatorPassword: isSet(object.moderatorPassword)
+        ? globalThis.String(object.moderatorPassword)
+        : isSet(object.moderator_password)
+        ? globalThis.String(object.moderator_password)
+        : "",
+      nextSteps: isSet(object.nextSteps)
+        ? globalThis.String(object.nextSteps)
+        : isSet(object.next_steps)
+        ? globalThis.String(object.next_steps)
+        : "",
+    };
+  },
+
+  toJSON(message: CreateKitResponse): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.rescueName !== "") {
+      obj.rescueName = message.rescueName;
+    }
+    if (message.adopterUserId !== "") {
+      obj.adopterUserId = message.adopterUserId;
+    }
+    if (message.adopterEmail !== "") {
+      obj.adopterEmail = message.adopterEmail;
+    }
+    if (message.adopterPassword !== "") {
+      obj.adopterPassword = message.adopterPassword;
+    }
+    if (message.rescueOwnerUserId !== "") {
+      obj.rescueOwnerUserId = message.rescueOwnerUserId;
+    }
+    if (message.rescueOwnerEmail !== "") {
+      obj.rescueOwnerEmail = message.rescueOwnerEmail;
+    }
+    if (message.rescueOwnerPassword !== "") {
+      obj.rescueOwnerPassword = message.rescueOwnerPassword;
+    }
+    if (message.adminUserId !== "") {
+      obj.adminUserId = message.adminUserId;
+    }
+    if (message.adminEmail !== "") {
+      obj.adminEmail = message.adminEmail;
+    }
+    if (message.adminPassword !== "") {
+      obj.adminPassword = message.adminPassword;
+    }
+    if (message.moderatorUserId !== "") {
+      obj.moderatorUserId = message.moderatorUserId;
+    }
+    if (message.moderatorEmail !== "") {
+      obj.moderatorEmail = message.moderatorEmail;
+    }
+    if (message.moderatorPassword !== "") {
+      obj.moderatorPassword = message.moderatorPassword;
+    }
+    if (message.nextSteps !== "") {
+      obj.nextSteps = message.nextSteps;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateKitResponse>, I>>(base?: I): CreateKitResponse {
+    return CreateKitResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateKitResponse>, I>>(object: I): CreateKitResponse {
+    const message = createBaseCreateKitResponse();
+    message.rescueId = object.rescueId ?? "";
+    message.rescueName = object.rescueName ?? "";
+    message.adopterUserId = object.adopterUserId ?? "";
+    message.adopterEmail = object.adopterEmail ?? "";
+    message.adopterPassword = object.adopterPassword ?? "";
+    message.rescueOwnerUserId = object.rescueOwnerUserId ?? "";
+    message.rescueOwnerEmail = object.rescueOwnerEmail ?? "";
+    message.rescueOwnerPassword = object.rescueOwnerPassword ?? "";
+    message.adminUserId = object.adminUserId ?? "";
+    message.adminEmail = object.adminEmail ?? "";
+    message.adminPassword = object.adminPassword ?? "";
+    message.moderatorUserId = object.moderatorUserId ?? "";
+    message.moderatorEmail = object.moderatorEmail ?? "";
+    message.moderatorPassword = object.moderatorPassword ?? "";
+    message.nextSteps = object.nextSteps ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteKitRequest(): DeleteKitRequest {
+  return { rescueId: "", userIds: [] };
+}
+
+export const DeleteKitRequest: MessageFns<DeleteKitRequest> = {
+  encode(message: DeleteKitRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    for (const v of message.userIds) {
+      writer.uint32(18).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteKitRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteKitRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteKitRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      userIds: globalThis.Array.isArray(object?.userIds)
+        ? object.userIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.user_ids)
+        ? object.user_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: DeleteKitRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.userIds?.length) {
+      obj.userIds = message.userIds;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteKitRequest>, I>>(base?: I): DeleteKitRequest {
+    return DeleteKitRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteKitRequest>, I>>(object: I): DeleteKitRequest {
+    const message = createBaseDeleteKitRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.userIds = object.userIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseDeleteKitResponse(): DeleteKitResponse {
+  return { rescueId: "", deletedPetIds: [], deactivatedUserIds: [] };
+}
+
+export const DeleteKitResponse: MessageFns<DeleteKitResponse> = {
+  encode(message: DeleteKitResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    for (const v of message.deletedPetIds) {
+      writer.uint32(18).string(v!);
+    }
+    for (const v of message.deactivatedUserIds) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteKitResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteKitResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.deletedPetIds.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.deactivatedUserIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteKitResponse {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      deletedPetIds: globalThis.Array.isArray(object?.deletedPetIds)
+        ? object.deletedPetIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.deleted_pet_ids)
+        ? object.deleted_pet_ids.map((e: any) => globalThis.String(e))
+        : [],
+      deactivatedUserIds: globalThis.Array.isArray(object?.deactivatedUserIds)
+        ? object.deactivatedUserIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.deactivated_user_ids)
+        ? object.deactivated_user_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: DeleteKitResponse): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.deletedPetIds?.length) {
+      obj.deletedPetIds = message.deletedPetIds;
+    }
+    if (message.deactivatedUserIds?.length) {
+      obj.deactivatedUserIds = message.deactivatedUserIds;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteKitResponse>, I>>(base?: I): DeleteKitResponse {
+    return DeleteKitResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteKitResponse>, I>>(object: I): DeleteKitResponse {
+    const message = createBaseDeleteKitResponse();
+    message.rescueId = object.rescueId ?? "";
+    message.deletedPetIds = object.deletedPetIds?.map((e) => e) || [];
+    message.deactivatedUserIds = object.deactivatedUserIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
 /**
  * DemoService creates and removes throwaway rescues for testing in dev and
  * staging. No service process serves it over gRPC: service.ops handles it
@@ -2007,6 +2675,34 @@ export const DemoServiceService = {
       Buffer.from(DeleteApplicationResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): DeleteApplicationResponse => DeleteApplicationResponse.decode(value),
   },
+  /**
+   * Create one login for every app in a single call: an adopter, a verified
+   * rescue with its owner and sample pets, an admin and a moderator. Each
+   * generated password is returned once in the response.
+   */
+  createKit: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/CreateKit" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CreateKitRequest): Buffer => Buffer.from(CreateKitRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateKitRequest => CreateKitRequest.decode(value),
+    responseSerialize: (value: CreateKitResponse): Buffer => Buffer.from(CreateKitResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateKitResponse => CreateKitResponse.decode(value),
+  },
+  /**
+   * Remove what CreateKit made: deactivate the listed accounts, then remove
+   * the rescue as DeleteRescue does. Refuses any account whose email is not a
+   * generated demo address.
+   */
+  deleteKit: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/DeleteKit" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DeleteKitRequest): Buffer => Buffer.from(DeleteKitRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteKitRequest => DeleteKitRequest.decode(value),
+    responseSerialize: (value: DeleteKitResponse): Buffer => Buffer.from(DeleteKitResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteKitResponse => DeleteKitResponse.decode(value),
+  },
 } as const;
 
 export interface DemoServiceServer extends UntypedServiceImplementation {
@@ -2049,6 +2745,18 @@ export interface DemoServiceServer extends UntypedServiceImplementation {
    * generated demo account.
    */
   deleteApplication: handleUnaryCall<DeleteApplicationRequest, DeleteApplicationResponse>;
+  /**
+   * Create one login for every app in a single call: an adopter, a verified
+   * rescue with its owner and sample pets, an admin and a moderator. Each
+   * generated password is returned once in the response.
+   */
+  createKit: handleUnaryCall<CreateKitRequest, CreateKitResponse>;
+  /**
+   * Remove what CreateKit made: deactivate the listed accounts, then remove
+   * the rescue as DeleteRescue does. Refuses any account whose email is not a
+   * generated demo address.
+   */
+  deleteKit: handleUnaryCall<DeleteKitRequest, DeleteKitResponse>;
 }
 
 export interface DemoServiceClient extends Client {
@@ -2202,6 +2910,46 @@ export interface DemoServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: DeleteApplicationResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Create one login for every app in a single call: an adopter, a verified
+   * rescue with its owner and sample pets, an admin and a moderator. Each
+   * generated password is returned once in the response.
+   */
+  createKit(
+    request: CreateKitRequest,
+    callback: (error: ServiceError | null, response: CreateKitResponse) => void,
+  ): ClientUnaryCall;
+  createKit(
+    request: CreateKitRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateKitResponse) => void,
+  ): ClientUnaryCall;
+  createKit(
+    request: CreateKitRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateKitResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Remove what CreateKit made: deactivate the listed accounts, then remove
+   * the rescue as DeleteRescue does. Refuses any account whose email is not a
+   * generated demo address.
+   */
+  deleteKit(
+    request: DeleteKitRequest,
+    callback: (error: ServiceError | null, response: DeleteKitResponse) => void,
+  ): ClientUnaryCall;
+  deleteKit(
+    request: DeleteKitRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteKitResponse) => void,
+  ): ClientUnaryCall;
+  deleteKit(
+    request: DeleteKitRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteKitResponse) => void,
   ): ClientUnaryCall;
 }
 

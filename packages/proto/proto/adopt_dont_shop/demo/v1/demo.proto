@@ -43,6 +43,16 @@ service DemoService {
   // deactivate its demo adopter. Refuses applications whose adopter is not a
   // generated demo account.
   rpc DeleteApplication(DeleteApplicationRequest) returns (DeleteApplicationResponse);
+
+  // Create one login for every app in a single call: an adopter, a verified
+  // rescue with its owner and sample pets, an admin and a moderator. Each
+  // generated password is returned once in the response.
+  rpc CreateKit(CreateKitRequest) returns (CreateKitResponse);
+
+  // Remove what CreateKit made: deactivate the listed accounts, then remove
+  // the rescue as DeleteRescue does. Refuses any account whose email is not a
+  // generated demo address.
+  rpc DeleteKit(DeleteKitRequest) returns (DeleteKitResponse);
 }
 
 message CreateRescueRequest {
@@ -162,4 +172,40 @@ message DeleteApplicationResponse {
   string action = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
   string status = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
   repeated string deactivated_user_ids = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message CreateKitRequest {}
+
+message CreateKitResponse {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_name = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+  // Every email is a generated demo-<id>@example.com address, not a real
+  // person's. service.ops shows each password once, in the execute result only.
+  string adopter_user_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string adopter_email = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  string adopter_password = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  string rescue_owner_user_id = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_owner_email = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  string rescue_owner_password = 8 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  string admin_user_id = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string admin_email = 10 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  string admin_password = 11 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  string moderator_user_id = 12 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string moderator_email = 13 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  string moderator_password = 14 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  // Which app each login is for, and the delete-kit command that removes it all.
+  string next_steps = 15 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+}
+
+message DeleteKitRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The kit's adopter, admin and moderator accounts. The rescue owner is
+  // removed with the rescue.
+  repeated string user_ids = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message DeleteKitResponse {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  repeated string deleted_pet_ids = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  repeated string deactivated_user_ids = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
