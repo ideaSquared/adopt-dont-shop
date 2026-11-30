@@ -66,6 +66,6 @@
     "@adopt-dont-shop/test-utils": "workspace:*",
     "@pact-foundation/pact": "^17.1.4",
     "@types/jsonwebtoken": "^9.0.7",
-    "@types/pg": "^8.23.1"
+    "@types/pg": "catalog:"
   }
 }
