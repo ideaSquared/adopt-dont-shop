@@ -29,6 +29,13 @@ import {
   getApplicationPreferences,
   updateApplicationPreferences,
 } from './application-preferences-handlers.js';
+import {
+  getAgreementSettings,
+  getCurrentAgreementTemplate,
+  listAgreementTemplateVersions,
+  saveAgreementTemplateVersion,
+  updateAgreementSettings,
+} from './agreement-template-handlers.js';
 import { countAdoptedAdopters } from './attribution-handlers.js';
 import { makeStartDraft, saveDraftAnswers, submitDraft } from './handlers.js';
 import { listHomeVisits, updateHomeVisit } from './home-visit-handlers.js';
@@ -111,9 +118,15 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     // Timeline notes (timeline-notes-handlers.ts)
     addTimelineNote: adapt(addTimelineNote, { deps, logger }),
     listTimelineNotes: adapt(listTimelineNotes, { deps, logger }),
+    // Adoption agreement templates + per-rescue enable setting (agreement-template-handlers.ts)
+    saveAgreementTemplateVersion: adapt(saveAgreementTemplateVersion, { deps, logger }),
+    getCurrentAgreementTemplate: adapt(getCurrentAgreementTemplate, { deps, logger }),
+    listAgreementTemplateVersions: adapt(listAgreementTemplateVersions, { deps, logger }),
+    getAgreementSettings: adapt(getAgreementSettings, { deps, logger }),
+    updateAgreementSettings: adapt(updateAgreementSettings, { deps, logger }),
   });
 
-  logger.info('gRPC ApplicationService registered', { count: 29, grpcPort: config.grpcPort });
+  logger.info('gRPC ApplicationService registered', { count: 34, grpcPort: config.grpcPort });
 
   return server;
 };

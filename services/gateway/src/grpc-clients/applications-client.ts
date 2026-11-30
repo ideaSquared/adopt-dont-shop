@@ -14,6 +14,16 @@ import {
   type AddDocumentRequest,
   type AddDocumentResponse,
   type AddTimelineNoteRequest,
+  type GetAgreementSettingsRequest,
+  type GetAgreementSettingsResponse,
+  type GetCurrentAgreementTemplateRequest,
+  type GetCurrentAgreementTemplateResponse,
+  type ListAgreementTemplateVersionsRequest,
+  type ListAgreementTemplateVersionsResponse,
+  type SaveAgreementTemplateVersionRequest,
+  type SaveAgreementTemplateVersionResponse,
+  type UpdateAgreementSettingsRequest,
+  type UpdateAgreementSettingsResponse,
   type AddTimelineNoteResponse,
   type ApproveRequest,
   type ApproveResponse,
@@ -144,6 +154,26 @@ export type ApplicationsClient = {
     req: ListTimelineNotesRequest,
     metadata: Metadata
   ): Promise<ListTimelineNotesResponse>;
+  saveAgreementTemplateVersion(
+    req: SaveAgreementTemplateVersionRequest,
+    metadata: Metadata
+  ): Promise<SaveAgreementTemplateVersionResponse>;
+  getCurrentAgreementTemplate(
+    req: GetCurrentAgreementTemplateRequest,
+    metadata: Metadata
+  ): Promise<GetCurrentAgreementTemplateResponse>;
+  listAgreementTemplateVersions(
+    req: ListAgreementTemplateVersionsRequest,
+    metadata: Metadata
+  ): Promise<ListAgreementTemplateVersionsResponse>;
+  getAgreementSettings(
+    req: GetAgreementSettingsRequest,
+    metadata: Metadata
+  ): Promise<GetAgreementSettingsResponse>;
+  updateAgreementSettings(
+    req: UpdateAgreementSettingsRequest,
+    metadata: Metadata
+  ): Promise<UpdateAgreementSettingsResponse>;
   close(): void;
 };
 
@@ -234,6 +264,12 @@ export const createApplicationsClient = (
     updateReferenceCheck: (req, metadata) =>
       callUnary(stub.updateReferenceCheck, req, metadata, false),
     addTimelineNote: (req, metadata) => callUnary(stub.addTimelineNote, req, metadata, false),
+    // Saving inserts a new version each call, so it is not retried.
+    saveAgreementTemplateVersion: (req, metadata) =>
+      callUnary(stub.saveAgreementTemplateVersion, req, metadata, false),
+    // Setting the flag to a value is idempotent, so it is safe to retry.
+    updateAgreementSettings: (req, metadata) =>
+      callUnary(stub.updateAgreementSettings, req, metadata, true),
     // ── Idempotent (reads + idempotent deletes) ──────────────────────
     get: (req, metadata) => callUnary(stub.get, req, metadata, true),
     list: (req, metadata) => callUnary(stub.list, req, metadata, true),
@@ -251,6 +287,12 @@ export const createApplicationsClient = (
     getApplicationPreferences: (req, metadata) =>
       callUnary(stub.getApplicationPreferences, req, metadata, true),
     listTimelineNotes: (req, metadata) => callUnary(stub.listTimelineNotes, req, metadata, true),
+    getCurrentAgreementTemplate: (req, metadata) =>
+      callUnary(stub.getCurrentAgreementTemplate, req, metadata, true),
+    listAgreementTemplateVersions: (req, metadata) =>
+      callUnary(stub.listAgreementTemplateVersions, req, metadata, true),
+    getAgreementSettings: (req, metadata) =>
+      callUnary(stub.getAgreementSettings, req, metadata, true),
     close: () => stub.close(),
   };
 };

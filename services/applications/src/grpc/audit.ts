@@ -64,6 +64,48 @@ export function applicationActionTaken(
   });
 }
 
+// Adoption agreement template changes (issue #1951). Carry ids and the version number only:
+// never the template body or title, which are rescue-authored text and live in the versions table.
+export type AgreementAuditAction = 'templatePublished' | 'settingChanged';
+
+export function agreementTemplatePublished(args: {
+  rescueId: string;
+  versionId: string;
+  versionNumber: number;
+  actorUserId: string;
+}): PublishEnvelope {
+  return buildActionTaken({
+    // Version ids are unique per publish, so the id is deterministic per logical event.
+    id: `applications.actionTaken.templatePublished.${args.versionId}`,
+    aggregateType: 'adoption_agreement_template',
+    aggregateId: args.rescueId,
+    actorUserId: args.actorUserId,
+    action: 'templatePublished' satisfies AgreementAuditAction,
+    details: {
+      rescueId: args.rescueId,
+      versionId: args.versionId,
+      versionNumber: args.versionNumber,
+    },
+  });
+}
+
+export function agreementSettingChanged(args: {
+  rescueId: string;
+  changeId: string;
+  enabled: boolean;
+  actorUserId: string;
+}): PublishEnvelope {
+  return buildActionTaken({
+    // The same rescue can flip the flag repeatedly, so the caller passes a fresh change id.
+    id: `applications.actionTaken.settingChanged.${args.changeId}`,
+    aggregateType: 'rescue_agreement_settings',
+    aggregateId: args.rescueId,
+    actorUserId: args.actorUserId,
+    action: 'settingChanged' satisfies AgreementAuditAction,
+    details: { rescueId: args.rescueId, enabled: args.enabled },
+  });
+}
+
 // Bulk retention purge: one summary event per run. A run has no single aggregate row, so
 // the run's own uuid is the aggregate id (and part of the envelope id, so a job that runs
 // again inside JetStream's 2-minute de-dup window is not dropped). Counts only, no PII.
