@@ -106,7 +106,7 @@ IPv6-first hosts `localhost` resolving to `::1` first would `ECONNREFUSED`. This
 deleted `service-backend` monolith; the gateway is the only HTTP surface, on port 4000.
 
 Workspace libraries are aliased to their `src/` for hot-reload in dev via `getLibraryAliases(__dirname, mode)`
-from `../../vite.shared.config.ts` (ADS-895 — adding a new `lib.*` is a one-line edit there, shared
+from `../../vite.shared.config.ts` (ADS-895 — `pnpm new-lib` adds the entry there for you, shared
 by all three apps; the aliases are only applied when `mode === 'development'`). `envDir` points at
 the monorepo root, so all apps load the root `.env`.
 

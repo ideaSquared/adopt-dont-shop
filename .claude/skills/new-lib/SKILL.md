@@ -71,17 +71,25 @@ The `packages/*` glob in `pnpm-workspace.yaml` already covers
 `package.json` `workspaces` key to edit. Do not add per-lib scripts or a
 workspaces entry (the old generator did; it no longer applies).
 
-## Step 4 — Add the dev alias (once, centrally)
+## Step 4 — Central wiring (done by the generator)
 
-For Vite to resolve the library's source in dev (no build step), add one entry
-to `getLibraryAliases()` in the root `vite.shared.config.ts` — all three apps
-read from that single map, so add it **once**, not per app:
+The generator makes two central edits itself, so `pnpm check:workspaces` passes with no manual
+edits. Both are idempotent (a lib already present is left alone), keep the existing sort order and
+formatting, and abort before writing anything if their anchor cannot be found:
 
-```typescript
-'@adopt-dont-shop/lib.<name>': resolve(appDir, '../../packages/lib.<name>/src'),
-```
+- the Vite dev alias, one entry in `getLibraryAliases()` in the root `vite.shared.config.ts`
+  (all three apps read that single map):
 
-`check-workspace-consistency.mjs` fails on per-app aliases, so keep it central.
+  ```typescript
+  '@adopt-dont-shop/lib.<name>': resolve(appDir, '../../packages/lib.<name>/src'),
+  ```
+
+- the Docker dev mount `- /app/packages/lib.<name>/node_modules` under the `x-dev-volumes`
+  anchor in `docker-compose.dev.yml`.
+
+Check the two diffs and commit them with the new lib. Never add a per-app alias:
+`check-workspace-consistency.mjs` fails on those, so the alias stays central. The logic lives in
+`scripts/lib/wire-new-lib.mjs`.
 
 ## Step 5 — Install and build
 
@@ -131,6 +139,7 @@ filled without drifting the section headings.
 ## Common mistakes
 
 - Adding a per-app vite alias instead of the single central one → consistency check fails.
+- Forgetting to commit the generator's edits to `vite.shared.config.ts` and `docker-compose.dev.yml` → CI fails `check:workspaces`.
 - Re-adding a root `workspaces` array or per-lib scripts → not used by pnpm workspaces.
 - Using `||` instead of `??` for empty-string config defaults.
 - Leaving README TODOs unfilled → `check:readmes` / review friction.
