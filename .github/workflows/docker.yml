@@ -419,7 +419,7 @@ jobs:
 
       - name: Upload Trivy results to GitHub Security tab
         if: always() && hashFiles(format('trivy-results-{0}.sarif', matrix.service)) != ''
-        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea  # v4.39.4
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934  # v4.39.5
         with:
           sarif_file: 'trivy-results-${{ matrix.service }}.sarif'
           category: 'trivy-service-${{ matrix.service }}'
@@ -597,7 +597,7 @@ jobs:
       # here (no GHCR access, e.g. a fork PR) builds all 15 as before.
       - name: Install cosign
         if: steps.reuse.outputs.reuse != 'true'
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532  # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
 
       - name: Log in to GHCR
         if: steps.reuse.outputs.reuse != 'true'
@@ -763,7 +763,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532  # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
 
       # Per image: a service reuses this commit's signed :<sha> tag if it is
       # already published, else a signed image with the same content key
