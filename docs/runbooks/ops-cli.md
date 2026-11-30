@@ -211,7 +211,13 @@ Any id returned marks a row whose predecessor was removed or replaced. That chec
 
 A broken chain is a security incident: stop, preserve the table (`pg_dump -t ops.access_log`), and open [`secret-rotation-emergency.md`](./secret-rotation-emergency.md).
 
+## Read an email on staging
+
+Staging sends no real email. `pnpm ops demo latest-email <address> -e staging` shows the links from the most recent email queued for that address (verification, password reset, staff or user invitation), so a tester can finish a flow that normally needs an inbox. The links are one-time tokens: pass them only to the person testing that account. The command changes nothing and is refused in prod.
+
 ## Clean up demo rescues
+
+`pnpm ops demo create-kit` (dev and staging only) makes a full set of test logins in one go: an adopter, a verified rescue with its owner and pets, an admin and a moderator, all `demo-…@example.com` accounts. Its result prints the matching `pnpm ops demo delete-kit <rescueId> --user-ids …` command; run that with `-e staging` when testing is done. `delete-kit` deactivates the listed accounts and removes the rescue, and refuses any account without a demo address. A demo admin or moderator can only be removed this way: `auth deactivate-user` refuses admin and moderator accounts.
 
 `pnpm ops demo create-rescue` (dev and staging only) leaves real rows behind: a verified rescue, its pets and an active `demo-…@example.com` owner. Remove each with `pnpm ops demo delete-rescue <rescueId> -e staging` when testing is done. To find leftovers, list rescues in the admin app and look for the `Demo Rescue` name prefix or a `demo-…@example.com` email. `delete-rescue` refuses any rescue with a staff member who is not a `demo-…@example.com` account, so it cannot remove a real rescue by mistake.
 

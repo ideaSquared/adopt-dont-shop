@@ -77,6 +77,9 @@ export type HandlerDeps = WithTransactionDeps & {
   // Optional — only broadcast-handlers reads it (per-recipient failure
   // warns). Other handlers log via the adapt() wrapper's logger.
   logger?: ServiceLogger;
+  // True when the configured email provider delivers nothing (console). Only
+  // GetLatestQueuedEmail reads it, and refuses unless it is set.
+  emailDeliveryOff?: boolean;
 };
 
 export type HandlerErrorCode =

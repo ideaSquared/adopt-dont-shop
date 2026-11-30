@@ -17,7 +17,7 @@
  * Run: `pnpm generate` (buf generate && this script).
  */
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -254,6 +254,10 @@ export const generateSchemaSource = async () =>
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   const source = await generateSchemaSource();
-  writeFileSync(OUTPUT_PATH, source);
+  // Write then rename, so a task reading the file while this runs (turbo runs
+  // lint alongside build) never sees a half-written one.
+  const partial = `${OUTPUT_PATH}.tmp`;
+  writeFileSync(partial, source);
+  renameSync(partial, OUTPUT_PATH);
   console.log(`Wrote ${OUTPUT_PATH}`);
 }
