@@ -99,11 +99,21 @@ describe('committed probe targets', () => {
     expect(used.filter(name => !modules.includes(name))).toEqual([]);
   });
 
-  it('staging probes only staging hosts, on the path Cloudflare Access lets through, with a module that accepts its 401', () => {
+  it('staging probes the path Cloudflare Access lets through, with a module that accepts its 401', () => {
     const text = read(`${TARGETS_DIR}/staging.yml`);
 
-    expect(targetUrls(text)).toEqual(['https://staging-api.adoptdontshop.app/ops/v1/catalog']);
-    expect(moduleLabels(text)).toEqual(['http_reachable']);
+    expect(targetUrls(text)).toContain('https://staging-api.adoptdontshop.app/ops/v1/catalog');
+    expect(moduleLabels(text)).toContain('http_reachable');
+  });
+
+  it("staging also probes the apex, the only host that shows the server's own certificate", () => {
+    const text = read(`${TARGETS_DIR}/staging.yml`);
+
+    expect(targetUrls(text)).toEqual([
+      'https://staging-api.adoptdontshop.app/ops/v1/catalog',
+      'https://adoptdontshop.app/',
+    ]);
+    expect(moduleLabels(text)).toEqual(['http_reachable', 'http_2xx']);
   });
 
   it('production requires a 2xx from the public host', () => {

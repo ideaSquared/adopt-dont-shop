@@ -16,3 +16,12 @@
     - https://staging-api.adoptdontshop.app/ops/v1/catalog
   labels:
     module: http_reachable
+
+# The apex (the pre-launch landing page) is served by this server with its own
+# Let's Encrypt certificate. The staging hostnames show Cloudflare's
+# certificate, so this is the only probe that feeds TlsCertificateExpiringSoon
+# with the certificate certbot renews here.
+- targets:
+    - https://adoptdontshop.app/
+  labels:
+    module: http_2xx
