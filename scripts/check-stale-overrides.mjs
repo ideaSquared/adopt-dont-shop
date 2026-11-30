@@ -29,6 +29,7 @@ import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
 import semver from 'semver';
+import { lockfilePackageNames } from './check-overrides-documentation.mjs';
 import { readPnpmSettings } from './pnpm-settings.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -68,6 +69,15 @@ export function parseOverrideKey(key) {
   if (at > 0)
     return { name: key.slice(0, at).trim(), range: key.slice(at + 1).trim(), nested: false };
   return { name: key.trim(), range: null, nested: false };
+}
+
+// Nested `parent>child` overrides whose parent resolves to no package in the
+// lockfile. The parent is gone from the tree, so the pin changes nothing.
+export function findDeadNestedOverrides(overrides, resolvedNames) {
+  return Object.keys(overrides ?? {})
+    .map(key => ({ key, ...parseOverrideKey(key) }))
+    .filter(entry => entry.nested && !resolvedNames.has(entry.name))
+    .map(entry => entry.key);
 }
 
 // The overrides this gate judges: not nested, not a dedup/compat pin.
@@ -262,14 +272,27 @@ async function fetchAll(names) {
 }
 
 async function main() {
-  const entries = securityOverrides(readPnpmSettings(ROOT).overrides);
+  const overrides = readPnpmSettings(ROOT).overrides;
+  const lockfileText = readFileSync(join(ROOT, 'pnpm-lock.yaml'), 'utf8');
+
+  const dead = findDeadNestedOverrides(overrides, lockfilePackageNames(lockfileText));
+  if (dead.length > 0) {
+    console.error('Dead nested pnpm.overrides: their parent package is no longer in the lockfile:');
+    for (const key of dead) console.error(`  - ${key}`);
+    console.error('');
+    console.error('Remove each from pnpm-workspace.yaml and its overridesDocumentation note, then');
+    console.error('run `pnpm install`.');
+    process.exit(1);
+  }
+
+  const entries = securityOverrides(overrides);
 
   if (entries.length === 0) {
     console.log('OK — pnpm.overrides holds no security overrides to check.');
     return;
   }
 
-  const consumers = lockfileConsumers(readFileSync(join(ROOT, 'pnpm-lock.yaml'), 'utf8'));
+  const consumers = lockfileConsumers(lockfileText);
   let packuments;
   try {
     packuments = await fetchAll(packumentsNeeded(entries, consumers));

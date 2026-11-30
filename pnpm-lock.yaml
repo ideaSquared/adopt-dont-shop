@@ -189,8 +189,6 @@ overrides:
   '@types/express': ^5.0.0
   '@types/express-serve-static-core': ^5.0.0
   eslint-plugin-react>eslint: ^10.15.0
-  react-zdog>react: 18.3.1
-  react-zdog>react-dom: 18.3.1
 
 importers:
 
