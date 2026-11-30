@@ -1,0 +1,61 @@
+# promtool unit tests for the Alertmanager delivery rules in watchdog.yml. Run
+# from the repo root:
+#   promtool test rules infra/prometheus/tests/*.test.yml
+# CI runs this in "Validate Observability Config" (.github/workflows/ci.yml).
+rule_files:
+  - ../rules/watchdog.yml
+evaluation_interval: 1m
+tests:
+  # Deliveries keep failing (the bot answering 401): the warning fires and the
+  # Watchdog stands down, so the external dead-man's switch stops hearing it.
+  - interval: 1m
+    input_series:
+      - series: 'alertmanager_notifications_failed_total{job="alertmanager",integration="webhook"}'
+        values: '0+1x40'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: AlertmanagerNotificationsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              integration: webhook
+            exp_annotations:
+              summary: 'Alertmanager is failing to deliver webhook notifications'
+              description: "Alertmanager notifications through its webhook integration have been failing for 5 minutes, so alerts may not be reaching anyone. The usual cause is an empty or wrong ALERT_SECRET (the bot answers 401) or an unreachable receiver. The Watchdog stops firing while this holds, so the dead-man's switch pages too."
+              runbook: docs/runbooks/observability-stack-down.md
+      - eval_time: 30m
+        alertname: Watchdog
+        exp_alerts: []
+
+  # Healthy Alertmanager (counter flat at zero): no warning, Watchdog fires.
+  - interval: 1m
+    input_series:
+      - series: 'alertmanager_notifications_failed_total{job="alertmanager",integration="webhook"}'
+        values: '0x40'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: AlertmanagerNotificationsFailing
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: Watchdog
+        exp_alerts:
+          - exp_labels:
+              severity: none
+            exp_annotations:
+              summary: 'This is a Watchdog alert — always firing, never actioned directly'
+              description: "This alert is always firing by design. Its only purpose is to be piped to a dead-man's-switch service via the `deadman` Alertmanager receiver, so an operator is paged if Prometheus, Alertmanager, or the host itself stops running — a failure mode no ordinary alert can detect from inside the same stack. It stops firing while Alertmanager is failing to deliver notifications, so the external service also pages when alerts are being dropped."
+
+  # No Alertmanager series at all (not scraped yet): the Watchdog still fires.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="service-gateway"}'
+        values: '1x40'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: Watchdog
+        exp_alerts:
+          - exp_labels:
+              severity: none
+            exp_annotations:
+              summary: 'This is a Watchdog alert — always firing, never actioned directly'
+              description: "This alert is always firing by design. Its only purpose is to be piped to a dead-man's-switch service via the `deadman` Alertmanager receiver, so an operator is paged if Prometheus, Alertmanager, or the host itself stops running — a failure mode no ordinary alert can detect from inside the same stack. It stops firing while Alertmanager is failing to deliver notifications, so the external service also pages when alerts are being dropped."

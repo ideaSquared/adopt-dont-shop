@@ -651,7 +651,7 @@ jobs:
           username: deploy
           key: ${{ secrets.NETCUP_SSH_KEY }}
           fingerprint: ${{ secrets.NETCUP_HOST_FINGERPRINT }}
-          source: 'scripts/wait-for-services.sh,scripts/deploy-secrets.sh,scripts/deploy-pin-env.sh,scripts/deploy-keep-tags.sh,scripts/deploy-rollout.sh,scripts/deploy-overlay-args.sh,scripts/deploy-glitchtip-secrets.sh,scripts/deploy-reload-prometheus.sh,scripts/deploy-probe-targets.sh,docker-compose.prod.yml,docker-compose.staging.yml,docker-compose.observability.yml,docker-compose.glitchtip.yml,nginx,observability,infra/prometheus/rules'
+          source: 'scripts/wait-for-services.sh,scripts/deploy-secrets.sh,scripts/deploy-check-alert-secret.sh,scripts/deploy-pin-env.sh,scripts/deploy-keep-tags.sh,scripts/deploy-rollout.sh,scripts/deploy-overlay-args.sh,scripts/deploy-glitchtip-secrets.sh,scripts/deploy-reload-prometheus.sh,scripts/deploy-probe-targets.sh,docker-compose.prod.yml,docker-compose.staging.yml,docker-compose.observability.yml,docker-compose.glitchtip.yml,nginx,observability,infra/prometheus/rules'
           target: /opt/ads/${{ inputs.environment }}
           overwrite: true
 
@@ -749,8 +749,11 @@ jobs:
           SECRET_DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           SECRET_PRINCIPAL_SIGNING_KEY: ${{ secrets.PRINCIPAL_SIGNING_KEY }}
           SECRET_NATS_AUTH_TOKEN: ${{ secrets.NATS_AUTH_TOKEN }}
-          # ADR 0016: OPTIONAL. Unset/blank is fine — deploy-secrets.sh writes an
-          # empty file and service-ops then refuses break-glass unlocks.
+          # ADR 0016: optional unless observability is on. Unset/blank writes an
+          # empty file and service-ops then refuses break-glass unlocks; with
+          # the observability overlay on, Alertmanager would also send every
+          # alert with an empty bearer token, so production fails and staging
+          # warns (scripts/deploy-check-alert-secret.sh).
           SECRET_ALERT_SECRET: ${{ secrets.ALERT_SECRET }}
           # Forwarded via `envs:` so the server script reads it as a shell
           # variable — never interpolated into the script text (injection-safe).
@@ -906,6 +909,13 @@ jobs:
             # rationale (matches secrets/README.md, ADS-675/ADS-752/ADS-878).
             chmod +x scripts/deploy-secrets.sh
             scripts/deploy-secrets.sh
+
+            # Alertmanager authenticates to ideasquared-bot with
+            # secrets/alert_secret; empty means a 401 and every alert dropped
+            # while the Watchdog stays green. Fails production, warns on
+            # staging, when observability is on and the file is empty.
+            chmod +x scripts/deploy-check-alert-secret.sh
+            OVERLAY_ARGS="$OVERLAY_ARGS" scripts/deploy-check-alert-secret.sh "$ENV"
 
             # Per-environment blackbox probe targets: Prometheus config has no
             # env-var interpolation, so copy this environment's committed

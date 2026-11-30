@@ -62,6 +62,16 @@ DC="docker compose -f docker-compose.prod.yml -f docker-compose.observability.ym
   Alertmanager specifically fails to start if its dead-man's-switch secret file is
   missing (`/etc/alertmanager/secrets/deadman_webhook_url`) — see
   [`observability-enable.md`](./observability-enable.md) step 4.
+- **Alertmanager running but alerts not arriving** (`AlertmanagerNotificationsFailing`,
+  or the dead-man's switch paging because `Watchdog` stopped) → deliveries are
+  failing. Check the cause in the logs and in Prometheus
+  (`alertmanager_notifications_failed_total`):
+  ```bash
+  $DC logs --tail=100 --no-color alertmanager | grep -i "notify\|401"
+  ```
+  A `401` from `ideasquared-bot` means `secrets/alert_secret` is empty or does not
+  match the Worker's `ALERT_SECRET`. Set the `ALERT_SECRET` repository secret to
+  the Worker's value and re-run the deploy, then `$DC restart alertmanager`.
 - **All five absent** → the overlay isn't in the running compose. Confirm
   `OBSERVABILITY_ENABLED=true` in `/opt/ads/production/.env` and that the deploy
   layered the overlay in.
