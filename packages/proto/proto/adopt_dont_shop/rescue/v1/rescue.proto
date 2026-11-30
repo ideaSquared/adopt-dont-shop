@@ -734,8 +734,8 @@ message ApplicationQuestion {
   bool is_required = 13;
   string created_at = 14 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string updated_at = 15 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
-  // 'enquiry' | 'full' — raw Postgres ENUM string, same convention as
-  // category/question_type. A rescue running single-stage applications
+  // 'enquiry' | 'full' — raw string (varchar + CHECK in Postgres), same
+  // convention as category/question_type. A rescue running single-stage applications
   // never sets 'enquiry', so every question stays 'full'.
   string stage = 16 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }

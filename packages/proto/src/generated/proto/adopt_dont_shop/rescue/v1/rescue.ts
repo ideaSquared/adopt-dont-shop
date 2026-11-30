@@ -768,8 +768,8 @@ export interface ApplicationQuestion {
   createdAt: string;
   updatedAt: string;
   /**
-   * 'enquiry' | 'full' — raw Postgres ENUM string, same convention as
-   * category/question_type. A rescue running single-stage applications
+   * 'enquiry' | 'full' — raw string (varchar + CHECK in Postgres), same
+   * convention as category/question_type. A rescue running single-stage applications
    * never sets 'enquiry', so every question stays 'full'.
    */
   stage: string;

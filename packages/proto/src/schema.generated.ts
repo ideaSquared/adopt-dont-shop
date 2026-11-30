@@ -19783,7 +19783,7 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: false,
           sensitivity: 'INTERNAL',
           comment:
-            "'enquiry' | 'full' — raw Postgres ENUM string, same convention as\ncategory/question_type. A rescue running single-stage applications\nnever sets 'enquiry', so every question stays 'full'.",
+            "'enquiry' | 'full' — raw string (varchar + CHECK in Postgres), same\nconvention as category/question_type. A rescue running single-stage applications\nnever sets 'enquiry', so every question stays 'full'.",
         },
       ],
     },
