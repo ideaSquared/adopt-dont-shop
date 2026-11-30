@@ -6,10 +6,19 @@ name: Release
 # Triggered in three ways:
 #   1. workflow_run — fires only after CI passes on main (prevents pushing broken
 #      images). The docker push happens against the same SHA that CI validated.
-#   2. push tags (v*) — allows tagged releases regardless of CI state so
-#      hotfix tags can always be cut manually.
-#   3. workflow_dispatch — manual image publish of the selected ref (takes no
-#      inputs; there is no staging/production choice because nothing deploys).
+#   2. workflow_dispatch on a tag ref — how release-please releases publish.
+#      release-please.yml creates the v* tag with the default GITHUB_TOKEN, and
+#      GitHub does not start workflow runs for events caused by that token, so
+#      the tag push below never fires. Instead release-please.yml dispatches
+#      this workflow with `--ref <tag>` (workflow_dispatch is exempt from that
+#      safeguard). github.ref is then refs/tags/v<version>, so the semver and
+#      `:latest` tags below are emitted exactly as for a tag push. [ADS-1430]
+#   3. push tags (v*) — manual tagged releases / hotfix tags, regardless of CI
+#      state. Only fires for a tag pushed with user credentials; do not also
+#      point release-please at a PAT, or a release would publish twice.
+#   4. workflow_dispatch — manual image publish of the selected ref, branch or
+#      tag (takes no inputs; there is no staging/production choice because
+#      nothing deploys). Dispatching against a v* tag publishes its semver set.
 #
 # Branch protection must require the CI workflow to pass before merging to main
 # so that by the time workflow_run fires, tests have already passed.
@@ -62,8 +71,8 @@ jobs:
   # ============================================================================
   # GITHUB RELEASE — handled by release-please (see release-please.yml).
   # release-please creates tags and GitHub Releases with auto-generated
-  # changelogs from conventional commits. The v* tag trigger on this
-  # workflow then kicks off the Docker builds below.
+  # changelogs from conventional commits, then dispatches this workflow on the
+  # new tag (see the header) so the Docker builds below run for it.
   # ============================================================================
 
   # ============================================================================
@@ -149,8 +158,10 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # One cache scope per image, matching docker.yml (ADS-1420): without
+          # a scope every image reads and overwrites the same default cache.
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,ignore-error=true,scope=${{ matrix.name }}
           build-args: |
             SERVICE=${{ matrix.pkg }}
             SERVICE_DIR=${{ matrix.dir }}
@@ -221,8 +232,9 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # Per-image cache scope, matching docker.yml (ADS-1420).
+          cache-from: type=gha,scope=app-${{ matrix.app }}
+          cache-to: type=gha,mode=max,ignore-error=true,scope=app-${{ matrix.app }}
 
       - name: Sign image
         run: cosign sign --yes "paragonjenko/adoptdontshop@${{ steps.build.outputs.digest }}"
