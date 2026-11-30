@@ -8,10 +8,11 @@ name: Schema Equivalence
 # (bad SQL, missing dependency, prefix collision across services that
 # share a database) this fails.
 #
-# Job naming preserves the names the branch-protection ruleset
-# expects ("Schema Equivalence (compute)" / "Schema Equivalence
-# (migrate vs sync)") so the existing required-check list keeps
-# matching.
+# The branch-protection ruleset (.github/rulesets/main-required-checks.json)
+# requires only the gate job named "Schema Equivalence (migrate vs sync)".
+# "Schema Equivalence (compute)" is the real work but is not itself a
+# required check: it is skipped when no migration paths changed, and the
+# gate job passes in that case.
 
 on:
   # The workflow triggers on ALL pushes/PRs so the required
