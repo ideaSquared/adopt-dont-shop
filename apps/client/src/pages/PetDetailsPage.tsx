@@ -21,6 +21,8 @@ import { formatAge } from '@adopt-dont-shop/lib.pets';
 import { resolveFileUrl } from '@adopt-dont-shop/lib.utils';
 import * as styles from './PetDetailsPage.css';
 import { usePetDetails, usePetFavorite } from './usePetDetails';
+import { useRescue } from './useRescueDetails';
+import { DonateLink } from '@/components/rescue/DonateLink';
 
 interface PetDetailsPageProps {}
 
@@ -153,6 +155,9 @@ export const PetDetailsPage: React.FC<PetDetailsPageProps> = () => {
     : petQuery.isError
       ? 'Failed to load pet details. Please try again.'
       : null;
+  // The pet payload only embeds the rescue's name and location; the donation link
+  // comes from the rescue record (same cached query as the rescue profile page).
+  const rescueQuery = useRescue(pet?.rescue_id);
   const { isFavorite, toggle: favoriteToggle } = usePetFavorite(id, isAuthenticated);
   const favoriteLoading = favoriteToggle.isPending;
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -610,6 +615,12 @@ export const PetDetailsPage: React.FC<PetDetailsPageProps> = () => {
                         petId: pet.pet_id,
                         onContactClick: handleContactRescue,
                       })}
+                    {pet.rescue_id && (
+                      <DonateLink
+                        donationUrl={rescueQuery.data?.donationUrl}
+                        rescueName={rescueQuery.data?.name ?? pet.rescue?.name ?? 'this rescue'}
+                      />
+                    )}
                     {/*
                       ADS-639: tertiary "View Rescue Profile" inline link.
                       Only shown to signed-in users — ADS-638's signed-out

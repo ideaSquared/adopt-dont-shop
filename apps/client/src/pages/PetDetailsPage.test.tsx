@@ -16,6 +16,7 @@ import { setAnalyticsConsent } from '@adopt-dont-shop/lib.observability';
 
 const startConversationMock = vi.fn();
 const getPetByIdMock = vi.fn();
+const getRescueMock = vi.fn().mockResolvedValue({ rescueId: 'rescue-1', name: 'Happy Tails' });
 const isFavoriteMock = vi.fn();
 const recordViewMock = vi.fn();
 
@@ -81,6 +82,9 @@ vi.mock('@/services', async () => {
       recordView: (...args: unknown[]) => recordViewMock(...args),
       addToFavorites: vi.fn(),
       removeFromFavorites: vi.fn(),
+    },
+    rescueService: {
+      getRescue: (...args: unknown[]) => getRescueMock(...args),
     },
   };
 });
@@ -458,5 +462,52 @@ describe('PetDetailsPage view beacon (views_today label)', () => {
 
     await waitFor(() => expect(recordViewMock).toHaveBeenCalled());
     expect(await screen.findByRole('link', { name: /^apply to adopt$/i })).toBeInTheDocument();
+  });
+});
+
+describe('PetDetailsPage donation link', () => {
+  beforeEach(() => {
+    authStateMock.isAuthenticated = false;
+    getPetByIdMock.mockReset();
+    isFavoriteMock.mockReset();
+    getRescueMock.mockReset();
+
+    getPetByIdMock.mockResolvedValue({
+      pet_id: 'pet-1',
+      name: 'Luna',
+      type: 'dog',
+      status: 'available',
+      rescue_id: 'rescue-1',
+      rescue: { name: 'Happy Tails', location: 'Bristol' },
+      images: [],
+    });
+    isFavoriteMock.mockResolvedValue(false);
+  });
+
+  it("offers the pet's rescue donation page in a new tab when the rescue has set a link", async () => {
+    getRescueMock.mockResolvedValue({
+      rescueId: 'rescue-1',
+      name: 'Happy Tails',
+      donationUrl: 'https://www.justgiving.com/happytails',
+    });
+
+    render(<PetDetailsPage />);
+
+    const donate = await screen.findByRole('link', { name: /donate to this rescue/i });
+    expect(getRescueMock).toHaveBeenCalledWith('rescue-1');
+    expect(donate).toHaveAttribute('href', 'https://www.justgiving.com/happytails');
+    expect(donate).toHaveAttribute('target', '_blank');
+    expect(donate.getAttribute('rel')).toContain('noopener');
+    expect(donate).toHaveAccessibleName(/opens an external site in a new tab/i);
+  });
+
+  it('shows no Donate button when the rescue has no link', async () => {
+    getRescueMock.mockResolvedValue({ rescueId: 'rescue-1', name: 'Happy Tails' });
+
+    render(<PetDetailsPage />);
+
+    await screen.findByRole('link', { name: /sign in to apply/i });
+    await waitFor(() => expect(getRescueMock).toHaveBeenCalled());
+    expect(screen.queryByRole('link', { name: /donate/i })).not.toBeInTheDocument();
   });
 });

@@ -88,6 +88,7 @@ function rescueRow(overrides: Record<string, unknown> = {}) {
     zip_code: 'SW1A 1AA',
     country: 'GB',
     website: null,
+    donation_url: null,
     description: null,
     mission: null,
     companies_house_number: null,
@@ -600,6 +601,20 @@ describe('getRescue', () => {
     expect(res.rescue?.companiesHouseNumber).toBeUndefined();
   });
 
+  it('shows the donation link to an anonymous visitor of a verified rescue', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({
+      rows: [rescueRow({ status: 'verified', donation_url: 'https://www.justgiving.com/pawsome' })],
+    });
+    const res = await getRescue(mocks.deps, null, { rescueId: 'rsc-1' });
+    expect(res.rescue?.donationUrl).toBe('https://www.justgiving.com/pawsome');
+  });
+
+  it('omits the donation link when the rescue has none', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [rescueRow({ status: 'verified' })] });
+    const res = await getRescue(mocks.deps, null, { rescueId: 'rsc-1' });
+    expect(res.rescue?.donationUrl).toBeUndefined();
+  });
+
   it('NOT_FOUND (existence not leaked) for a non-verified rescue to an anonymous visitor', async () => {
     mocks.poolMock.query.mockResolvedValueOnce({ rows: [rescueRow({ status: 'pending' })] });
     await expect(getRescue(mocks.deps, null, { rescueId: 'rsc-1' })).rejects.toMatchObject({
@@ -1043,6 +1058,108 @@ describe('updateRescue', () => {
     const sql = mocks.clientMock.query.mock.calls[1][0] as string;
     expect(sql).toMatch(/name = \$1/);
     expect(sql).toMatch(/version = version \+ 1/);
+  });
+
+  describe('donation link', () => {
+    const lastUpdate = () =>
+      mocks.clientMock.query.mock.calls.find(
+        c => typeof c[0] === 'string' && c[0].includes('UPDATE rescue.rescues')
+      );
+
+    it('stores a valid https donation URL and returns it', async () => {
+      mocks.poolMock.query.mockResolvedValueOnce({ rows: [rescueRow()] });
+      mocks.clientMock.query.mockResolvedValue({
+        rows: [rescueRow({ donation_url: 'https://www.justgiving.com/pawsome' })],
+      });
+
+      const res = await updateRescue(mocks.deps, STAFF, {
+        rescueId: 'rsc-1',
+        donationUrl: 'https://www.justgiving.com/pawsome',
+      } as never);
+
+      expect(res.rescue?.donationUrl).toBe('https://www.justgiving.com/pawsome');
+      expect(lastUpdate()?.[0]).toMatch(/donation_url = \$1/);
+      expect(lastUpdate()?.[1]).toContain('https://www.justgiving.com/pawsome');
+    });
+
+    it('clears the donation link (stores NULL) when given an empty string', async () => {
+      mocks.poolMock.query.mockResolvedValueOnce({
+        rows: [rescueRow({ donation_url: 'https://www.justgiving.com/pawsome' })],
+      });
+      mocks.clientMock.query.mockResolvedValue({ rows: [rescueRow()] });
+
+      const res = await updateRescue(mocks.deps, STAFF, {
+        rescueId: 'rsc-1',
+        donationUrl: '',
+      } as never);
+
+      expect(lastUpdate()?.[0]).toMatch(/donation_url = \$1/);
+      expect(lastUpdate()?.[1]).toContain(null);
+      expect(res.rescue?.donationUrl).toBeUndefined();
+    });
+
+    it.each([
+      ['http scheme', 'http://example.org/donate'],
+      ['javascript scheme', 'javascript:alert(1)'],
+      ['data scheme', 'data:text/html,hi'],
+      ['protocol-relative', '//example.org/donate'],
+      ['no scheme', 'example.org/donate'],
+      ['embedded credentials', 'https://user:secret@example.org/donate'],
+      ['username only', 'https://user@example.org/donate'],
+      ['leading whitespace', ' https://example.org/donate'],
+      ['embedded newline', 'https://example.org/\ndonate'],
+      ['over the length limit', `https://example.org/${'a'.repeat(2048)}`],
+    ])('rejects a donation URL with %s', async (_label, donationUrl) => {
+      await expect(
+        updateRescue(mocks.deps, STAFF, { rescueId: 'rsc-1', donationUrl } as never)
+      ).rejects.toMatchObject({
+        code: 'INVALID_ARGUMENT',
+        message: expect.stringMatching(/donation/i),
+      });
+      expect(mocks.poolMock.query).not.toHaveBeenCalled();
+      expect(mocks.clientMock.query).not.toHaveBeenCalled();
+    });
+
+    it('PERMISSION_DENIED for staff at a different rescue, without writing', async () => {
+      mocks.poolMock.query.mockResolvedValueOnce({ rows: [rescueRow()] });
+      await expect(
+        updateRescue(mocks.deps, OTHER_STAFF, {
+          rescueId: 'rsc-1',
+          donationUrl: 'https://example.org/donate',
+        } as never)
+      ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+      expect(mocks.clientMock.query).not.toHaveBeenCalled();
+    });
+
+    it('PERMISSION_DENIED for a role that cannot write the field', async () => {
+      const moderatorWithUpdate: Principal = {
+        userId: 'usr-mod' as UserId,
+        roles: ['moderator'],
+        permissions: ['rescues.read' as Permission, 'rescues.update' as Permission],
+      };
+      mocks.poolMock.query.mockResolvedValueOnce({ rows: [rescueRow()] });
+      await expect(
+        updateRescue(mocks.deps, moderatorWithUpdate, {
+          rescueId: 'rsc-1',
+          donationUrl: 'https://example.org/donate',
+        } as never)
+      ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+      expect(mocks.clientMock.query).not.toHaveBeenCalled();
+    });
+
+    it('publishes rescue.updated after the donation link changes, like any settings field', async () => {
+      mocks.poolMock.query.mockResolvedValueOnce({ rows: [rescueRow()] });
+      mocks.clientMock.query.mockResolvedValue({
+        rows: [rescueRow({ version: 1, donation_url: 'https://example.org/donate' })],
+      });
+
+      await updateRescue(mocks.deps, STAFF, {
+        rescueId: 'rsc-1',
+        donationUrl: 'https://example.org/donate',
+      } as never);
+
+      expect(publishedOn(mocks, 'rescue.updated')).toHaveLength(1);
+    });
   });
 
   it('persists a changed primary email', async () => {

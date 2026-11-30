@@ -85,6 +85,72 @@ describe('RescueProfileForm', () => {
     expect(onSave.mock.calls[0][0]).not.toHaveProperty('rescue_type');
   });
 
+  describe('donation link', () => {
+    const saveChanges = async (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    it('offers an optional donation link field with the saved value', () => {
+      renderWithProviders(
+        <RescueProfileForm
+          rescue={buildRescue({ donationUrl: 'https://www.justgiving.com/happytails' })}
+          onSave={vi.fn()}
+        />
+      );
+
+      const field = screen.getByLabelText(/donation link/i);
+      expect(field).toHaveValue('https://www.justgiving.com/happytails');
+      expect(field).not.toBeRequired();
+    });
+
+    it('saves a valid https donation link', async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      renderWithProviders(<RescueProfileForm rescue={buildRescue()} onSave={onSave} />);
+
+      await user.type(screen.getByLabelText(/donation link/i), 'https://www.justgiving.com/happy');
+      await saveChanges(user);
+
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+      expect(onSave.mock.calls[0][0].donationUrl).toBe('https://www.justgiving.com/happy');
+    });
+
+    it('submits an empty donation link so the stored one is removed', async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      renderWithProviders(
+        <RescueProfileForm
+          rescue={buildRescue({ donationUrl: 'https://www.justgiving.com/happytails' })}
+          onSave={onSave}
+        />
+      );
+
+      await user.clear(screen.getByLabelText(/donation link/i));
+      await saveChanges(user);
+
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+      expect(onSave.mock.calls[0][0].donationUrl).toBe('');
+    });
+
+    it.each([
+      ['an http link', 'http://example.org/donate'],
+      ['a javascript: link', 'javascript:alert(1)'],
+      ['a link with credentials', 'https://user:secret@example.org/donate'],
+      ['text that is not a URL', 'donate to us'],
+    ])('blocks saving %s and explains why next to the field', async (_label, value) => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      renderWithProviders(<RescueProfileForm rescue={buildRescue()} onSave={onSave} />);
+
+      const field = screen.getByLabelText(/donation link/i);
+      await user.type(field, value);
+      await saveChanges(user);
+
+      expect(await screen.findByText(/must start with https:\/\//i)).toBeInTheDocument();
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+      expect(onSave).not.toHaveBeenCalled();
+    });
+  });
+
   it('rejects an invalid email address', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(undefined);

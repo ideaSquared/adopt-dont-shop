@@ -28,8 +28,9 @@
 //       registerGdprSubscriber (erasureRequested only).
 //   - `*.actionTaken` in audit covers the .actionTaken sub-subject for
 //       EVERY domain prefix; it is noted under each domain prefix.
-//   - matching.>, moderation.>, cms.>, audit.>, ops.> have no non-actionTaken
+//   - matching.>, cms.>, audit.>, ops.> have no non-actionTaken
 //       subscribers today — the audit wildcard is their only consumer.
+//       moderation.> also has service.moderation's own sanctionRequested consumer.
 
 import type { DomainSubject } from './stream.js';
 
@@ -203,6 +204,12 @@ export const CONSUMER_REGISTRY: RegistryEntry[] = [
   {
     subject: 'moderation.>',
     consumers: [
+      {
+        service: 'service.moderation',
+        file: 'services/moderation/src/nats/sanction-requested.ts',
+        description:
+          'Subscribes to its own moderation.sanctionRequested (command-style, not an audit event): after the moderator_actions row commits, calls auth ApplyUserSanction to suspend or ban the user, retrying transient failures and deactivating the action when auth permanently refuses.',
+      },
       {
         service: 'service.audit',
         file: 'services/audit/src/nats/subscribers.ts',

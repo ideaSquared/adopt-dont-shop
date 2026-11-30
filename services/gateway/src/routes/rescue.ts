@@ -36,7 +36,7 @@ import type { RescueClient } from '../grpc-clients/rescue-client.js';
 import { buildMetadata } from '../middleware/metadata.js';
 import { handleGrpcError } from '../middleware/grpc-error.js';
 import { parsePagination } from '../middleware/pagination.js';
-import { toValidationFailure, websiteSchema } from './rescue.schemas.js';
+import { donationUrlUpdateSchema, toValidationFailure, websiteSchema } from './rescue.schemas.js';
 
 export type RescueRoutesOptions = {
   client: RescueClient;
@@ -56,6 +56,7 @@ const RESCUE_SCHEMA = {
     postcode: { type: 'string' },
     country: { type: 'string' },
     website: { type: 'string' },
+    donationUrl: { type: 'string' },
     description: { type: 'string' },
     status: { type: 'string' },
     createdAt: { type: 'string' },
@@ -76,7 +77,10 @@ const RESCUE_RATE_LIMITS = {
 } as const;
 
 type CreateRescueBody = Partial<CreateRescueRequest>;
-type UpdateRescueBody = Partial<Omit<UpdateRescueRequest, 'rescueId'>>;
+// donationUrl may arrive as null ("remove the link"), which the gRPC type does not allow.
+type UpdateRescueBody = Partial<Omit<UpdateRescueRequest, 'rescueId' | 'donationUrl'>> & {
+  donationUrl?: string | null;
+};
 type VerifyBody = {
   toStatus?: string;
   verificationSource?: string;
@@ -351,6 +355,7 @@ export const registerRescueRoutes = async (
             postcode: { type: 'string' },
             country: { type: 'string' },
             website: { type: 'string' },
+            donationUrl: { type: 'string', nullable: true },
             description: { type: 'string' },
             mission: { type: 'string' },
             contactPerson: { type: 'string' },
@@ -384,6 +389,13 @@ export const registerRescueRoutes = async (
           return reply.code(400).send(toValidationFailure(parsedWebsite.error));
         }
       }
+      const parsedDonationUrl =
+        body.donationUrl === undefined
+          ? undefined
+          : donationUrlUpdateSchema.safeParse(body.donationUrl);
+      if (parsedDonationUrl && !parsedDonationUrl.success) {
+        return reply.code(400).send(toValidationFailure(parsedDonationUrl.error));
+      }
       // Map only the documented editable fields (mirrors the create route
       // above). Never spread the raw body: a bare `...body` forwards
       // undeclared UpdateRescueRequest fields the route schema doesn't list
@@ -399,6 +411,7 @@ export const registerRescueRoutes = async (
         postcode: body.postcode,
         country: body.country,
         website: body.website,
+        donationUrl: parsedDonationUrl?.data,
         description: body.description,
         mission: body.mission,
         contactPerson: body.contactPerson,

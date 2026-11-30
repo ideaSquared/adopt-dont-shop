@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+import { toast } from '@adopt-dont-shop/lib.components';
+
 import { renderWithProviders, screen, fireEvent, waitFor } from '../test-utils';
 
 // Mock the analytics service so the page mounts without hitting the network.
@@ -17,12 +19,19 @@ vi.mock('../services/analyticsService', () => ({
   },
 }));
 
+// useHasPermission is the gate; replaced inline so each test can grant or revoke it.
+const mockedUseHasPermission = vi.fn();
+vi.mock('@adopt-dont-shop/lib.auth', () => ({
+  useHasPermission: (permission: string) => mockedUseHasPermission(permission),
+}));
+
 import { analyticsService } from '../services/analyticsService';
 import Analytics from './Analytics';
 
 describe('Analytics page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockedUseHasPermission.mockReturnValue({ allowed: true, isLoading: false });
     vi.mocked(analyticsService.getAdoptionMetrics).mockRejectedValue(new Error('no data'));
     vi.mocked(analyticsService.getApplicationAnalytics).mockRejectedValue(new Error('no data'));
     vi.mocked(analyticsService.getPetPerformance).mockRejectedValue(new Error('no data'));
@@ -105,6 +114,60 @@ describe('Analytics page', () => {
         )
       );
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+  });
+
+  describe('impact report', () => {
+    const stubDownload = () => {
+      window.URL.createObjectURL = vi.fn(() => 'blob:impact');
+      window.URL.revokeObjectURL = vi.fn();
+    };
+
+    it('exports the impact-report preset as a PDF for the chosen date range in one click', async () => {
+      stubDownload();
+      vi.mocked(analyticsService.exportToPDF).mockResolvedValue(new Blob(['%PDF-']));
+      renderWithProviders(<Analytics />);
+
+      fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-01-01' } });
+      fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-03-31' } });
+      const button = await screen.findByRole('button', { name: 'Impact report' });
+      await waitFor(() => expect(button).toBeEnabled());
+      fireEvent.click(button);
+
+      await waitFor(() => expect(analyticsService.exportToPDF).toHaveBeenCalledTimes(1));
+      const [reportType, filters] = vi.mocked(analyticsService.exportToPDF).mock.calls[0];
+      expect(reportType).toBe('impact-report');
+      expect(filters.dateRange?.start.getFullYear()).toBe(2026);
+      expect(filters.dateRange?.start.getMonth()).toBe(0);
+      expect(filters.dateRange?.end.getMonth()).toBe(2);
+      expect(analyticsService.exportToCSV).not.toHaveBeenCalled();
+    });
+
+    it('hides the action from users without the analytics permission', async () => {
+      mockedUseHasPermission.mockReturnValue({ allowed: false, isLoading: false });
+      renderWithProviders(<Analytics />);
+
+      await screen.findByRole('button', { name: 'Export Report' });
+      expect(screen.queryByRole('button', { name: 'Impact report' })).not.toBeInTheDocument();
+      expect(mockedUseHasPermission).toHaveBeenCalledWith('reports.read.rescue');
+    });
+
+    it('tells the user when the report could not be generated', async () => {
+      stubDownload();
+      vi.mocked(analyticsService.exportToPDF).mockRejectedValue(new Error('boom'));
+      const errorSpy = vi.spyOn(toast, 'error').mockImplementation(() => '');
+      renderWithProviders(<Analytics />);
+
+      const button = await screen.findByRole('button', { name: 'Impact report' });
+      await waitFor(() => expect(button).toBeEnabled());
+      fireEvent.click(button);
+
+      await waitFor(() =>
+        expect(errorSpy).toHaveBeenCalledWith(
+          expect.stringContaining('Failed to generate impact report'),
+          expect.anything()
+        )
+      );
     });
   });
 });

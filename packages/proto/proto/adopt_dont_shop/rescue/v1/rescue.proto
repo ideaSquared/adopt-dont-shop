@@ -303,6 +303,9 @@ message Rescue {
   // Rescue without it — fixtures, stub servers — keep working; only
   // fetchRescue's real row-to-proto mapping is expected to set it.
   optional uint32 version = 29;
+  // External donation page (absolute https URL). Unset = the rescue has no
+  // donate link. Public: it is shown to logged-out visitors.
+  optional string donation_url = 30 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
 }
 
 // Invitation mirrors the rescue.invitations row — the pending-staff
@@ -445,6 +448,9 @@ message UpdateRescueRequest {
   optional uint32 expected_version = 17;
   // The rescue's primary email (rescue.rescues.email, unique).
   optional string email = 18 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // External donation page. An empty string clears it (stored as NULL);
+  // otherwise it must be an absolute https URL.
+  optional string donation_url = 19 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
 }
 
 message UpdateRescueResponse {

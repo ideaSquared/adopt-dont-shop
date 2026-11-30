@@ -150,6 +150,28 @@ describe('RescueService', () => {
       expect(result).toEqual(mockRescue);
     });
 
+    it('exposes the rescue donation link as donationUrl', async () => {
+      mockApiService.get.mockResolvedValue({
+        success: true,
+        data: { ...mockRescueAPIResponse, donation_url: 'https://www.justgiving.com/happytails' },
+      });
+
+      const result = await rescueService.getRescue('rescue-123');
+
+      expect(result.donationUrl).toBe('https://www.justgiving.com/happytails');
+    });
+
+    it('leaves donationUrl undefined when the API sends null (no donate link)', async () => {
+      mockApiService.get.mockResolvedValue({
+        success: true,
+        data: { ...mockRescueAPIResponse, donation_url: null },
+      });
+
+      const result = await rescueService.getRescue('rescue-123');
+
+      expect(result.donationUrl).toBeUndefined();
+    });
+
     it('should handle API error response', async () => {
       const mockResponse = {
         success: false,

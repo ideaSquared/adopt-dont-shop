@@ -18,7 +18,8 @@ interface RescueProfileFormProps {
   loading?: boolean;
 }
 
-type ProfileErrorField = 'name' | 'email' | 'phone' | 'website' | 'street' | 'city' | 'postcode';
+type ProfileErrorField =
+  'name' | 'email' | 'phone' | 'website' | 'donationUrl' | 'street' | 'city' | 'postcode';
 type ProfileErrors = Partial<Record<ProfileErrorField, string>>;
 
 const emptyAddress: RescueAddress = {
@@ -32,6 +33,22 @@ const emptyAddress: RescueAddress = {
 const isValidEmail = (value: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 const isValidWebsite = (value: string): boolean => /^https?:\/\/.+\..+/i.test(value.trim());
+
+const DONATION_URL_MAX_LENGTH = 2048;
+
+// Mirrors the server rule (https only, no credentials, no whitespace, max length) so the
+// rescue sees the problem next to the field instead of as a failed save.
+const isValidDonationUrl = (value: string): boolean => {
+  if (value.length > DONATION_URL_MAX_LENGTH || /\s/.test(value)) {
+    return false;
+  }
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.username === '' && url.password === '';
+  } catch {
+    return false;
+  }
+};
 
 const validateProfile = (data: Partial<RescueProfile>): ProfileErrors => {
   const errors: ProfileErrors = {};
@@ -57,6 +74,11 @@ const validateProfile = (data: Partial<RescueProfile>): ProfileErrors => {
     errors.website = 'Enter a valid URL (including https://)';
   }
 
+  if (data.donationUrl?.trim() && !isValidDonationUrl(data.donationUrl.trim())) {
+    errors.donationUrl =
+      'Donation link must start with https:// and cannot contain a username or password';
+  }
+
   if (!address.street?.trim()) {
     errors.street = 'Street address is required';
   }
@@ -79,6 +101,7 @@ const buildFormData = (rescue: RescueProfile | null): Partial<RescueProfile> => 
   email: rescue?.email ?? '',
   phone: rescue?.phone ?? '',
   website: rescue?.website ?? '',
+  donationUrl: rescue?.donationUrl ?? '',
   description: rescue?.description ?? '',
   address: rescue?.address ?? { ...emptyAddress },
 });
@@ -101,7 +124,7 @@ const RescueProfileForm: React.FC<RescueProfileFormProps> = ({
   }, [rescue]);
 
   const handleField = (
-    field: 'name' | 'email' | 'phone' | 'website' | 'description',
+    field: 'name' | 'email' | 'phone' | 'website' | 'donationUrl' | 'description',
     value: string
   ) => {
     setHasChanges(true);
@@ -143,7 +166,7 @@ const RescueProfileForm: React.FC<RescueProfileFormProps> = ({
     setSaving(true);
 
     try {
-      await onSave(formData);
+      await onSave({ ...formData, donationUrl: formData.donationUrl?.trim() ?? '' });
       toast.success('Rescue profile updated successfully!');
       setHasChanges(false);
     } catch (error) {
@@ -226,6 +249,24 @@ const RescueProfileForm: React.FC<RescueProfileFormProps> = ({
                 onChange={e => handleField('website', e.target.value)}
                 placeholder="https://www.rescue.org.uk"
                 aria-invalid={!!errors.website}
+              />
+            </FormField>
+          </div>
+
+          <div className={styles.formRow}>
+            <FormField
+              label="Donation link"
+              htmlFor="rescue-donation-url"
+              error={errors.donationUrl}
+              description="Optional. A page where supporters can donate, such as your JustGiving page. Adopters see a Donate button linking to it. Leave blank to hide the button."
+            >
+              <Input
+                id="rescue-donation-url"
+                type="url"
+                value={formData.donationUrl ?? ''}
+                onChange={e => handleField('donationUrl', e.target.value)}
+                placeholder="https://www.justgiving.com/your-rescue"
+                aria-invalid={!!errors.donationUrl}
               />
             </FormField>
           </div>

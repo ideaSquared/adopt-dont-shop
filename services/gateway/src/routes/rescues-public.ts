@@ -21,6 +21,7 @@ import {
 import type { RescueClient } from '../grpc-clients/rescue-client.js';
 
 import { readUserLocation } from './pets-distance.js';
+import { donationUrlUpdateSchema } from './rescue.schemas.js';
 import { parseSettings, rescueDataEnvelope, rescueListEnvelope } from './rescue-view.js';
 import { buildMetadata } from '../middleware/metadata.js';
 import { handleGrpcError } from '../middleware/grpc-error.js';
@@ -47,6 +48,7 @@ const RESCUE_VIEW_SCHEMA = {
     postcode: { type: 'string' },
     country: { type: 'string' },
     website: { type: 'string', nullable: true },
+    donation_url: { type: 'string', nullable: true },
     description: { type: 'string', nullable: true },
     mission: { type: 'string', nullable: true },
     contact_person: { type: 'string' },
@@ -447,6 +449,7 @@ export const registerRescuesPublicRoutes = async (
             postcode: { type: 'string' },
             country: { type: 'string' },
             website: { type: 'string' },
+            donationUrl: { type: 'string', nullable: true },
             description: { type: 'string' },
             mission: { type: 'string' },
             contactPerson: { type: 'string' },
@@ -474,7 +477,14 @@ export const registerRescuesPublicRoutes = async (
       },
     },
     async (req, reply) => {
-      const grpcReq = buildUpdateRequest(req.params.id, req.body);
+      const donationUrl = parseDonationUrl(req.body);
+      if (!donationUrl.ok) {
+        return reply.code(400).send({ success: false, error: donationUrl.error });
+      }
+      const grpcReq = {
+        ...buildUpdateRequest(req.params.id, req.body),
+        donationUrl: donationUrl.value,
+      };
       try {
         const res = await client.update(grpcReq, buildMetadata(req));
         if (res.rescue === undefined) {
@@ -638,6 +648,23 @@ function parseStatusFilter(raw: string): RescueV1.RescueStatus {
   } catch {
     return RescueV1.RescueStatus.RESCUE_STATUS_UNSPECIFIED;
   }
+}
+
+type DonationUrlParse = { ok: true; value: string | undefined } | { ok: false; error: string };
+
+// donationUrl is the one profile field a rescue must be able to clear, but
+// buildUpdateRequest drops empty strings. Absent = leave unchanged; '' or null
+// = remove the link (sent to the service as ''); anything else must be a safe
+// https URL.
+function parseDonationUrl(body: unknown): DonationUrlParse {
+  const raw = (body as { donationUrl?: unknown } | null | undefined)?.donationUrl;
+  if (raw === undefined) {
+    return { ok: true, value: undefined };
+  }
+  const parsed = donationUrlUpdateSchema.safeParse(raw);
+  return parsed.success
+    ? { ok: true, value: parsed.data }
+    : { ok: false, error: `donationUrl ${parsed.error.issues[0]?.message ?? 'is invalid'}` };
 }
 
 // app.rescue's RescueProfileForm posts a nested `address: { street, city,

@@ -47,8 +47,14 @@ vi.mock('@adopt-dont-shop/lib.permissions', () => ({
 }));
 
 vi.mock('../components/rescue/RescueProfileForm', () => ({
-  default: ({ rescue }: { rescue: { address: { street: string } } | null }) => (
-    <div data-testid="profile-form">{rescue?.address.street}</div>
+  default: ({
+    rescue,
+  }: {
+    rescue: { address: { street: string }; donationUrl?: string } | null;
+  }) => (
+    <div data-testid="profile-form" data-donation-url={rescue?.donationUrl ?? ''}>
+      {rescue?.address.street}
+    </div>
   ),
 }));
 
@@ -151,5 +157,43 @@ describe('RescueSettings application questions tab', () => {
     expect(await screen.findByTestId('questions-builder')).toBeInTheDocument();
     expect(screen.queryByText(/loading rescue information/i)).not.toBeInTheDocument();
     expect(screen.getByTestId('profile-form')).toHaveTextContent('1 High Street');
+  });
+});
+
+describe('RescueSettings donation link', () => {
+  const mockRescueResponse = (donationUrl: string | null) =>
+    vi.mocked(apiService.get).mockImplementation((url: string) =>
+      Promise.resolve(
+        url.includes('/staff/me')
+          ? { data: { rescueId: 'r1' } }
+          : {
+              data: {
+                rescue_id: 'r1',
+                name: 'Test Rescue',
+                address: '1 High Street',
+                city: 'York',
+                postcode: 'YO1 1AA',
+                country: 'GB',
+                status: 'verified',
+                donation_url: donationUrl,
+                settings: {},
+              },
+            }
+      )
+    );
+
+  it('passes the saved donation link from the gateway view to the profile form', async () => {
+    mockRescueResponse('https://www.justgiving.com/testrescue');
+    renderWithRoute('/settings');
+    expect(await screen.findByTestId('profile-form')).toHaveAttribute(
+      'data-donation-url',
+      'https://www.justgiving.com/testrescue'
+    );
+  });
+
+  it('gives the form no donation link when the rescue has none', async () => {
+    mockRescueResponse(null);
+    renderWithRoute('/settings');
+    expect(await screen.findByTestId('profile-form')).toHaveAttribute('data-donation-url', '');
   });
 });

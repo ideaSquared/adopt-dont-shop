@@ -8,7 +8,7 @@
 // broad admin.users.* / admin.security.manage permissions. The human
 // moderator travels in actor_user_id and is the audit actor.
 
-import { credentials, status, type CallOptions, Metadata } from '@grpc/grpc-js';
+import { credentials, type CallOptions, Metadata } from '@grpc/grpc-js';
 
 import { MODERATION_USERS_SANCTION } from '@adopt-dont-shop/lib.types';
 import { AuthV1 } from '@adopt-dont-shop/proto';
@@ -36,7 +36,7 @@ export type AuthClient = {
 export type CreateAuthClientOptions = {
   address: string;
   // Per-call deadline in milliseconds, so a hung auth service fails fast
-  // with DEADLINE_EXCEEDED instead of holding the moderation transaction open.
+  // with DEADLINE_EXCEEDED, which the sanction subscriber retries.
   deadlineMs?: number;
 };
 
@@ -71,8 +71,8 @@ export const createAuthClient = (opts: CreateAuthClientOptions): AuthClient => {
   };
 
   return {
-    // No retry: the caller's transaction owns failure handling, and the
-    // sanction is applied once or the whole moderation action rolls back.
+    // No retry here: the sanction subscriber (nats/sanction-requested.ts) owns
+    // retry, backoff and dead-lettering through JetStream redelivery.
     applyUserSanction: sanction =>
       new Promise<void>((resolve, reject) => {
         const callOptions: Partial<CallOptions> = {
@@ -96,35 +96,4 @@ export const createAuthClient = (opts: CreateAuthClientOptions): AuthClient => {
       }),
     close: () => stub.close(),
   };
-};
-
-// Map a downstream gRPC failure onto the handler error vocabulary so the
-// gateway still returns a meaningful HTTP status.
-export const grpcStatusToHandlerCode = (
-  err: unknown
-):
-  | 'INVALID_ARGUMENT'
-  | 'UNAUTHENTICATED'
-  | 'PERMISSION_DENIED'
-  | 'NOT_FOUND'
-  | 'UNAVAILABLE'
-  | 'FAILED_PRECONDITION'
-  | 'INTERNAL' => {
-  const code = (err as { code?: unknown } | null)?.code;
-  switch (code) {
-    case status.INVALID_ARGUMENT:
-      return 'INVALID_ARGUMENT';
-    case status.UNAUTHENTICATED:
-      return 'UNAUTHENTICATED';
-    case status.PERMISSION_DENIED:
-      return 'PERMISSION_DENIED';
-    case status.NOT_FOUND:
-      return 'NOT_FOUND';
-    case status.UNAVAILABLE:
-      return 'UNAVAILABLE';
-    case status.FAILED_PRECONDITION:
-      return 'FAILED_PRECONDITION';
-    default:
-      return 'INTERNAL';
-  }
 };
