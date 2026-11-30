@@ -48,8 +48,14 @@ The canonical list lives in [`src/index.ts`](src/index.ts), grouped:
   `createDefaultDateRangePresets`). `TextInput` is deprecated — prefer `Input`;
   it is still exported for existing consumers, do not add new call sites.
 - **Feedback**: `Alert`, `Modal`, `ConfirmDialog`, `EmptyState`, `ErrorState`, `ErrorBoundary`, `NotFoundPage`,
-  `Stepper`. `Toaster` / `toast` (sonner-based, ADS-125) is the current toast
-  system; the legacy `Toast` / `ToastContainer` remain for existing call sites.
+  `Stepper`. `Toaster` / `toast` (ADS-125) is the current toast system: an
+  in-house component styled by vanilla-extract, so it renders styled under the
+  production CSP (no inline styles). Mount one `<Toaster />`, then call
+  `toast.success|error|warning|info(message, { action?, duration? })` from
+  anywhere; `toast.dismiss(id?)` closes one or all. See
+  [`Toaster/README.md`](src/components/ui/Toaster/README.md) for defaults and
+  accessibility. The legacy `Toast` / `ToastContainer` remain for existing call
+  sites.
 - **Navigation**: `Breadcrumbs`, `Footer`, `Header`, `Navbar`, `NavSidebar`, `Tabs` (+
   `SIDEBAR_COLLAPSED_WIDTH` / `SIDEBAR_EXPANDED_WIDTH` /
   `SIDEBAR_MOBILE_MAX_WIDTH`).

@@ -92,7 +92,7 @@ vi.mock('@/services', async () => {
 import { PetDetailsPage } from './PetDetailsPage';
 
 /**
- * Narrow the loosely-typed sonner `action` (Action | ReactNode) to a plain
+ * Narrow the mocked toast call's untyped `action` argument to a plain
  * { label, onClick } shape so the test can assert on the retry handler.
  * The intermediate `Record<string, unknown>` cast is the minimum needed to
  * read a property off `object` after the runtime `in` check.

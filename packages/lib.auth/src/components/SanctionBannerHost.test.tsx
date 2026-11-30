@@ -12,7 +12,7 @@ vi.mock('@adopt-dont-shop/lib.api', () => ({
 }));
 
 // Stub lib.components so the real SanctionBanner's fetch/acknowledge wiring is
-// observable without dragging in sonner or vanilla-extract.
+// observable without dragging in the Toaster or vanilla-extract.
 vi.mock('@adopt-dont-shop/lib.components', async () => {
   const React = await import('react');
   type Sanction = { id: string; reason: string };

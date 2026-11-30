@@ -319,7 +319,7 @@ describe('Moderation deep-link routing', () => {
     // No detail dialog rendered
     expect(screen.queryByRole('dialog', { name: /report detail/i })).not.toBeInTheDocument();
 
-    // Soft toast surfaces via the global sonner-backed toast singleton
+    // Soft toast surfaces via the global toast singleton
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Report not found');
     });
