@@ -67,18 +67,18 @@ HTTP surface: `/health/simple`. Everything else is gRPC `PetService`
 (`packages/proto`), proxied by the gateway under `/api/v1/pets/*`. Permission
 scope is the pet's `rescue_id`; admin / `super_admin` bypass the scope.
 
-| RPC                                                                                | Permission                                                                                                              |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `Create`                                                                           | `pets.create` (scoped to target rescue)                                                                                 |
-| `Get` / `List` / `ListBreeds` / `GetSimilarPets` / `GetSearchSuggestions`          | `pets.read` (public projection for anonymous/non-privileged readers; staff pinned to own rescue unless `pets.read:any`) |
-| `GetPetFacets`                                                                     | `pets.read` (staff pinned to own rescue unless `pets.read:any`)                                                         |
-| `Update` / `UpdateStatus`                                                          | `pets.update` (scoped; `UpdateStatus` appends a status transition)                                                      |
-| `Delete`                                                                           | `pets.delete` (scoped; soft-delete)                                                                                     |
-| `GetStats` / `GetAdoptionTrend` / `GetAdoptionsByType` / `GetTopBreedsByAdoptions` | `pets.read` (self-scoped; `pets.read:any` overrides the rescue filter)                                                  |
-| `GetTopRescuesByAdoptions`                                                         | `pets.read:any` (cross-rescue leaderboard)                                                                              |
-| `AddFavorite` / `RemoveFavorite` / `GetFavoriteStatus` / `ListUserFavorites`       | authenticated (self-scoped to the caller's own favourites)                                                              |
-| `ListFavoriters`                                                                   | `pets.favoriters.list:any` (system-principal-only service-to-service read — ADS-922)                                    |
-| `ListFavoritesForUser`                                                             | `pets.favorites.list:any` (system-principal-only service-to-service read; the pets a given user has favourited)         |
+| RPC                                                                                                      | Permission                                                                                                              |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `Create`                                                                                                 | `pets.create` (scoped to target rescue)                                                                                 |
+| `Get` / `List` / `ListBreeds` / `GetSimilarPets` / `GetSearchSuggestions`                                | `pets.read` (public projection for anonymous/non-privileged readers; staff pinned to own rescue unless `pets.read:any`) |
+| `GetPetFacets`                                                                                           | `pets.read` (staff pinned to own rescue unless `pets.read:any`)                                                         |
+| `Update` / `UpdateStatus`                                                                                | `pets.update` (scoped; `UpdateStatus` appends a status transition)                                                      |
+| `Delete`                                                                                                 | `pets.delete` (scoped; soft-delete)                                                                                     |
+| `GetStats` / `GetAdoptionTrend` / `GetAdoptionsByType` / `GetTopBreedsByAdoptions` / `GetAdoptionImpact` | `pets.read` (self-scoped; `pets.read:any` overrides the rescue filter)                                                  |
+| `GetTopRescuesByAdoptions`                                                                               | `pets.read:any` (cross-rescue leaderboard)                                                                              |
+| `AddFavorite` / `RemoveFavorite` / `GetFavoriteStatus` / `ListUserFavorites`                             | authenticated (self-scoped to the caller's own favourites)                                                              |
+| `ListFavoriters`                                                                                         | `pets.favoriters.list:any` (system-principal-only service-to-service read — ADS-922)                                    |
+| `ListFavoritesForUser`                                                                                   | `pets.favorites.list:any` (system-principal-only service-to-service read; the pets a given user has favourited)         |
 
 Schema (`pets`): `breeds` (reference lookup), `pets` (main listing row, PostGIS
 `location` + full-text `search_vector`), `pet_media`, `pet_status_transitions`

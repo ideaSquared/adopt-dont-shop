@@ -34,7 +34,13 @@ import {
   type TestDatabase,
 } from '@adopt-dont-shop/test-utils';
 
-import { createPet, updatePet, updatePetStatus, type HandlerDeps } from './handlers.js';
+import {
+  createPet,
+  getAdoptionImpact,
+  updatePet,
+  updatePetStatus,
+  type HandlerDeps,
+} from './handlers.js';
 import type { RescueClient } from './rescue-client.js';
 import { prunePetViews } from '../jobs/prune-pet-views.js';
 import { getViewsToday, recordPetView } from './view-handlers.js';
@@ -394,3 +400,73 @@ describe.skipIf(!process.env.DATABASE_URL)(
     });
   }
 );
+
+describe.skipIf(!process.env.DATABASE_URL)('getAdoptionImpact (real Postgres)', () => {
+  const READER = testPrincipal({
+    userId: randomUUID() as UserId,
+    roles: ['rescue_staff'],
+    permissions: ['pets.read' as Permission],
+    rescueId: RESCUE_ID,
+  });
+
+  const insertAdopted = async (
+    pool: HandlerDeps['pool'],
+    rescueId: string,
+    createdAt: string,
+    adoptedDate: string
+  ): Promise<string> => {
+    const petId = randomUUID();
+    await pool.query(
+      `INSERT INTO pets.pets (pet_id, name, rescue_id, type, status, created_at, adopted_date)
+       VALUES ($1, 'Done', $2, 'dog', 'adopted', $3, $4)`,
+      [petId, rescueId, createdAt, adoptedDate]
+    );
+    return petId;
+  };
+
+  it('takes the median over this rescue and range, and counts returns in range', async () => {
+    const { pool } = db;
+    const deps: HandlerDeps = {
+      pool,
+      nats: makeNatsDouble().connection,
+      rescueClient: RESCUE_CLIENT,
+    };
+    await insertAdopted(pool, RESCUE_ID, '2026-03-01', '2026-03-05');
+    await insertAdopted(pool, RESCUE_ID, '2026-03-01', '2026-03-11');
+    const returned = await insertAdopted(pool, RESCUE_ID, '2026-03-01', '2026-03-21');
+    await insertAdopted(pool, RESCUE_ID, '2026-01-01', '2026-12-01');
+    await insertAdopted(pool, randomUUID(), '2026-03-01', '2026-03-02');
+    await pool.query(
+      `INSERT INTO pets.pet_status_transitions
+         (transition_id, pet_id, from_status, to_status, transitioned_at)
+       VALUES ($1, $2, 'adopted', 'available', '2026-03-25')`,
+      [randomUUID(), returned]
+    );
+
+    const res = await getAdoptionImpact(deps, READER, {
+      startDate: '2026-03-01',
+      endDate: '2026-03-31',
+    });
+
+    expect(res.medianDaysToAdoption).toBe(10);
+    expect(res.returns).toBe(1);
+  });
+
+  it('reports no median when nothing was adopted in the range', async () => {
+    const { pool } = db;
+    const deps: HandlerDeps = {
+      pool,
+      nats: makeNatsDouble().connection,
+      rescueClient: RESCUE_CLIENT,
+    };
+    await insertAdopted(pool, RESCUE_ID, '2026-03-01', '2026-03-05');
+
+    const res = await getAdoptionImpact(deps, READER, {
+      startDate: '2027-01-01',
+      endDate: '2027-01-31',
+    });
+
+    expect(res.medianDaysToAdoption).toBeUndefined();
+    expect(res.returns).toBe(0);
+  });
+});

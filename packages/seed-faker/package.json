@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "license": "AGPL-3.0-only",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.0.0 <25.0.0"
   },
   "private": true,
   "description": "Dev-only bulk-data ('spam') seeding toolkit: env-guard, seeded UK Faker, and a batched bulk-insert helper. Shared by each service's db:spam script, and home of the db:seed production/staging guard. NEVER imported by service runtime code — it exists purely to seed or flood a development database.",

@@ -2,7 +2,7 @@
   "name": "@adopt-dont-shop/lib.{{LIB_NAME}}",
   "version": "1.0.0",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.0.0 <25.0.0"
   },
   "description": "{{LIB_DESCRIPTION}}",
   "type": "module",
@@ -44,7 +44,7 @@
   "author": "Adopt Don't Shop Team",
   "license": "AGPL-3.0-only",
   "dependencies": {
-    "react": "^19.2.7"
+    "react": "catalog:"
   },
   "devDependencies": {
     "@adopt-dont-shop/eslint-config-base": "workspace:*",

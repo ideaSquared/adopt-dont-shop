@@ -729,6 +729,19 @@ export interface ListFosterPlacementsResponse {
   placements: FosterPlacement[];
 }
 
+export interface CountFosterPlacementsRequest {
+  rescueId?:
+    | string
+    | undefined;
+  /** Inclusive bounds on the placement's start_date; each optional. */
+  startDate?: string | undefined;
+  endDate?: string | undefined;
+}
+
+export interface CountFosterPlacementsResponse {
+  count: number;
+}
+
 export interface GetFosterPlacementRequest {
   placementId: string;
 }
@@ -810,6 +823,12 @@ export interface ApplicationQuestion {
   isRequired: boolean;
   createdAt: string;
   updatedAt: string;
+  /**
+   * 'enquiry' | 'full' — raw string (varchar + CHECK in Postgres), same
+   * convention as category/question_type. A rescue running single-stage applications
+   * never sets 'enquiry', so every question stays 'full'.
+   */
+  stage: string;
 }
 
 export interface ListApplicationQuestionsRequest {
@@ -831,6 +850,8 @@ export interface CreateApplicationQuestionRequest {
   options: string[];
   displayOrder: number;
   isRequired: boolean;
+  /** Unset defaults to 'full' (single-stage behaviour). */
+  stage?: string | undefined;
 }
 
 export interface CreateApplicationQuestionResponse {
@@ -856,6 +877,7 @@ export interface UpdateApplicationQuestionRequest {
   displayOrder?: number | undefined;
   isRequired?: boolean | undefined;
   isEnabled?: boolean | undefined;
+  stage?: string | undefined;
 }
 
 export interface UpdateApplicationQuestionResponse {
@@ -6102,6 +6124,188 @@ export const ListFosterPlacementsResponse: MessageFns<ListFosterPlacementsRespon
   },
 };
 
+function createBaseCountFosterPlacementsRequest(): CountFosterPlacementsRequest {
+  return { rescueId: undefined, startDate: undefined, endDate: undefined };
+}
+
+export const CountFosterPlacementsRequest: MessageFns<CountFosterPlacementsRequest> = {
+  encode(message: CountFosterPlacementsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== undefined) {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.startDate !== undefined) {
+      writer.uint32(18).string(message.startDate);
+    }
+    if (message.endDate !== undefined) {
+      writer.uint32(26).string(message.endDate);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CountFosterPlacementsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCountFosterPlacementsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.startDate = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.endDate = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CountFosterPlacementsRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : undefined,
+      startDate: isSet(object.startDate)
+        ? globalThis.String(object.startDate)
+        : isSet(object.start_date)
+        ? globalThis.String(object.start_date)
+        : undefined,
+      endDate: isSet(object.endDate)
+        ? globalThis.String(object.endDate)
+        : isSet(object.end_date)
+        ? globalThis.String(object.end_date)
+        : undefined,
+    };
+  },
+
+  toJSON(message: CountFosterPlacementsRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== undefined) {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.startDate !== undefined) {
+      obj.startDate = message.startDate;
+    }
+    if (message.endDate !== undefined) {
+      obj.endDate = message.endDate;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CountFosterPlacementsRequest>, I>>(base?: I): CountFosterPlacementsRequest {
+    return CountFosterPlacementsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CountFosterPlacementsRequest>, I>>(object: I): CountFosterPlacementsRequest {
+    const message = createBaseCountFosterPlacementsRequest();
+    message.rescueId = object.rescueId ?? undefined;
+    message.startDate = object.startDate ?? undefined;
+    message.endDate = object.endDate ?? undefined;
+    return message;
+  },
+};
+
+function createBaseCountFosterPlacementsResponse(): CountFosterPlacementsResponse {
+  return { count: 0 };
+}
+
+export const CountFosterPlacementsResponse: MessageFns<CountFosterPlacementsResponse> = {
+  encode(message: CountFosterPlacementsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.count !== 0) {
+      writer.uint32(8).uint32(message.count);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CountFosterPlacementsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCountFosterPlacementsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.count = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CountFosterPlacementsResponse {
+    return { count: isSet(object.count) ? globalThis.Number(object.count) : 0 };
+  },
+
+  toJSON(message: CountFosterPlacementsResponse): unknown {
+    const obj: any = {};
+    if (message.count !== 0) {
+      obj.count = Math.round(message.count);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CountFosterPlacementsResponse>, I>>(base?: I): CountFosterPlacementsResponse {
+    return CountFosterPlacementsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CountFosterPlacementsResponse>, I>>(
+    object: I,
+  ): CountFosterPlacementsResponse {
+    const message = createBaseCountFosterPlacementsResponse();
+    message.count = object.count ?? 0;
+    return message;
+  },
+};
+
 function createBaseGetFosterPlacementRequest(): GetFosterPlacementRequest {
   return { placementId: "" };
 }
@@ -7065,6 +7269,7 @@ function createBaseApplicationQuestion(): ApplicationQuestion {
     isRequired: false,
     createdAt: "",
     updatedAt: "",
+    stage: "",
   };
 }
 
@@ -7114,6 +7319,9 @@ export const ApplicationQuestion: MessageFns<ApplicationQuestion> = {
     }
     if (message.updatedAt !== "") {
       writer.uint32(122).string(message.updatedAt);
+    }
+    if (message.stage !== "") {
+      writer.uint32(130).string(message.stage);
     }
     return writer;
   },
@@ -7251,6 +7459,14 @@ export const ApplicationQuestion: MessageFns<ApplicationQuestion> = {
             message.updatedAt = reader.string();
             continue;
           }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.stage = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7326,6 +7542,7 @@ export const ApplicationQuestion: MessageFns<ApplicationQuestion> = {
         : isSet(object.updated_at)
         ? globalThis.String(object.updated_at)
         : "",
+      stage: isSet(object.stage) ? globalThis.String(object.stage) : "",
     };
   },
 
@@ -7376,6 +7593,9 @@ export const ApplicationQuestion: MessageFns<ApplicationQuestion> = {
     if (message.updatedAt !== "") {
       obj.updatedAt = message.updatedAt;
     }
+    if (message.stage !== "") {
+      obj.stage = message.stage;
+    }
     return obj;
   },
 
@@ -7399,6 +7619,7 @@ export const ApplicationQuestion: MessageFns<ApplicationQuestion> = {
     message.isRequired = object.isRequired ?? false;
     message.createdAt = object.createdAt ?? "";
     message.updatedAt = object.updatedAt ?? "";
+    message.stage = object.stage ?? "";
     return message;
   },
 };
@@ -7565,6 +7786,7 @@ function createBaseCreateApplicationQuestionRequest(): CreateApplicationQuestion
     options: [],
     displayOrder: 0,
     isRequired: false,
+    stage: undefined,
   };
 }
 
@@ -7599,6 +7821,9 @@ export const CreateApplicationQuestionRequest: MessageFns<CreateApplicationQuest
     }
     if (message.isRequired !== false) {
       writer.uint32(80).bool(message.isRequired);
+    }
+    if (message.stage !== undefined) {
+      writer.uint32(90).string(message.stage);
     }
     return writer;
   },
@@ -7696,6 +7921,14 @@ export const CreateApplicationQuestionRequest: MessageFns<CreateApplicationQuest
             message.isRequired = reader.bool();
             continue;
           }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.stage = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7750,6 +7983,7 @@ export const CreateApplicationQuestionRequest: MessageFns<CreateApplicationQuest
         : isSet(object.is_required)
         ? globalThis.Boolean(object.is_required)
         : false,
+      stage: isSet(object.stage) ? globalThis.String(object.stage) : undefined,
     };
   },
 
@@ -7785,6 +8019,9 @@ export const CreateApplicationQuestionRequest: MessageFns<CreateApplicationQuest
     if (message.isRequired !== false) {
       obj.isRequired = message.isRequired;
     }
+    if (message.stage !== undefined) {
+      obj.stage = message.stage;
+    }
     return obj;
   },
 
@@ -7807,6 +8044,7 @@ export const CreateApplicationQuestionRequest: MessageFns<CreateApplicationQuest
     message.options = object.options?.map((e) => e) || [];
     message.displayOrder = object.displayOrder ?? 0;
     message.isRequired = object.isRequired ?? false;
+    message.stage = object.stage ?? undefined;
     return message;
   },
 };
@@ -8044,6 +8282,7 @@ function createBaseUpdateApplicationQuestionRequest(): UpdateApplicationQuestion
     displayOrder: undefined,
     isRequired: undefined,
     isEnabled: undefined,
+    stage: undefined,
   };
 }
 
@@ -8078,6 +8317,9 @@ export const UpdateApplicationQuestionRequest: MessageFns<UpdateApplicationQuest
     }
     if (message.isEnabled !== undefined) {
       writer.uint32(80).bool(message.isEnabled);
+    }
+    if (message.stage !== undefined) {
+      writer.uint32(90).string(message.stage);
     }
     return writer;
   },
@@ -8175,6 +8417,14 @@ export const UpdateApplicationQuestionRequest: MessageFns<UpdateApplicationQuest
             message.isEnabled = reader.bool();
             continue;
           }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.stage = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -8229,6 +8479,7 @@ export const UpdateApplicationQuestionRequest: MessageFns<UpdateApplicationQuest
         : isSet(object.is_enabled)
         ? globalThis.Boolean(object.is_enabled)
         : undefined,
+      stage: isSet(object.stage) ? globalThis.String(object.stage) : undefined,
     };
   },
 
@@ -8264,6 +8515,9 @@ export const UpdateApplicationQuestionRequest: MessageFns<UpdateApplicationQuest
     if (message.isEnabled !== undefined) {
       obj.isEnabled = message.isEnabled;
     }
+    if (message.stage !== undefined) {
+      obj.stage = message.stage;
+    }
     return obj;
   },
 
@@ -8286,6 +8540,7 @@ export const UpdateApplicationQuestionRequest: MessageFns<UpdateApplicationQuest
     message.displayOrder = object.displayOrder ?? undefined;
     message.isRequired = object.isRequired ?? undefined;
     message.isEnabled = object.isEnabled ?? undefined;
+    message.stage = object.stage ?? undefined;
     return message;
   },
 };
@@ -10376,6 +10631,24 @@ export const RescueServiceService = {
       Buffer.from(ListFosterPlacementsResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): ListFosterPlacementsResponse => ListFosterPlacementsResponse.decode(value),
   },
+  /**
+   * Count foster placements that STARTED in a date range (start_date within
+   * the inclusive range), excluding cancelled placements. Same scoping as
+   * ListFosterPlacements: `foster.read` for the rescue; without rescue_id
+   * non-super_admins are pinned to their own verified rescue. Aggregate only:
+   * no placement rows or foster-user ids leave the service.
+   */
+  countFosterPlacements: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/CountFosterPlacements" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CountFosterPlacementsRequest): Buffer =>
+      Buffer.from(CountFosterPlacementsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CountFosterPlacementsRequest => CountFosterPlacementsRequest.decode(value),
+    responseSerialize: (value: CountFosterPlacementsResponse): Buffer =>
+      Buffer.from(CountFosterPlacementsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CountFosterPlacementsResponse => CountFosterPlacementsResponse.decode(value),
+  },
   /** Fetch a single foster placement by id. */
   getFosterPlacement: {
     path: "/adopt_dont_shop.rescue.v1.RescueService/GetFosterPlacement" as const,
@@ -10807,6 +11080,14 @@ export interface RescueServiceServer extends UntypedServiceImplementation {
    * status). Caller MUST have `foster.read` for the rescue.
    */
   listFosterPlacements: handleUnaryCall<ListFosterPlacementsRequest, ListFosterPlacementsResponse>;
+  /**
+   * Count foster placements that STARTED in a date range (start_date within
+   * the inclusive range), excluding cancelled placements. Same scoping as
+   * ListFosterPlacements: `foster.read` for the rescue; without rescue_id
+   * non-super_admins are pinned to their own verified rescue. Aggregate only:
+   * no placement rows or foster-user ids leave the service.
+   */
+  countFosterPlacements: handleUnaryCall<CountFosterPlacementsRequest, CountFosterPlacementsResponse>;
   /** Fetch a single foster placement by id. */
   getFosterPlacement: handleUnaryCall<GetFosterPlacementRequest, GetFosterPlacementResponse>;
   /**
@@ -11284,6 +11565,28 @@ export interface RescueServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: ListFosterPlacementsResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Count foster placements that STARTED in a date range (start_date within
+   * the inclusive range), excluding cancelled placements. Same scoping as
+   * ListFosterPlacements: `foster.read` for the rescue; without rescue_id
+   * non-super_admins are pinned to their own verified rescue. Aggregate only:
+   * no placement rows or foster-user ids leave the service.
+   */
+  countFosterPlacements(
+    request: CountFosterPlacementsRequest,
+    callback: (error: ServiceError | null, response: CountFosterPlacementsResponse) => void,
+  ): ClientUnaryCall;
+  countFosterPlacements(
+    request: CountFosterPlacementsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CountFosterPlacementsResponse) => void,
+  ): ClientUnaryCall;
+  countFosterPlacements(
+    request: CountFosterPlacementsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CountFosterPlacementsResponse) => void,
   ): ClientUnaryCall;
   /** Fetch a single foster placement by id. */
   getFosterPlacement(

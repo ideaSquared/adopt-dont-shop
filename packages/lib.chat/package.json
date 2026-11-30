@@ -2,7 +2,7 @@
   "name": "@adopt-dont-shop/lib.chat",
   "version": "1.0.0",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.0.0 <25.0.0"
   },
   "description": "Real-time chat and messaging functionality",
   "type": "module",
@@ -60,8 +60,8 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.0.0",
     "@vanilla-extract/css": "^1.21.3",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "react-router": "^8.5.2"
   },
   "peerDependencies": {

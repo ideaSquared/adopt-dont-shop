@@ -21,6 +21,7 @@ import {
   missingCoverageMetrics,
 } from './lib/ratchet-coverage-core.mjs';
 import { isWorkspaceCovered } from './lib/template-engine.mjs';
+import { addDevVolume, addViteAlias } from './lib/wire-new-lib.mjs';
 
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 
@@ -47,6 +48,59 @@ const WORKSPACE_MANIFEST = [
   '',
 ].join('\n');
 
+// Fixture copies of the two central files `pnpm new-lib` edits. The real ones are
+// never touched by tests. Shapes mirror the repo: an alphabetical list with one
+// out-of-order tail entry and one entry prettier wraps over several lines.
+const VITE_FIXTURE = [
+  "import { resolve } from 'path';",
+  '',
+  'export function getLibraryAliases(appDir: string, mode: string) {',
+  '  const componentsAlias = {',
+  "    '@adopt-dont-shop/lib.components': resolve(appDir, '../../packages/lib.components/src'),",
+  '  };',
+  '',
+  "  if (mode !== 'development') {",
+  '    return componentsAlias;',
+  '  }',
+  '',
+  '  const libraryAliases = {',
+  '    ...componentsAlias,',
+  "    '@adopt-dont-shop/lib.account': resolve(appDir, '../../packages/lib.account/src'),",
+  "    '@adopt-dont-shop/lib.chat': resolve(appDir, '../../packages/lib.chat/src'),",
+  "    '@adopt-dont-shop/lib.support-tickets': resolve(",
+  '      appDir,',
+  "      '../../packages/lib.support-tickets/src'",
+  '    ),',
+  "    '@adopt-dont-shop/lib.invitations': resolve(appDir, '../../packages/lib.invitations/src'),",
+  '  };',
+  '',
+  '  return libraryAliases;',
+  '}',
+  '',
+].join('\n');
+
+const COMPOSE_FIXTURE = [
+  'name: adopt-dont-shop',
+  '',
+  'x-dev-volumes: &dev-volumes',
+  '  - .:/app',
+  '  - /app/node_modules',
+  '  - /app/apps/admin/node_modules',
+  '  - /app/packages/lib.account/node_modules',
+  '  - /app/packages/lib.chat/node_modules',
+  '  - /app/packages/proto/node_modules',
+  '  - /app/services/auth/node_modules',
+  '',
+  'services:',
+  '  database:',
+  '    image: postgres',
+  '',
+].join('\n');
+
+const aliasKeys = source =>
+  [...source.matchAll(/^ {4}'(@adopt-dont-shop\/lib\.[^']+)':/gm)].map(m => m[1]);
+const volumeMounts = source => [...source.matchAll(/^ {2}- (\/app\/\S+)$/gm)].map(m => m[1]);
+
 let root;
 
 beforeEach(() => {
@@ -54,6 +108,9 @@ beforeEach(() => {
   // The generators resolve their output base from ADS_GENERATOR_ROOT and read
   // pnpm-workspace.yaml from it, so seed a realistic manifest.
   writeFileSync(join(root, 'pnpm-workspace.yaml'), WORKSPACE_MANIFEST);
+  // new-lib also edits these two central files under the same root.
+  writeFileSync(join(root, 'vite.shared.config.ts'), VITE_FIXTURE);
+  writeFileSync(join(root, 'docker-compose.dev.yml'), COMPOSE_FIXTURE);
 });
 
 afterEach(() => {
@@ -187,6 +244,107 @@ describe('pnpm new-lib (create-new-lib.js)', () => {
     // dependency — the old generator printed an unresolvable lib-<name>.
     expect(output).toContain('"@adopt-dont-shop/lib.widgets": "workspace:*"');
     expect(output).not.toContain('lib-widgets');
+  });
+});
+
+describe('pnpm new-lib central wiring (vite alias + dev volume)', () => {
+  it.each(['service', 'utility'])(
+    'adds the vite alias and the dev volume for a %s lib, in sorted position',
+    type => {
+      runGenerator('create-new-lib.js', ['billing', `--type=${type}`, '--skip-install']);
+
+      const vite = readFileSync(join(root, 'vite.shared.config.ts'), 'utf8');
+      expect(vite).toContain(
+        "    '@adopt-dont-shop/lib.billing': resolve(appDir, '../../packages/lib.billing/src'),"
+      );
+      expect(aliasKeys(vite)).toEqual([
+        '@adopt-dont-shop/lib.components',
+        '@adopt-dont-shop/lib.account',
+        '@adopt-dont-shop/lib.billing',
+        '@adopt-dont-shop/lib.chat',
+        '@adopt-dont-shop/lib.support-tickets',
+        '@adopt-dont-shop/lib.invitations',
+      ]);
+
+      const compose = readFileSync(join(root, 'docker-compose.dev.yml'), 'utf8');
+      expect(volumeMounts(compose)).toEqual([
+        '/app/node_modules',
+        '/app/apps/admin/node_modules',
+        '/app/packages/lib.account/node_modules',
+        '/app/packages/lib.billing/node_modules',
+        '/app/packages/lib.chat/node_modules',
+        '/app/packages/proto/node_modules',
+        '/app/services/auth/node_modules',
+      ]);
+    }
+  );
+
+  it('does not duplicate entries when the generator runs again for the same name', () => {
+    runGenerator('create-new-lib.js', ['billing', '--type=utility', '--skip-install']);
+    const viteOnce = readFileSync(join(root, 'vite.shared.config.ts'), 'utf8');
+    const composeOnce = readFileSync(join(root, 'docker-compose.dev.yml'), 'utf8');
+
+    // Remove the scaffold so the generator runs again rather than refusing.
+    rmSync(join(root, 'packages', 'lib.billing'), { recursive: true });
+    runGenerator('create-new-lib.js', ['billing', '--type=utility', '--skip-install']);
+
+    expect(readFileSync(join(root, 'vite.shared.config.ts'), 'utf8')).toBe(viteOnce);
+    expect(readFileSync(join(root, 'docker-compose.dev.yml'), 'utf8')).toBe(composeOnce);
+  });
+
+  it('wraps a long alias exactly as prettier does for the existing long entries', () => {
+    const vite = addViteAlias(VITE_FIXTURE, 'a-very-long-library-name-for-wrapping');
+    expect(vite).toContain(
+      [
+        "    '@adopt-dont-shop/lib.a-very-long-library-name-for-wrapping': resolve(",
+        '      appDir,',
+        "      '../../packages/lib.a-very-long-library-name-for-wrapping/src'",
+        '    ),',
+      ].join('\n')
+    );
+    expect(vite.split('\n').every(line => line.length <= 100)).toBe(true);
+  });
+
+  it('appends after the last entry when the new lib sorts after every existing one', () => {
+    const vite = addViteAlias(VITE_FIXTURE, 'zebra');
+    expect(aliasKeys(vite).at(-1)).toBe('@adopt-dont-shop/lib.zebra');
+    expect(vite).toContain('  };\n\n  return libraryAliases;');
+
+    const compose = addDevVolume(COMPOSE_FIXTURE, 'zebra');
+    expect(volumeMounts(compose)).toContain('/app/packages/lib.zebra/node_modules');
+    expect(compose).toContain('  - /app/services/auth/node_modules\n\nservices:');
+  });
+
+  it('leaves a source that already has the entry byte-identical', () => {
+    expect(addViteAlias(VITE_FIXTURE, 'chat')).toBe(VITE_FIXTURE);
+    expect(addDevVolume(COMPOSE_FIXTURE, 'chat')).toBe(COMPOSE_FIXTURE);
+  });
+
+  it('fails loudly, creating nothing, when the vite alias block is missing', () => {
+    const broken = 'export const nothing = 1;\n';
+    writeFileSync(join(root, 'vite.shared.config.ts'), broken);
+
+    expect(() => addViteAlias(broken, 'billing')).toThrow(/libraryAliases/);
+    expect(() =>
+      runGenerator('create-new-lib.js', ['billing', '--type=utility', '--skip-install'])
+    ).toThrow();
+    expect(existsSync(join(root, 'packages', 'lib.billing'))).toBe(false);
+    // Neither central file may be half-edited.
+    expect(readFileSync(join(root, 'vite.shared.config.ts'), 'utf8')).toBe(broken);
+    expect(readFileSync(join(root, 'docker-compose.dev.yml'), 'utf8')).toBe(COMPOSE_FIXTURE);
+  });
+
+  it('fails loudly when the x-dev-volumes anchor is missing', () => {
+    expect(() => addDevVolume('services:\n  a: {}\n', 'billing')).toThrow(/x-dev-volumes/);
+  });
+
+  it('no longer prints a manual-step reminder for the alias or the volume', () => {
+    const output = runGenerator('create-new-lib.js', [
+      'billing',
+      '--type=utility',
+      '--skip-install',
+    ]);
+    expect(output).not.toContain('manual step');
   });
 });
 

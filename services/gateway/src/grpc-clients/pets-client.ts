@@ -20,6 +20,8 @@ import {
   type CreatePetResponse,
   type DeletePetRequest,
   type DeletePetResponse,
+  type GetAdoptionImpactRequest,
+  type GetAdoptionImpactResponse,
   type GetAdoptionsByTypeRequest,
   type GetAdoptionsByTypeResponse,
   type GetAdoptionTrendRequest,
@@ -84,6 +86,10 @@ export type PetsClient = {
     req: GetAdoptionTrendRequest,
     metadata: Metadata
   ): Promise<GetAdoptionTrendResponse>;
+  getAdoptionImpact(
+    req: GetAdoptionImpactRequest,
+    metadata: Metadata
+  ): Promise<GetAdoptionImpactResponse>;
   getAdoptionsByType(
     req: GetAdoptionsByTypeRequest,
     metadata: Metadata
@@ -185,6 +191,7 @@ export const createPetsClient = (opts: CreatePetsClientOptions): PetsClient => {
     getFavoriteStatus: (req, metadata) => callUnary(stub.getFavoriteStatus, req, metadata, true),
     listUserFavorites: (req, metadata) => callUnary(stub.listUserFavorites, req, metadata, true),
     getAdoptionTrend: (req, metadata) => callUnary(stub.getAdoptionTrend, req, metadata, true),
+    getAdoptionImpact: (req, metadata) => callUnary(stub.getAdoptionImpact, req, metadata, true),
     getAdoptionsByType: (req, metadata) => callUnary(stub.getAdoptionsByType, req, metadata, true),
     getTopRescuesByAdoptions: (req, metadata) =>
       callUnary(stub.getTopRescuesByAdoptions, req, metadata, true),

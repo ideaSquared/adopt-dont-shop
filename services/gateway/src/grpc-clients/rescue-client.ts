@@ -31,6 +31,8 @@ import {
   type GetRescueLocationsResponse,
   type CreateApplicationQuestionRequest,
   type CreateApplicationQuestionResponse,
+  type CountFosterPlacementsRequest,
+  type CountFosterPlacementsResponse,
   type CreateFosterPlacementRequest,
   type CreateFosterPlacementResponse,
   type DeleteApplicationQuestionRequest,
@@ -177,6 +179,10 @@ export type RescueClient = {
     req: ListFosterPlacementsRequest,
     metadata: Metadata
   ): Promise<ListFosterPlacementsResponse>;
+  countFosterPlacements(
+    req: CountFosterPlacementsRequest,
+    metadata: Metadata
+  ): Promise<CountFosterPlacementsResponse>;
   getFosterPlacement(
     req: GetFosterPlacementRequest,
     metadata: Metadata
@@ -326,6 +332,8 @@ export const createRescueClient = (opts: CreateRescueClientOptions): RescueClien
       callUnary(stub.listRescueInvitations, req, metadata, true),
     listFosterPlacements: (req, metadata) =>
       callUnary(stub.listFosterPlacements, req, metadata, true),
+    countFosterPlacements: (req, metadata) =>
+      callUnary(stub.countFosterPlacements, req, metadata, true),
     getFosterPlacement: (req, metadata) => callUnary(stub.getFosterPlacement, req, metadata, true),
     getInvitationByToken: (req, metadata) =>
       callUnary(stub.getInvitationByToken, req, metadata, true),

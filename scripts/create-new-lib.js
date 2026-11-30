@@ -5,13 +5,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { exec } from 'child_process';
 import { promisify } from 'util';
-import {
-  ROOT_DIR,
-  copyTemplateDir,
-  log,
-  registerWorkspace,
-  remindDevVolumesMount,
-} from './lib/template-engine.mjs';
+import { ROOT_DIR, copyTemplateDir, log, registerWorkspace } from './lib/template-engine.mjs';
+import { applyLibWiring, planLibWiring } from './lib/wire-new-lib.mjs';
 
 const execAsync = promisify(exec);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -152,6 +147,10 @@ async function main() {
   const vars = buildVars(libName, libDescription);
 
   try {
+    // Plan the central vite alias + dev volume edits first: if either anchor is
+    // missing this throws before anything is written.
+    const wiringPlan = planLibWiring(ROOT_DIR, libName);
+
     // Copy shared scaffolding (vitest config, eslint, dockerfile, README, etc.).
     copyTemplateDir(path.join(TEMPLATES_DIR, 'common'), libDir, vars);
 
@@ -168,12 +167,15 @@ async function main() {
 
     registerWorkspace(libRelPath);
 
+    for (const file of applyLibWiring(wiringPlan)) {
+      log(`🔌 Wired lib.${libName} into ${path.relative(ROOT_DIR, file)}`, 'green');
+    }
+
     if (!skipInstall) {
       await installDependencies(libDir);
     }
 
     printSuccess(libName, libType);
-    remindDevVolumesMount(libRelPath);
   } catch (error) {
     log(`❌ Error creating library: ${error.message}`, 'red');
     process.exit(1);
@@ -183,6 +185,9 @@ async function main() {
 function printSuccess(libName, libType) {
   log('', 'reset');
   log('🎉 Library created successfully!', 'green');
+  log('', 'reset');
+  log('🔌 Already done for you: Vite dev alias (vite.shared.config.ts) and', 'cyan');
+  log('   Docker dev node_modules mount (docker-compose.dev.yml x-dev-volumes).', 'cyan');
   log('', 'reset');
   log('📋 Next steps:', 'bright');
   log(`   1. cd packages/lib.${libName}`, 'cyan');

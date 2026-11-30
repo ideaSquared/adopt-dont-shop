@@ -42,6 +42,7 @@ import {
   getFosterPlacement,
   getInvitationByToken,
   getMyStaffMembership,
+  countFosterPlacements,
   listFosterPlacements,
   listRescueInvitations,
   listStaffMembers,
@@ -103,6 +104,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     removeStaffMember: adapt(removeStaffMember, { deps, logger }),
     createFosterPlacement: adapt(makeCreateFosterPlacement(petsClient), { deps, logger }),
     listFosterPlacements: adapt(listFosterPlacements, { deps, logger }),
+    countFosterPlacements: adapt(countFosterPlacements, { deps, logger }),
     getFosterPlacement: adapt(getFosterPlacement, { deps, logger }),
     endFosterPlacement: adapt(endFosterPlacement, { deps, logger }),
     // Public — the invitation token is the credential.

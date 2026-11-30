@@ -965,6 +965,8 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
       applicationsClient: opts.applicationsClient,
       // Optional — enables POST /analytics/email-report when configured.
       notificationsClient: opts.notificationsClient,
+      // Optional — adds foster placements to the impact report.
+      rescueClient: opts.rescueClient,
     });
   }
 

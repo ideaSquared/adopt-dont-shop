@@ -2,7 +2,7 @@
   "name": "@adopt-dont-shop/lib.support-tickets",
   "version": "1.0.0",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.0.0 <25.0.0"
   },
   "description": "Support ticket management functionality",
   "type": "module",
@@ -46,7 +46,7 @@
   "license": "AGPL-3.0-only",
   "dependencies": {
     "@adopt-dont-shop/lib.api": "workspace:*",
-    "react": "^19.3.1",
+    "react": "catalog:",
     "zod": "^4.6.6"
   },
   "devDependencies": {
@@ -54,7 +54,7 @@
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
-    "react-dom": "^19.3.1"
+    "react-dom": "catalog:"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",

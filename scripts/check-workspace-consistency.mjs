@@ -825,7 +825,8 @@ export function checkTemplateDepDrift(templateFile, templatePkg, rootPkg) {
   const declared = { ...(templatePkg.dependencies || {}), ...(templatePkg.devDependencies || {}) };
   for (const dep of TEMPLATE_TRACKED_DEPS) {
     const templateRange = declared[dep];
-    if (!templateRange) continue;
+    // `catalog:` resolves to the range declared once in pnpm-workspace.yaml (ADS-1415).
+    if (!templateRange || templateRange === 'catalog:') continue;
     const rootRange = rootAuthoritativeRange(rootPkg, dep);
     if (!rootRange) continue;
     // Dependency-free on purpose: CI's workspace-drift job runs this script

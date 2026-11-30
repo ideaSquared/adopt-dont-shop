@@ -51,6 +51,8 @@ import {
   type GetAdoptionsByTypeResponse,
   type GetAdoptionTrendRequest,
   type GetAdoptionTrendResponse,
+  type GetAdoptionImpactRequest,
+  type GetAdoptionImpactResponse,
   type GetAdoptionStatsRequest,
   type GetAdoptionStatsResponse,
   type GetPetFacetsRequest,
@@ -1813,6 +1815,69 @@ export async function getPetFacets(
       { name: 'type', values: typeValues },
       { name: 'size', values: sizeValues },
     ],
+  };
+}
+
+// --- GetAdoptionImpact ---------------------------------------------------
+
+// Impact-report figures for a date range, scoped like GetStats.
+//
+//   median_days_to_adoption: median of (adopted_date - created_at) in days over
+//     live pets whose status is 'adopted' and whose adopted_date falls in the
+//     range. Start = created_at (the pet's record creation, the same start the
+//     existing average and per-breed figures use, so they reconcile); end =
+//     adopted_date (stamped when the pet moves to 'adopted'). available_since is
+//     not used: it is re-stamped every time the pet becomes available again.
+//     NULL (surfaced as absent) when no pet was adopted in the range.
+//   returns: adopted -> available rows in pets.pet_status_transitions whose
+//     transitioned_at falls in the range, for live pets of the scoped rescue.
+//     That transition is the only way the status machine lets an adopted pet
+//     re-list ("adoption fell through / returned"); it also covers an adoption
+//     that fell through after being recorded, which the schema cannot tell apart.
+//
+// Both bounds are inclusive, matching GetAdoptionTrend.
+export async function getAdoptionImpact(
+  deps: HandlerDeps,
+  principal: Principal,
+  req: GetAdoptionImpactRequest
+): Promise<GetAdoptionImpactResponse> {
+  if (!hasPermission(principal, PETS_READ)) {
+    throw new HandlerError('PERMISSION_DENIED', `'${PETS_READ}' required`);
+  }
+  const rescueScope = resolveRescueScope(principal, req.rescueIdFilter);
+
+  const { rows } = await deps.pool.query<{ median_days: string | null; returns: string }>(
+    `
+    SELECT
+      (SELECT percentile_cont(0.5) WITHIN GROUP (
+                ORDER BY EXTRACT(epoch FROM (p.adopted_date - p.created_at)) / 86400)
+         FROM pets.pets p
+        WHERE p.deleted_at IS NULL
+          AND p.status = 'adopted'
+          AND p.adopted_date IS NOT NULL
+          AND p.adopted_date >= p.created_at
+          AND ($1::uuid IS NULL OR p.rescue_id = $1::uuid)
+          AND ($2::timestamptz IS NULL OR p.adopted_date >= $2::timestamptz)
+          AND ($3::timestamptz IS NULL OR p.adopted_date <= $3::timestamptz)
+      )::text AS median_days,
+      (SELECT COUNT(*)
+         FROM pets.pet_status_transitions t
+         JOIN pets.pets p ON p.pet_id = t.pet_id
+        WHERE p.deleted_at IS NULL
+          AND t.from_status = 'adopted'
+          AND t.to_status = 'available'
+          AND ($1::uuid IS NULL OR p.rescue_id = $1::uuid)
+          AND ($2::timestamptz IS NULL OR t.transitioned_at >= $2::timestamptz)
+          AND ($3::timestamptz IS NULL OR t.transitioned_at <= $3::timestamptz)
+      )::text AS returns
+    `,
+    [rescueScope, req.startDate ?? null, req.endDate ?? null]
+  );
+
+  const row = rows[0];
+  return {
+    medianDaysToAdoption: row?.median_days ? Number.parseFloat(row.median_days) : undefined,
+    returns: Number.parseInt(row?.returns ?? '0', 10),
   };
 }
 
