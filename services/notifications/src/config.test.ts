@@ -160,6 +160,22 @@ describe('loadConfig', () => {
     ).toThrow(/FRONTEND_URL/);
   });
 
+  it('lets staging run the console email provider, so it sends no real email', () => {
+    const staging = {
+      NODE_ENV: 'production',
+      FRONTEND_URL: 'https://app.example.com',
+      RESCUE_FRONTEND_URL: 'https://rescue.example.com',
+      DATABASE_URL: VALID_DB_URL,
+      EMAIL_PROVIDER: 'console',
+      PUSH_PROVIDER: 'none',
+    };
+    expect(loadConfig({ ...staging, DEPLOY_ENV: 'staging' }).emailProvider).toEqual({
+      kind: 'console',
+    });
+    expect(() => loadConfig({ ...staging, DEPLOY_ENV: 'production' })).toThrow(/EMAIL_PROVIDER/);
+    expect(() => loadConfig(staging)).toThrow(/EMAIL_PROVIDER/);
+  });
+
   it("rejects PUSH_PROVIDER='console' in production", () => {
     expect(() =>
       loadConfig({

@@ -215,7 +215,13 @@ Vitest's 10 s timeout. When a file has several such tests, create the schema onc
 `createTestDatabase(options)` in `beforeAll`, call the returned `drop()` in `afterAll`, and reset
 the rows the tests touch in `beforeEach` (e.g. `TRUNCATE ... CASCADE`). It takes the same options
 as `withTestDatabase` and returns `{ pool, drop }`.
-`services/pets/src/grpc/handlers.integration.test.ts` is the worked example.
+`services/pets/src/grpc/handlers.integration.test.ts` is the worked example; the auth and rescue
+integration files use the same shape (their `beforeEach` truncates the tables the tests write and
+keeps the seeded roles and grants). Vitest's hooks share
+the 10 s default of the tests, so pass a longer timeout to `beforeAll`/`afterAll` (the pets file uses
+120 s). If setup fails part-way (a migration throws), `createTestDatabase` drops the schema it
+created before rethrowing, so one failure cannot make the next file's `exactSchemaName` guard
+refuse to run.
 
 **Naming and skip convention.** Real-DB tests live in `*.integration.test.ts` files (not mixed
 into the regular `*.test.ts` suite) and their top-level `describe` is always guarded with

@@ -43,7 +43,7 @@ const findUserIdByEmail = async (
   return str(usersIn(res).find(u => str(u.email) === email)?.userId);
 };
 
-const withAccountHint = (userId: string, email: string, err: unknown): OpsError => {
+export const withAccountHint = (userId: string, email: string, err: unknown): OpsError => {
   const base =
     err instanceof OpsError
       ? err
@@ -59,9 +59,10 @@ const withAccountHint = (userId: string, email: string, err: unknown): OpsError 
 // an OpsError whose hint names the account if a step fails after it exists.
 export const createDemoAdopter = async (
   call: CallDownstream,
-  options: { readonly firstName?: string } = {}
+  options: { readonly firstName?: string; readonly lastName?: string } = {}
 ): Promise<DemoAdopter> => {
   const firstName = options.firstName ?? 'Demo';
+  const lastName = options.lastName ?? 'Adopter';
   const email = `demo-${randomString(ALPHANUMERIC, 10)}@example.com`;
   const password = generatePassword();
 
@@ -71,7 +72,7 @@ export const createDemoAdopter = async (
       email,
       password,
       firstName,
-      lastName: 'Adopter',
+      lastName,
       termsAccepted: true,
       privacyPolicyAccepted: true,
     },

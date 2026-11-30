@@ -484,15 +484,14 @@ services:
     container_name: ads_staging_notifications
     environment:
       <<: *service-env
-      # ADS-1302: production refuses to boot with EMAIL_PROVIDER/PUSH_PROVIDER
-      # unset or 'console' (services/notifications/src/config.ts) — every
-      # email/push notification would otherwise land in stdout, or the
-      # process crash-loops without these. PUSH_PROVIDER=none is allowed.
-      EMAIL_PROVIDER: resend
-      RESEND_API_KEY_FILE: /run/secrets/resend_api_key
-      # Resend's verified sending identity. loadEmailProviderConfig requires
-      # this literal env var (not the code default) whenever
-      # EMAIL_PROVIDER=resend, so it must be set here too or boot still fails.
+      # Staging sends no real email: it would cost money and reach real
+      # inboxes. The console provider marks each queued email sent without
+      # delivering it, and config.ts permits it under NODE_ENV=production only
+      # when DEPLOY_ENV=staging. Testers read an email's links back with
+      # `pnpm ops demo latest-email <address> -e staging`. Unset would still
+      # crash-loop (ADS-1302). PUSH_PROVIDER=none is allowed.
+      EMAIL_PROVIDER: console
+      # From-address written on queued emails.
       DEFAULT_FROM_EMAIL: "${DEFAULT_FROM_EMAIL:?Error: DEFAULT_FROM_EMAIL required}"
       # Client origin for verification / password-reset email links.
       FRONTEND_URL: "${FRONTEND_URL:?Error: FRONTEND_URL required}"

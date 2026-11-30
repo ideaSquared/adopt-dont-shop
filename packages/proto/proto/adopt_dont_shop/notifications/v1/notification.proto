@@ -107,6 +107,14 @@ service NotificationService {
   // a duplicate Send with the same key returns the same email_id.
   rpc SendEmail(SendEmailRequest) returns (SendEmailResponse);
 
+  // Read back the most recent email queued for an address: its subject and
+  // the links in its body. For environments where delivery is switched off
+  // (EMAIL_PROVIDER=console), so a tester can follow a verification, reset or
+  // invitation link that was never sent. Requires `emails.queue.manage`.
+  // PERMISSION_DENIED when a real provider is configured; NOT_FOUND when no
+  // email was queued for the address.
+  rpc GetLatestQueuedEmail(GetLatestQueuedEmailRequest) returns (GetLatestQueuedEmailResponse);
+
   // --- Email preferences ----------------------------------------------
   // Per-user opt-in/opt-out for the email channel.
 
@@ -807,6 +815,19 @@ message ListEmailTemplatesResponse {
   uint32 total = 2;
   uint32 page = 3;
   uint32 total_pages = 4;
+}
+
+message GetLatestQueuedEmailRequest {
+  string to_email = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+}
+
+message GetLatestQueuedEmailResponse {
+  string email_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string subject = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+  // Every link in the email body, in order. They carry one-time tokens.
+  repeated string links = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  // ISO 8601.
+  string queued_at = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 message GetEmailTemplateRequest {

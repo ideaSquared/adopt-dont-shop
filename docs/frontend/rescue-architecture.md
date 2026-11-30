@@ -49,6 +49,8 @@ Unauthenticated:
 /accept-invitation   AcceptInvitation
 /register-rescue     RegisterRescue
 /login               LoginPage
+/forgot-password     ForgotPasswordPage
+/reset-password      ResetPasswordPage
 *                    → redirect to /login
 ```
 
@@ -65,7 +67,7 @@ Authenticated (inside `ProtectedRoute` → `Layout`):
 /foster                 FosterCoordination
 /analytics              Analytics
 *                       NotFoundPage
-/accept-invitation, /register-rescue also resolve here; /login redirects to /
+/accept-invitation, /register-rescue, /reset-password also resolve here; /login redirects to /
 ```
 
 Pages are `lazy()`-imported. `Applications` and `Communication` are additionally wrapped in a

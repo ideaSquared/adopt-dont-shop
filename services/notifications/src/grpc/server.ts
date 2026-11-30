@@ -48,6 +48,7 @@ import {
   resetNotificationPreferences,
   updateNotificationPreferences,
 } from './notification-prefs-handlers.js';
+import { getLatestQueuedEmail } from './queued-email-handlers.js';
 import { type ServiceLogger } from '../logger.js';
 
 export type CreateGrpcServerOptions = {
@@ -98,6 +99,10 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
       logger,
     }),
     sendEmail: adapt(sendEmail, { deps: { pool, nats, authClient }, logger }),
+    getLatestQueuedEmail: adapt(getLatestQueuedEmail, {
+      deps: { pool, nats, emailDeliveryOff: config.emailProvider.kind === 'console' },
+      logger,
+    }),
     getEmailPreferences: adapt(getEmailPreferences, { deps: { pool, nats }, logger }),
     updateEmailPreferences: adapt(updateEmailPreferences, { deps: { pool, nats }, logger }),
     registerDeviceToken: adapt(registerDeviceTokenHandler, {

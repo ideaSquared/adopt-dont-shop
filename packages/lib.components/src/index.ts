@@ -128,9 +128,15 @@ export * from './components/ui/Stepper';
 export { Toast, ToastContainer } from './components/ui/Toast';
 export type { ToastContainerProps, ToastPosition, ToastProps } from './components/ui/Toast';
 
-// ADS-125: sonner-based toast notification system
+// ADS-125: app-wide toast notifications (in-house; styled by a static CSS file so it meets the CSP)
 export { Toaster, toast } from './components/ui/Toaster';
-export type { ToasterProps } from './components/ui/Toaster';
+export type {
+  ToastAction,
+  ToasterPosition,
+  ToasterProps,
+  ToastOptions,
+  ToastType,
+} from './components/ui/Toaster';
 
 // Types
 export type {

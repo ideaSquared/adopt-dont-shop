@@ -122,7 +122,7 @@ Services that call other services read a subset of `*_GRPC_URL` too: `services/a
 
 Verification and password-reset emails are sent by `services/notifications` (`src/nats/auth-emails.ts`) from the `auth.userRegistered` and `auth.passwordResetRequested` events, via the same `email_queue` and worker as every other email. The links are built from `FRONTEND_URL` (`/verify-email?token=` and `/reset-password?token=` on the client app): the notifications service defaults it to `http://localhost:3000` in development and refuses to boot in production without it. `docker-compose.yml` passes it through (default `http://localhost:3000`); `docker-compose.prod.yml` and `docker-compose.staging.yml` require it. Staff invitation emails (`rescue.staffInvited`, which carries the raw token like the reset event does) link to `${RESCUE_FRONTEND_URL}/accept-invitation?token=` on the rescue app; the notifications service defaults it to `http://localhost:3002` in development and refuses to boot in production without it, and the prod and staging compose files require it. The password-reset link goes to the app the user signs in to, from the event's `userType`: `rescue_staff` to `${RESCUE_FRONTEND_URL}/reset-password?token=`, `admin` / `moderator` / `super_admin` / `support_agent` to `${ADMIN_FRONTEND_URL}/reset-password?token=`, and anyone else (including events published before `userType` was added) to `FRONTEND_URL`. `ADMIN_FRONTEND_URL` defaults to `http://localhost:3001` in development; unlike the other two it is optional in production, where an unset or empty value falls back to `FRONTEND_URL` so existing deployments keep booting (admin reset links then open the client app, as before). `docker-compose.yml` passes it through (default `http://localhost:3001`); the prod and staging compose files pass it through empty when unset. In development with `EMAIL_PROVIDER=console` the email is printed in the `service-notifications` log (`pnpm docker:logs:services`); with `EMAIL_PROVIDER=ethereal` it appears in the Ethereal inbox.
 
-`RESEND_API_KEY` also accepts the `RESEND_API_KEY_FILE` file-secret form via `@adopt-dont-shop/config-secrets` (ADS-1302). `docker-compose.prod.yml` / `docker-compose.staging.yml` set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY_FILE: /run/secrets/resend_api_key` (see `secrets/README.md`) and `DEFAULT_FROM_EMAIL` on `service-notifications` — without these the service crash-loops under `NODE_ENV=production`.
+`RESEND_API_KEY` also accepts the `RESEND_API_KEY_FILE` file-secret form via `@adopt-dont-shop/config-secrets` (ADS-1302). `docker-compose.prod.yml` sets `EMAIL_PROVIDER=resend`, `RESEND_API_KEY_FILE: /run/secrets/resend_api_key` (see `secrets/README.md`) and `DEFAULT_FROM_EMAIL` on `service-notifications` — without these the service crash-loops under `NODE_ENV=production`. `docker-compose.staging.yml` sets `EMAIL_PROVIDER=console` instead, so staging sends no real email; the notifications service accepts `console` under `NODE_ENV=production` only when `DEPLOY_ENV=staging`. To follow a verification, reset or invitation link there (or in dev), run `pnpm ops demo latest-email <address>`, which returns the links from the latest email queued for that address.
 
 ```env
 # EMAIL_PROVIDER=resend            # the only provider permitted in production
@@ -320,8 +320,6 @@ Read by `service-ops`, the server half of `pnpm ops`. Dev needs none of it: `doc
 # CHOKIDAR_USEPOLLING=true
 # CHOKIDAR_INTERVAL=1000
 # CHOKIDAR_AWAITWRITEFINISH=2000
-# Same, for app.rescue's watcher.
-# WATCHPACK_POLLING=true
 ```
 
 ## Seed data (dev/test only)
@@ -348,7 +346,7 @@ How to seed and log in: `docs/operations/dev-seed-data.md`.
 | `BACKUP_ENDPOINT_URL`                         | GitHub repo variable → `scripts/snapshot-*.sh` | Optional. S3-compatible endpoint for non-AWS storage, e.g. Cloudflare R2 (`https://<account id>.r2.cloudflarestorage.com`). Unset means AWS S3. |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | GitHub repo secrets (restore drill only)       | The production host uses its own credentials; the GitHub-hosted drill runner needs read-only keys.                                              |
 
-Runbooks: `docs/db-backup-runbook.md`, `docs/operations/restore.md`, `docs/operations/snapshot-policy.md`.
+Runbooks: [`db-backup-runbook.md`](./db-backup-runbook.md), [`operations/restore-drills.md`](./operations/restore-drills.md), [`operations/snapshot-policy.md`](./operations/snapshot-policy.md).
 
 ## Deploy (host `/opt/ads/<env>/.env`)
 

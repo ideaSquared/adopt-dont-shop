@@ -284,7 +284,6 @@ services:
       - /app/apps/rescue/node_modules
     environment:
       <<: *app-env
-      WATCHPACK_POLLING: ${WATCHPACK_POLLING:-}
       FAST_REFRESH: true
     <<: *app-common
 

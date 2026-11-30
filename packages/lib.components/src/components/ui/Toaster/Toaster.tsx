@@ -1,22 +1,155 @@
-// ADS-125: thin wrapper around sonner's Toaster so apps mount a single,
-// consistently-configured toast provider. We rely on sonner's built-in
-// aria-live region for accessibility — no extra wiring required.
-import { Toaster as SonnerToaster, type ToasterProps as SonnerToasterProps } from 'sonner';
+// The app-wide toast provider. Apps mount one <Toaster /> near the root and fire
+// toasts with `toast.success|error|warning|info` from anywhere. Styles are
+// vanilla-extract (a static CSS file), so toasts render styled under the
+// production CSP, which forbids inline styles.
+import clsx from 'clsx';
+import {
+  type FocusEvent,
+  type KeyboardEvent,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { createPortal } from 'react-dom';
 
-export type ToasterProps = SonnerToasterProps;
+import * as styles from './Toaster.css';
+import { getToasts, subscribe, toast, type ToastRecord, type ToastType } from './toast-store';
+
+export type ToasterPosition =
+  'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
+
+export type ToasterProps = {
+  /** Where the stack sits on screen. */
+  position?: ToasterPosition;
+  /** Most toasts shown at once; the rest wait their turn. */
+  visibleToasts?: number;
+  /** Show a dismiss button on each toast. */
+  closeButton?: boolean;
+  className?: string;
+  'data-testid'?: string;
+};
+
+const ASSERTIVE_TYPES: readonly ToastType[] = ['error', 'warning'];
+
+const isAssertive = (record: ToastRecord) => ASSERTIVE_TYPES.includes(record.type);
+
+/** Closes the toast once `duration` ms have run while not paused. */
+const useAutoDismiss = (id: string, duration: number, paused: boolean) => {
+  const remaining = useRef(duration);
+
+  useEffect(() => {
+    if (paused) {
+      return undefined;
+    }
+    const startedAt = Date.now();
+    const timer = setTimeout(() => toast.dismiss(id), remaining.current);
+    return () => {
+      clearTimeout(timer);
+      remaining.current -= Date.now() - startedAt;
+    };
+  }, [id, paused]);
+};
+
+type ToastItemProps = {
+  record: ToastRecord;
+  closeButton: boolean;
+};
+
+const ToastItem = ({ record, closeButton }: ToastItemProps) => {
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  useAutoDismiss(record.id, record.duration, hovered || focused);
+
+  const dismiss = () => toast.dismiss(record.id);
+
+  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      setFocused(false);
+    }
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      dismiss();
+    }
+  };
+
+  const { action } = record;
+
+  return (
+    // Hover/focus only pause the timer and Escape is a shortcut for the
+    // dismiss button: the real controls inside are native <button>s.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div
+      className={styles.toast({ type: record.type })}
+      data-toast={record.type}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
+    >
+      <p className={styles.message}>{record.message}</p>
+      {action && (
+        <button
+          type='button'
+          className={styles.actionButton[record.type]}
+          onClick={event => {
+            action.onClick(event);
+            dismiss();
+          }}
+        >
+          {action.label}
+        </button>
+      )}
+      {closeButton && (
+        <button
+          type='button'
+          className={styles.closeButton}
+          aria-label='Dismiss notification'
+          onClick={dismiss}
+        >
+          <span aria-hidden='true'>×</span>
+        </button>
+      )}
+    </div>
+  );
+};
 
 export const Toaster = ({
   position = 'top-right',
-  richColors = true,
-  closeButton = true,
   visibleToasts = 3,
-  ...rest
-}: ToasterProps) => (
-  <SonnerToaster
-    position={position}
-    richColors={richColors}
-    closeButton={closeButton}
-    visibleToasts={visibleToasts}
-    {...rest}
-  />
-);
+  closeButton = true,
+  className,
+  'data-testid': testId,
+}: ToasterProps) => {
+  const toasts = useSyncExternalStore(subscribe, getToasts, getToasts);
+
+  // Oldest toasts hold the visible slots; later ones queue until a slot frees.
+  // Within the visible set the newest sits on top.
+  const visible = toasts.slice(0, visibleToasts).reverse();
+  const renderItems = (records: readonly ToastRecord[]) =>
+    records.map(record => <ToastItem key={record.id} record={record} closeButton={closeButton} />);
+
+  return createPortal(
+    <section
+      aria-label='Notifications'
+      className={clsx(styles.viewport[position], className)}
+      data-testid={testId}
+    >
+      {/* Both live regions exist before any toast so the first one is announced.
+          They carry aria-live without role="alert"/"status": an always-present
+          empty alert would be a second match for any page's own alert. */}
+      <div aria-live='assertive' aria-atomic='false' className={styles.region}>
+        {renderItems(visible.filter(isAssertive))}
+      </div>
+      <div aria-live='polite' aria-atomic='false' className={styles.region}>
+        {renderItems(visible.filter(record => !isAssertive(record)))}
+      </div>
+    </section>,
+    document.body
+  );
+};
+
+Toaster.displayName = 'Toaster';

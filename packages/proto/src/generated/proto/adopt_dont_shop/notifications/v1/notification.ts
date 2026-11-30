@@ -1502,6 +1502,19 @@ export interface ListEmailTemplatesResponse {
   totalPages: number;
 }
 
+export interface GetLatestQueuedEmailRequest {
+  toEmail: string;
+}
+
+export interface GetLatestQueuedEmailResponse {
+  emailId: string;
+  subject: string;
+  /** Every link in the email body, in order. They carry one-time tokens. */
+  links: string[];
+  /** ISO 8601. */
+  queuedAt: string;
+}
+
 export interface GetEmailTemplateRequest {
   templateId: string;
 }
@@ -8336,6 +8349,204 @@ export const ListEmailTemplatesResponse: MessageFns<ListEmailTemplatesResponse> 
   },
 };
 
+function createBaseGetLatestQueuedEmailRequest(): GetLatestQueuedEmailRequest {
+  return { toEmail: "" };
+}
+
+export const GetLatestQueuedEmailRequest: MessageFns<GetLatestQueuedEmailRequest> = {
+  encode(message: GetLatestQueuedEmailRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.toEmail !== "") {
+      writer.uint32(10).string(message.toEmail);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetLatestQueuedEmailRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetLatestQueuedEmailRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.toEmail = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetLatestQueuedEmailRequest {
+    return {
+      toEmail: isSet(object.toEmail)
+        ? globalThis.String(object.toEmail)
+        : isSet(object.to_email)
+        ? globalThis.String(object.to_email)
+        : "",
+    };
+  },
+
+  toJSON(message: GetLatestQueuedEmailRequest): unknown {
+    const obj: any = {};
+    if (message.toEmail !== "") {
+      obj.toEmail = message.toEmail;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetLatestQueuedEmailRequest>, I>>(base?: I): GetLatestQueuedEmailRequest {
+    return GetLatestQueuedEmailRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetLatestQueuedEmailRequest>, I>>(object: I): GetLatestQueuedEmailRequest {
+    const message = createBaseGetLatestQueuedEmailRequest();
+    message.toEmail = object.toEmail ?? "";
+    return message;
+  },
+};
+
+function createBaseGetLatestQueuedEmailResponse(): GetLatestQueuedEmailResponse {
+  return { emailId: "", subject: "", links: [], queuedAt: "" };
+}
+
+export const GetLatestQueuedEmailResponse: MessageFns<GetLatestQueuedEmailResponse> = {
+  encode(message: GetLatestQueuedEmailResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.emailId !== "") {
+      writer.uint32(10).string(message.emailId);
+    }
+    if (message.subject !== "") {
+      writer.uint32(18).string(message.subject);
+    }
+    for (const v of message.links) {
+      writer.uint32(26).string(v!);
+    }
+    if (message.queuedAt !== "") {
+      writer.uint32(34).string(message.queuedAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetLatestQueuedEmailResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetLatestQueuedEmailResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.emailId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.subject = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.links.push(reader.string());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.queuedAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetLatestQueuedEmailResponse {
+    return {
+      emailId: isSet(object.emailId)
+        ? globalThis.String(object.emailId)
+        : isSet(object.email_id)
+        ? globalThis.String(object.email_id)
+        : "",
+      subject: isSet(object.subject) ? globalThis.String(object.subject) : "",
+      links: globalThis.Array.isArray(object?.links) ? object.links.map((e: any) => globalThis.String(e)) : [],
+      queuedAt: isSet(object.queuedAt)
+        ? globalThis.String(object.queuedAt)
+        : isSet(object.queued_at)
+        ? globalThis.String(object.queued_at)
+        : "",
+    };
+  },
+
+  toJSON(message: GetLatestQueuedEmailResponse): unknown {
+    const obj: any = {};
+    if (message.emailId !== "") {
+      obj.emailId = message.emailId;
+    }
+    if (message.subject !== "") {
+      obj.subject = message.subject;
+    }
+    if (message.links?.length) {
+      obj.links = message.links;
+    }
+    if (message.queuedAt !== "") {
+      obj.queuedAt = message.queuedAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetLatestQueuedEmailResponse>, I>>(base?: I): GetLatestQueuedEmailResponse {
+    return GetLatestQueuedEmailResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetLatestQueuedEmailResponse>, I>>(object: I): GetLatestQueuedEmailResponse {
+    const message = createBaseGetLatestQueuedEmailResponse();
+    message.emailId = object.emailId ?? "";
+    message.subject = object.subject ?? "";
+    message.links = object.links?.map((e) => e) || [];
+    message.queuedAt = object.queuedAt ?? "";
+    return message;
+  },
+};
+
 function createBaseGetEmailTemplateRequest(): GetEmailTemplateRequest {
   return { templateId: "" };
 }
@@ -10110,6 +10321,25 @@ export const NotificationServiceService = {
     responseDeserialize: (value: Buffer): SendEmailResponse => SendEmailResponse.decode(value),
   },
   /**
+   * Read back the most recent email queued for an address: its subject and
+   * the links in its body. For environments where delivery is switched off
+   * (EMAIL_PROVIDER=console), so a tester can follow a verification, reset or
+   * invitation link that was never sent. Requires `emails.queue.manage`.
+   * PERMISSION_DENIED when a real provider is configured; NOT_FOUND when no
+   * email was queued for the address.
+   */
+  getLatestQueuedEmail: {
+    path: "/adopt_dont_shop.notifications.v1.NotificationService/GetLatestQueuedEmail" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetLatestQueuedEmailRequest): Buffer =>
+      Buffer.from(GetLatestQueuedEmailRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetLatestQueuedEmailRequest => GetLatestQueuedEmailRequest.decode(value),
+    responseSerialize: (value: GetLatestQueuedEmailResponse): Buffer =>
+      Buffer.from(GetLatestQueuedEmailResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetLatestQueuedEmailResponse => GetLatestQueuedEmailResponse.decode(value),
+  },
+  /**
    * Read the calling principal's email preferences (or a target user's
    * when the caller has email-prefs:read:any). Returns the canonical
    * row, creating defaults on first read.
@@ -10366,6 +10596,15 @@ export interface NotificationServiceServer extends UntypedServiceImplementation 
    * a duplicate Send with the same key returns the same email_id.
    */
   sendEmail: handleUnaryCall<SendEmailRequest, SendEmailResponse>;
+  /**
+   * Read back the most recent email queued for an address: its subject and
+   * the links in its body. For environments where delivery is switched off
+   * (EMAIL_PROVIDER=console), so a tester can follow a verification, reset or
+   * invitation link that was never sent. Requires `emails.queue.manage`.
+   * PERMISSION_DENIED when a real provider is configured; NOT_FOUND when no
+   * email was queued for the address.
+   */
+  getLatestQueuedEmail: handleUnaryCall<GetLatestQueuedEmailRequest, GetLatestQueuedEmailResponse>;
   /**
    * Read the calling principal's email preferences (or a target user's
    * when the caller has email-prefs:read:any). Returns the canonical
@@ -10693,6 +10932,29 @@ export interface NotificationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: SendEmailResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Read back the most recent email queued for an address: its subject and
+   * the links in its body. For environments where delivery is switched off
+   * (EMAIL_PROVIDER=console), so a tester can follow a verification, reset or
+   * invitation link that was never sent. Requires `emails.queue.manage`.
+   * PERMISSION_DENIED when a real provider is configured; NOT_FOUND when no
+   * email was queued for the address.
+   */
+  getLatestQueuedEmail(
+    request: GetLatestQueuedEmailRequest,
+    callback: (error: ServiceError | null, response: GetLatestQueuedEmailResponse) => void,
+  ): ClientUnaryCall;
+  getLatestQueuedEmail(
+    request: GetLatestQueuedEmailRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetLatestQueuedEmailResponse) => void,
+  ): ClientUnaryCall;
+  getLatestQueuedEmail(
+    request: GetLatestQueuedEmailRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetLatestQueuedEmailResponse) => void,
   ): ClientUnaryCall;
   /**
    * Read the calling principal's email preferences (or a target user's

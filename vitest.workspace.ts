@@ -9,9 +9,10 @@ import { discoverVitestProjectDirs } from './scripts/lib/discover-vitest-project
 // form this file used to export no longer loads). Multi-project runs are now
 // expressed as `test.projects` on a root Vitest config — see
 // https://vitest.dev/guide/migration#workspace. This file fills that role and
-// is still what .vscode/settings.json's `vitest.workspaceConfig` points the
-// VS Code Vitest extension at (ADS-986), and what `pnpm test` at the root
-// aggregates apps into (ADS-908).
+// is what .vscode/settings.json's `vitest.workspaceConfig` points the VS Code
+// Vitest extension at (ADS-986). It does not drive `pnpm test`: that is
+// `turbo run test`, which runs each package's own `test` script.
+// scripts/check-workspace-consistency.mjs checks its project coverage.
 //
 // Every aggregated project needs a unique `test.name` (Vitest 4 enforces
 // this), which none of the per-package vitest.config.ts files set on their

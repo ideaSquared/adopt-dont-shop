@@ -94,6 +94,34 @@ eval "$(pnpm --silent ops completion zsh)"                  # then: ads-ops pets
 
 ### Test data (dev and staging only)
 
+To give a tester a login for every app, one command is enough:
+
+```bash
+pnpm ops demo create-kit -e staging                          # preview, then confirm
+pnpm ops demo delete-kit <rescueId> --user-ids <id>,<id>,<id> -e staging
+```
+
+`create-kit` makes four accounts that can sign in straight away, with no sign-up and no email to
+click: an adopter (client app), the owner of a new verified rescue with 3 sample pets (rescue app),
+an admin and a moderator (admin app). Each has a generated `demo-…@example.com` address and
+password, printed once in the result; copy them to whoever is testing. The result also prints the
+exact `delete-kit` command for that kit. `delete-kit` deactivates the listed accounts and removes
+the rescue and its pets; it refuses any account or rescue the `demo` commands did not make. Both
+are refused in prod.
+
+Staging sends no real email. When a test needs the link from a verification, password-reset or
+invitation email (signing up through the site, "forgot password", inviting staff), read it back:
+
+```bash
+pnpm ops demo latest-email tester@example.com -e staging
+```
+
+It shows the subject, the time it was queued and every link in the most recent email queued for
+that address, and changes nothing. It also works in dev. It is refused in prod, and the
+notifications service itself refuses it wherever a real email provider is configured.
+
+The single pieces are also available on their own:
+
 ```bash
 pnpm ops demo create-rescue -e staging --pet-count 5        # preview, then confirm
 pnpm ops demo delete-rescue <rescueId> -e staging

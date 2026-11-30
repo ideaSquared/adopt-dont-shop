@@ -9,6 +9,7 @@ import {
   type Permission,
   type RescueId,
   type UserId,
+  type UserRole,
 } from '@adopt-dont-shop/lib.types';
 import type {
   InvokePlan,
@@ -92,15 +93,17 @@ const omitKey = (obj: JsonObject, key: string): JsonObject =>
 
 const asJsonObject = (value: unknown): JsonObject => (isObject(value) ? value : {});
 
-// Services receive a principal with no roles and only the given permissions.
+// Services receive a principal with only the given permissions and, unless a
+// step is allowed to be a super admin over a demo account, no roles.
 // The brand casts below are the one place plain strings become UserId/RescueId.
 const principalFor = (
   operatorId: string,
   permissions: readonly Permission[],
-  rescueId: string | undefined
+  rescueId: string | undefined,
+  roles: readonly UserRole[] = []
 ): Principal => ({
   userId: operatorId as UserId,
-  roles: [],
+  roles: [...roles],
   permissions: [...permissions],
   ...(rescueId === undefined ? {} : { rescueId: rescueId as RescueId }),
 });
@@ -208,14 +211,11 @@ export const createInvokeService = (deps: InvokeDeps) => {
     return method.output.toJSON(result.response);
   };
 
-  // A step may act as a user only when auth says it is a generated demo
-  // adopter (demo email, adopter role). Anything else is refused before the
-  // step's own call is made.
-  const assertDemoAdopter = async (
+  const getUser = async (
     operatorId: string,
     requestId: string,
     userId: string
-  ): Promise<void> => {
+  ): Promise<JsonObject> => {
     const method = deps.resolveMethod('auth.AdminGetUser');
     if (method === undefined) {
       throw new OpsError(
@@ -233,12 +233,22 @@ export const createInvokeService = (deps: InvokeDeps) => {
         rollbackDryRun: false,
       })
     );
-    const user = asJsonObject(json.user);
-    const isDemoAdopter =
-      typeof user.email === 'string' &&
-      DEMO_EMAIL_PATTERN.test(user.email) &&
-      user.userType === 'USER_ROLE_ADOPTER';
-    if (!isDemoAdopter) {
+    return asJsonObject(json.user);
+  };
+
+  const hasDemoEmail = (user: JsonObject): boolean =>
+    typeof user.email === 'string' && DEMO_EMAIL_PATTERN.test(user.email);
+
+  // A step may act as a user only when auth says it is a generated demo
+  // adopter (demo email, adopter role). Anything else is refused before the
+  // step's own call is made.
+  const assertDemoAdopter = async (
+    operatorId: string,
+    requestId: string,
+    userId: string
+  ): Promise<void> => {
+    const user = await getUser(operatorId, requestId, userId);
+    if (!hasDemoEmail(user) || user.userType !== 'USER_ROLE_ADOPTER') {
       throw new OpsError(
         'INVALID_ARGUMENT',
         `Refusing to act as user ${userId}: not a generated demo adopter`,
@@ -247,9 +257,26 @@ export const createInvokeService = (deps: InvokeDeps) => {
     }
   };
 
+  // A step may be a super admin only over an account auth says has a generated
+  // demo email. Anything else is refused before the step's own call is made.
+  const assertDemoAccount = async (
+    operatorId: string,
+    requestId: string,
+    userId: string
+  ): Promise<void> => {
+    if (!hasDemoEmail(await getUser(operatorId, requestId, userId))) {
+      throw new OpsError(
+        'INVALID_ARGUMENT',
+        `Refusing to act as a super admin over user ${userId}: not a generated demo account`,
+        'Only accounts made by `pnpm ops demo` commands can be promoted or removed this way.'
+      );
+    }
+  };
+
   // For in-process commands: each step is a real call with its own principal.
   const downstreamFor = (operatorId: string, requestId: string): CallDownstream => {
     const verifiedActors = new Set<string>();
+    const verifiedDemoAccounts = new Set<string>();
     return async (rpc, request, step) => {
       const method = deps.resolveMethod(rpc);
       if (method === undefined) {
@@ -259,14 +286,23 @@ export const createInvokeService = (deps: InvokeDeps) => {
           'Regenerate the proto schema and redeploy service.ops.'
         );
       }
-      const { actingUserId } = step;
+      const { actingUserId, superAdminOverUserId } = step;
       if (actingUserId !== undefined && !verifiedActors.has(actingUserId)) {
         await assertDemoAdopter(operatorId, requestId, actingUserId);
         verifiedActors.add(actingUserId);
       }
+      if (superAdminOverUserId !== undefined && !verifiedDemoAccounts.has(superAdminOverUserId)) {
+        await assertDemoAccount(operatorId, requestId, superAdminOverUserId);
+        verifiedDemoAccounts.add(superAdminOverUserId);
+      }
       const json = await callAs({
         method,
-        principal: principalFor(actingUserId ?? operatorId, step.permissions, step.rescueId),
+        principal: principalFor(
+          actingUserId ?? operatorId,
+          step.permissions,
+          step.rescueId,
+          superAdminOverUserId === undefined ? [] : ['super_admin']
+        ),
         request,
         requestId,
         rollbackDryRun: false,
