@@ -16,6 +16,10 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import {
+  extractThresholdsFromSource,
+  missingCoverageMetrics,
+} from './lib/ratchet-coverage-core.mjs';
 import { isWorkspaceCovered } from './lib/template-engine.mjs';
 
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
@@ -144,6 +148,33 @@ describe('pnpm new-lib (create-new-lib.js)', () => {
       .map(line => line.trim());
     expect([...headings].sort()).toEqual([...LIB_README_HEADINGS].sort());
   });
+
+  it.each(['service', 'utility'])(
+    'generates a %s lib vitest.config.ts that passes the coverage-threshold guard (ADS-1441)',
+    type => {
+      runGenerator('create-new-lib.js', ['widgets', `--type=${type}`, '--skip-install']);
+
+      const config = readFileSync(
+        join(root, 'packages', 'lib.widgets', 'vitest.config.ts'),
+        'utf8'
+      );
+      expect(missingCoverageMetrics(extractThresholdsFromSource(config))).toEqual([]);
+      expect(config).toContain('defineLibConfig');
+      expect(config).not.toContain('mergeConfig');
+    }
+  );
+
+  it.each(['service', 'utility'])(
+    'declares the standard typescript peer range in a %s lib (ADS-1444)',
+    type => {
+      runGenerator('create-new-lib.js', ['widgets', `--type=${type}`, '--skip-install']);
+
+      const pkg = JSON.parse(
+        readFileSync(join(root, 'packages', 'lib.widgets', 'package.json'), 'utf8')
+      );
+      expect(pkg.peerDependencies.typescript).toBe('^6.0.3');
+    }
+  );
 
   it('prints a copy-pasteable workspace dependency using a dot, not a hyphen (ADS-1059)', () => {
     const output = runGenerator('create-new-lib.js', [
