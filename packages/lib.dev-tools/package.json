@@ -58,7 +58,7 @@
   "devDependencies": {
     "@adopt-dont-shop/eslint-config-react": "workspace:*",
     "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0"
+    "@types/react": "^19.3.3"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
