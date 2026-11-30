@@ -1148,6 +1148,28 @@ export function checkNoEmitTaskOutputs(turboConfig) {
   return failures;
 }
 
+// ADS-1410: `test` and `test:coverage` must hash every base tsconfig and
+// test-dir glob that `type-check` hashes. A narrower input set lets a warm
+// (local or remote) cache replay a stale PASS after such a file changes.
+const TURBO_TEST_TASKS = ['test', 'test:coverage'];
+const TURBO_PARITY_INPUT =
+  /^\$TURBO_ROOT\$\/tsconfig\..*base\.json$|^(test|tests|fixtures|helpers)\/\*\*$/;
+
+export function checkTurboTestInputParity(turboConfig) {
+  const tasks = turboConfig.tasks || {};
+  const required = (tasks['type-check']?.inputs || []).filter(i => TURBO_PARITY_INPUT.test(i));
+  return TURBO_TEST_TASKS.flatMap(name => {
+    const inputs = tasks[name]?.inputs || [];
+    const missing = required.filter(i => !inputs.includes(i));
+    return missing.length === 0
+      ? []
+      : [
+          `[turbo.json] '${name}' task inputs omit what 'type-check' hashes: ${missing.join(', ')} — ` +
+            `a change to those files would not bust the ${name} cache (ADS-1410).`,
+        ];
+  });
+}
+
 // ADS-1002: every scripts/check-*.mjs guard invoked from ci.yml's
 // `workspace-drift` job — CI's required PR gate — whether as a bare
 // `node scripts/check-x.mjs` step or via a wrapping `pnpm check:x` script
@@ -1386,6 +1408,10 @@ function main() {
 
   // 13. No --noEmit task may declare dist/ outputs in turbo.json (ADS-1000)
   failures.push(...checkNoEmitTaskOutputs(turboConfig));
+
+  // 13b. test / test:coverage inputs must match type-check's tsconfigs and
+  //      test-dir globs (ADS-1410)
+  failures.push(...checkTurboTestInputParity(turboConfig));
 
   // 14. Every services/*, packages/lib.*, and hand-written non-lib packages/*
   //     must declare its own coverage thresholds (ADS-1004, ADS-1243)

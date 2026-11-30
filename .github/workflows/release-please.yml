@@ -46,3 +46,25 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  # release-please creates the tag with the default GITHUB_TOKEN, and GitHub
+  # does not start workflow runs for events caused by that token, so the
+  # `push: tags` trigger on release.yml never fires for it. workflow_dispatch is
+  # exempt from that safeguard, so start release.yml on the new tag directly:
+  # github.ref is then refs/tags/v<version> and release.yml emits the semver and
+  # `:latest` tags. No PAT / GitHub App secret needed. [ADS-1430]
+  publish-images:
+    name: Publish release images
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch release.yml on the release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+        run: gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG_NAME"

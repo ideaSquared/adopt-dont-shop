@@ -10,6 +10,7 @@ import {
   checkScriptBodyDrift,
   checkTemplateDepDrift,
   checkTestingLibraryReactNeedsReactDom,
+  checkTurboTestInputParity,
   checkToolVersionsDrift,
   checkVitestWorkspace,
   checkWorkspaceDriftGuardsCoveredByCiLocal,
@@ -202,6 +203,54 @@ describe('checkNoEmitTaskOutputs (ADS-1000)', () => {
 
   it('ignores tasks not present in turbo.json', () => {
     expect(checkNoEmitTaskOutputs({ tasks: {} })).toEqual([]);
+  });
+});
+
+describe('checkTurboTestInputParity (ADS-1410)', () => {
+  const typeCheckInputs = [
+    'src/**',
+    'test/**',
+    'tests/**',
+    'fixtures/**',
+    'helpers/**',
+    '$TURBO_ROOT$/tsconfig.base.json',
+    '$TURBO_ROOT$/tsconfig.lib.base.json',
+    '$TURBO_ROOT$/tsconfig.service.base.json',
+    '$TURBO_ROOT$/tsconfig.cjs.base.json',
+  ];
+
+  it('flags test and test:coverage inputs that omit what type-check hashes', () => {
+    const stale = ['src/**', 'test/**/*.ts', '$TURBO_ROOT$/tsconfig.base.json'];
+    const failures = checkTurboTestInputParity({
+      tasks: {
+        'type-check': { inputs: typeCheckInputs },
+        test: { inputs: stale },
+        'test:coverage': { inputs: stale },
+      },
+    });
+    expect(failures).toHaveLength(2);
+    expect(failures[0]).toContain("'test'");
+    expect(failures[0]).toContain('$TURBO_ROOT$/tsconfig.service.base.json');
+    expect(failures[0]).toContain('fixtures/**');
+    expect(failures[1]).toContain("'test:coverage'");
+  });
+
+  it('passes when test tasks cover every base tsconfig and test-dir glob', () => {
+    expect(
+      checkTurboTestInputParity({
+        tasks: {
+          'type-check': { inputs: typeCheckInputs },
+          test: { inputs: [...typeCheckInputs, 'vitest.config.ts'] },
+          'test:coverage': { inputs: typeCheckInputs },
+        },
+      })
+    ).toEqual([]);
+  });
+
+  it('holds for the real turbo.json', async () => {
+    const { readFileSync } = await import('node:fs');
+    const turboConfig = JSON.parse(readFileSync(new URL('../turbo.json', import.meta.url), 'utf8'));
+    expect(checkTurboTestInputParity(turboConfig)).toEqual([]);
   });
 });
 

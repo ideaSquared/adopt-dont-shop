@@ -114,6 +114,13 @@ scrape_configs:
     static_configs:
       - targets: ['redis-exporter:9121']
 
+  # Alertmanager's own metrics: alertmanager_notifications_failed_total drives
+  # the AlertmanagerNotificationsFailing rule and the Watchdog gate
+  # (infra/prometheus/rules/watchdog.yml).
+  - job_name: alertmanager
+    static_configs:
+      - targets: ['alertmanager:9093']
+
   # External synthetic probe (ADS-1307d) — blackbox_exporter's multi-target
   # pattern: the probed URL is a label on __address__, not the scrape target
   # itself; __address__ is relabelled to the exporter's own address after.

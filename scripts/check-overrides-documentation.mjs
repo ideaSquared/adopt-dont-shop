@@ -38,7 +38,6 @@ export const STRUCTURAL_OVERRIDE_BASES = new Set([
   '@types/react-dom',
   '@types/express',
   '@types/express-serve-static-core',
-  'react-zdog',
 ]);
 
 // The pnpm nested-override separator is a `>` that begins a child package spec

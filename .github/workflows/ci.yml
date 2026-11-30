@@ -258,6 +258,14 @@ jobs:
       - name: Verify catalog-managed deps and engines.node are consistent
         run: pnpm check:catalog
 
+      # ADS-1446: the stories-coverage floor previously ran only in
+      # storybook.yml's "Stories coverage report" job, which is not a required
+      # check, so a lib.components regression merged green. Dependency-free
+      # script, so it runs here, inside the required aggregator's needs.
+      - name: Verify Storybook stories coverage has not regressed
+        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        run: pnpm check:stories
+
       # ADS-1075: ratchet the form-primitives debt — fail if the apps add new
       # raw <input>/<select>/<textarea> or deprecated TextInput usages beyond
       # the persisted ceiling. Forms should use FormField + Input (+ Zod).
@@ -283,18 +291,19 @@ jobs:
       # ADS-1003: e2e (Playwright) has no path filter and no browsers to
       # install, so lint it unconditionally here rather than gating it behind
       # the run-e2e-labelled test-e2e job (which only runs the suite itself).
-      # Invoked directly (not via `turbo run lint`) because turbo.json's
-      # global `lint` task inputs are scoped to `src/**`, which e2e doesn't
-      # have (its code lives in tests/fixtures/helpers) — under Turbo's cache
-      # that mismatch could let a changed e2e file replay a stale cache hit.
+      # Invoked directly rather than via `turbo run lint`, matching the e2e
+      # steps in `pnpm ci:local`. (turbo.json's `lint` inputs now include
+      # tests/fixtures/helpers, so this is no longer needed to avoid stale
+      # Turbo cache hits.)
       - name: Verify e2e lint
         run: pnpm --filter @adopt-dont-shop/e2e run lint
 
-      # ADS-1233: e2e's type-check and format:check went through Turbo, whose
-      # global task `inputs` are scoped to `src/**` — a directory e2e doesn't
-      # have — so a warm cache could replay a stale hit and mask a type error
-      # or Prettier drift. Invoked directly for the same reason as e2e lint
-      # above, and because no CI job filter targeted the e2e workspace at all.
+      # ADS-1233: e2e's type-check and format:check are invoked directly, like
+      # e2e lint above, because no CI job filter targeted the e2e workspace at
+      # all. turbo.json's `type-check` inputs now include tests/fixtures/helpers,
+      # but its `format:check` inputs are still only `src/**`, `test/**` and
+      # package.json, which don't cover e2e's `tests/` — a warm Turbo cache
+      # could mask Prettier drift, so format:check must stay direct.
       - name: Verify e2e type-check
         run: pnpm --filter @adopt-dont-shop/e2e run type-check
 
@@ -512,6 +521,13 @@ jobs:
       - name: Check for undefined CSS theme variables
         run: pnpm check:css-vars
 
+      # ADS-1445: check:bundle-size only ran in `pnpm ci:local`, so a bundle
+      # regression merged green. This job already builds all three apps
+      # (test-frontend builds one app per shard, so it cannot satisfy the
+      # all-apps budget); the guard just reads their dist/ output.
+      - name: Check bundle size budgets
+        run: pnpm check:bundle-size
+
   # ============================================================================
   # SHARED LIBRARIES — lint/test/type-check the libs themselves
   # The build job above produces dist/, so we don't repeat it here. Turbo's
@@ -704,8 +720,11 @@ jobs:
 
   # ============================================================================
   # DEV-AUTH GUARD — ensure production frontend bundles never ship dev-auth
-  # bypass code (ADS-676). Builds all three apps in production mode and scans
-  # the output for patterns like DevLoginPanel, dev_user, dev-token-*, etc.
+  # bypass code (ADS-676). A static source scan, no build: it runs
+  # scripts/check-dev-auth-guard.mjs (via the dev-auth-guard composite action),
+  # which fails if `dev_user` or `dev-token-` appears in app or lib.* source
+  # outside the allowed DEV-gated locations (dev panels, devAuth utilities,
+  # test files).
   # ============================================================================
   dev-auth-guard:
     name: Verify Dev Auth is Properly Gated

@@ -6,6 +6,7 @@ import {
   lockfileConsumers,
   packumentsNeeded,
   judgeOverrides,
+  findDeadNestedOverrides,
 } from './check-stale-overrides.mjs';
 
 // A pnpm-lock.yaml (v9) excerpt: one workspace importer and two third-party
@@ -94,8 +95,8 @@ describe('parseOverrideKey', () => {
   });
 
   it('marks nested parent>child selectors', () => {
-    expect(parseOverrideKey('react-zdog>react')).toMatchObject({
-      name: 'react-zdog',
+    expect(parseOverrideKey('eslint-plugin-react>eslint')).toMatchObject({
+      name: 'eslint-plugin-react',
       nested: true,
     });
   });
@@ -232,5 +233,33 @@ describe('judgeOverrides', () => {
       range: '^8.0.0',
       resolves: '8.20.1',
     });
+  });
+});
+
+describe('findDeadNestedOverrides', () => {
+  const resolved = new Set(['eslint-plugin-react', 'react']);
+
+  it('flags a nested override whose parent no longer resolves in the lockfile', () => {
+    const overrides = { 'react-zdog>react': '18.3.1', 'react-zdog>react-dom': '18.3.1' };
+    expect(findDeadNestedOverrides(overrides, resolved)).toEqual([
+      'react-zdog>react',
+      'react-zdog>react-dom',
+    ]);
+  });
+
+  it('keeps a nested override whose parent is still resolved', () => {
+    const overrides = { 'eslint-plugin-react>eslint': '$eslint' };
+    expect(findDeadNestedOverrides(overrides, resolved)).toEqual([]);
+  });
+
+  it('ignores non-nested overrides, even for packages absent from the lockfile', () => {
+    const overrides = { 'ws@<8.21.0': '8.21.0', lodash: '^4.18.1' };
+    expect(findDeadNestedOverrides(overrides, resolved)).toEqual([]);
+  });
+
+  it('reads the parent name from a versioned parent selector', () => {
+    expect(findDeadNestedOverrides({ 'gone@1.2.3>child': '1.0.0' }, resolved)).toEqual([
+      'gone@1.2.3>child',
+    ]);
   });
 });

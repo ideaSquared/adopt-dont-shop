@@ -30,7 +30,7 @@ describe('overrideBaseName', () => {
 
   it('reduces a nested selector to the parent package', () => {
     expect(overrideBaseName('eslint-plugin-react>eslint')).toBe('eslint-plugin-react');
-    expect(overrideBaseName('react-zdog>react')).toBe('react-zdog');
+    expect(overrideBaseName('eslint-plugin-react>eslint')).toBe('eslint-plugin-react');
   });
 
   it('returns a plain package name unchanged', () => {
@@ -53,7 +53,7 @@ describe('findUndocumentedOverrides', () => {
   });
 
   it('exempts structural/dedup overrides even when undocumented', () => {
-    const overrides = { 'react-zdog>react': '18.3.1', 'react-dom': '19.2.7' };
+    const overrides = { 'react-dom': '19.2.7', '@types/react-dom': '19.2.7' };
     expect(findUndocumentedOverrides(overrides, {})).toEqual([]);
   });
 
