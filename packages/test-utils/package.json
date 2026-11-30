@@ -38,15 +38,15 @@
     "nats": "^2.29.3",
     "pg": "^8.23.1",
     "tsx": "^4.23.15",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "devDependencies": {
     "@adopt-dont-shop/proto": "workspace:*",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "typescript": "^6.0.0"
   },
   "peerDependencies": {
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }

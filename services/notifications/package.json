@@ -56,7 +56,7 @@
     "node-pg-migrate": "^9.0.0",
     "nodemailer": "^10.6.1",
     "pg": "^8.23.1",
-    "resend": "^6.39.0"
+    "resend": "^6.40.1"
   },
   "devDependencies": {
     "@adopt-dont-shop/eslint-config-node": "workspace:*",

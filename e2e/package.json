@@ -24,9 +24,9 @@
   },
   "devDependencies": {
     "@adopt-dont-shop/eslint-config-base": "workspace:*",
-    "@axe-core/playwright": "4.14.0",
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "^1.65.1",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "otplib": "^13.6.0",
     "typescript": "^6.0.3"
   }
