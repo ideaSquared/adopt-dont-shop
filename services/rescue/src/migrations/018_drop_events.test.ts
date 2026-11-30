@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { down, up } from './017_drop_events.js';
+import { down, up } from './018_drop_events.js';
 
 type Call = { method: string; args: unknown[] };
 
@@ -25,7 +25,7 @@ function makePgm() {
 const indexOfCall = (calls: Call[], method: string, name: unknown): number =>
   calls.findIndex(call => call.method === method && call.args[0] === name);
 
-describe('017_drop_events', () => {
+describe('018_drop_events', () => {
   it('drops the attendees table before the events table it references', async () => {
     const { pgm, calls } = makePgm();
 

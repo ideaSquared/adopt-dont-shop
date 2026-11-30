@@ -90,6 +90,7 @@ import { registerReportsRoutes } from './routes/reports.js';
 import { registerRescueRoutes } from './routes/rescue.js';
 import { registerInvitationAcceptRoutes } from './routes/invitation-accept.js';
 import { registerRescueRegisterRoutes } from './routes/rescue-register.js';
+import { registerDonationClickRoutes } from './routes/donation-clicks.js';
 import { registerRescuesPublicRoutes } from './routes/rescues-public.js';
 import { registerRescueAdminRoutes } from './routes/rescue-admin.js';
 import { registerSearchRoutes } from './routes/search.js';
@@ -699,6 +700,8 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
     // SPA-facing surface at /api/v1/rescues/* (plural — the path
     // lib.rescue actually calls).
     await registerRescuesPublicRoutes(server, { client: opts.rescueClient });
+    // Donate-link click counting (public POST) + Analytics read.
+    await registerDonationClickRoutes(server, { client: opts.rescueClient });
     // Staff / foster / invitation-read surface (/api/v1/staff/*,
     // /api/v1/foster/*, GET /api/v1/invitations/details/:token).
     await registerStaffFosterRoutes(server, {

@@ -49,6 +49,13 @@ export interface StageDistribution {
   color: string;
 }
 
+export interface DonationClicks {
+  donationLinkSet: boolean;
+  total: number;
+  rescueProfile: number;
+  petPage: number;
+}
+
 export interface ReportFilters {
   dateRange?: DateRange;
   petType?: string;
@@ -123,6 +130,17 @@ export class AnalyticsService {
       console.error('Failed to fetch pet performance:', error);
       throw error;
     }
+  }
+
+  /**
+   * Get donate link click counts for an inclusive range of YYYY-MM-DD dates
+   */
+  async getDonationClicks(range: { start: string; end: string }): Promise<DonationClicks> {
+    const params = new URLSearchParams({ startDate: range.start, endDate: range.end });
+    const response = await apiService.get<{ success: boolean; data: DonationClicks }>(
+      `/api/v1/analytics/donation-clicks?${params.toString()}`
+    );
+    return response.data;
   }
 
   /**

@@ -5,7 +5,7 @@ import type { MigrationBuilder } from 'node-pg-migrate';
 // 034 registered events.read/create/update/delete and granted them to
 // rescue_staff and super_admin for the rescue-hosted Events feature. That
 // feature was removed in #1630/#1632 and its tables are dropped by rescue
-// migration 017, so no handler checks these permissions any more and none is
+// migration 018, so no handler checks these permissions any more and none is
 // defined in lib.types.
 //
 // Grants are deleted first (role_permissions and permission_grants both

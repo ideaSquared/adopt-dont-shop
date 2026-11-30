@@ -21,6 +21,10 @@ import {
   type CancelRescueInvitationResponse,
   type CountRescuesRequest,
   type CountRescuesResponse,
+  type GetDonationClickCountsRequest,
+  type GetDonationClickCountsResponse,
+  type RecordDonationClickRequest,
+  type RecordDonationClickResponse,
   type GetRescueNamesRequest,
   type GetRescueNamesResponse,
   type GetRescueLocationsRequest,
@@ -104,6 +108,14 @@ export type RescueClient = {
     metadata: Metadata
   ): Promise<GetRescueStatisticsResponse>;
   countRescues(req: CountRescuesRequest, metadata: Metadata): Promise<CountRescuesResponse>;
+  recordDonationClick(
+    req: RecordDonationClickRequest,
+    metadata: Metadata
+  ): Promise<RecordDonationClickResponse>;
+  getDonationClickCounts(
+    req: GetDonationClickCountsRequest,
+    metadata: Metadata
+  ): Promise<GetDonationClickCountsResponse>;
   /**
    * Batch id -> name lookup. Takes an optional per-call budget: the gRPC
    * deadline is enforced on the wire (the call is cancelled when it expires)
@@ -297,12 +309,17 @@ export const createRescueClient = (opts: CreateRescueClientOptions): RescueClien
     deleteApplicationQuestion: (req, metadata) =>
       callUnary(stub.deleteApplicationQuestion, req, metadata, false),
     acceptInvitation: (req, metadata) => callUnary(stub.acceptInvitation, req, metadata, false),
+    // Not idempotent: a retry would count the same click twice.
+    recordDonationClick: (req, metadata) =>
+      callUnary(stub.recordDonationClick, req, metadata, false),
     // ── Idempotent (reads) ───────────────────────────────────────────
     get: (req, metadata) => callUnary(stub.get, req, metadata, true),
     list: (req, metadata) => callUnary(stub.list, req, metadata, true),
     getRescueStatistics: (req, metadata) =>
       callUnary(stub.getRescueStatistics, req, metadata, true),
     countRescues: (req, metadata) => callUnary(stub.countRescues, req, metadata, true),
+    getDonationClickCounts: (req, metadata) =>
+      callUnary(stub.getDonationClickCounts, req, metadata, true),
     getRescueLocations: (req, metadata, budget) =>
       callUnary(stub.getRescueLocations, req, metadata, true, budget),
     getRescueNames: (req, metadata, budget) =>
