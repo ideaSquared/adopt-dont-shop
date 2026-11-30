@@ -34,11 +34,12 @@ The canonical list lives in [`src/index.ts`](src/index.ts):
   reports (`getReports`, `getReportById`, `createReport`, `updateReportStatus`,
   `assignReport`, `escalateReport`, `bulkUpdateReports`, `resolveReport`,
   `dismissReport`) and actions (`getActions`, `getActiveActions`,
-  `createAction`, `takeAction`, `getMetrics`).
+  `getRefusedSanctions`, `createAction`, `takeAction`, `getMetrics`).
 - React hooks (React Query-backed): `useReports`, `useReportDetail`,
   `useModerationMetrics`, `useActiveActions`, `useReportMutations`.
 - Display utilities: `getCategoryLabel`, `getStatusLabel`, `getSeverityLabel`,
-  `getActionTypeLabel`, `getEntityTypeLabel`, `getSeverityColor`,
+  `getActionTypeLabel`, `getEnforcementStateLabel`, `getRefusalReasonText`,
+  `getEntityTypeLabel`, `getSeverityColor`,
   `getStatusColor`, `formatDate`, `formatRelativeTime`,
   `calculateResolutionTime`, `isReportOverdue`, `buildQueryString`.
 

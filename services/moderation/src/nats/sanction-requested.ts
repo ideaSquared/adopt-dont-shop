@@ -42,6 +42,7 @@ import type { BaseLogger } from '@adopt-dont-shop/observability';
 
 import type { HandlerDeps } from '../grpc/adapter.js';
 import type { AuthClient } from '../grpc/auth-client.js';
+import type { EnforcementRefusalReasonDb } from '../grpc/enum-map.js';
 
 import type { SanctionRequestedEvent } from './event-types.js';
 
@@ -49,12 +50,16 @@ export const SANCTION_REQUESTED = 'moderation.sanctionRequested';
 
 const CONSUMER = 'moderation-workers-moderation-sanctionRequested';
 
-// Auth refused the request for a reason a retry cannot change.
-const PERMANENT_CODES: ReadonlySet<number> = new Set([
-  status.INVALID_ARGUMENT,
-  status.PERMISSION_DENIED,
-  status.NOT_FOUND,
-  status.FAILED_PRECONDITION,
+// Statuses auth answers with when it refuses for a reason a retry cannot change
+// (every other status is transient and is retried). Each maps to the reason
+// code stored on the refused action, derived from the status alone, never from
+// auth's free-text message, which varies and may name people. Values match
+// moderator_actions.enforcement_refusal_reason.
+const PERMANENT_REFUSALS: ReadonlyMap<number, EnforcementRefusalReasonDb> = new Map([
+  [status.INVALID_ARGUMENT, 'invalid_request'],
+  [status.PERMISSION_DENIED, 'not_permitted'],
+  [status.NOT_FOUND, 'target_not_found'],
+  [status.FAILED_PRECONDITION, 'target_state_conflict'],
 ]);
 
 export type RegisterSanctionSubscriberOptions = {
@@ -149,34 +154,50 @@ export const applySanctionRequest = async (
     });
   } catch (err) {
     const code = grpcCode(err);
-    if (code === undefined || !PERMANENT_CODES.has(code)) {
+    const reason = code === undefined ? undefined : PERMANENT_REFUSALS.get(code);
+    if (code === undefined || reason === undefined) {
       // Transient: let subscribe() nak with backoff, then dead-letter.
       throw err;
     }
-    await recordRejection(deps, logger, event, eventId, code);
+    await recordRejection(deps, logger, event, eventId, code, reason);
     return;
   }
 
+  // The account is restricted: say so on the action row, then claim the event.
+  // This order is crash-safe: a repeat after a crash re-calls auth, which is
+  // idempotent (see the header), and sets the same state again.
+  await deps.pool.query(
+    `UPDATE moderator_actions
+        SET enforcement_state = 'applied', updated_at = now()
+      WHERE action_id = $1 AND enforcement_state = 'pending'`,
+    [event.actionId]
+  );
   await claimEvent(deps.pool, CONSUMER, eventId);
   logger.info('sanction applied', { actionId: event.actionId, userId: event.userId });
 };
 
-// The sanction will never be applied: say so on the action row (inactive, with
-// a note), in the audit trail, and in the logs, in one transaction with the
-// claim that stops redelivery.
+// The sanction will never be applied: say so on the action row (refused, with a
+// reason code; inactive, with a note), in the audit trail, and in the logs, in
+// one transaction with the claim that stops redelivery.
 async function recordRejection(
   deps: HandlerDeps,
   logger: BaseLogger,
   event: SanctionRequestedEvent,
   eventId: string,
-  code: number
+  code: number,
+  reason: EnforcementRefusalReasonDb
 ): Promise<void> {
   await withTransaction(deps, async ({ client, publish }) => {
     await client.query(
       `UPDATE moderator_actions
-          SET is_active = false, internal_notes = $2, updated_at = now()
+          SET is_active = false, enforcement_state = 'refused',
+              enforcement_refusal_reason = $2, internal_notes = $3, updated_at = now()
         WHERE action_id = $1`,
-      [event.actionId, `User ${event.kind} not applied: auth rejected it (gRPC status ${code}).`]
+      [
+        event.actionId,
+        reason,
+        `User ${event.kind} not applied: auth rejected it (gRPC status ${code}).`,
+      ]
     );
     publish({
       type: 'moderation.actionTaken',
@@ -191,7 +212,12 @@ async function recordRejection(
         action: 'sanction_rejected',
         outcome: 'failure',
         occurredAt: new Date().toISOString(),
-        payload: { targetUserId: event.userId, kind: event.kind, authStatus: code },
+        payload: {
+          targetUserId: event.userId,
+          kind: event.kind,
+          authStatus: code,
+          refusalReason: reason,
+        },
       },
     });
     await claimEvent(client, CONSUMER, eventId);

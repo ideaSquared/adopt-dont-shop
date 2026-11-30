@@ -7,7 +7,21 @@ import type { AuthClient } from '../grpc/auth-client.js';
 // An in-memory stand-in for the moderation schema: just the three things the
 // subscriber touches. Keeps the tests on behaviour (what ends up applied,
 // recorded and acknowledged), not on SQL text.
-type ActionRow = { reason: string; is_active: boolean; internal_notes: string | null };
+type ActionRow = {
+  reason: string;
+  is_active: boolean;
+  internal_notes: string | null;
+  enforcement_state: string;
+  enforcement_refusal_reason: string | null;
+};
+const pendingAction = (overrides: Partial<ActionRow> = {}): ActionRow => ({
+  reason: 'Repeated scams',
+  is_active: true,
+  internal_notes: null,
+  enforcement_state: 'pending',
+  enforcement_refusal_reason: null,
+  ...overrides,
+});
 const state = {
   actions: new Map<string, ActionRow>(),
   processed: new Set<string>(),
@@ -27,10 +41,19 @@ const query = vi.fn(async (sql: string, params: unknown[] = []) => {
   }
   if (sql.includes('UPDATE moderator_actions')) {
     const row = state.actions.get(String(params[0]));
-    if (row) {
-      row.is_active = false;
-      row.internal_notes = String(params[1]);
+    if (row === undefined) {
+      return { rows: [] };
     }
+    // Acceptance carries only the action id; a refusal also carries the
+    // machine-readable reason and the note.
+    if (params.length === 1) {
+      row.enforcement_state = 'applied';
+      return { rows: [] };
+    }
+    row.is_active = false;
+    row.enforcement_state = 'refused';
+    row.enforcement_refusal_reason = String(params[1]);
+    row.internal_notes = String(params[2]);
     return { rows: [] };
   }
   throw new Error(`unexpected query: ${sql}`);
@@ -99,7 +122,7 @@ describe('moderation.sanctionRequested subscriber', () => {
     state.published.length = 0;
     query.mockClear();
     vi.mocked(logger.error).mockClear();
-    state.actions.set('act-1', { reason: 'Repeated scams', is_active: true, internal_notes: null });
+    state.actions.set('act-1', pendingAction());
   });
 
   it('binds a durable named for the service and subject', () => {
@@ -128,6 +151,15 @@ describe('moderation.sanctionRequested subscriber', () => {
     );
   });
 
+  it('marks the action applied once auth has accepted the sanction', async () => {
+    await register(makeAuth())(BAN_EVENT);
+    expect(state.actions.get('act-1')).toMatchObject({
+      enforcement_state: 'applied',
+      enforcement_refusal_reason: null,
+      is_active: true,
+    });
+  });
+
   it('does not apply the sanction a second time when the event is redelivered', async () => {
     const auth = makeAuth();
     const handler = register(auth);
@@ -148,6 +180,7 @@ describe('moderation.sanctionRequested subscriber', () => {
     await handler(BAN_EVENT);
     expect(applyUserSanction).toHaveBeenCalledTimes(2);
     expect(state.actions.get('act-1')?.is_active).toBe(true);
+    expect(state.actions.get('act-1')?.enforcement_state).toBe('applied');
   });
 
   it.each([
@@ -159,8 +192,28 @@ describe('moderation.sanctionRequested subscriber', () => {
     const auth = makeAuth(vi.fn().mockRejectedValue({ code, message: 'boom' }));
     await expect(register(auth)(BAN_EVENT)).rejects.toMatchObject({ code });
     expect(state.actions.get('act-1')?.is_active).toBe(true);
+    // Still unanswered, so still pending: never reported as applied or refused.
+    expect(state.actions.get('act-1')?.enforcement_state).toBe('pending');
     expect(state.processed.size).toBe(0);
   });
+
+  it.each([
+    ['PERMISSION_DENIED', 7, 'not_permitted'],
+    ['NOT_FOUND', 5, 'target_not_found'],
+    ['INVALID_ARGUMENT', 3, 'invalid_request'],
+    ['FAILED_PRECONDITION', 9, 'target_state_conflict'],
+  ])(
+    'marks a permanent %s rejection as refused with a stable reason code',
+    async (_name, code, reason) => {
+      const auth = makeAuth(vi.fn().mockRejectedValue({ code, message: 'free text that varies' }));
+      await register(auth)(BAN_EVENT);
+      expect(state.actions.get('act-1')).toMatchObject({
+        enforcement_state: 'refused',
+        enforcement_refusal_reason: reason,
+        is_active: false,
+      });
+    }
+  );
 
   it.each([
     ['PERMISSION_DENIED', 7],
@@ -202,7 +255,7 @@ describe('moderation.sanctionRequested subscriber', () => {
   });
 
   it('skips a sanction whose action has since been deactivated', async () => {
-    state.actions.set('act-1', { reason: 'x', is_active: false, internal_notes: null });
+    state.actions.set('act-1', pendingAction({ reason: 'x', is_active: false }));
     const auth = makeAuth();
     await register(auth)(BAN_EVENT);
     expect(auth.applyUserSanction).not.toHaveBeenCalled();

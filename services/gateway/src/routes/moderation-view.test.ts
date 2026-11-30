@@ -5,6 +5,7 @@ import { ModerationV1 } from '@adopt-dont-shop/proto';
 import {
   dataEnvelope,
   listEnvelope,
+  ModeratorActionViewSchema,
   moderatorActionToView,
   reportToView,
   supportTicketResponseToView,
@@ -68,6 +69,71 @@ describe('moderatorActionToView', () => {
       severity: 'low',
       targetEntityType: 'message',
     });
+  });
+});
+
+describe('moderatorActionToView - enforcement of a ban or suspension', () => {
+  const BAN = {
+    actionId: 'act-1',
+    moderatorId: 'mod-1',
+    actionType: ModerationV1.ModeratorActionType.MODERATOR_ACTION_TYPE_USER_BANNED,
+    severity: ModerationV1.Severity.SEVERITY_HIGH,
+    reason: 'scam',
+    targetEntityType: ModerationV1.ReportEntityType.REPORT_ENTITY_TYPE_USER,
+    targetEntityId: 'usr-2',
+    isActive: true,
+    createdAt: '2026-06-01T00:00:00.000Z',
+  };
+  const view = (overrides: Record<string, unknown>) =>
+    moderatorActionToView({ ...BAN, ...overrides } as Parameters<typeof moderatorActionToView>[0]);
+
+  it('shows a ban that auth has not answered yet as pending', () => {
+    const v = view({
+      enforcementState: ModerationV1.EnforcementState.ENFORCEMENT_STATE_PENDING,
+    });
+    expect(v).toMatchObject({ enforcementState: 'pending', refusalReason: null, isActive: true });
+  });
+
+  it('shows an enforced ban as applied', () => {
+    const v = view({
+      enforcementState: ModerationV1.EnforcementState.ENFORCEMENT_STATE_APPLIED,
+    });
+    expect(v.enforcementState).toBe('applied');
+  });
+
+  it('shows a refused ban as refused, inactive, with the reason code', () => {
+    const v = view({
+      isActive: false,
+      enforcementState: ModerationV1.EnforcementState.ENFORCEMENT_STATE_REFUSED,
+      refusalReason: ModerationV1.EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_NOT_PERMITTED,
+    });
+    expect(v).toMatchObject({
+      enforcementState: 'refused',
+      refusalReason: 'not_permitted',
+      isActive: false,
+    });
+  });
+
+  it('reports not_applicable for actions that are not enforced asynchronously', () => {
+    const v = view({
+      actionType: ModerationV1.ModeratorActionType.MODERATOR_ACTION_TYPE_WARNING_ISSUED,
+      enforcementState: ModerationV1.EnforcementState.ENFORCEMENT_STATE_UNSPECIFIED,
+    });
+    expect(v).toMatchObject({ enforcementState: 'not_applicable', refusalReason: null });
+  });
+
+  it('reads an old service response without the new fields as not_applicable', () => {
+    expect(view({}).enforcementState).toBe('not_applicable');
+  });
+
+  it('produces output that satisfies the published response schema', () => {
+    const v = view({
+      isActive: false,
+      enforcementState: ModerationV1.EnforcementState.ENFORCEMENT_STATE_REFUSED,
+      refusalReason:
+        ModerationV1.EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_TARGET_STATE_CONFLICT,
+    });
+    expect(ModeratorActionViewSchema.parse(v)).toEqual(v);
   });
 });
 

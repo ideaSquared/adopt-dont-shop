@@ -23,22 +23,25 @@ import type {
 } from '@adopt-dont-shop/lib.moderation';
 
 const mockUseReports = vi.fn();
-const mockUseActiveActions = vi.fn();
+const mockUseUserSanctions = vi.fn();
 const mockUseEntityActivity = vi.fn();
 const mockNavigate = vi.fn();
 
 vi.mock('../../hooks', () => ({
   useEntityActivity: (...args: unknown[]) => mockUseEntityActivity(...args),
+  useUserSanctions: (...args: unknown[]) => mockUseUserSanctions(...args),
 }));
 
 vi.mock('@adopt-dont-shop/lib.moderation', () => ({
   useReports: (...args: unknown[]) => mockUseReports(...args),
-  useActiveActions: (...args: unknown[]) => mockUseActiveActions(...args),
   getSeverityLabel: (severity: string) => severity.charAt(0).toUpperCase() + severity.slice(1),
   getStatusLabel: (status: string) =>
     status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
   getActionTypeLabel: (type: string) =>
     type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+  getEnforcementStateLabel: (state: string) =>
+    state === 'not_applicable' ? null : state.charAt(0).toUpperCase() + state.slice(1),
+  getRefusalReasonText: (reason: string | undefined) => `refusal text for ${reason ?? 'unknown'}`,
   formatRelativeTime: (_d: Date) => '3 days ago',
 }));
 
@@ -96,6 +99,7 @@ const makeAction = (overrides: Partial<ModeratorAction> = {}): ModeratorAction =
   reason: 'Repeated rule violations',
   metadata: {},
   isActive: true,
+  enforcementState: 'applied',
   evidence: [],
   notificationSent: true,
   createdAt: new Date('2024-01-30T10:00:00Z'),
@@ -110,8 +114,8 @@ const stubHooks = () => {
     error: null,
     refetch: vi.fn(),
   });
-  mockUseActiveActions.mockReturnValue({
-    data: [],
+  mockUseUserSanctions.mockReturnValue({
+    data: { active: [], refused: [] },
     isLoading: false,
     error: null,
     refetch: vi.fn(),
@@ -122,10 +126,16 @@ const stubHooks = () => {
 describe('ReportDetailModal — prior history and active sanctions', () => {
   beforeEach(() => {
     mockUseReports.mockReset();
-    mockUseActiveActions.mockReset();
+    mockUseUserSanctions.mockReset();
     mockUseEntityActivity.mockReset();
     mockNavigate.mockReset();
     mockUseEntityActivity.mockReturnValue({ data: [], isLoading: false, error: null });
+    mockUseReports.mockReturnValue({
+      data: { data: [], pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
   });
 
   it('renders prior reports excluding the current one when reportedUserId is set', async () => {
@@ -139,8 +149,8 @@ describe('ReportDetailModal — prior history and active sanctions', () => {
       error: null,
       refetch: vi.fn(),
     });
-    mockUseActiveActions.mockReturnValue({
-      data: [],
+    mockUseUserSanctions.mockReturnValue({
+      data: { active: [], refused: [] },
       isLoading: false,
       error: null,
       refetch: vi.fn(),
@@ -167,8 +177,8 @@ describe('ReportDetailModal — prior history and active sanctions', () => {
       error: null,
       refetch: vi.fn(),
     });
-    mockUseActiveActions.mockReturnValue({
-      data: [makeAction()],
+    mockUseUserSanctions.mockReturnValue({
+      data: { active: [makeAction()], refused: [] },
       isLoading: false,
       error: null,
       refetch: vi.fn(),
@@ -192,8 +202,11 @@ describe('ReportDetailModal — prior history and active sanctions', () => {
       error: null,
       refetch: vi.fn(),
     });
-    mockUseActiveActions.mockReturnValue({
-      data: [makeAction({ expiresAt: new Date('2026-08-15T12:00:00Z') })],
+    mockUseUserSanctions.mockReturnValue({
+      data: {
+        active: [makeAction({ expiresAt: new Date('2026-08-15T12:00:00Z') })],
+        refused: [],
+      },
       isLoading: false,
       error: null,
       refetch: vi.fn(),
@@ -206,6 +219,115 @@ describe('ReportDetailModal — prior history and active sanctions', () => {
     expect(screen.getByText(/expires 15 August 2026/i)).toBeInTheDocument();
   });
 
+  it('shows a ban that auth has not applied yet as pending, in words', async () => {
+    const current = makeReport();
+    mockUseUserSanctions.mockReturnValue({
+      data: {
+        active: [makeAction({ actionType: 'user_banned', enforcementState: 'pending' })],
+        refused: [],
+      },
+      isLoading: false,
+      error: null,
+    });
+
+    const user = userEvent.setup();
+    render(<ReportDetailModal isOpen onClose={() => undefined} report={current} />);
+    await user.click(screen.getByRole('tab', { name: 'Context' }));
+
+    const list = screen.getByTestId('active-sanctions-list');
+    // Status is text, not colour alone, and sits in a status region so a
+    // change from pending to applied is announced.
+    expect(within(list).getByRole('status')).toHaveTextContent(/pending/i);
+    expect(within(list).getByRole('status')).toHaveTextContent(/not yet applied/i);
+  });
+
+  it('shows an applied ban as applied', async () => {
+    const current = makeReport();
+    mockUseUserSanctions.mockReturnValue({
+      data: {
+        active: [makeAction({ actionType: 'user_banned', enforcementState: 'applied' })],
+        refused: [],
+      },
+      isLoading: false,
+      error: null,
+    });
+
+    const user = userEvent.setup();
+    render(<ReportDetailModal isOpen onClose={() => undefined} report={current} />);
+    await user.click(screen.getByRole('tab', { name: 'Context' }));
+
+    expect(
+      within(screen.getByTestId('active-sanctions-list')).getByRole('status')
+    ).toHaveTextContent(/applied/i);
+  });
+
+  it('shows no enforcement status on actions that are not bans or suspensions', async () => {
+    const current = makeReport();
+    mockUseUserSanctions.mockReturnValue({
+      data: {
+        active: [makeAction({ actionType: 'warning_issued', enforcementState: 'not_applicable' })],
+        refused: [],
+      },
+      isLoading: false,
+      error: null,
+    });
+
+    const user = userEvent.setup();
+    render(<ReportDetailModal isOpen onClose={() => undefined} report={current} />);
+    await user.click(screen.getByRole('tab', { name: 'Context' }));
+
+    expect(
+      within(screen.getByTestId('active-sanctions-list')).queryByRole('status')
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows a refused ban as refused with the reason, not as an active sanction', async () => {
+    const current = makeReport();
+    mockUseUserSanctions.mockReturnValue({
+      data: {
+        active: [],
+        refused: [
+          makeAction({
+            actionType: 'user_banned',
+            isActive: false,
+            enforcementState: 'refused',
+            refusalReason: 'not_permitted',
+          }),
+        ],
+      },
+      isLoading: false,
+      error: null,
+    });
+
+    const user = userEvent.setup();
+    render(<ReportDetailModal isOpen onClose={() => undefined} report={current} />);
+    await user.click(screen.getByRole('tab', { name: 'Context' }));
+
+    const refused = screen.getByTestId('refused-sanctions-list');
+    expect(within(refused).getByText(/refused/i)).toBeInTheDocument();
+    expect(within(refused).getByText(/refusal text for not_permitted/i)).toBeInTheDocument();
+    expect(within(refused).getByText(/account was not restricted/i)).toBeInTheDocument();
+    // It is not listed as an active sanction, and the "none active" message
+    // does not hide that something was refused.
+    expect(screen.queryByTestId('active-sanctions-list')).not.toBeInTheDocument();
+    expect(screen.getByTestId('no-active-sanctions')).toBeInTheDocument();
+  });
+
+  it('does not render a refused section when nothing was refused', async () => {
+    const current = makeReport();
+    mockUseUserSanctions.mockReturnValue({
+      data: { active: [makeAction()], refused: [] },
+      isLoading: false,
+      error: null,
+    });
+
+    const user = userEvent.setup();
+    render(<ReportDetailModal isOpen onClose={() => undefined} report={current} />);
+    await user.click(screen.getByRole('tab', { name: 'Context' }));
+
+    expect(screen.queryByTestId('refused-sanctions-list')).not.toBeInTheDocument();
+  });
+
   it('omits the context tab when reportedUserId is null', () => {
     const current = makeReport({ reportedUserId: null });
     mockUseReports.mockReturnValue({
@@ -214,8 +336,8 @@ describe('ReportDetailModal — prior history and active sanctions', () => {
       error: null,
       refetch: vi.fn(),
     });
-    mockUseActiveActions.mockReturnValue({
-      data: [],
+    mockUseUserSanctions.mockReturnValue({
+      data: { active: [], refused: [] },
       isLoading: false,
       error: null,
       refetch: vi.fn(),
@@ -238,8 +360,8 @@ describe('ReportDetailModal — prior history and active sanctions', () => {
       error: null,
       refetch: vi.fn(),
     });
-    mockUseActiveActions.mockReturnValue({
-      data: [],
+    mockUseUserSanctions.mockReturnValue({
+      data: { active: [], refused: [] },
       isLoading: false,
       error: null,
       refetch: vi.fn(),
@@ -256,7 +378,7 @@ describe('ReportDetailModal — prior history and active sanctions', () => {
 describe('ReportDetailModal — view-in-context navigation', () => {
   beforeEach(() => {
     mockUseReports.mockReset();
-    mockUseActiveActions.mockReset();
+    mockUseUserSanctions.mockReset();
     mockUseEntityActivity.mockReset();
     mockNavigate.mockReset();
     vi.mocked(openExternal).mockReset();
@@ -379,7 +501,7 @@ describe('ReportDetailModal — view-in-context navigation', () => {
 describe('ReportDetailModal — activity tab', () => {
   beforeEach(() => {
     mockUseReports.mockReset();
-    mockUseActiveActions.mockReset();
+    mockUseUserSanctions.mockReset();
     mockUseEntityActivity.mockReset();
     mockNavigate.mockReset();
     stubHooks();

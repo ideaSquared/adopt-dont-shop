@@ -34,6 +34,7 @@ import { HandlerError, type HandlerDeps } from './adapter.js';
 import { decodeCursor, encodeCursor, InvalidCursorError } from './cursor.js';
 import {
   actionTypeToDb,
+  enforcementStateToDb,
   entityTypeToDb,
   evidenceParentTypeToDb,
   evidenceTypeToDb,
@@ -134,13 +135,15 @@ export async function logModeratorAction(
       `INSERT INTO moderator_actions (
          action_id, moderator_id, report_id, target_entity_type,
          target_entity_id, target_user_id, action_type, severity, reason,
-         description, metadata, duration, expires_at, is_active
+         description, metadata, duration, expires_at, is_active,
+         enforcement_state
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, true)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, true, $14)
        RETURNING action_id, moderator_id, report_id, target_entity_type,
                  target_entity_id, target_user_id, action_type, severity, reason,
                  description, metadata, duration, expires_at, is_active,
-                 acknowledged_at, created_at, updated_at`,
+                 acknowledged_at, enforcement_state, enforcement_refusal_reason,
+                 created_at, updated_at`,
       [
         actionId,
         principal.userId,
@@ -155,6 +158,9 @@ export async function logModeratorAction(
         metadataJson,
         req.duration ?? null,
         expiresAt,
+        // A ban/suspend is only recorded here; the subscriber moves it to
+        // 'applied' or 'refused' once auth has answered.
+        suspendsUser || bansUser ? 'pending' : 'not_applicable',
       ]
     );
 
@@ -257,6 +263,11 @@ export async function listModeratorActions(
     params.push(actionTypeToDb(req.actionType));
   }
 
+  if (req.enforcementState !== undefined && req.enforcementState !== 0) {
+    where.push(`enforcement_state = $${p++}`);
+    params.push(enforcementStateToDb(req.enforcementState));
+  }
+
   // active_only narrows to sanctions/actions still in force: flagged active
   // AND either permanent (no expiry) or not yet expired. Powers the
   // "active actions against this user" view (lib.moderation getActiveActions).
@@ -295,7 +306,8 @@ export async function listModeratorActions(
       SELECT action_id, moderator_id, report_id, target_entity_type,
              target_entity_id, target_user_id, action_type, severity, reason,
              description, metadata, duration, expires_at, is_active,
-             acknowledged_at, created_at, updated_at
+             acknowledged_at, enforcement_state, enforcement_refusal_reason,
+             created_at, updated_at
       FROM moderator_actions
       ${whereSql}
       ORDER BY created_at DESC, action_id DESC
@@ -318,7 +330,8 @@ export async function listModeratorActions(
     SELECT action_id, moderator_id, report_id, target_entity_type,
            target_entity_id, target_user_id, action_type, severity, reason,
            description, metadata, duration, expires_at, is_active,
-           acknowledged_at, created_at, updated_at
+           acknowledged_at, enforcement_state, enforcement_refusal_reason,
+           created_at, updated_at
     FROM moderator_actions
     ${whereSql}
     ORDER BY created_at DESC, action_id DESC

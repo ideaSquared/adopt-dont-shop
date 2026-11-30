@@ -3,6 +3,8 @@ import type {
   ReportStatus,
   ReportSeverity,
   ActionType,
+  EnforcementRefusalReason,
+  EnforcementState,
   ReportedEntityType,
   ResolutionType,
 } from './schemas';
@@ -87,6 +89,39 @@ export const getActionTypeLabel = (actionType: ActionType): string => {
     no_action: 'No Action',
   };
   return labels[actionType];
+};
+
+/**
+ * Display label for a ban/suspend's enforcement state; null when the action
+ * is not enforced asynchronously (nothing to say).
+ */
+export const getEnforcementStateLabel = (state: EnforcementState): string | null => {
+  const labels: Record<EnforcementState, string | null> = {
+    not_applicable: null,
+    pending: 'Pending',
+    applied: 'Applied',
+    refused: 'Refused',
+  };
+  return labels[state];
+};
+
+/**
+ * Sentence explaining why auth refused a sanction, from the stable reason code.
+ */
+export const getRefusalReasonText = (reason: EnforcementRefusalReason | undefined): string => {
+  if (reason === undefined) {
+    return 'No reason was recorded.';
+  }
+  const text: Record<EnforcementRefusalReason, string> = {
+    invalid_request:
+      'The request was invalid, for example it targeted the moderator’s own account.',
+    not_permitted:
+      'This account cannot be sanctioned through moderation (admin or moderator accounts are protected).',
+    target_not_found: 'The account no longer exists.',
+    target_state_conflict:
+      'The account’s current state does not allow this sanction (for example it is already deactivated).',
+  };
+  return text[reason];
 };
 
 /**

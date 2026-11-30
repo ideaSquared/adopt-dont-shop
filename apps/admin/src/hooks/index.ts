@@ -22,3 +22,6 @@ export * from './useInbox';
 
 // Generic entity activity (used by EntityInspector across all entity types)
 export * from './useEntityActivity';
+
+// Sanctions on a user, with ban/suspend enforcement state (moderation)
+export * from './useUserSanctions';

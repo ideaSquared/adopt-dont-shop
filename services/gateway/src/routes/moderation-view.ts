@@ -16,6 +16,7 @@ import {
   type SupportTicket,
   type SupportTicketResponse,
 } from '@adopt-dont-shop/proto';
+import { z } from 'zod';
 
 // Strip the SCREAMING prefix from a proto enum's JSON name and lowercase
 // the rest — e.g. REPORT_STATUS_PENDING → 'pending'.
@@ -109,22 +110,42 @@ export function reportToView(r: ReportLike): ReportView {
   };
 }
 
-export type ModeratorActionView = {
-  actionId: string;
-  moderatorId: string;
-  actionType: string;
-  severity: string;
-  reason: string;
-  description: string | null;
-  targetEntityType: string;
-  targetEntityId: string;
-  targetUserId: string | null;
-  reportId: string | null;
-  duration: number | null;
-  metadata: Record<string, unknown>;
-  createdAt: string;
-  expiresAt: string | null;
-};
+// Whether a ban/suspend has reached the account. 'not_applicable' for every
+// other action type (and for a response from a service that predates the field).
+export const EnforcementStateSchema = z.enum(['not_applicable', 'pending', 'applied', 'refused']);
+
+// Machine-readable reason auth refused a sanction. The admin UI turns it into
+// a sentence; nothing parses free text.
+export const EnforcementRefusalReasonSchema = z.enum([
+  'invalid_request',
+  'not_permitted',
+  'target_not_found',
+  'target_state_conflict',
+]);
+
+export const ModeratorActionViewSchema = z.object({
+  actionId: z.string(),
+  moderatorId: z.string(),
+  actionType: z.string(),
+  severity: z.string(),
+  reason: z.string(),
+  description: z.string().nullable(),
+  targetEntityType: z.string(),
+  targetEntityId: z.string(),
+  targetUserId: z.string().nullable(),
+  reportId: z.string().nullable(),
+  duration: z.number().nullable(),
+  metadata: z.record(z.string(), z.unknown()),
+  // False once the action no longer counts as in force, which includes a
+  // sanction auth refused.
+  isActive: z.boolean(),
+  enforcementState: EnforcementStateSchema,
+  refusalReason: EnforcementRefusalReasonSchema.nullable(),
+  createdAt: z.string(),
+  expiresAt: z.string().nullable(),
+});
+
+export type ModeratorActionView = z.infer<typeof ModeratorActionViewSchema>;
 
 type ModeratorActionLike = ModeratorAction & { metadataJson?: string };
 
@@ -152,10 +173,39 @@ export function moderatorActionToView(a: ModeratorActionLike): ModeratorActionVi
     reportId: a.reportId ?? null,
     duration: a.duration ?? null,
     metadata: parseJsonObject(a.metadataJson),
+    isActive: a.isActive,
+    enforcementState:
+      enforcementStateToken(
+        tokenFromProto(
+          ModerationV1.enforcementStateToJSON,
+          a.enforcementState,
+          'ENFORCEMENT_STATE_'
+        )
+      ) ?? 'not_applicable',
+    refusalReason:
+      refusalReasonToken(
+        a.refusalReason === undefined
+          ? undefined
+          : tokenFromProto(
+              ModerationV1.enforcementRefusalReasonToJSON,
+              a.refusalReason,
+              'ENFORCEMENT_REFUSAL_REASON_'
+            )
+      ) ?? null,
     createdAt: a.createdAt,
     expiresAt: a.expiresAt ?? null,
   };
 }
+
+const enforcementStateToken = (token: string | undefined) => {
+  const parsed = EnforcementStateSchema.safeParse(token);
+  return parsed.success ? parsed.data : undefined;
+};
+
+const refusalReasonToken = (token: string | undefined) => {
+  const parsed = EnforcementRefusalReasonSchema.safeParse(token);
+  return parsed.success ? parsed.data : undefined;
+};
 
 export type SupportTicketView = {
   ticketId: string;

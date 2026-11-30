@@ -556,6 +556,7 @@ export const registerModerationAdminRoutes = async (
             user: { type: 'string' },
             report: { type: 'string' },
             action: { type: 'string' },
+            enforcementState: { type: 'string', enum: ['pending', 'applied', 'refused'] },
           },
         },
         response: {
@@ -582,6 +583,14 @@ export const registerModerationAdminRoutes = async (
           ModerationV1.ModeratorActionType.MODERATOR_ACTION_TYPE_UNSPECIFIED,
           ModerationV1.ModeratorActionType.UNRECOGNIZED,
           q.action
+        ),
+        enforcementState: parseEnum(
+          ModerationV1.EnforcementState,
+          'ENFORCEMENT_STATE',
+          ModerationV1.enforcementStateFromJSON,
+          ModerationV1.EnforcementState.ENFORCEMENT_STATE_UNSPECIFIED,
+          ModerationV1.EnforcementState.UNRECOGNIZED,
+          q.enforcementState
         ),
       };
       try {

@@ -7,7 +7,8 @@
 // SanctionType, SanctionReason, SupportTicketStatus,
 // SupportTicketPriority, SupportTicketCategory,
 // SupportTicketResponderType. (ModeratorAction reuses
-// ReportEntityType + Severity.)
+// ReportEntityType + Severity.) Plus EnforcementState and
+// EnforcementRefusalReason, which describe whether a ban/suspend landed.
 //
 // Convention:
 //   - <enum>ToDb takes a proto value, returns the DB string OR throws
@@ -239,6 +240,96 @@ export function actionTypeFromDb(db: string): ModerationV1.ModeratorActionType {
   const proto = DB_TO_ACTION_TYPE[db as ModeratorActionTypeDb];
   if (!proto) {
     throw new Error(`unknown moderator_action_type value: ${db}`);
+  }
+  return proto;
+}
+
+// ===== EnforcementState (moderator_actions.enforcement_state) =========
+//
+// Only user_suspended / user_banned actions are enforced asynchronously; every
+// other action stays 'not_applicable', which the proto carries as its default
+// (UNSPECIFIED) so old clients are unaffected. enforcementStateToDb is for
+// FILTERS: UNSPECIFIED means "no filter" and is a caller bug here.
+
+export type EnforcementStateDb = 'not_applicable' | 'pending' | 'applied' | 'refused';
+
+const ENFORCEMENT_STATE_TO_DB: Record<ModerationV1.EnforcementState, EnforcementStateDb | null> = {
+  [ModerationV1.EnforcementState.ENFORCEMENT_STATE_UNSPECIFIED]: null,
+  [ModerationV1.EnforcementState.ENFORCEMENT_STATE_PENDING]: 'pending',
+  [ModerationV1.EnforcementState.ENFORCEMENT_STATE_APPLIED]: 'applied',
+  [ModerationV1.EnforcementState.ENFORCEMENT_STATE_REFUSED]: 'refused',
+  [ModerationV1.EnforcementState.UNRECOGNIZED]: null,
+};
+
+const DB_TO_ENFORCEMENT_STATE: Record<EnforcementStateDb, ModerationV1.EnforcementState> = {
+  not_applicable: ModerationV1.EnforcementState.ENFORCEMENT_STATE_UNSPECIFIED,
+  pending: ModerationV1.EnforcementState.ENFORCEMENT_STATE_PENDING,
+  applied: ModerationV1.EnforcementState.ENFORCEMENT_STATE_APPLIED,
+  refused: ModerationV1.EnforcementState.ENFORCEMENT_STATE_REFUSED,
+};
+
+export function enforcementStateToDb(proto: ModerationV1.EnforcementState): EnforcementStateDb {
+  const db = ENFORCEMENT_STATE_TO_DB[proto];
+  if (!db) {
+    throw new Error(`invalid EnforcementState proto value: ${proto}`);
+  }
+  return db;
+}
+
+export function enforcementStateFromDb(db: string): ModerationV1.EnforcementState {
+  const proto = DB_TO_ENFORCEMENT_STATE[db as EnforcementStateDb];
+  if (proto === undefined) {
+    throw new Error(`unknown enforcement_state value: ${db}`);
+  }
+  return proto;
+}
+
+// ===== EnforcementRefusalReason (enforcement_refusal_reason) ==========
+
+export type EnforcementRefusalReasonDb =
+  'invalid_request' | 'not_permitted' | 'target_not_found' | 'target_state_conflict';
+
+const REFUSAL_REASON_TO_DB: Record<
+  ModerationV1.EnforcementRefusalReason,
+  EnforcementRefusalReasonDb | null
+> = {
+  [ModerationV1.EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_UNSPECIFIED]: null,
+  [ModerationV1.EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_INVALID_REQUEST]:
+    'invalid_request',
+  [ModerationV1.EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_NOT_PERMITTED]: 'not_permitted',
+  [ModerationV1.EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_TARGET_NOT_FOUND]:
+    'target_not_found',
+  [ModerationV1.EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_TARGET_STATE_CONFLICT]:
+    'target_state_conflict',
+  [ModerationV1.EnforcementRefusalReason.UNRECOGNIZED]: null,
+};
+
+const DB_TO_REFUSAL_REASON: Record<
+  EnforcementRefusalReasonDb,
+  ModerationV1.EnforcementRefusalReason
+> = {
+  invalid_request: ModerationV1.EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_INVALID_REQUEST,
+  not_permitted: ModerationV1.EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_NOT_PERMITTED,
+  target_not_found:
+    ModerationV1.EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_TARGET_NOT_FOUND,
+  target_state_conflict:
+    ModerationV1.EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_TARGET_STATE_CONFLICT,
+};
+
+export function enforcementRefusalReasonToDb(
+  proto: ModerationV1.EnforcementRefusalReason
+): EnforcementRefusalReasonDb {
+  const db = REFUSAL_REASON_TO_DB[proto];
+  if (!db) {
+    throw new Error(`invalid EnforcementRefusalReason proto value: ${proto}`);
+  }
+  return db;
+}
+
+export function enforcementRefusalReasonFromDb(db: string): ModerationV1.EnforcementRefusalReason {
+  const proto = DB_TO_REFUSAL_REASON[db as EnforcementRefusalReasonDb];
+  if (!proto) {
+    throw new Error(`unknown enforcement_refusal_reason value: ${db}`);
   }
   return proto;
 }
@@ -716,3 +807,17 @@ export const ALL_TICKET_CATEGORIES: ReadonlyArray<SupportTicketCategoryDb> = [
 ];
 
 export const ALL_RESPONDER_TYPES: ReadonlyArray<SupportTicketResponderTypeDb> = ['staff', 'user'];
+
+export const ALL_ENFORCEMENT_STATES: ReadonlyArray<EnforcementStateDb> = [
+  'not_applicable',
+  'pending',
+  'applied',
+  'refused',
+];
+
+export const ALL_ENFORCEMENT_REFUSAL_REASONS: ReadonlyArray<EnforcementRefusalReasonDb> = [
+  'invalid_request',
+  'not_permitted',
+  'target_not_found',
+  'target_state_conflict',
+];

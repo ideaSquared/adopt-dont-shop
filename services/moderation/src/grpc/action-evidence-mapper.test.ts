@@ -26,6 +26,8 @@ function baseActionRow(overrides: Partial<ModeratorActionRow> = {}): ModeratorAc
     expires_at: null,
     is_active: true,
     acknowledged_at: null,
+    enforcement_state: 'not_applicable',
+    enforcement_refusal_reason: null,
     created_at: new Date('2026-06-01T12:00:00.000Z'),
     updated_at: new Date('2026-06-01T12:00:00.000Z'),
     ...overrides,
@@ -47,9 +49,40 @@ describe('actionRowToProto', () => {
       reason: 'First infraction',
       metadataJson: '{}',
       isActive: true,
+      enforcementState: ModerationV1.EnforcementState.ENFORCEMENT_STATE_UNSPECIFIED,
       createdAt: '2026-06-01T12:00:00.000Z',
       updatedAt: '2026-06-01T12:00:00.000Z',
     });
+  });
+
+  it('reports a recorded ban as pending, with no refusal reason', () => {
+    const proto = actionRowToProto(
+      baseActionRow({ action_type: 'user_banned', enforcement_state: 'pending' })
+    );
+    expect(proto.enforcementState).toBe(ModerationV1.EnforcementState.ENFORCEMENT_STATE_PENDING);
+    expect(proto.refusalReason).toBeUndefined();
+  });
+
+  it('reports an enforced sanction as applied', () => {
+    const proto = actionRowToProto(
+      baseActionRow({ action_type: 'user_banned', enforcement_state: 'applied' })
+    );
+    expect(proto.enforcementState).toBe(ModerationV1.EnforcementState.ENFORCEMENT_STATE_APPLIED);
+  });
+
+  it('reports a refused sanction with its machine-readable reason', () => {
+    const proto = actionRowToProto(
+      baseActionRow({
+        action_type: 'user_banned',
+        is_active: false,
+        enforcement_state: 'refused',
+        enforcement_refusal_reason: 'not_permitted',
+      })
+    );
+    expect(proto.enforcementState).toBe(ModerationV1.EnforcementState.ENFORCEMENT_STATE_REFUSED);
+    expect(proto.refusalReason).toBe(
+      ModerationV1.EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_NOT_PERMITTED
+    );
   });
 
   it('populates duration + expiresAt for a temporary suspension', () => {

@@ -16,12 +16,14 @@ import {
   Report,
   getSeverityLabel,
   getStatusLabel,
+  ModeratorAction,
   getActionTypeLabel,
+  getEnforcementStateLabel,
+  getRefusalReasonText,
   formatRelativeTime,
   useReports,
-  useActiveActions,
 } from '@adopt-dont-shop/lib.moderation';
-import { useEntityActivity } from '../../hooks';
+import { useEntityActivity, useUserSanctions } from '../../hooks';
 import * as styles from './ReportDetailModal.css';
 import { ModalBreadcrumbNav, type BreadcrumbSegment } from '../modals/ModalBreadcrumbNav';
 
@@ -314,13 +316,54 @@ const PriorHistorySection: React.FC<PriorHistorySectionProps> = ({
   );
 };
 
+const EnforcementStatus: React.FC<{ action: ModeratorAction }> = ({ action }) => {
+  const label = getEnforcementStateLabel(action.enforcementState);
+  if (label === null) {
+    return null;
+  }
+  // A status region, so a change from pending to applied is announced. The
+  // state is spelled out in text; the colour only reinforces it.
+  return (
+    <span
+      role='status'
+      className={clsx(
+        styles.enforcementStatus,
+        action.enforcementState === 'pending' && styles.enforcementStatusPending
+      )}
+    >
+      {label}
+      {action.enforcementState === 'pending' && ': not yet applied to the account'}
+    </span>
+  );
+};
+
+const RefusedSanctions: React.FC<{ actions: ModeratorAction[] }> = ({ actions }) => (
+  <div className={styles.refusedGroup}>
+    <h4 className={styles.refusedTitle}>Refused sanctions</h4>
+    <ul className={styles.refusedList} data-testid='refused-sanctions-list'>
+      {actions.map(action => (
+        <li key={action.actionId} className={styles.refusedItem}>
+          <span className={styles.refusedHeading}>
+            <TriangleAlert size={14} aria-hidden='true' />
+            {getActionTypeLabel(action.actionType)}: Refused
+          </span>
+          <span>{getRefusalReasonText(action.refusalReason)}</span>
+          <span>The account was not restricted.</span>
+          <span className={styles.sanctionItemReason}>{action.reason}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
+
 type ActiveSanctionsSectionProps = {
   reportedUserId: string;
 };
 
 const ActiveSanctionsSection: React.FC<ActiveSanctionsSectionProps> = ({ reportedUserId }) => {
-  const { data, isLoading } = useActiveActions(reportedUserId);
-  const sanctions = data ?? [];
+  const { data, isLoading } = useUserSanctions(reportedUserId);
+  const sanctions = data?.active ?? [];
+  const refused = data?.refused ?? [];
 
   return (
     <div className={styles.section}>
@@ -349,11 +392,13 @@ const ActiveSanctionsSection: React.FC<ActiveSanctionsSectionProps> = ({ reporte
                     : 'no expiry'}
                 </span>
               </div>
+              <EnforcementStatus action={action} />
               <span className={styles.sanctionItemReason}>{action.reason}</span>
             </div>
           ))}
         </div>
       )}
+      {refused.length > 0 && <RefusedSanctions actions={refused} />}
     </div>
   );
 };

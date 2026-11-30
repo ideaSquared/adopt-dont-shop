@@ -5,6 +5,8 @@ import { ModerationV1 } from '@adopt-dont-shop/proto';
 import {
   ALL_ACTION_TYPES,
   ALL_CATEGORIES,
+  ALL_ENFORCEMENT_REFUSAL_REASONS,
+  ALL_ENFORCEMENT_STATES,
   ALL_ENTITY_TYPES,
   ALL_EVIDENCE_PARENT_TYPES,
   ALL_EVIDENCE_TYPES,
@@ -20,6 +22,10 @@ import {
   actionTypeToDb,
   categoryFromDb,
   categoryToDb,
+  enforcementRefusalReasonFromDb,
+  enforcementRefusalReasonToDb,
+  enforcementStateFromDb,
+  enforcementStateToDb,
   entityTypeFromDb,
   entityTypeToDb,
   evidenceParentTypeFromDb,
@@ -270,6 +276,50 @@ describe('SupportTicketResponderType mapping', () => {
   it('proto-populated count matches DB variant count', () => {
     expect(populatedCount(ModerationV1.SupportTicketResponderType)).toBe(
       ALL_RESPONDER_TYPES.length
+    );
+  });
+});
+
+describe('EnforcementState mapping', () => {
+  it('reads "not_applicable" as the proto default (UNSPECIFIED)', () => {
+    expect(enforcementStateFromDb('not_applicable')).toBe(
+      ModerationV1.EnforcementState.ENFORCEMENT_STATE_UNSPECIFIED
+    );
+  });
+
+  it.each(ALL_ENFORCEMENT_STATES.filter(s => s !== 'not_applicable'))('round-trips %s', db => {
+    expect(enforcementStateToDb(enforcementStateFromDb(db))).toBe(db);
+  });
+
+  it('throws on UNSPECIFIED (no filter) and on an unknown DB value', () => {
+    expect(() =>
+      enforcementStateToDb(ModerationV1.EnforcementState.ENFORCEMENT_STATE_UNSPECIFIED)
+    ).toThrowError();
+    expect(() => enforcementStateFromDb('unknown')).toThrowError();
+  });
+
+  it('proto-populated count matches the DB variants that name a real state', () => {
+    expect(populatedCount(ModerationV1.EnforcementState)).toBe(ALL_ENFORCEMENT_STATES.length - 1);
+  });
+});
+
+describe('EnforcementRefusalReason mapping', () => {
+  it.each(ALL_ENFORCEMENT_REFUSAL_REASONS)('round-trips %s', db => {
+    expect(enforcementRefusalReasonToDb(enforcementRefusalReasonFromDb(db))).toBe(db);
+  });
+
+  it('throws on UNSPECIFIED + unknown DB value', () => {
+    expect(() =>
+      enforcementRefusalReasonToDb(
+        ModerationV1.EnforcementRefusalReason.ENFORCEMENT_REFUSAL_REASON_UNSPECIFIED
+      )
+    ).toThrowError();
+    expect(() => enforcementRefusalReasonFromDb('because')).toThrowError();
+  });
+
+  it('proto-populated count matches DB variant count', () => {
+    expect(populatedCount(ModerationV1.EnforcementRefusalReason)).toBe(
+      ALL_ENFORCEMENT_REFUSAL_REASONS.length
     );
   });
 });

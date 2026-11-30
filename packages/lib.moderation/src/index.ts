@@ -19,6 +19,8 @@ export {
   getStatusLabel,
   getSeverityLabel,
   getActionTypeLabel,
+  getEnforcementStateLabel,
+  getRefusalReasonText,
   getEntityTypeLabel,
   getSeverityColor,
   getStatusColor,

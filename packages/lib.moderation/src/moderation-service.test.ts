@@ -339,6 +339,46 @@ describe('ModerationService', () => {
     });
   });
 
+  describe('getRefusedSanctions', () => {
+    it('asks for the refused actions of one URL-encoded target user', async () => {
+      mockedApi.get.mockResolvedValueOnce({
+        success: true,
+        data: [],
+        pagination: { page: 1, limit: 20, total: 0, totalPages: 1 },
+      });
+
+      await service.getRefusedSanctions('user a/b');
+
+      expect(mockedApi.get).toHaveBeenCalledWith(
+        '/api/v1/admin/moderation/actions?user=user%20a%2Fb&enforcementState=refused'
+      );
+    });
+
+    it('returns the refused actions with their reason code', async () => {
+      mockedApi.get.mockResolvedValueOnce({
+        success: true,
+        data: [
+          {
+            ...validAction,
+            isActive: false,
+            enforcementState: 'refused',
+            refusalReason: 'not_permitted',
+          },
+        ],
+        pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+      });
+
+      const result = await service.getRefusedSanctions('user_2');
+
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject({
+        enforcementState: 'refused',
+        refusalReason: 'not_permitted',
+        isActive: false,
+      });
+    });
+  });
+
   describe('createAction', () => {
     it('POSTs the action body and returns the parsed action', async () => {
       mockedApi.post.mockResolvedValueOnce({ data: validAction });

@@ -13018,6 +13018,17 @@ export const PROTO_SCHEMA: ProtoSchema = {
           comment:
             'Offset pagination for admin datatables. When set (>0) the handler\nreturns an OFFSET page plus a real `total` (COUNT) instead of a keyset\ncursor, so the shared DataTable can render "Page X of Y".',
         },
+        {
+          name: 'enforcement_state',
+          jsonName: 'enforcementState',
+          kind: 'enum',
+          typeName: 'adopt_dont_shop.moderation.v1.EnforcementState',
+          repeated: false,
+          optional: true,
+          sensitivity: null,
+          comment:
+            'Filter by enforcement state (REFUSED powers the "sanctions that did not\napply" view). Unset or UNSPECIFIED = no filter.',
+        },
       ],
     },
     'adopt_dont_shop.moderation.v1.ListModeratorActionsResponse': {
@@ -13667,6 +13678,27 @@ export const PROTO_SCHEMA: ProtoSchema = {
           repeated: false,
           optional: false,
           sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'enforcement_state',
+          jsonName: 'enforcementState',
+          kind: 'enum',
+          typeName: 'adopt_dont_shop.moderation.v1.EnforcementState',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment:
+            'Enforcement of a user_suspended / user_banned action. UNSPECIFIED for\nevery other action type.',
+        },
+        {
+          name: 'refusal_reason',
+          jsonName: 'refusalReason',
+          kind: 'enum',
+          typeName: 'adopt_dont_shop.moderation.v1.EnforcementRefusalReason',
+          repeated: false,
+          optional: true,
+          sensitivity: null,
+          comment: 'Set only when enforcement_state is REFUSED.',
         },
       ],
     },
@@ -22642,6 +22674,25 @@ export const PROTO_SCHEMA: ProtoSchema = {
         { name: 'SWIPE_ACTION_PASS', number: 2 },
         { name: 'SWIPE_ACTION_SUPER_LIKE', number: 3 },
         { name: 'SWIPE_ACTION_INFO', number: 4 },
+      ],
+    },
+    'adopt_dont_shop.moderation.v1.EnforcementRefusalReason': {
+      fullName: 'adopt_dont_shop.moderation.v1.EnforcementRefusalReason',
+      values: [
+        { name: 'ENFORCEMENT_REFUSAL_REASON_UNSPECIFIED', number: 0 },
+        { name: 'ENFORCEMENT_REFUSAL_REASON_INVALID_REQUEST', number: 1 },
+        { name: 'ENFORCEMENT_REFUSAL_REASON_NOT_PERMITTED', number: 2 },
+        { name: 'ENFORCEMENT_REFUSAL_REASON_TARGET_NOT_FOUND', number: 3 },
+        { name: 'ENFORCEMENT_REFUSAL_REASON_TARGET_STATE_CONFLICT', number: 4 },
+      ],
+    },
+    'adopt_dont_shop.moderation.v1.EnforcementState': {
+      fullName: 'adopt_dont_shop.moderation.v1.EnforcementState',
+      values: [
+        { name: 'ENFORCEMENT_STATE_UNSPECIFIED', number: 0 },
+        { name: 'ENFORCEMENT_STATE_PENDING', number: 1 },
+        { name: 'ENFORCEMENT_STATE_APPLIED', number: 2 },
+        { name: 'ENFORCEMENT_STATE_REFUSED', number: 3 },
       ],
     },
     'adopt_dont_shop.moderation.v1.EvidenceParentType': {

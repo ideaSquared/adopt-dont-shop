@@ -124,6 +124,17 @@ export class ModerationService {
   }
 
   /**
+   * Ban/suspend actions auth permanently refused for one target user. They are
+   * not in force, so they never appear in getActiveActions.
+   */
+  async getRefusedSanctions(targetUserId: string): Promise<ModeratorAction[]> {
+    const response = await apiService.get<{ data: unknown[] }>(
+      `${this.baseUrl}/actions?user=${encodeURIComponent(targetUserId)}&enforcementState=refused`
+    );
+    return response.data.map((action: unknown) => ModeratorActionSchema.parse(action));
+  }
+
+  /**
    * Create a new moderation action
    */
   async createAction(data: CreateModeratorActionRequest): Promise<ModeratorAction> {

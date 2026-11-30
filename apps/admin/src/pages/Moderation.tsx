@@ -41,6 +41,7 @@ import {
   type BulkModerationActionKind,
   type BulkModerationSubmitData,
 } from '../components/moderation/BulkModerationModal';
+import { useRefreshUserSanctions } from '../hooks/useUserSanctions';
 import * as styles from './Moderation.css';
 
 const getStatusBadgeLabel = (status: string): string => {
@@ -207,6 +208,7 @@ const Moderation: React.FC = () => {
   });
 
   const { data: metricsData } = useModerationMetrics();
+  const refreshUserSanctions = useRefreshUserSanctions();
   const { resolveReport, dismissReport, isLoading: isActionLoading } = useReportMutations();
 
   const reports = useMemo(() => reportsData?.data ?? [], [reportsData?.data]);
@@ -301,6 +303,9 @@ const Moderation: React.FC = () => {
       }
 
       handleCloseActionModal();
+      // A ban or suspension is applied after the action is recorded: make the
+      // sanctions view fetch afresh so it shows the new action as pending.
+      void refreshUserSanctions();
       await refetch();
     } catch (err) {
       console.error('Failed to take moderation action:', err);
