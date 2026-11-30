@@ -135,6 +135,7 @@ line to point at a release.
 | `demo.DeleteRescue` (dev, staging)     | write | per step, see below                  | preview  |
 | `demo.CreateKit` (dev, staging)        | write | per step, see below                  | preview  |
 | `demo.DeleteKit` (dev, staging)        | write | per step, see below                  | preview  |
+| `demo.LatestEmail` (dev, staging)      | write | `emails.queue.manage`                | preview  |
 
 The two `demo.*` entries are handled in-process (`local`, `src/demo-rescue.ts`): each step calls
 an existing RPC with its own principal holding only that handler's permissions.
@@ -160,6 +161,11 @@ an existing RPC with its own principal holding only that handler's permissions.
 - **DeleteKit:** `auth.DeactivateUser` (`admin.users.deactivate`, as a super admin over that demo
   account, since auth refuses to deactivate an admin or moderator otherwise) for each listed
   account, then the DeleteRescue steps.
+- **LatestEmail** (`src/demo-email.ts`): `notifications.GetLatestQueuedEmail`
+  (`emails.queue.manage`, a permission no role holds). It only reads; it is a write entry because
+  in-process commands are, which also puts every use in the audit trail. The links are shown in
+  the execute result only. The notifications handler refuses unless its email provider is
+  `console`, so it cannot return a link for an email that was really sent.
 
 ## Schema (`ops`)
 

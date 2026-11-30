@@ -10535,6 +10535,56 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.demo.v1.LatestEmailRequest': {
+      fullName: 'adopt_dont_shop.demo.v1.LatestEmailRequest',
+      fields: [
+        {
+          name: 'to_email',
+          jsonName: 'toEmail',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'PII',
+          comment: 'The address the email was for.',
+        },
+      ],
+    },
+    'adopt_dont_shop.demo.v1.LatestEmailResponse': {
+      fullName: 'adopt_dont_shop.demo.v1.LatestEmailResponse',
+      fields: [
+        {
+          name: 'subject',
+          jsonName: 'subject',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'PUBLIC',
+        },
+        {
+          name: 'links',
+          jsonName: 'links',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: true,
+          optional: false,
+          sensitivity: 'SPECIAL',
+          comment:
+            'Every link in the email body, in order. service.ops shows them in the\nexecute result only.',
+        },
+        {
+          name: 'queued_at',
+          jsonName: 'queuedAt',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'PUBLIC',
+          comment: 'ISO 8601: check it is the email you just triggered.',
+        },
+      ],
+    },
     'adopt_dont_shop.matching.v1.ActivityLabel': {
       fullName: 'adopt_dont_shop.matching.v1.ActivityLabel',
       fields: [
@@ -15861,6 +15911,63 @@ export const PROTO_SCHEMA: ProtoSchema = {
           repeated: false,
           optional: false,
           sensitivity: null,
+        },
+      ],
+    },
+    'adopt_dont_shop.notifications.v1.GetLatestQueuedEmailRequest': {
+      fullName: 'adopt_dont_shop.notifications.v1.GetLatestQueuedEmailRequest',
+      fields: [
+        {
+          name: 'to_email',
+          jsonName: 'toEmail',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'PII',
+        },
+      ],
+    },
+    'adopt_dont_shop.notifications.v1.GetLatestQueuedEmailResponse': {
+      fullName: 'adopt_dont_shop.notifications.v1.GetLatestQueuedEmailResponse',
+      fields: [
+        {
+          name: 'email_id',
+          jsonName: 'emailId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'subject',
+          jsonName: 'subject',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'PUBLIC',
+        },
+        {
+          name: 'links',
+          jsonName: 'links',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: true,
+          optional: false,
+          sensitivity: 'SPECIAL',
+          comment: 'Every link in the email body, in order. They carry one-time tokens.',
+        },
+        {
+          name: 'queued_at',
+          jsonName: 'queuedAt',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment: 'ISO 8601.',
         },
       ],
     },
@@ -23854,6 +23961,13 @@ export const PROTO_SCHEMA: ProtoSchema = {
           comment:
             'Remove what CreateKit made: deactivate the listed accounts, then remove\nthe rescue as DeleteRescue does. Refuses any account whose email is not a\ngenerated demo address.',
         },
+        {
+          name: 'LatestEmail',
+          inputType: 'adopt_dont_shop.demo.v1.LatestEmailRequest',
+          outputType: 'adopt_dont_shop.demo.v1.LatestEmailResponse',
+          comment:
+            'Show the links from the most recent email queued for an address. Staging\nsends no email, so this is how a tester follows a verification, reset or\ninvitation link. Changes nothing.',
+        },
       ],
     },
     'adopt_dont_shop.matching.v1.MatchingService': {
@@ -24198,6 +24312,13 @@ export const PROTO_SCHEMA: ProtoSchema = {
           outputType: 'adopt_dont_shop.notifications.v1.SendEmailResponse',
           comment:
             'Enqueue an email. Returns the email_id immediately; delivery happens\nasynchronously in the worker. Callers can supply a templateId +\ntemplateData OR a pre-rendered subject + html_content; if both are\npresent the template wins. `idempotency_key` is optional — when set\na duplicate Send with the same key returns the same email_id.',
+        },
+        {
+          name: 'GetLatestQueuedEmail',
+          inputType: 'adopt_dont_shop.notifications.v1.GetLatestQueuedEmailRequest',
+          outputType: 'adopt_dont_shop.notifications.v1.GetLatestQueuedEmailResponse',
+          comment:
+            'Read back the most recent email queued for an address: its subject and\nthe links in its body. For environments where delivery is switched off\n(EMAIL_PROVIDER=console), so a tester can follow a verification, reset or\ninvitation link that was never sent. Requires `emails.queue.manage`.\nPERMISSION_DENIED when a real provider is configured; NOT_FOUND when no\nemail was queued for the address.',
         },
         {
           name: 'GetEmailPreferences',

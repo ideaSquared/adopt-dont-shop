@@ -53,6 +53,11 @@ service DemoService {
   // the rescue as DeleteRescue does. Refuses any account whose email is not a
   // generated demo address.
   rpc DeleteKit(DeleteKitRequest) returns (DeleteKitResponse);
+
+  // Show the links from the most recent email queued for an address. Staging
+  // sends no email, so this is how a tester follows a verification, reset or
+  // invitation link. Changes nothing.
+  rpc LatestEmail(LatestEmailRequest) returns (LatestEmailResponse);
 }
 
 message CreateRescueRequest {
@@ -208,4 +213,18 @@ message DeleteKitResponse {
   string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   repeated string deleted_pet_ids = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   repeated string deactivated_user_ids = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message LatestEmailRequest {
+  // The address the email was for.
+  string to_email = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+}
+
+message LatestEmailResponse {
+  string subject = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+  // Every link in the email body, in order. service.ops shows them in the
+  // execute result only.
+  repeated string links = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  // ISO 8601: check it is the email you just triggered.
+  string queued_at = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
 }

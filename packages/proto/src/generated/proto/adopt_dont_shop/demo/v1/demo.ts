@@ -199,6 +199,22 @@ export interface DeleteKitResponse {
   deactivatedUserIds: string[];
 }
 
+export interface LatestEmailRequest {
+  /** The address the email was for. */
+  toEmail: string;
+}
+
+export interface LatestEmailResponse {
+  subject: string;
+  /**
+   * Every link in the email body, in order. service.ops shows them in the
+   * execute result only.
+   */
+  links: string[];
+  /** ISO 8601: check it is the email you just triggered. */
+  queuedAt: string;
+}
+
 function createBaseCreateRescueRequest(): CreateRescueRequest {
   return { name: undefined, petCount: undefined };
 }
@@ -2554,6 +2570,184 @@ export const DeleteKitResponse: MessageFns<DeleteKitResponse> = {
   },
 };
 
+function createBaseLatestEmailRequest(): LatestEmailRequest {
+  return { toEmail: "" };
+}
+
+export const LatestEmailRequest: MessageFns<LatestEmailRequest> = {
+  encode(message: LatestEmailRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.toEmail !== "") {
+      writer.uint32(10).string(message.toEmail);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LatestEmailRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLatestEmailRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.toEmail = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LatestEmailRequest {
+    return {
+      toEmail: isSet(object.toEmail)
+        ? globalThis.String(object.toEmail)
+        : isSet(object.to_email)
+        ? globalThis.String(object.to_email)
+        : "",
+    };
+  },
+
+  toJSON(message: LatestEmailRequest): unknown {
+    const obj: any = {};
+    if (message.toEmail !== "") {
+      obj.toEmail = message.toEmail;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<LatestEmailRequest>, I>>(base?: I): LatestEmailRequest {
+    return LatestEmailRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<LatestEmailRequest>, I>>(object: I): LatestEmailRequest {
+    const message = createBaseLatestEmailRequest();
+    message.toEmail = object.toEmail ?? "";
+    return message;
+  },
+};
+
+function createBaseLatestEmailResponse(): LatestEmailResponse {
+  return { subject: "", links: [], queuedAt: "" };
+}
+
+export const LatestEmailResponse: MessageFns<LatestEmailResponse> = {
+  encode(message: LatestEmailResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.subject !== "") {
+      writer.uint32(10).string(message.subject);
+    }
+    for (const v of message.links) {
+      writer.uint32(18).string(v!);
+    }
+    if (message.queuedAt !== "") {
+      writer.uint32(26).string(message.queuedAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LatestEmailResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLatestEmailResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.subject = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.links.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.queuedAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LatestEmailResponse {
+    return {
+      subject: isSet(object.subject) ? globalThis.String(object.subject) : "",
+      links: globalThis.Array.isArray(object?.links) ? object.links.map((e: any) => globalThis.String(e)) : [],
+      queuedAt: isSet(object.queuedAt)
+        ? globalThis.String(object.queuedAt)
+        : isSet(object.queued_at)
+        ? globalThis.String(object.queued_at)
+        : "",
+    };
+  },
+
+  toJSON(message: LatestEmailResponse): unknown {
+    const obj: any = {};
+    if (message.subject !== "") {
+      obj.subject = message.subject;
+    }
+    if (message.links?.length) {
+      obj.links = message.links;
+    }
+    if (message.queuedAt !== "") {
+      obj.queuedAt = message.queuedAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<LatestEmailResponse>, I>>(base?: I): LatestEmailResponse {
+    return LatestEmailResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<LatestEmailResponse>, I>>(object: I): LatestEmailResponse {
+    const message = createBaseLatestEmailResponse();
+    message.subject = object.subject ?? "";
+    message.links = object.links?.map((e) => e) || [];
+    message.queuedAt = object.queuedAt ?? "";
+    return message;
+  },
+};
+
 /**
  * DemoService creates and removes throwaway rescues for testing in dev and
  * staging. No service process serves it over gRPC: service.ops handles it
@@ -2703,6 +2897,20 @@ export const DemoServiceService = {
     responseSerialize: (value: DeleteKitResponse): Buffer => Buffer.from(DeleteKitResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): DeleteKitResponse => DeleteKitResponse.decode(value),
   },
+  /**
+   * Show the links from the most recent email queued for an address. Staging
+   * sends no email, so this is how a tester follows a verification, reset or
+   * invitation link. Changes nothing.
+   */
+  latestEmail: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/LatestEmail" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: LatestEmailRequest): Buffer => Buffer.from(LatestEmailRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): LatestEmailRequest => LatestEmailRequest.decode(value),
+    responseSerialize: (value: LatestEmailResponse): Buffer => Buffer.from(LatestEmailResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): LatestEmailResponse => LatestEmailResponse.decode(value),
+  },
 } as const;
 
 export interface DemoServiceServer extends UntypedServiceImplementation {
@@ -2757,6 +2965,12 @@ export interface DemoServiceServer extends UntypedServiceImplementation {
    * generated demo address.
    */
   deleteKit: handleUnaryCall<DeleteKitRequest, DeleteKitResponse>;
+  /**
+   * Show the links from the most recent email queued for an address. Staging
+   * sends no email, so this is how a tester follows a verification, reset or
+   * invitation link. Changes nothing.
+   */
+  latestEmail: handleUnaryCall<LatestEmailRequest, LatestEmailResponse>;
 }
 
 export interface DemoServiceClient extends Client {
@@ -2950,6 +3164,26 @@ export interface DemoServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: DeleteKitResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Show the links from the most recent email queued for an address. Staging
+   * sends no email, so this is how a tester follows a verification, reset or
+   * invitation link. Changes nothing.
+   */
+  latestEmail(
+    request: LatestEmailRequest,
+    callback: (error: ServiceError | null, response: LatestEmailResponse) => void,
+  ): ClientUnaryCall;
+  latestEmail(
+    request: LatestEmailRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: LatestEmailResponse) => void,
+  ): ClientUnaryCall;
+  latestEmail(
+    request: LatestEmailRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: LatestEmailResponse) => void,
   ): ClientUnaryCall;
 }
 

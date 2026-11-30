@@ -78,6 +78,7 @@ admin surfaces require an explicit permission. `super_admin` bypasses.
 | `Get/Update/ResetNotificationPreferences`                                                                     | self; `notification-prefs:*:any` for others        |
 | `CleanupExpiredNotifications`                                                                                 | `notifications.cleanup`                            |
 | `SendEmail`                                                                                                   | `notifications.email.send` (or service-to-service) |
+| `GetLatestQueuedEmail`                                                                                        | `emails.queue.manage`; console provider only       |
 | `Get/UpdateEmailPreferences`                                                                                  | self; `email-prefs:*:any` for others               |
 | `List/Get/PreviewEmailTemplate`                                                                               | `email.templates.read`                             |
 | `Create/Update/DeleteEmailTemplate`                                                                           | `email.templates.{create,update,delete}`           |

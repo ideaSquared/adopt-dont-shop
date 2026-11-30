@@ -169,6 +169,12 @@ export const EMAIL_TEMPLATES_UPDATE = 'email.templates.update' satisfies Permiss
 export const EMAIL_TEMPLATES_DELETE = 'email.templates.delete' satisfies Permission;
 
 /**
+ * Read back queued emails (services/notifications/src/grpc/queued-email-handlers.ts).
+ * No role holds it: service.ops mints it for `pnpm ops demo latest-email`.
+ */
+export const EMAILS_QUEUE_MANAGE = 'emails.queue.manage' satisfies Permission;
+
+/**
  * Privacy Preferences Permissions (ADS-1235)
  *
  * Self-service by design (services/auth/src/grpc/privacy-prefs-handlers.ts)

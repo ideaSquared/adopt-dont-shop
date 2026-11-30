@@ -14,6 +14,7 @@ import {
   APPLICATIONS_UPDATE,
   APPLICATIONS_VIEW,
   EMAIL_TEMPLATES_READ,
+  EMAILS_QUEUE_MANAGE,
   MODERATION_REPORTS_VIEW,
   NOTIFICATIONS_BROADCAST,
   PETS_CREATE,
@@ -31,6 +32,7 @@ import {
   validateCreateApplicationRequest,
   validateDeleteApplicationRequest,
 } from './demo-application.js';
+import { latestDemoEmail, validateLatestEmailRequest } from './demo-email.js';
 import {
   createDemoKit,
   deleteDemoKit,
@@ -444,6 +446,23 @@ export const REGISTRY: Readonly<Record<string, RegistryEntry>> = {
     local: deleteDemoKit,
     summary: 'Remove a demo kit: deactivate its accounts and remove its rescue and pets.',
     warnings: ['Refuses accounts and rescues not made by `pnpm ops demo` commands.'],
+  },
+  'demo.LatestEmail': {
+    kind: 'write',
+    permissions: [EMAILS_QUEUE_MANAGE],
+    // preview-only: in-process commands are write entries. This one only
+    // reads, so the preview has nothing to simulate.
+    dryRun: 'preview-only',
+    envs: ['dev', 'staging'],
+    validate: validateLatestEmailRequest,
+    local: latestDemoEmail,
+    // The links are what the tester came for. They are one-time tokens for a
+    // test environment that sent no email, not stored personal data.
+    revealOnExecute: ['links'],
+    summary: 'Show the links from the latest email queued for an address (no email is sent).',
+    warnings: [
+      'Changes nothing. The links are one-time sign-in, reset or invitation links: pass them only to the person testing that account.',
+    ],
   },
 };
 

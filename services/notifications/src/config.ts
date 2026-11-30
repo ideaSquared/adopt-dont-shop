@@ -222,8 +222,10 @@ const loadEmailProviderConfig = (env: NodeJS.ProcessEnv): EmailProviderConfig =>
     case 'console':
       // ADS-549: console in prod is a misconfig (every transactional
       // email would land in stdout). Surface the misconfig — the boot
-      // path treats this as a fatal validation error.
-      if (isProd) {
+      // path treats this as a fatal validation error. Staging is the one
+      // exception: it runs NODE_ENV=production but must send no real email,
+      // and testers read links back with `pnpm ops demo latest-email`.
+      if (isProd && env.DEPLOY_ENV?.trim().toLowerCase() !== 'staging') {
         throw new Error(
           "EMAIL_PROVIDER='console' is not permitted in production — every transactional email would land in stdout"
         );

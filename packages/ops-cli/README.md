@@ -109,6 +109,17 @@ exact `delete-kit` command for that kit. `delete-kit` deactivates the listed acc
 the rescue and its pets; it refuses any account or rescue the `demo` commands did not make. Both
 are refused in prod.
 
+Staging sends no real email. When a test needs the link from a verification, password-reset or
+invitation email (signing up through the site, "forgot password", inviting staff), read it back:
+
+```bash
+pnpm ops demo latest-email tester@example.com -e staging
+```
+
+It shows the subject, the time it was queued and every link in the most recent email queued for
+that address, and changes nothing. It also works in dev. It is refused in prod, and the
+notifications service itself refuses it wherever a real email provider is configured.
+
 The single pieces are also available on their own:
 
 ```bash
