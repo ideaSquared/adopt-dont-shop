@@ -4,6 +4,13 @@ packages:
   - 'services/*'
   - 'e2e'
 
+# Cross-cutting deps declared once; workspaces reference them as `catalog:` (enforced by
+# `pnpm check:catalog`). peerDependencies stay literal: they state supported ranges, not pins.
+catalog:
+  'typescript': '^6.0.3'
+  'react': '^19.3.1'
+  'react-dom': '^19.3.1'
+
 allowBuilds:
   # Not allowlisted under pnpm 10 either; pnpm 12 fails on unreviewed build scripts, so deny them explicitly.
   '@firebase/util': false

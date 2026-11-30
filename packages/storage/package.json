@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "license": "AGPL-3.0-only",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.0.0 <25.0.0"
   },
   "private": true,
   "description": "Config-injected file storage abstraction for backend microservices — local filesystem and S3 providers behind a single StorageProvider contract. Dependency-light extraction of service.backend's storage service with no global config/logger coupling. Malware scanning is intentionally out of scope (documented follow-up).",

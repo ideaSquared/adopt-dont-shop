@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "license": "AGPL-3.0-only",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.0.0 <25.0.0"
   },
   "private": true,
   "description": "Zod schemas for the HTTP API between the ads-ops developer CLI (packages/ops-cli) and service.ops. Single source of truth for request/response shapes on both sides.",

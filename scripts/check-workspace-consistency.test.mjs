@@ -159,6 +159,13 @@ describe('checkTemplateDepDrift (ADS-980)', () => {
     );
   });
 
+  it('accepts the catalog protocol, whose range is declared once in pnpm-workspace.yaml', () => {
+    const templatePkg = { dependencies: { react: 'catalog:' } };
+    expect(
+      checkTemplateDepDrift('scripts/templates/app/minimal/package.json', templatePkg, rootPkg)
+    ).toEqual([]);
+  });
+
   it('ignores dependencies the root does not track at all', () => {
     const templatePkg = { dependencies: { 'left-pad': '^1.0.0' } };
     expect(

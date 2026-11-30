@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "license": "AGPL-3.0-only",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.0.0 <25.0.0"
   },
   "private": true,
   "description": "ads-ops — developer CLI for running allow-listed gRPC RPCs against dev, staging and prod through service.ops. Dry-run by default for writes, PII masked unless unlocked (break-glass). Run from the repo root with `pnpm ops`.",

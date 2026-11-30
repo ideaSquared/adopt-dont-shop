@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "license": "AGPL-3.0-only",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.0.0 <25.0.0"
   },
   "private": true,
   "description": "Auth service — Phase 2 extraction. Owns the auth.* schema (User, RefreshToken, RevokedToken, Role, Permission, UserRole, RolePermission, TwoFactorRecovery, DeviceToken, IpRule, UserConsent) and exposes gRPC AuthService.{Login, Logout, RefreshToken, ValidateToken, GetMe, AssignRole}. Phase 2.1 commit is just the boot skeleton + health endpoint — schema, gRPC, NATS, gateway wiring land in subsequent commits.",
