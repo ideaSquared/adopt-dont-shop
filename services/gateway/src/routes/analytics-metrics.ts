@@ -194,6 +194,16 @@ function shapeApplicationAnalytics(res: ApplicationsGetStatsResponse) {
   const submittedTotal = FUNNEL_STAGES[0].fields.reduce((sum, f) => sum + res[f], 0);
   return {
     totalApplications: res.total,
+    // Mutually-exclusive current-status buckets that sum to `total`, so the
+    // outcome split of the period's applications can be read off directly.
+    outcomes: {
+      draft: res.draft,
+      inProgress: res.submitted + res.underReview + res.homeVisitScheduled + res.homeVisitCompleted,
+      approved: res.approved,
+      adopted: res.adopted,
+      rejected: res.rejected,
+      withdrawn: res.withdrawn,
+    },
     conversionRateByStage: FUNNEL_STAGES.map(({ stage, fields }) => {
       const applicationsCount = fields.reduce((sum, f) => sum + res[f], 0);
       return { stage, conversionRate: rate(applicationsCount, submittedTotal), applicationsCount };
@@ -340,6 +350,63 @@ function renderAnalyticsPdf(
     const lastTable = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable;
     cursorY = (lastTable?.finalY ?? cursorY) + 8;
   }
+  return Buffer.from(doc.output('arraybuffer'));
+}
+
+// --- Impact report preset (trustee / funder summary). Not a second pipeline:
+// it is a different serialisation of the SAME composed figures the full
+// analytics PDF uses, so the numbers match the Analytics page by construction.
+// Only figures that already have an analytics source are included.
+const IMPACT_REPORT_TYPE = 'impact-report';
+
+const impactReportSections = (
+  adoption: AdoptionShape,
+  applications: ApplicationShape
+): ReturnType<typeof PDF_SECTIONS> => [
+  {
+    title: 'Headline figures',
+    head: ['Measure', 'Value'],
+    body: [
+      ['Animals rehomed', adoption.totalAdoptions],
+      ['Applications received', applications.totalApplications],
+    ],
+  },
+  {
+    title: 'Application outcomes',
+    head: ['Outcome', 'Applications'],
+    body: [
+      ['Adopted', applications.outcomes.adopted],
+      ['Approved, awaiting adoption', applications.outcomes.approved],
+      ['In progress', applications.outcomes.inProgress],
+      ['Not yet submitted (draft)', applications.outcomes.draft],
+      ['Rejected', applications.outcomes.rejected],
+      ['Withdrawn', applications.outcomes.withdrawn],
+    ],
+  },
+];
+
+function renderImpactReportPdf(
+  range: { startDate: string; endDate: string },
+  adoption: AdoptionShape,
+  applications: ApplicationShape
+): Buffer {
+  const doc = new jsPDF();
+  doc.setFontSize(16);
+  doc.text("Adopt Don't Shop — Impact Report", 14, 18);
+  doc.setFontSize(10);
+  doc.text(`Period: ${range.startDate} to ${range.endDate}`, 14, 26);
+  impactReportSections(adoption, applications).reduce((cursorY, section) => {
+    autoTable(doc, {
+      startY: cursorY,
+      head: [[section.title, ...Array(section.head.length - 1).fill('')]],
+      body: [section.head, ...section.body.map(r => r.map(String))],
+      theme: 'striped',
+      headStyles: { fillColor: [59, 130, 246] },
+    });
+    // jsPDF-AutoTable stashes the y-cursor of the last drawn table on the doc.
+    const lastTable = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable;
+    return (lastTable?.finalY ?? cursorY) + 8;
+  }, 34);
   return Buffer.from(doc.output('arraybuffer'));
 }
 
@@ -703,6 +770,7 @@ export const registerAnalyticsMetricsRoutes = async (
     },
     async (req, reply) => {
       const body = (req.body ?? {}) as {
+        reportType?: string;
         filters?: { dateRange?: { start?: string; end?: string } };
       };
       const start = body.filters?.dateRange?.start;
@@ -721,18 +789,22 @@ export const registerAnalyticsMetricsRoutes = async (
           start,
           end
         );
-        const pdf = renderAnalyticsPdf(
-          { startDate: start, endDate: end },
-          report.adoption,
-          report.applications,
-          report.performance,
-          report.stages
-        );
+        const isImpactReport = body.reportType === IMPACT_REPORT_TYPE;
+        const range = { startDate: start, endDate: end };
+        const pdf = isImpactReport
+          ? renderImpactReportPdf(range, report.adoption, report.applications)
+          : renderAnalyticsPdf(
+              range,
+              report.adoption,
+              report.applications,
+              report.performance,
+              report.stages
+            );
         return reply
           .header('Content-Type', 'application/pdf')
           .header(
             'Content-Disposition',
-            `attachment; filename="analytics-${start.slice(0, 10)}-to-${end.slice(0, 10)}.pdf"`
+            `attachment; filename="${isImpactReport ? 'impact-report' : 'analytics'}-${start.slice(0, 10)}-to-${end.slice(0, 10)}.pdf"`
           )
           .send(pdf);
       } catch (err) {
