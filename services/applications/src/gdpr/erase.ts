@@ -93,5 +93,14 @@ export async function eraseApplications(
   );
   total += docsRes.rowCount ?? 0;
 
+  // Post-adoption check-ins are adopter-linked and carry a free-text note
+  // and mood about the adopter's home life. Unlike the application record
+  // there is no retention need for them, so the rows are deleted outright.
+  const checkInsRes = await client.query(
+    `DELETE FROM applications.adoption_check_ins WHERE adopter_id = $1`,
+    [payload.userId]
+  );
+  total += checkInsRes.rowCount ?? 0;
+
   return total;
 }

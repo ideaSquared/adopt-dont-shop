@@ -256,6 +256,9 @@ message Pet {
   optional string adopted_date = 30 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string created_at = 31 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string updated_at = 32 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Per-pet cap on open applications. Unset == no cap. Staff-only: left unset on
+  // public / adopter reads (see rowToProto's includeInternalNotes gate).
+  optional int32 max_open_applications = 33 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 // PetStatusTransition mirrors the pets.pet_status_transitions row — the
@@ -298,6 +301,8 @@ message CreatePetRequest {
   // secondary_breed_id wins. An unknown name is INVALID_ARGUMENT.
   optional string breed_name = 20 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
   optional string secondary_breed_name = 21 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+  // Per-pet cap on open applications. Unset == no cap; must be > 0 when set.
+  optional int32 max_open_applications = 22 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 message CreatePetResponse {
@@ -413,6 +418,10 @@ message UpdatePetRequest {
   // CreatePetRequest.breed_name. An explicit breed_id wins.
   optional string breed_name = 20 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
   optional string secondary_breed_name = 21 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+  // Set or change the per-pet application cap; must be > 0. Unset leaves it as is.
+  optional int32 max_open_applications = 22 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Remove the cap (back to "no cap"). Mutually exclusive with max_open_applications.
+  optional bool clear_max_open_applications = 23;
 }
 
 message UpdatePetResponse {

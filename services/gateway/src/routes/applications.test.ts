@@ -57,6 +57,8 @@ function makeClient(): {
     'updateReferenceCheck',
     'addTimelineNote',
     'listTimelineNotes',
+    'getCheckInSettings',
+    'updateCheckInSettings',
   ]) {
     mocks[m] = vi.fn();
   }
@@ -1065,6 +1067,92 @@ describe('applications routes', () => {
         notes: 'left a voicemail',
         contactedAt: '2026-06-05T10:00:00.000Z',
       });
+    });
+  });
+
+  describe('check-in settings (#1906)', () => {
+    const URL = '/api/v1/rescues/rsc-1/check-in-settings';
+
+    it('GET returns the rescue’s settings', async () => {
+      mocks.getCheckInSettings.mockResolvedValue({
+        settings: { rescueId: 'rsc-1', enabled: true, offsetsDays: [3, 21, 90] },
+      });
+      const res = await app.inject({ method: 'GET', url: URL, headers: STAFF });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({
+        data: { rescueId: 'rsc-1', enabled: true, offsetsDays: [3, 21, 90] },
+      });
+      expect(mocks.getCheckInSettings.mock.calls[0][0]).toEqual({ rescueId: 'rsc-1' });
+    });
+
+    it('PUT forwards enabled and offsets', async () => {
+      mocks.updateCheckInSettings.mockResolvedValue({
+        settings: { rescueId: 'rsc-1', enabled: true, offsetsDays: [7, 30] },
+      });
+      const res = await app.inject({
+        method: 'PUT',
+        url: URL,
+        headers: STAFF,
+        payload: { enabled: true, offsetsDays: [7, 30] },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().data.offsetsDays).toEqual([7, 30]);
+      expect(mocks.updateCheckInSettings.mock.calls[0][0]).toEqual({
+        rescueId: 'rsc-1',
+        enabled: true,
+        offsetsDays: [7, 30],
+      });
+    });
+
+    it('PUT without offsets sends an empty list so the service applies its defaults', async () => {
+      mocks.updateCheckInSettings.mockResolvedValue({
+        settings: { rescueId: 'rsc-1', enabled: true, offsetsDays: [3, 21, 90] },
+      });
+      await app.inject({ method: 'PUT', url: URL, headers: STAFF, payload: { enabled: true } });
+      expect(mocks.updateCheckInSettings.mock.calls[0][0]).toEqual({
+        rescueId: 'rsc-1',
+        enabled: true,
+        offsetsDays: [],
+      });
+    });
+
+    it('PUT requires enabled', async () => {
+      const res = await app.inject({
+        method: 'PUT',
+        url: URL,
+        headers: STAFF,
+        payload: { offsetsDays: [3] },
+      });
+      expect(res.statusCode).toBe(400);
+      expect(mocks.updateCheckInSettings).not.toHaveBeenCalled();
+    });
+
+    it('maps a service PERMISSION_DENIED to 403', async () => {
+      mocks.updateCheckInSettings.mockRejectedValue({
+        code: grpcStatus.PERMISSION_DENIED,
+        details: "'rescues.update' required",
+      });
+      const res = await app.inject({
+        method: 'PUT',
+        url: URL,
+        headers: STAFF,
+        payload: { enabled: true },
+      });
+      expect(res.statusCode).toBe(403);
+    });
+
+    it('maps a service INVALID_ARGUMENT (bad offsets) to 400', async () => {
+      mocks.updateCheckInSettings.mockRejectedValue({
+        code: grpcStatus.INVALID_ARGUMENT,
+        details: 'offsets_days must be unique and in ascending order',
+      });
+      const res = await app.inject({
+        method: 'PUT',
+        url: URL,
+        headers: STAFF,
+        payload: { enabled: true, offsetsDays: [90, 3] },
+      });
+      expect(res.statusCode).toBe(400);
     });
   });
 

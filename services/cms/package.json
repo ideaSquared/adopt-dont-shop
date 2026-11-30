@@ -54,7 +54,7 @@
   },
   "devDependencies": {
     "@adopt-dont-shop/eslint-config-node": "workspace:*",
-    "@types/pg": "^8.23.1",
+    "@types/pg": "catalog:",
     "@types/sanitize-html": "^2.16.2"
   }
 }

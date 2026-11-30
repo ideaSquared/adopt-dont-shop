@@ -485,6 +485,79 @@ describe('markAdopted', () => {
     expect(publishOf(deps).mock.calls[0][0]).toMatchObject({ type: 'applications.adopted' });
   });
 
+  // #1906 — the check-in clock starts at adoption, inside its transaction.
+  describe('post-adoption check-ins', () => {
+    function adoptDeps(settings: { enabled: boolean; offsets_days: number[] } | undefined) {
+      const m = makeDeps([
+        ...decidableStream(),
+        ev('approved', 6, { actorUserId: 'staff-1', notes: null }),
+      ]);
+      const events = [
+        ...decidableStream(),
+        ev('approved', 6, { actorUserId: 'staff-1', notes: null }),
+      ];
+      m.query.mockReset();
+      m.query.mockResolvedValueOnce({ rows: events });
+      m.query.mockImplementation(async (sql: string) => ({
+        rows: /FROM adoption_check_in_settings/.test(sql) && settings ? [settings] : [],
+        rowCount: 1,
+      }));
+      return m;
+    }
+
+    const insertCheckIns = (query: ReturnType<typeof vi.fn>) =>
+      query.mock.calls.find(([sql]) => (sql as string).includes('INSERT INTO adoption_check_ins'));
+
+    it('creates one due row per offset when the rescue has check-ins on', async () => {
+      const { deps, query } = adoptDeps({ enabled: true, offsets_days: [3, 21, 90] });
+      const res = await markAdopted(deps, makePrincipal(), { applicationId: 'app-1' });
+
+      const params = insertCheckIns(query)?.[1] as unknown[];
+      expect(params.slice(0, 4)).toEqual(['app-1', 'usr-1', 'rsc-1', 'pet-1']);
+      expect(params[4]).toEqual([3, 21, 90]);
+      const dueAt = params[5] as string[];
+      const adoptedMs = new Date(res.application?.adoptedAt as string).getTime();
+      expect(dueAt.map(d => new Date(d).getTime() - adoptedMs)).toEqual([
+        3 * 86_400_000,
+        21 * 86_400_000,
+        90 * 86_400_000,
+      ]);
+    });
+
+    it('writes the rows on the same transaction as the adoption, after the read model', async () => {
+      const { deps, query } = adoptDeps({ enabled: true, offsets_days: [3] });
+      await markAdopted(deps, makePrincipal(), { applicationId: 'app-1' });
+
+      const sqls = query.mock.calls.map(([sql]) => sql as string);
+      const projected = sqls.findIndex(s => s.includes('INSERT INTO applications'));
+      const checkIns = sqls.findIndex(s => s.includes('INSERT INTO adoption_check_ins'));
+      expect(projected).toBeGreaterThanOrEqual(0);
+      expect(checkIns).toBeGreaterThan(projected);
+    });
+
+    it('creates no rows when the rescue has check-ins off', async () => {
+      const { deps, query } = adoptDeps({ enabled: false, offsets_days: [3, 21, 90] });
+      await markAdopted(deps, makePrincipal(), { applicationId: 'app-1' });
+      expect(insertCheckIns(query)).toBeUndefined();
+    });
+
+    it('creates no rows when the rescue never saved settings', async () => {
+      const { deps, query } = adoptDeps(undefined);
+      await markAdopted(deps, makePrincipal(), { applicationId: 'app-1' });
+      expect(insertCheckIns(query)).toBeUndefined();
+    });
+
+    it('creates no rows when the adoption is denied', async () => {
+      const { deps, query } = adoptDeps({ enabled: true, offsets_days: [3] });
+      await expect(
+        markAdopted(deps, makePrincipal({ permissions: ['applications.review'] }), {
+          applicationId: 'app-1',
+        })
+      ).rejects.toBeInstanceOf(HandlerError);
+      expect(insertCheckIns(query)).toBeUndefined();
+    });
+  });
+
   // ADS-1025 — once adopted, actioned_at tracks the later `adopted` event
   // (not the earlier `approved` one), matching "reached APPROVED/ADOPTED".
   it('re-stamps actioned_at with the adopted event’s (later) timestamp', async () => {

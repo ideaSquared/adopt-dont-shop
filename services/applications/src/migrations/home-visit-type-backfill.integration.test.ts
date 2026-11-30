@@ -1,8 +1,8 @@
-// Real-Postgres coverage for migration 018 (#1928): rows that existed before
+// Real-Postgres coverage for migration 019 (#1928): rows that existed before
 // the migration must keep working unchanged and gain a scheduled_at.
 //
-// Applies migrations 001-017, inserts legacy home_visits rows through raw SQL
-// (as the pre-018 handlers did), then applies the rest and reads them back.
+// Applies migrations 001-018, inserts legacy home_visits rows through raw SQL
+// (as the pre-019 handlers did), then applies the rest and reads them back.
 //
 // Skipped (not silently passed) when DATABASE_URL isn't set — see
 // docs/testing.md.
@@ -17,7 +17,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { createDbClient, runMigrations } from '@adopt-dont-shop/db';
 
 const MIGRATIONS_DIR = dirname(fileURLToPath(import.meta.url));
-const LAST_LEGACY_MIGRATION = 17;
+const LAST_LEGACY_MIGRATION = 18;
 
 const copyMigrations = async (keep: (n: number) => boolean): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), 'applications-migrations-'));
@@ -30,9 +30,9 @@ const copyMigrations = async (keep: (n: number) => boolean): Promise<string> => 
   return dir;
 };
 
-describe.skipIf(!process.env.DATABASE_URL)('migration 018 backfill (real Postgres)', () => {
+describe.skipIf(!process.env.DATABASE_URL)('migration 019 backfill (real Postgres)', () => {
   const databaseUrl = process.env.DATABASE_URL ?? '';
-  const schema = `applications_mig018_${randomBytes(4).toString('hex')}`;
+  const schema = `applications_mig019_${randomBytes(4).toString('hex')}`;
   const dirs: string[] = [];
 
   afterAll(async () => {

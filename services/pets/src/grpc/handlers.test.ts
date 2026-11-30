@@ -477,6 +477,195 @@ describe('createPet', () => {
 
 // --- getPet ----------------------------------------------------------
 
+describe('per-pet application cap', () => {
+  let mocks: ReturnType<typeof makeMocks>;
+  beforeEach(() => {
+    mocks = makeMocks();
+  });
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  // Runs updatePet against an existing pet row and returns the UPDATE SQL + params.
+  async function runUpdate(
+    existingCap: number | null,
+    req: Record<string, unknown>,
+    principal: Principal = STAFF,
+    resultingCap: number | null = existingCap
+  ) {
+    mocks.poolMock.query.mockResolvedValueOnce({
+      rows: [petRow({ max_open_applications: existingCap })],
+    });
+    let update: { sql: string; params: unknown[] } = { sql: '', params: [] };
+    mocks.clientMock.query.mockImplementation(async (sql: string, params: unknown[]) => {
+      if (sql.trim().startsWith('UPDATE')) {
+        update = { sql, params };
+      }
+      return { rows: [petRow({ max_open_applications: resultingCap, version: 4 })] };
+    });
+    const res = await updatePet(mocks.deps, principal, { petId: 'pet-1', ...req } as never);
+    return { res, update };
+  }
+
+  const auditPayloads = () =>
+    publishedOn(mocks, 'pets.actionTaken').map(e => ({ id: e.id, ...e.payload }));
+
+  describe('createPet', () => {
+    it('stores the cap, reads it back and audits it', async () => {
+      let insertParams: unknown[] = [];
+      mocks.clientMock.query.mockImplementation(async (sql: string, params: unknown[]) => {
+        if (sql.includes('INSERT INTO pets.pets')) {
+          insertParams = params;
+        }
+        return { rows: [petRow({ max_open_applications: 5 })] };
+      });
+
+      const res = await createPet(mocks.deps, STAFF, { ...BASE_CREATE, maxOpenApplications: 5 });
+
+      expect(insertParams).toContain(5);
+      expect(res.pet?.maxOpenApplications).toBe(5);
+      expect(auditPayloads()).toMatchObject([
+        {
+          action: 'updateApplicationCap',
+          aggregateType: 'pet',
+          actorUserId: STAFF.userId,
+          payload: { rescueId: RESCUE_ID, previous: null, current: 5 },
+        },
+      ]);
+    });
+
+    it('leaves the pet uncapped and writes no audit event when no cap is given', async () => {
+      mocks.clientMock.query.mockResolvedValue({ rows: [petRow()] });
+
+      const res = await createPet(mocks.deps, STAFF, BASE_CREATE);
+
+      expect(res.pet?.maxOpenApplications).toBeUndefined();
+      expect(auditPayloads()).toEqual([]);
+    });
+
+    it.each([0, -1, 1.5])('rejects a cap of %s before touching the database', async cap => {
+      await expect(
+        createPet(mocks.deps, STAFF, { ...BASE_CREATE, maxOpenApplications: cap })
+      ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+      expect(mocks.poolMock.connect).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updatePet', () => {
+    it('sets a cap on an uncapped pet and audits previous and current', async () => {
+      const { res, update } = await runUpdate(null, { maxOpenApplications: 5 }, STAFF, 5);
+
+      expect(update.sql).toMatch(/max_open_applications = \$1/);
+      expect(update.params[0]).toBe(5);
+      expect(res.pet?.maxOpenApplications).toBe(5);
+      expect(auditPayloads()).toMatchObject([
+        {
+          id: 'pets.actionTaken.updateApplicationCap.pet-1.4',
+          action: 'updateApplicationCap',
+          actorUserId: STAFF.userId,
+          payload: { rescueId: RESCUE_ID, previous: null, current: 5 },
+        },
+      ]);
+    });
+
+    it('changes an existing cap and audits both values', async () => {
+      await runUpdate(5, { maxOpenApplications: 8 }, STAFF, 8);
+
+      expect(auditPayloads()).toMatchObject([{ payload: { previous: 5, current: 8 } }]);
+    });
+
+    it('clears the cap back to no cap and audits it', async () => {
+      const { res, update } = await runUpdate(8, { clearMaxOpenApplications: true }, STAFF, null);
+
+      expect(update.sql).toMatch(/max_open_applications = NULL/);
+      expect(res.pet?.maxOpenApplications).toBeUndefined();
+      expect(auditPayloads()).toMatchObject([{ payload: { previous: 8, current: null } }]);
+    });
+
+    it('does not audit when the cap is submitted unchanged', async () => {
+      await runUpdate(5, { maxOpenApplications: 5, name: 'Rexy' });
+
+      expect(auditPayloads()).toEqual([]);
+    });
+
+    it('does not audit an update that does not mention the cap', async () => {
+      await runUpdate(5, { name: 'Rexy' });
+
+      expect(auditPayloads()).toEqual([]);
+    });
+
+    it.each([0, -3, 2.5])('rejects a cap of %s without writing', async cap => {
+      mocks.poolMock.query.mockResolvedValueOnce({ rows: [petRow()] });
+
+      await expect(
+        updatePet(mocks.deps, STAFF, { petId: 'pet-1', maxOpenApplications: cap } as never)
+      ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+      expect(mocks.clientMock.query).not.toHaveBeenCalled();
+    });
+
+    it('rejects setting and clearing the cap in the same request', async () => {
+      mocks.poolMock.query.mockResolvedValueOnce({ rows: [petRow()] });
+
+      await expect(
+        updatePet(mocks.deps, STAFF, {
+          petId: 'pet-1',
+          maxOpenApplications: 3,
+          clearMaxOpenApplications: true,
+        } as never)
+      ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+      expect(mocks.clientMock.query).not.toHaveBeenCalled();
+    });
+
+    it('refuses staff of another rescue', async () => {
+      mocks.poolMock.query.mockResolvedValueOnce({ rows: [petRow()] });
+
+      await expect(
+        updatePet(mocks.deps, OTHER_STAFF, { petId: 'pet-1', maxOpenApplications: 3 } as never)
+      ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+    });
+
+    it('refuses a role whose field permissions only let it read the cap', async () => {
+      const readOnlyRole: Principal = { ...STAFF, roles: ['moderator'] };
+      mocks.poolMock.query.mockResolvedValueOnce({ rows: [petRow()] });
+
+      await expect(
+        updatePet(mocks.deps, readOnlyRole, { petId: 'pet-1', maxOpenApplications: 3 } as never)
+      ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+      expect(mocks.clientMock.query).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('reading', () => {
+    it('shows the cap to the pet rescue staff', async () => {
+      mocks.poolMock.query.mockResolvedValueOnce({ rows: [petRow({ max_open_applications: 4 })] });
+
+      const res = await getPet(mocks.deps, STAFF, { petId: 'pet-1' });
+
+      expect(res.pet?.maxOpenApplications).toBe(4);
+    });
+
+    it('hides the cap from adopters and anonymous visitors', async () => {
+      mocks.poolMock.query.mockResolvedValue({ rows: [petRow({ max_open_applications: 4 })] });
+
+      const asAdopter = await getPet(mocks.deps, ADOPTER, { petId: 'pet-1' });
+      const anonymous = await getPet(mocks.deps, null, { petId: 'pet-1' });
+
+      expect(asAdopter.pet?.maxOpenApplications).toBeUndefined();
+      expect(anonymous.pet?.maxOpenApplications).toBeUndefined();
+    });
+
+    it('reads existing pets (no stored cap) back with no cap', async () => {
+      mocks.poolMock.query.mockResolvedValueOnce({
+        rows: [petRow({ max_open_applications: null })],
+      });
+
+      const res = await getPet(mocks.deps, STAFF, { petId: 'pet-1' });
+
+      expect(res.pet?.maxOpenApplications).toBeUndefined();
+    });
+  });
+});
+
 describe('getPet', () => {
   let mocks: ReturnType<typeof makeMocks>;
   beforeEach(() => {

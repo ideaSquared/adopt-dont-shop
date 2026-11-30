@@ -270,3 +270,43 @@ describe('viewToUpdateRequest', () => {
     expect(JSON.parse(req.extraJson ?? '{}')).toEqual({ medical_notes: 'none' });
   });
 });
+
+describe('per-pet application cap', () => {
+  it('exposes the cap on the pet view when the service returned it', () => {
+    expect(petToView(makePet({ maxOpenApplications: 5 })).max_open_applications).toBe(5);
+  });
+
+  it('omits the cap when the service left it unset (no cap, or a non-staff reader)', () => {
+    expect(petToView(makePet())).not.toHaveProperty('max_open_applications');
+  });
+
+  it('forwards the cap on create and keeps it out of extra_json', () => {
+    const req = viewToCreateRequest({ name: 'Rex', max_open_applications: 5 });
+    expect(req.maxOpenApplications).toBe(5);
+    expect(JSON.parse(req.extraJson)).not.toHaveProperty('max_open_applications');
+  });
+
+  it('leaves the cap unset on create when the body has none', () => {
+    expect(viewToCreateRequest({ name: 'Rex' }).maxOpenApplications).toBeUndefined();
+  });
+
+  it('sets the cap on update, accepting the camelCase spelling too', () => {
+    expect(viewToUpdateRequest('pet-1', { max_open_applications: 3 }).maxOpenApplications).toBe(3);
+    const camel = viewToUpdateRequest('pet-1', { maxOpenApplications: 4 });
+    expect(camel.maxOpenApplications).toBe(4);
+    expect(JSON.parse(camel.extraJson ?? '{}')).not.toHaveProperty('maxOpenApplications');
+  });
+
+  it('turns an explicit null into a clear request, not a zero cap', () => {
+    const req = viewToUpdateRequest('pet-1', { max_open_applications: null });
+    expect(req.clearMaxOpenApplications).toBe(true);
+    expect(req.maxOpenApplications).toBeUndefined();
+    expect(JSON.parse(req.extraJson ?? '{}')).not.toHaveProperty('max_open_applications');
+  });
+
+  it('leaves the cap alone on update when the body does not mention it', () => {
+    const req = viewToUpdateRequest('pet-1', { name: 'Rexy' });
+    expect(req.maxOpenApplications).toBeUndefined();
+    expect(req.clearMaxOpenApplications).toBeUndefined();
+  });
+});

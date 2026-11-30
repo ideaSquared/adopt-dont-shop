@@ -117,6 +117,8 @@ export function petToView(p: Pet): Record<string, unknown> {
     view_count: p.viewCount,
     favorite_count: p.favoriteCount,
     application_count: p.applicationCount,
+    // Set by the service for staff readers only, and only when a cap exists.
+    max_open_applications: p.maxOpenApplications,
     available_since: p.availableSince,
     adopted_date: p.adoptedDate,
     created_at: p.createdAt,
@@ -222,6 +224,8 @@ const CORE_KEYS = new Set([
   'priorityListing',
   'temperament',
   'tags',
+  'max_open_applications',
+  'maxOpenApplications',
 ]);
 
 function str(v: unknown): string | undefined {
@@ -320,6 +324,7 @@ export function viewToCreateRequest(body: unknown): CreatePetRequest {
     ageMonths: int(b.age_months ?? b.ageMonths),
     adoptionFeeMinor: feeToMinor(b.adoption_fee ?? b.adoptionFee ?? b.adoption_fee_minor),
     adoptionFeeCurrency: str(b.adoption_fee_currency),
+    maxOpenApplications: int(b.max_open_applications ?? b.maxOpenApplications),
     specialNeeds: boolean(b.special_needs ?? b.specialNeeds) ?? false,
     houseTrained: boolean(b.house_trained ?? b.houseTrained) ?? false,
     temperamentJson: jsonArray(b.temperament) ?? '[]',
@@ -402,6 +407,17 @@ export function viewToUpdateRequest(petId: string, body: unknown): UpdatePetRequ
   const featured = boolean(b.featured);
   if (featured !== undefined) {
     req.featured = featured;
+  }
+  // An explicit null means "remove the cap"; the proto has a flag for that because an
+  // unset optional field already means "leave as is".
+  // (`??` would swallow the null, so pick the key by presence.)
+  const rawCap = 'max_open_applications' in b ? b.max_open_applications : b.maxOpenApplications;
+  if (rawCap === null) {
+    req.clearMaxOpenApplications = true;
+  }
+  const maxOpenApplications = int(rawCap);
+  if (maxOpenApplications !== undefined) {
+    req.maxOpenApplications = maxOpenApplications;
   }
   const priorityListing = boolean(b.priority_listing ?? b.priorityListing);
   if (priorityListing !== undefined) {

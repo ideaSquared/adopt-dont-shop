@@ -53,6 +53,7 @@ import {
 import type { ApplicationCommand, HomeVisitOutcome } from '../domain/index.js';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
+import { createCheckInsForAdoption } from './check-in-handlers.js';
 import { requireOwnerOrRescueScope, requireRescueScope, runCommand } from './command-runner.js';
 import { homeVisitOutcomeToDb } from './enum-map.js';
 import { loadAggregate } from './event-store.js';
@@ -468,7 +469,18 @@ export async function markAdopted(
       id,
       payload: { applicationId: id, adopterId: s.adopterId, petId: s.petId, rescueId: s.rescueId },
     }),
-    s => requireRescueScope(principal, APPLICATIONS_APPROVE, s)
+    s => requireRescueScope(principal, APPLICATIONS_APPROVE, s),
+    undefined,
+    // The check-in clock starts at adoption; the rows commit with it.
+    async (client, s) => {
+      await createCheckInsForAdoption(client, {
+        applicationId: id,
+        adopterId: s.adopterId,
+        rescueId: s.rescueId,
+        petId: s.petId,
+        adoptedAt: s.adoptedAt ?? command.at,
+      });
+    }
   );
 
   return { application: stateToProto(state) };

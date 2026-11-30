@@ -32,6 +32,8 @@ export type Question = {
   isRequired: boolean;
   isEnabled: boolean;
   displayOrder: number;
+  /** Absent on rescues whose questions predate stages; treated as `full`. */
+  stage?: 'enquiry' | 'full';
 };
 
 type QuestionFieldProps = {

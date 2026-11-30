@@ -15,7 +15,7 @@ export type VisitMode = (typeof VISIT_MODES)[number];
 export const DEFAULT_VISIT_TYPE: VisitType = 'home_check';
 export const DEFAULT_VISIT_MODE: VisitMode = 'in_person';
 
-// Matches the video_link varchar(2048) column (migration 018).
+// Matches the video_link varchar(2048) column (migration 019).
 export const VIDEO_LINK_MAX_LENGTH = 2048;
 
 export function parseVisitType(raw: string): VisitType {

@@ -58,6 +58,6 @@
   "devDependencies": {
     "@adopt-dont-shop/eslint-config-node": "workspace:*",
     "@adopt-dont-shop/test-utils": "workspace:*",
-    "@types/pg": "^8.23.1"
+    "@types/pg": "catalog:"
   }
 }

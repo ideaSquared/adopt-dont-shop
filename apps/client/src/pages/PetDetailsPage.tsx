@@ -618,6 +618,8 @@ export const PetDetailsPage: React.FC<PetDetailsPageProps> = () => {
                     {pet.rescue_id && (
                       <DonateLink
                         donationUrl={rescueQuery.data?.donationUrl}
+                        rescueId={pet.rescue_id}
+                        source='pet_page'
                         rescueName={rescueQuery.data?.name ?? pet.rescue?.name ?? 'this rescue'}
                       />
                     )}
