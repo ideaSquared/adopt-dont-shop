@@ -460,6 +460,11 @@ export type {
   AddTimelineNoteResponse,
   ListTimelineNotesRequest,
   ListTimelineNotesResponse,
+  CheckInSettings,
+  GetCheckInSettingsRequest,
+  GetCheckInSettingsResponse,
+  UpdateCheckInSettingsRequest,
+  UpdateCheckInSettingsResponse,
   ApplicationServiceServer,
   ApplicationServiceClient,
 } from './generated/proto/adopt_dont_shop/applications/v1/application.js';
