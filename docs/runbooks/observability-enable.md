@@ -91,8 +91,10 @@ answers a request without a GitHub token with 401. The probe gets no
 credentials: a 401 proves DNS, TLS, the Cloudflare Tunnel, the edge nginx and
 `service-ops` are up, which is what `PublicEndpointDown` is for. Whether the
 rest of the app is healthy is covered by the `service-down` and error-rate
-alerts. The same probe feeds `TlsCertificateExpiringSoon`, which on staging now
-watches Cloudflare's certificate, not the server's Let's Encrypt one.
+alerts. Staging also probes `https://adoptdontshop.app/` (the landing page) with
+`http_2xx`. The staging hostnames show Cloudflare's certificate, so the apex is
+the probe that feeds `TlsCertificateExpiringSoon` with the Let's Encrypt
+certificate certbot renews on this server.
 
 To change a target, edit the file by PR. Modules are defined in
 `observability/blackbox/blackbox.yml`; `scripts/deploy-probe-targets.test.mjs`

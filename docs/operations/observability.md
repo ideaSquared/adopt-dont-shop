@@ -118,7 +118,8 @@ the logs.
 - `PublicEndpointDown` probes per-environment targets in `observability/prometheus/targets/<env>.yml`, copied to
   `active.yml` on every deploy and rollback. Staging probes `https://staging-api.adoptdontshop.app/ops/v1/catalog`
   with module `http_reachable` (200 **or 401**: the ops path is the only one Cloudflare Access lets through, and it
-  answers 401 without a GitHub token).
+  answers 401 without a GitHub token), and `https://adoptdontshop.app/` with `http_2xx`, which is the probe that
+  watches the server's own Let's Encrypt certificate.
 - Silence noise during setup: Alertmanager UI over an SSH tunnel → **New silence**.
 
 ## From an alert to the cause

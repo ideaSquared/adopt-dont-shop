@@ -10,6 +10,10 @@
  * port published on the host, would let anyone skip Access; this check fails
  * CI when that happens.
  *
+ * It also checks that every staging vhost includes snippets/staging-tunnel.conf
+ * and that the snippet still refuses a request Cloudflare Access did not sign,
+ * so a hostname that no Access application covers is refused, not public.
+ *
  * Run via `node scripts/check-gateway-staging-access.mjs` or
  * `pnpm check:gateway-staging-access` (wired into `ci:local` and CI).
  */
@@ -19,6 +23,7 @@ import { fileURLToPath } from 'url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CONF_PATH = 'deploy/gateway/nginx.conf';
+const SNIPPET_PATH = 'deploy/gateway/snippets/staging-tunnel.conf';
 const COMPOSE_PATHS = [
   'deploy/gateway/docker-compose.gateway.yml',
   'deploy/gateway/docker-compose.gateway.staging.yml',
@@ -46,6 +51,34 @@ export function findPubliclyServedStagingHosts(text) {
     .filter(name => name.startsWith('staging'));
 }
 
+const GUARD_INCLUDE = /^\s*include\s+\/etc\/nginx\/snippets\/staging-tunnel\.conf\s*;/;
+
+// The lines directly inside the server block (brace depth 1), so an include
+// that only covers one `location` does not count for the whole vhost.
+const serverScopeLines = block =>
+  block.split('\n').reduce(
+    ({ depth, lines }, line) => {
+      const next = depth + (line.match(/\{/g) ?? []).length - (line.match(/\}/g) ?? []).length;
+      return { depth: next, lines: depth === 1 ? [...lines, line] : lines };
+    },
+    { depth: 0, lines: [] }
+  ).lines;
+
+export function findStagingHostsWithoutTunnelGuard(text) {
+  return serverBlocks(text)
+    .filter(block => !serverScopeLines(block).some(line => GUARD_INCLUDE.test(line)))
+    .flatMap(serverNames)
+    .filter(name => name.startsWith('staging'));
+}
+
+const REFUSAL = /^\s*if\s*\(\s*\$staging_refuse\s*\)\s*\{\s*return\s+403\s*;\s*\}/m;
+
+export function findTunnelSnippetProblems(text) {
+  return REFUSAL.test(stripComments(text))
+    ? []
+    : ['missing "if ($staging_refuse) { return 403; }"'];
+}
+
 // A compose `ports:` entry whose container side is the tunnel port: '8080:8080', "127.0.0.1:9000:8080", 8443:8080/tcp.
 const PUBLISHED_TUNNEL_PORT = new RegExp(
   `^\\s*-\\s*['"]?[\\d.:]*:${TUNNEL_PORT}(?:/\\w+)?['"]?\\s*$`,
@@ -57,12 +90,18 @@ export function publishesTunnelPort(composeText) {
 }
 
 function main() {
-  const publicHosts = findPubliclyServedStagingHosts(readFileSync(join(ROOT, CONF_PATH), 'utf8'));
+  const conf = readFileSync(join(ROOT, CONF_PATH), 'utf8');
+  const publicHosts = findPubliclyServedStagingHosts(conf);
+  const unguarded = findStagingHostsWithoutTunnelGuard(conf);
+  const snippetProblems = findTunnelSnippetProblems(readFileSync(join(ROOT, SNIPPET_PATH), 'utf8'));
   const publishing = COMPOSE_PATHS.filter(path =>
     publishesTunnelPort(readFileSync(join(ROOT, path), 'utf8'))
   );
 
-  if (publicHosts.length === 0 && publishing.length === 0) {
+  const clean = [publicHosts, unguarded, snippetProblems, publishing].every(
+    list => list.length === 0
+  );
+  if (clean) {
     console.log(`OK — every staging vhost in ${CONF_PATH} is reachable only through the tunnel.`);
     return;
   }
@@ -70,6 +109,10 @@ function main() {
   publicHosts.forEach(host =>
     console.error(`${CONF_PATH}: ${host} must listen only on ${TUNNEL_PORT} (the tunnel port)`)
   );
+  unguarded.forEach(host =>
+    console.error(`${CONF_PATH}: ${host} must "include /etc/nginx/snippets/staging-tunnel.conf;"`)
+  );
+  snippetProblems.forEach(problem => console.error(`${SNIPPET_PATH}: ${problem}`));
   publishing.forEach(path =>
     console.error(`${path}: must not publish port ${TUNNEL_PORT}; only cloudflared may reach it`)
   );

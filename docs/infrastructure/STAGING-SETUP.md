@@ -172,6 +172,7 @@ Do 7a before 7b: a hostname with a tunnel route and no Access application is pub
 | `ads-staging`     | `staging`, `staging-api`, `staging-admin`, `staging-rescue`, path empty for each | Action **Allow**, Include → selector **GitHub organization** `ideaSquared`, team `AdoptDontShop` |
 
 - `ads-staging`: session duration 24 hours. Login methods: untick "Accept all available identity providers", tick **GitHub** only, turn on **Instant Auth**.
+- On every hostname, check the **Domain** dropdown reads `adoptdontshop.app` and the full hostname is right before you save. The dropdown starts on another domain of the account; a hostname saved on the wrong domain protects nothing, and nothing warns you.
 - Type the team's display name `AdoptDontShop`, not the slug `adoptdontshop`. With the team left empty, the whole organisation gets in.
 - `ads-staging-ops` exists so `eng ops ads` works without a browser sign-in: `service-ops` checks every request against the GitHub team itself ([ADR 0017](../adr/0017-ops-contract-over-https.md)). Attach the Bypass policy to that application only; on `ads-staging` it would make staging public.
 
@@ -180,6 +181,25 @@ Do 7a before 7b: a hostname with a tunnel route and no Access application is pub
 **Where: website — Cloudflare, Networking → Tunnels → `ads-staging` → Routes.** **Add route** → **Published application**, once per hostname: subdomain `staging`, `staging-api`, `staging-admin`, `staging-rescue`; domain `adoptdontshop.app`; path empty; Service URL `http://ads_gateway:8080`.
 
 Saving creates the DNS record. If the form says the record already exists, delete that hostname's A record first (Cloudflare → `adoptdontshop.app` → DNS → Records).
+
+### 7c. Refuse what Access did not sign
+
+Two checks make a mistake in 7a fail closed (refused) instead of open (public):
+
+- **nginx, already on:** the edge refuses with `403` any staging request that lacks the header Access adds (`Cf-Access-Jwt-Assertion`), except the ops path. It checks that the header is there, not its signature (`deploy/gateway/snippets/staging-tunnel.conf`).
+- **cloudflared, set per route:** it verifies the signature. **Where: website — Cloudflare.** First copy the tag: Zero Trust → Access controls → Applications → `ads-staging` → Edit → Additional settings → **Application Audience (AUD) Tag**. Then Networking → Tunnels → `ads-staging` → Routes → **Edit route** on `staging`, `staging-admin` and `staging-rescue` → **Additional application settings** → turn on **Protect with Access** and give it the team name `ideasquared` and that tag. Do not turn it on for `staging-api`: its ops path goes through Access without a signature, so `eng ops ads` and the uptime probe would be refused.
+
+After 7a–7c, check from a machine that is not signed in (on Windows use `curl.exe … | findstr /i "HTTP location"`):
+
+```bash
+# Every staging hostname, and a path under staging-api, must answer 302 to ideasquared.cloudflareaccess.com.
+# 200 or 401 means that hostname is public; 403 means it has a tunnel route but no Access application. Fix 7a.
+for u in staging staging-api staging-admin staging-rescue; do
+  curl -sI "https://$u.adoptdontshop.app/health" | grep -iE '^(HTTP|location)'
+done
+# The ops path is the one exception: 401.
+curl -s -o /dev/null -w '%{http_code}\n' https://staging-api.adoptdontshop.app/ops/v1/catalog
+```
 
 ### Removing someone
 
