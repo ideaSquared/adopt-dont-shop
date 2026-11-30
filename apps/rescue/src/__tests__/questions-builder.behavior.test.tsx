@@ -14,6 +14,7 @@
  */
 
 import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { within } from '@testing-library/react';
 import { renderWithProviders, screen, waitFor, userEvent } from '../test-utils';
 import QuestionsBuilder from '../components/rescue/QuestionsBuilder';
 
@@ -84,6 +85,35 @@ vi.mock('@adopt-dont-shop/lib.components', async () => {
         children,
         error ? React.createElement('p', { role: 'alert' }, error) : null,
         !error && description ? React.createElement('p', null, description) : null
+      ),
+    SelectInput: ({
+      label,
+      options,
+      value,
+      helperText,
+      onChange,
+    }: {
+      label?: string;
+      options: Array<{ value: string; label: string }>;
+      value?: string;
+      helperText?: string;
+      onChange?: (value: string) => void;
+    }) =>
+      React.createElement(
+        'div',
+        null,
+        React.createElement(
+          'select',
+          {
+            'aria-label': label,
+            value,
+            onChange: (e: { target: { value: string } }) => onChange?.(e.target.value),
+          },
+          ...options.map(option =>
+            React.createElement('option', { key: option.value, value: option.value }, option.label)
+          )
+        ),
+        helperText ? React.createElement('p', null, helperText) : null
       ),
     useConfirm: () => ({
       isOpen: false,
@@ -593,6 +623,95 @@ describe('Questions Builder - Behavioral Tests', () => {
         expect(vi.mocked(apiService.post)).toHaveBeenCalledWith(
           expect.any(String),
           expect.objectContaining({ isRequired: true })
+        );
+      });
+    });
+  });
+
+  describe('Application stage', () => {
+    const enquiryQuestion = {
+      ...mockCustomQuestion,
+      questionId: 'custom-q-enq',
+      questionText: 'Why do you want to adopt?',
+      displayOrder: 1,
+      stage: 'enquiry',
+    };
+
+    it('lists each custom question with a text label for its stage', async () => {
+      vi.mocked(apiService.get).mockResolvedValue({
+        data: [{ ...mockCustomQuestion, stage: 'full' }, enquiryQuestion],
+      });
+      renderWithProviders(<QuestionsBuilder rescueId={RESCUE_ID} />);
+
+      const enquiryCard = await screen.findByTestId('question-custom-q-enq');
+      expect(within(enquiryCard).getByText('Enquiry stage')).toBeInTheDocument();
+      const fullCard = screen.getByTestId('question-custom-q-1');
+      expect(within(fullCard).getByText('Full application stage')).toBeInTheDocument();
+    });
+
+    it('treats a question from an older response without a stage as full application stage', async () => {
+      renderWithProviders(<QuestionsBuilder rescueId={RESCUE_ID} />);
+
+      const card = await screen.findByTestId('question-custom-q-1');
+      expect(within(card).getByText('Full application stage')).toBeInTheDocument();
+    });
+
+    it('defaults a new question to the full application stage and explains the stages', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<QuestionsBuilder rescueId={RESCUE_ID} />);
+
+      await user.click(await screen.findByTestId('add-question-btn'));
+
+      expect(screen.getByRole('combobox', { name: 'Application stage' })).toHaveValue('full');
+      expect(screen.getByText(/shown to every adopter on the first, short enquiry/i)).toBeVisible();
+
+      await user.type(screen.getByTestId('question-text-input'), 'Do you have outdoor space?');
+      await user.click(screen.getByTestId('save-question-btn'));
+
+      await waitFor(() => {
+        expect(vi.mocked(apiService.post)).toHaveBeenCalledWith(
+          expect.stringContaining(`/rescues/${RESCUE_ID}/questions`),
+          expect.objectContaining({ stage: 'full' })
+        );
+      });
+    });
+
+    it('creates a question in the enquiry stage when staff choose it', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<QuestionsBuilder rescueId={RESCUE_ID} />);
+
+      await user.click(await screen.findByTestId('add-question-btn'));
+      await user.type(screen.getByTestId('question-text-input'), 'Why do you want to adopt?');
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: 'Application stage' }),
+        'enquiry'
+      );
+      await user.click(screen.getByTestId('save-question-btn'));
+
+      await waitFor(() => {
+        expect(vi.mocked(apiService.post)).toHaveBeenCalledWith(
+          expect.stringContaining(`/rescues/${RESCUE_ID}/questions`),
+          expect.objectContaining({ stage: 'enquiry' })
+        );
+      });
+    });
+
+    it('shows the saved stage when editing and persists a change through the update route', async () => {
+      const user = userEvent.setup();
+      vi.mocked(apiService.get).mockResolvedValue({ data: [enquiryQuestion] });
+      renderWithProviders(<QuestionsBuilder rescueId={RESCUE_ID} />);
+
+      await user.click(await screen.findByTestId('edit-custom-q-enq'));
+      const stageSelect = screen.getByRole('combobox', { name: 'Application stage' });
+      expect(stageSelect).toHaveValue('enquiry');
+
+      await user.selectOptions(stageSelect, 'full');
+      await user.click(screen.getByTestId('save-question-btn'));
+
+      await waitFor(() => {
+        expect(vi.mocked(apiService.put)).toHaveBeenCalledWith(
+          expect.stringContaining(`/rescues/${RESCUE_ID}/questions/custom-q-enq`),
+          expect.objectContaining({ stage: 'full' })
         );
       });
     });
