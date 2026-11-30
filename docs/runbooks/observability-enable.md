@@ -83,13 +83,16 @@ On every deploy and rollback, `scripts/deploy-probe-targets.sh <env>` copies
 file. Prometheus picks up a changed file on its own; the deploy's reload
 (`scripts/deploy-reload-prometheus.sh`) covers a changed `prometheus.yml`.
 
-Staging accepts 401 because every staging vhost is behind
-`deploy/gateway/snippets/staging-access.conf` (IP allowlist or basic auth), so
-an unauthenticated probe is refused by design. The probe gets no credentials
-and no exemption: a 401 still proves DNS, TLS and the edge nginx are up, which
-is what `PublicEndpointDown` is for. Whether the app behind it is healthy is
-covered by the `service-down` and error-rate alerts. The same probe feeds
-`TlsCertificateExpiringSoon`.
+Staging is behind Cloudflare Access, which answers an anonymous request with a
+redirect to its sign-in page without reaching the server. So the staging probe
+targets the one path Access lets through, the ops contract
+(`https://staging-api.adoptdontshop.app/ops/v1/catalog`), where `service-ops`
+answers a request without a GitHub token with 401. The probe gets no
+credentials: a 401 proves DNS, TLS, the Cloudflare Tunnel, the edge nginx and
+`service-ops` are up, which is what `PublicEndpointDown` is for. Whether the
+rest of the app is healthy is covered by the `service-down` and error-rate
+alerts. The same probe feeds `TlsCertificateExpiringSoon`, which on staging now
+watches Cloudflare's certificate, not the server's Let's Encrypt one.
 
 To change a target, edit the file by PR. Modules are defined in
 `observability/blackbox/blackbox.yml`; `scripts/deploy-probe-targets.test.mjs`

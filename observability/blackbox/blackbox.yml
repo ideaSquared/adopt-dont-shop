@@ -14,10 +14,10 @@ modules:
       preferred_ip_protocol: ip4
       valid_http_versions: ['HTTP/1.1', 'HTTP/2.0']
 
-  # For a host that is up but deliberately not public: staging answers every
-  # unauthenticated request with 401 (deploy/gateway/snippets/staging-access.conf).
-  # Accepting 401 proves DNS, TLS and the edge nginx are up without giving the
-  # probe credentials or an exemption from the staging access rules.
+  # For a host that is up but deliberately not public: staging's ops contract
+  # path answers a request without a GitHub token with 401. Accepting 401
+  # proves DNS, TLS, the Cloudflare Tunnel and the edge nginx are up without
+  # giving the probe credentials (observability/prometheus/targets/staging.yml).
   http_reachable:
     prober: http
     timeout: 5s

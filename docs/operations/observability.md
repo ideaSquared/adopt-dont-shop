@@ -116,8 +116,9 @@ the logs.
   `DEADLINE_EXCEEDED` 4, `UNIMPLEMENTED` 12, `INTERNAL` 13, `UNAVAILABLE` 14, `DATA_LOSS` 15. Client answers such
   as `UNAUTHENTICATED` (a signed-out visitor) are not outages.
 - `PublicEndpointDown` probes per-environment targets in `observability/prometheus/targets/<env>.yml`, copied to
-  `active.yml` on every deploy and rollback. Staging probes `https://staging.adoptdontshop.app/` with module
-  `http_reachable` (200 **or 401**, because staging is behind the staging password).
+  `active.yml` on every deploy and rollback. Staging probes `https://staging-api.adoptdontshop.app/ops/v1/catalog`
+  with module `http_reachable` (200 **or 401**: the ops path is the only one Cloudflare Access lets through, and it
+  answers 401 without a GitHub token).
 - Silence noise during setup: Alertmanager UI over an SSH tunnel → **New silence**.
 
 ## From an alert to the cause

@@ -187,10 +187,11 @@ If your netcup plan has snapshots, take one now.
 
 **Where: website — your DNS provider.** Create **A records only**, all pointing at `<vps-ip>`:
 
-`adoptdontshop.app`, `www`, `staging`, `staging-api`, `staging-admin`, `staging-rescue`
+`adoptdontshop.app`, `www`
 
+- Do not create the `staging` records. The Cloudflare Tunnel routes in the [staging setup](./STAGING-SETUP.md) (step 7) create them.
 - Do not create `api`, `admin` or `rescue` yet. They point at production, which the [production setup](./PRODUCTION-SETUP.md) adds.
-- Do not create AAAA (IPv6) records. With Docker's default settings, IPv6 visitors all look like one internal IP, which breaks the allowlist and the rate limits.
+- Do not create AAAA (IPv6) records. With Docker's default settings, IPv6 visitors all look like one internal IP, which breaks the rate limits.
 
 DNS takes time to spread, which is why this step comes early. The staging setup checks it before asking for a certificate.
 

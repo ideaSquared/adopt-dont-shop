@@ -61,22 +61,22 @@ After any deploy that adds load, check headroom: `free -h`, `docker stats --no-s
 
 ## Repo files
 
-| File                                                                | Purpose                                                                   |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `docker-compose.prod.yml`                                           | Production stack — GHCR images (includes a per-stack nginx)               |
-| `docker-compose.staging.yml`                                        | Staging stack — same shape, isolated network                              |
-| `docker-compose.observability.yml` / `docker-compose.glitchtip.yml` | Optional per-env overlays (`OBSERVABILITY_ENABLED` / `GLITCHTIP_ENABLED`) |
-| `nginx/`                                                            | Per-stack nginx config (`docker-compose.prod.yml`'s own nginx service)    |
-| `observability/`                                                    | Config tree for the observability overlay                                 |
-| `deploy/gateway/docker-compose.gateway.yml`                         | Shared edge gateway nginx + certbot (joins the prod network)              |
-| `deploy/gateway/docker-compose.gateway.staging.yml`                 | Overlay for hosts that also run staging (joins the staging network)       |
-| `deploy/gateway/nginx.conf`                                         | All-domain routing (prod + staging)                                       |
-| `deploy/gateway/landing/`                                           | Pre-launch landing page served on the apex (see STAGING-SETUP.md)         |
-| `deploy/gateway/snippets/staging-access.conf`                       | Staging IP allowlist + basic auth (see STAGING-SETUP.md)                  |
-| `.github/workflows/deploy.yml`                                      | Build → push → deploy workflow                                            |
-| `.github/workflows/rollback.yml`                                    | Redeploy a previous SHA                                                   |
-| `Makefile`                                                          | `make staging`, `make prod`, `make rollback`                              |
-| `services/<name>/src/migrations/`                                   | Per-service migrations (each service runs its own)                        |
+| File                                                                | Purpose                                                                    |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `docker-compose.prod.yml`                                           | Production stack — GHCR images (includes a per-stack nginx)                |
+| `docker-compose.staging.yml`                                        | Staging stack — same shape, isolated network                               |
+| `docker-compose.observability.yml` / `docker-compose.glitchtip.yml` | Optional per-env overlays (`OBSERVABILITY_ENABLED` / `GLITCHTIP_ENABLED`)  |
+| `nginx/`                                                            | Per-stack nginx config (`docker-compose.prod.yml`'s own nginx service)     |
+| `observability/`                                                    | Config tree for the observability overlay                                  |
+| `deploy/gateway/docker-compose.gateway.yml`                         | Shared edge gateway nginx + certbot (joins the prod network)               |
+| `deploy/gateway/docker-compose.gateway.staging.yml`                 | Overlay for hosts that also run staging (joins the staging network)        |
+| `deploy/gateway/nginx.conf`                                         | All-domain routing (prod + staging)                                        |
+| `deploy/gateway/landing/`                                           | Pre-launch landing page served on the apex (see STAGING-SETUP.md)          |
+| `deploy/gateway/snippets/staging-tunnel.conf`                       | Staging real client IP behind the Cloudflare Tunnel (see STAGING-SETUP.md) |
+| `.github/workflows/deploy.yml`                                      | Build → push → deploy workflow                                             |
+| `.github/workflows/rollback.yml`                                    | Redeploy a previous SHA                                                    |
+| `Makefile`                                                          | `make staging`, `make prod`, `make rollback`                               |
+| `services/<name>/src/migrations/`                                   | Per-service migrations (each service runs its own)                         |
 
 **ADS-1312**: everything above except `deploy/gateway/*` is now `scp`'d fresh to `/opt/ads/<env>/` by `deploy.yml` and `rollback.yml` on every run — it is no longer a one-time hand-copy. `deploy/gateway/*` is shipped to `/opt/ads/gateway/` too. The edge stack is not restarted by a deploy, but its nginx reloads itself every 12h (so renewed certificates are served), which also picks up a shipped `nginx.conf` change — an invalid config is rejected by the reload and the running one kept. Do not hand-edit files under `/opt/ads/gateway/`: the next deploy overwrites them. **The hostnames in `deploy/gateway/nginx.conf` are `adoptdontshop.app` and its subdomains** (`scripts/check-csp-headers.mjs` checks the same list) — if you deploy under a different domain, change both in the repo, and keep `PROD_HOSTNAME` identical.
 
@@ -140,8 +140,7 @@ Build-time-only secret (`build-and-push` in `deploy.yml`, not shipped to the hos
 
 ```
 /opt/ads/
-  gateway/      docker-compose.gateway.yml, nginx.conf, snippets/, landing/,
-                staging-access/ (host-only, never in git)
+  gateway/      docker-compose.gateway.yml, nginx.conf, snippets/, landing/
   staging/      docker-compose.staging.yml, docker-compose.observability.yml,
                 docker-compose.glitchtip.yml, nginx/, observability/, scripts/,
                 .env, .last_sha, secrets/

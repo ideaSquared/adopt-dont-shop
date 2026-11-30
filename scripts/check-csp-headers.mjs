@@ -186,8 +186,9 @@ function main() {
 
   const findBlock = hostname =>
     serverBlocks.find(b => {
-      // The :80 redirect vhost lists the same names; only the 443 vhost counts.
-      if (!/listen +443[ ;]/.test(b)) return false;
+      // The :80 redirect vhost lists production names too; only the vhost that serves the
+      // app counts: 443 for production, 8080 (the tunnel listener) for staging.
+      if (!/listen +(443|8080)[ ;]/.test(b)) return false;
       const match = b.match(/server_name\s+([^;]+);/);
       // Exact name match, so staging-admin.* never satisfies admin.*.
       return match ? match[1].trim().split(/\s+/).includes(hostname) : false;
