@@ -260,6 +260,49 @@ export function applicationQuestionScopeToJSON(object: ApplicationQuestionScope)
 }
 
 /**
+ * Where on the client app the donate link was clicked. Mirrors the CHECK on
+ * rescue.donation_click_counts.source.
+ */
+export enum DonationClickSource {
+  DONATION_CLICK_SOURCE_UNSPECIFIED = 0,
+  DONATION_CLICK_SOURCE_RESCUE_PROFILE = 1,
+  DONATION_CLICK_SOURCE_PET_PAGE = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function donationClickSourceFromJSON(object: any): DonationClickSource {
+  switch (object) {
+    case 0:
+    case "DONATION_CLICK_SOURCE_UNSPECIFIED":
+      return DonationClickSource.DONATION_CLICK_SOURCE_UNSPECIFIED;
+    case 1:
+    case "DONATION_CLICK_SOURCE_RESCUE_PROFILE":
+      return DonationClickSource.DONATION_CLICK_SOURCE_RESCUE_PROFILE;
+    case 2:
+    case "DONATION_CLICK_SOURCE_PET_PAGE":
+      return DonationClickSource.DONATION_CLICK_SOURCE_PET_PAGE;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return DonationClickSource.UNRECOGNIZED;
+  }
+}
+
+export function donationClickSourceToJSON(object: DonationClickSource): string {
+  switch (object) {
+    case DonationClickSource.DONATION_CLICK_SOURCE_UNSPECIFIED:
+      return "DONATION_CLICK_SOURCE_UNSPECIFIED";
+    case DonationClickSource.DONATION_CLICK_SOURCE_RESCUE_PROFILE:
+      return "DONATION_CLICK_SOURCE_RESCUE_PROFILE";
+    case DonationClickSource.DONATION_CLICK_SOURCE_PET_PAGE:
+      return "DONATION_CLICK_SOURCE_PET_PAGE";
+    case DonationClickSource.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/**
  * --- Rescue — denormalised listing row -------------------------------
  *
  * Carries the columns the SPA + admin app render today: identity,
@@ -933,6 +976,32 @@ export interface SendRescueEmailRequest {
 
 export interface SendRescueEmailResponse {
   queued: boolean;
+}
+
+export interface RecordDonationClickRequest {
+  rescueId: string;
+  source: DonationClickSource;
+}
+
+export interface RecordDonationClickResponse {
+}
+
+export interface GetDonationClickCountsRequest {
+  /** Inclusive calendar dates, YYYY-MM-DD. */
+  startDate: string;
+  endDate: string;
+}
+
+export interface GetDonationClickCountsResponse {
+  /**
+   * Whether the rescue currently has a donation URL set. The Analytics page
+   * only shows the figure when it does.
+   */
+  donationLinkSet: boolean;
+  /** Clicks from the rescue profile plus pet pages. */
+  total: number;
+  rescueProfile: number;
+  petPage: number;
 }
 
 /**
@@ -9947,6 +10016,373 @@ export const SendRescueEmailResponse: MessageFns<SendRescueEmailResponse> = {
   },
 };
 
+function createBaseRecordDonationClickRequest(): RecordDonationClickRequest {
+  return { rescueId: "", source: 0 };
+}
+
+export const RecordDonationClickRequest: MessageFns<RecordDonationClickRequest> = {
+  encode(message: RecordDonationClickRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.source !== 0) {
+      writer.uint32(16).int32(message.source);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RecordDonationClickRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRecordDonationClickRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.source = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RecordDonationClickRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      source: isSet(object.source) ? donationClickSourceFromJSON(object.source) : 0,
+    };
+  },
+
+  toJSON(message: RecordDonationClickRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.source !== 0) {
+      obj.source = donationClickSourceToJSON(message.source);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RecordDonationClickRequest>, I>>(base?: I): RecordDonationClickRequest {
+    return RecordDonationClickRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RecordDonationClickRequest>, I>>(object: I): RecordDonationClickRequest {
+    const message = createBaseRecordDonationClickRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.source = object.source ?? 0;
+    return message;
+  },
+};
+
+function createBaseRecordDonationClickResponse(): RecordDonationClickResponse {
+  return {};
+}
+
+export const RecordDonationClickResponse: MessageFns<RecordDonationClickResponse> = {
+  encode(_: RecordDonationClickResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RecordDonationClickResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRecordDonationClickResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): RecordDonationClickResponse {
+    return {};
+  },
+
+  toJSON(_: RecordDonationClickResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RecordDonationClickResponse>, I>>(base?: I): RecordDonationClickResponse {
+    return RecordDonationClickResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RecordDonationClickResponse>, I>>(_: I): RecordDonationClickResponse {
+    const message = createBaseRecordDonationClickResponse();
+    return message;
+  },
+};
+
+function createBaseGetDonationClickCountsRequest(): GetDonationClickCountsRequest {
+  return { startDate: "", endDate: "" };
+}
+
+export const GetDonationClickCountsRequest: MessageFns<GetDonationClickCountsRequest> = {
+  encode(message: GetDonationClickCountsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.startDate !== "") {
+      writer.uint32(10).string(message.startDate);
+    }
+    if (message.endDate !== "") {
+      writer.uint32(18).string(message.endDate);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetDonationClickCountsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetDonationClickCountsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.startDate = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.endDate = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetDonationClickCountsRequest {
+    return {
+      startDate: isSet(object.startDate)
+        ? globalThis.String(object.startDate)
+        : isSet(object.start_date)
+        ? globalThis.String(object.start_date)
+        : "",
+      endDate: isSet(object.endDate)
+        ? globalThis.String(object.endDate)
+        : isSet(object.end_date)
+        ? globalThis.String(object.end_date)
+        : "",
+    };
+  },
+
+  toJSON(message: GetDonationClickCountsRequest): unknown {
+    const obj: any = {};
+    if (message.startDate !== "") {
+      obj.startDate = message.startDate;
+    }
+    if (message.endDate !== "") {
+      obj.endDate = message.endDate;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetDonationClickCountsRequest>, I>>(base?: I): GetDonationClickCountsRequest {
+    return GetDonationClickCountsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetDonationClickCountsRequest>, I>>(
+    object: I,
+  ): GetDonationClickCountsRequest {
+    const message = createBaseGetDonationClickCountsRequest();
+    message.startDate = object.startDate ?? "";
+    message.endDate = object.endDate ?? "";
+    return message;
+  },
+};
+
+function createBaseGetDonationClickCountsResponse(): GetDonationClickCountsResponse {
+  return { donationLinkSet: false, total: 0, rescueProfile: 0, petPage: 0 };
+}
+
+export const GetDonationClickCountsResponse: MessageFns<GetDonationClickCountsResponse> = {
+  encode(message: GetDonationClickCountsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.donationLinkSet !== false) {
+      writer.uint32(8).bool(message.donationLinkSet);
+    }
+    if (message.total !== 0) {
+      writer.uint32(16).uint32(message.total);
+    }
+    if (message.rescueProfile !== 0) {
+      writer.uint32(24).uint32(message.rescueProfile);
+    }
+    if (message.petPage !== 0) {
+      writer.uint32(32).uint32(message.petPage);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetDonationClickCountsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetDonationClickCountsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.donationLinkSet = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.total = reader.uint32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.rescueProfile = reader.uint32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.petPage = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetDonationClickCountsResponse {
+    return {
+      donationLinkSet: isSet(object.donationLinkSet)
+        ? globalThis.Boolean(object.donationLinkSet)
+        : isSet(object.donation_link_set)
+        ? globalThis.Boolean(object.donation_link_set)
+        : false,
+      total: isSet(object.total) ? globalThis.Number(object.total) : 0,
+      rescueProfile: isSet(object.rescueProfile)
+        ? globalThis.Number(object.rescueProfile)
+        : isSet(object.rescue_profile)
+        ? globalThis.Number(object.rescue_profile)
+        : 0,
+      petPage: isSet(object.petPage)
+        ? globalThis.Number(object.petPage)
+        : isSet(object.pet_page)
+        ? globalThis.Number(object.pet_page)
+        : 0,
+    };
+  },
+
+  toJSON(message: GetDonationClickCountsResponse): unknown {
+    const obj: any = {};
+    if (message.donationLinkSet !== false) {
+      obj.donationLinkSet = message.donationLinkSet;
+    }
+    if (message.total !== 0) {
+      obj.total = Math.round(message.total);
+    }
+    if (message.rescueProfile !== 0) {
+      obj.rescueProfile = Math.round(message.rescueProfile);
+    }
+    if (message.petPage !== 0) {
+      obj.petPage = Math.round(message.petPage);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetDonationClickCountsResponse>, I>>(base?: I): GetDonationClickCountsResponse {
+    return GetDonationClickCountsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetDonationClickCountsResponse>, I>>(
+    object: I,
+  ): GetDonationClickCountsResponse {
+    const message = createBaseGetDonationClickCountsResponse();
+    message.donationLinkSet = object.donationLinkSet ?? false;
+    message.total = object.total ?? 0;
+    message.rescueProfile = object.rescueProfile ?? 0;
+    message.petPage = object.petPage ?? 0;
+    return message;
+  },
+};
+
 function createBaseEmbedTheme(): EmbedTheme {
   return { primary: "", background: "", text: "" };
 }
@@ -11056,6 +11492,44 @@ export const RescueServiceService = {
       CancelRescueInvitationResponse.decode(value),
   },
   /**
+   * Count one visitor click on a rescue's donate link. Public and
+   * anonymous: the visitor is not identified and nothing about them is
+   * stored. Only a per-rescue, per-day, per-source counter is incremented,
+   * and only when the rescue exists, is not deleted and has a donation URL
+   * set. The response is identical either way, so the call does not reveal
+   * which rescues exist. Not audited: a click is not a state change that
+   * needs a forensic trail.
+   */
+  recordDonationClick: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/RecordDonationClick" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: RecordDonationClickRequest): Buffer =>
+      Buffer.from(RecordDonationClickRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): RecordDonationClickRequest => RecordDonationClickRequest.decode(value),
+    responseSerialize: (value: RecordDonationClickResponse): Buffer =>
+      Buffer.from(RecordDonationClickResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): RecordDonationClickResponse => RecordDonationClickResponse.decode(value),
+  },
+  /**
+   * Donate-link click totals for the caller's own rescue over an inclusive
+   * date range, split by where the click happened. Caller MUST have
+   * `reports.read.rescue` for the rescue (the permission the rescue
+   * Analytics page requires). The rescue comes from the principal.
+   */
+  getDonationClickCounts: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/GetDonationClickCounts" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetDonationClickCountsRequest): Buffer =>
+      Buffer.from(GetDonationClickCountsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetDonationClickCountsRequest => GetDonationClickCountsRequest.decode(value),
+    responseSerialize: (value: GetDonationClickCountsResponse): Buffer =>
+      Buffer.from(GetDonationClickCountsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetDonationClickCountsResponse =>
+      GetDonationClickCountsResponse.decode(value),
+  },
+  /**
    * Read a rescue's website-embed settings (rescue.rescue_settings). A rescue
    * with no settings row yet reads as embedding off and no theme. Caller MUST
    * have `rescues.read` for the rescue.
@@ -11320,6 +11794,23 @@ export interface RescueServiceServer extends UntypedServiceImplementation {
    * `rescue.staffInvitationCancelled` after commit.
    */
   cancelRescueInvitation: handleUnaryCall<CancelRescueInvitationRequest, CancelRescueInvitationResponse>;
+  /**
+   * Count one visitor click on a rescue's donate link. Public and
+   * anonymous: the visitor is not identified and nothing about them is
+   * stored. Only a per-rescue, per-day, per-source counter is incremented,
+   * and only when the rescue exists, is not deleted and has a donation URL
+   * set. The response is identical either way, so the call does not reveal
+   * which rescues exist. Not audited: a click is not a state change that
+   * needs a forensic trail.
+   */
+  recordDonationClick: handleUnaryCall<RecordDonationClickRequest, RecordDonationClickResponse>;
+  /**
+   * Donate-link click totals for the caller's own rescue over an inclusive
+   * date range, split by where the click happened. Caller MUST have
+   * `reports.read.rescue` for the rescue (the permission the rescue
+   * Analytics page requires). The rescue comes from the principal.
+   */
+  getDonationClickCounts: handleUnaryCall<GetDonationClickCountsRequest, GetDonationClickCountsResponse>;
   /**
    * Read a rescue's website-embed settings (rescue.rescue_settings). A rescue
    * with no settings row yet reads as embedding off and no theme. Caller MUST
@@ -12040,6 +12531,51 @@ export interface RescueServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: CancelRescueInvitationResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Count one visitor click on a rescue's donate link. Public and
+   * anonymous: the visitor is not identified and nothing about them is
+   * stored. Only a per-rescue, per-day, per-source counter is incremented,
+   * and only when the rescue exists, is not deleted and has a donation URL
+   * set. The response is identical either way, so the call does not reveal
+   * which rescues exist. Not audited: a click is not a state change that
+   * needs a forensic trail.
+   */
+  recordDonationClick(
+    request: RecordDonationClickRequest,
+    callback: (error: ServiceError | null, response: RecordDonationClickResponse) => void,
+  ): ClientUnaryCall;
+  recordDonationClick(
+    request: RecordDonationClickRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: RecordDonationClickResponse) => void,
+  ): ClientUnaryCall;
+  recordDonationClick(
+    request: RecordDonationClickRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: RecordDonationClickResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Donate-link click totals for the caller's own rescue over an inclusive
+   * date range, split by where the click happened. Caller MUST have
+   * `reports.read.rescue` for the rescue (the permission the rescue
+   * Analytics page requires). The rescue comes from the principal.
+   */
+  getDonationClickCounts(
+    request: GetDonationClickCountsRequest,
+    callback: (error: ServiceError | null, response: GetDonationClickCountsResponse) => void,
+  ): ClientUnaryCall;
+  getDonationClickCounts(
+    request: GetDonationClickCountsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetDonationClickCountsResponse) => void,
+  ): ClientUnaryCall;
+  getDonationClickCounts(
+    request: GetDonationClickCountsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetDonationClickCountsResponse) => void,
   ): ClientUnaryCall;
   /**
    * Read a rescue's website-embed settings (rescue.rescue_settings). A rescue

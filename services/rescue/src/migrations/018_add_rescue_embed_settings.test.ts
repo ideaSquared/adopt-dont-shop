@@ -1,7 +1,7 @@
 import type { MigrationBuilder } from 'node-pg-migrate';
 import { describe, expect, it, vi } from 'vitest';
 
-import { down, up } from './017_add_rescue_embed_settings.js';
+import { down, up } from './018_add_rescue_embed_settings.js';
 
 function makePgm() {
   const addColumns = vi.fn();
@@ -17,7 +17,7 @@ function makePgm() {
   return { pgm, addColumns, addConstraint, dropColumns, dropConstraint };
 }
 
-describe('017_add_rescue_embed_settings', () => {
+describe('018_add_rescue_embed_settings', () => {
   it('adds embed_enabled defaulting to false and not null, so every existing rescue is not embeddable', async () => {
     const m = makePgm();
     await up(m.pgm);
