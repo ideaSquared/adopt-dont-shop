@@ -196,6 +196,13 @@ describe('createApplicationQuestion', () => {
     expect(params).toContain('full');
   });
 
+  it('maps an invalid stage (CHECK violation 23514) to INVALID_ARGUMENT', async () => {
+    mocks.poolMock.query.mockRejectedValueOnce(Object.assign(new Error('bad'), { code: '23514' }));
+    await expect(
+      createApplicationQuestion(mocks.deps, STAFF, { ...validReq, stage: 'nonsense' })
+    ).rejects.toThrow(/invalid category, question_type, or stage/);
+  });
+
   it('persists an explicit "enquiry" stage', async () => {
     mocks.poolMock.query.mockResolvedValueOnce({ rows: [questionRow({ stage: 'enquiry' })] });
     const res = await createApplicationQuestion(mocks.deps, STAFF, {
@@ -345,6 +352,21 @@ describe('updateApplicationQuestion', () => {
     ).rejects.toThrow(/invalid category, question_type, or stage/);
   });
 
+  it('maps an invalid stage (CHECK violation 23514) to INVALID_ARGUMENT', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({
+      rows: [{ rescue_id: RESCUE_ID, scope: 'rescue_specific' }],
+    });
+    mocks.clientMock.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('UPDATE')) {
+        throw Object.assign(new Error('bad'), { code: '23514' });
+      }
+      return { rows: [] };
+    });
+    await expect(
+      updateApplicationQuestion(mocks.deps, STAFF, { ...baseReq, stage: 'nonsense' })
+    ).rejects.toThrow(/invalid category, question_type, or stage/);
+  });
+
   it('passes an explicit stage through to the UPDATE and leaves it unset otherwise', async () => {
     mocks.poolMock.query.mockResolvedValueOnce({
       rows: [{ rescue_id: RESCUE_ID, scope: 'rescue_specific' }],
@@ -362,7 +384,6 @@ describe('updateApplicationQuestion', () => {
     const updateCall = mocks.clientMock.query.mock.calls.find(c =>
       (c[0] as string).includes('UPDATE')
     ) as [string, unknown[]];
-    expect(updateCall[0]).toContain('COALESCE($11::application_question_stage, stage)');
     expect(updateCall[1]).toContain('enquiry');
   });
 

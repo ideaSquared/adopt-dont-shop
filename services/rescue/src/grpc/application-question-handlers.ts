@@ -196,8 +196,10 @@ export async function createApplicationQuestion(
         `question_key '${req.questionKey}' already exists for this rescue`
       );
     }
-    // A bad category/question_type/stage value fails the ENUM cast (22P02).
-    if ((err as { code?: string }).code === '22P02') {
+    // A bad category/question_type value fails the ENUM cast (22P02); a bad
+    // stage value violates its CHECK constraint (23514).
+    const code = (err as { code?: string }).code;
+    if (code === '22P02' || code === '23514') {
       throw new HandlerError('INVALID_ARGUMENT', 'invalid category, question_type, or stage');
     }
     throw err;
@@ -299,7 +301,7 @@ export async function updateApplicationQuestion(
                display_order = COALESCE($8::integer, display_order),
                is_required   = COALESCE($9::boolean, is_required),
                is_enabled    = COALESCE($10::boolean, is_enabled),
-               stage         = COALESCE($11::application_question_stage, stage),
+               stage         = COALESCE($11::text, stage),
                updated_by    = $12,
                updated_at    = now(),
                version       = version + 1
@@ -335,8 +337,10 @@ export async function updateApplicationQuestion(
       }
     });
   } catch (err) {
-    // A bad category/question_type/stage value fails the ENUM cast (22P02).
-    if ((err as { code?: string }).code === '22P02') {
+    // A bad category/question_type value fails the ENUM cast (22P02); a bad
+    // stage value violates its CHECK constraint (23514).
+    const code = (err as { code?: string }).code;
+    if (code === '22P02' || code === '23514') {
       throw new HandlerError('INVALID_ARGUMENT', 'invalid category, question_type, or stage');
     }
     throw err;
