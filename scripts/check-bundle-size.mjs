@@ -6,7 +6,10 @@
  * accidentally-eager import could silently double an app's shipped JS with
  * nothing catching it. This is deliberately CI-agnostic (a plain Node
  * script reading `dist/`, no service dependency) so it runs the same
- * locally and in CI: `pnpm build:apps && pnpm check:bundle-size`.
+ * locally and in CI: `pnpm build:apps && pnpm check:bundle-size`. In CI it
+ * is the "Check bundle size budgets" step of ci.yml's check-production-bundle
+ * job (which builds all three apps), so it gates merge through ci-required
+ * (ADS-1445); locally it is the tail of `pnpm ci:local`.
  *
  * What it measures: total bytes of every `.js` (excluding `.map`) and
  * `.css` file under each app's `dist/`, summed — not gzip, and not
