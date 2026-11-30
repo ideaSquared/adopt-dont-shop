@@ -55,6 +55,8 @@ import type { ApplicationCommand, HomeVisitOutcome } from '../domain/index.js';
 import { HandlerError, type HandlerDeps } from './adapter.js';
 import { requireOwnerOrRescueScope, requireRescueScope, runCommand } from './command-runner.js';
 import { homeVisitOutcomeToDb } from './enum-map.js';
+import { loadAggregate } from './event-store.js';
+import { resolveScheduleFormat, type VisitFormat } from './home-visit-format.js';
 import { stateToProto } from './state-mapper.js';
 
 function ensure(principal: Principal, permission: Permission): void {
@@ -116,6 +118,26 @@ export async function scheduleHomeVisit(
     throw new HandlerError('INVALID_ARGUMENT', 'scheduled_at is required');
   }
 
+  // Validate before any write. null = the caller did not touch type/mode/link.
+  const format = resolveScheduleFormat(req);
+
+  // Decision (approved on #1928): a meet-and-greet never changes the
+  // application status. Only a home_check drives the aggregate's
+  // home_visit_scheduled transition; a meet-and-greet writes the granular
+  // home_visits row alone.
+  if (format?.visitType === 'meet_and_greet') {
+    const state = await loadAggregate(deps.pool, id);
+    if (state.version === 0) {
+      throw new HandlerError('NOT_FOUND', `application ${id} not found`);
+    }
+    requireRescueScope(principal, APPLICATIONS_PROCESS, state);
+    if (state.status === 'draft') {
+      throw new HandlerError('PERMISSION_DENIED', 'application is a draft');
+    }
+    await ensureHomeVisitRow(deps, id, req.scheduledAt, req.note ?? null, principal.userId, format);
+    return { application: stateToProto(state) };
+  }
+
   const command: ApplicationCommand = {
     type: 'scheduleHomeVisit',
     scheduledAt: req.scheduledAt,
@@ -146,48 +168,56 @@ export async function scheduleHomeVisit(
   // (home-visit-handlers.ts) has something to drive. Runs outside the
   // aggregate's transaction — same auxiliary-table convention as
   // document-handlers.ts.
-  await ensureHomeVisitRow(deps, id, req.scheduledAt, req.note ?? null, principal.userId);
+  await ensureHomeVisitRow(deps, id, req.scheduledAt, req.note ?? null, principal.userId, format);
 
   return { application: stateToProto(state) };
 }
 
 // Upsert the application's active (scheduled | in_progress) home_visits
-// row from a ScheduleHomeVisit call. Updates the existing row's date/time
-// when one is already open (a reschedule via the coarse RPC); otherwise
-// inserts a fresh row + its opening transitions-log entry.
+// row of the same visit_type from a ScheduleHomeVisit call. Updates the
+// existing row's date/time when one is already open (a reschedule via the
+// coarse RPC); otherwise inserts a fresh row + its opening transitions-log
+// entry. `format` (type / mode / link) is written only when the caller
+// supplied one, as a follow-up UPDATE so the default path's SQL is unchanged.
 async function ensureHomeVisitRow(
   deps: HandlerDeps,
   applicationId: string,
   scheduledAt: string,
   note: string | null,
-  actorUserId: string
+  actorUserId: string,
+  format: VisitFormat | null
 ): Promise<void> {
   const { date, time } = splitScheduledAt(scheduledAt);
+  const visitType = format?.visitType ?? 'home_check';
 
   const { rows } = await deps.pool.query<{ visit_id: string }>(
     `SELECT visit_id FROM home_visits
-      WHERE application_id = $1 AND status IN ('scheduled', 'in_progress')
+      WHERE application_id = $1 AND status IN ('scheduled', 'in_progress') AND visit_type = $2
       ORDER BY created_at DESC
       LIMIT 1`,
-    [applicationId]
+    [applicationId, visitType]
   );
 
   if (rows.length > 0) {
+    // scheduled_date/time here are the UTC split of the incoming instant, so
+    // scheduled_at is rebuilt as UTC to keep it the exact instant requested.
     await deps.pool.query(
       `UPDATE home_visits
           SET scheduled_date = $1, scheduled_time = $2, notes = COALESCE($3, notes),
+              scheduled_at = ($1::date + $2::time) AT TIME ZONE 'UTC',
               updated_by = $4, updated_at = now()
         WHERE visit_id = $5`,
       [date, time, note, actorUserId, rows[0].visit_id]
     );
+    await writeVisitFormat(deps, rows[0].visit_id, format);
     return;
   }
 
   const visitId = randomUUID();
   await deps.pool.query(
     `INSERT INTO home_visits
-       (visit_id, application_id, scheduled_date, scheduled_time, status, notes, created_by)
-     VALUES ($1, $2, $3, $4, 'scheduled', $5, $6)`,
+       (visit_id, application_id, scheduled_date, scheduled_time, scheduled_at, status, notes, created_by)
+     VALUES ($1, $2, $3, $4, ($3::date + $4::time) AT TIME ZONE 'UTC', 'scheduled', $5, $6)`,
     [visitId, applicationId, date, time, note, actorUserId]
   );
   await deps.pool.query(
@@ -195,6 +225,21 @@ async function ensureHomeVisitRow(
        (transition_id, visit_id, from_status, to_status, transitioned_by)
      VALUES ($1, $2, NULL, 'scheduled', $3)`,
     [randomUUID(), visitId, actorUserId]
+  );
+  await writeVisitFormat(deps, visitId, format);
+}
+
+async function writeVisitFormat(
+  deps: HandlerDeps,
+  visitId: string,
+  format: VisitFormat | null
+): Promise<void> {
+  if (format === null) {
+    return;
+  }
+  await deps.pool.query(
+    `UPDATE home_visits SET visit_type = $1, mode = $2, video_link = $3 WHERE visit_id = $4`,
+    [format.visitType, format.mode, format.videoLink, visitId]
   );
 }
 

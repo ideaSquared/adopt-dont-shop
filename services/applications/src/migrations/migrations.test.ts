@@ -56,6 +56,7 @@ describe('applications migrations', () => {
     '015_create_scheduled_job_runs.ts',
     '016_add_application_search_columns.ts',
     '017_add_application_staff_nudge.ts',
+    '018_add_home_visit_type_mode_video_link.ts',
   ])('%s exports `up` and `down` functions', async filename => {
     const mod = (await import(`./${filename}`)) as {
       up: unknown;

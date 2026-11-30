@@ -339,6 +339,13 @@ message ScheduleHomeVisitRequest {
   string scheduled_at = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   // Optional pre-visit note (visitor name, preferences, etc.).
   optional string note = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // 'home_check' (default) | 'meet_and_greet'. A meet_and_greet only writes
+  // the granular home_visits row; it never changes the application status.
+  optional string visit_type = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // 'in_person' (default) | 'video'.
+  optional string mode = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Pasted absolute https URL; required when mode is 'video', rejected otherwise.
+  optional string video_link = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
 }
 
 message ScheduleHomeVisitResponse {
@@ -646,6 +653,12 @@ message HomeVisitRecord {
   optional string completed_at = 12 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string created_at = 13 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string updated_at = 14 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // visit_type ∈ {home_check, meet_and_greet}; mode ∈ {in_person, video}.
+  optional string visit_type = 15 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string mode = 16 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string video_link = 17 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // ISO-8601 instant derived from scheduled_date + scheduled_time.
+  optional string scheduled_at = 18 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 message ListHomeVisitsRequest {
@@ -671,6 +684,10 @@ message UpdateHomeVisitRequest {
   optional string reschedule_reason = 10 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
   optional string cancelled_reason = 11 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
   optional string completed_at = 12 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // 'in_person' | 'video'. Switching to 'in_person' clears video_link.
+  optional string mode = 13 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Absolute https URL; required when the resulting mode is 'video'.
+  optional string video_link = 14 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
 }
 
 message UpdateHomeVisitResponse {

@@ -62,6 +62,25 @@ export async function eraseApplications(
     [payload.userId]
   );
 
+  // Home visits: clear the free-text fields and the pasted video-meeting link
+  // (#1928), which can identify the adopter or carry a meeting passcode. The
+  // visit row, its dates and its status stay as the operational record. Like
+  // the event-store scrub above, this is anonymisation and is not counted in
+  // the returned total.
+  await client.query(
+    `UPDATE applications.home_visits v
+        SET notes = NULL,
+            outcome_notes = NULL,
+            reschedule_reason = NULL,
+            cancelled_reason = NULL,
+            video_link = NULL,
+            updated_at = now()
+       FROM applications.applications a
+      WHERE v.application_id = a.application_id
+        AND a.user_id = $1`,
+    [payload.userId]
+  );
+
   // Documents the user uploaded: hard-delete the metadata rows (the bytes
   // sitting in storage are erased by a separate retention sweep — see
   // gateway uploads route).

@@ -218,6 +218,23 @@ describe('homeVisitToView', () => {
     });
   });
 
+  it('copies the visit type, mode, video link and scheduled instant when present', () => {
+    expect(
+      homeVisitToView({
+        ...visit,
+        visitType: 'meet_and_greet',
+        mode: 'video',
+        videoLink: 'https://meet.example.org/room/abc',
+        scheduledAt: '2026-06-10T13:00:00.000Z',
+      })
+    ).toMatchObject({
+      visitType: 'meet_and_greet',
+      mode: 'video',
+      videoLink: 'https://meet.example.org/room/abc',
+      scheduledAt: '2026-06-10T13:00:00.000Z',
+    });
+  });
+
   it('renames cancelledReason → cancelReason and copies optional fields', () => {
     const v = homeVisitToView({
       ...visit,
