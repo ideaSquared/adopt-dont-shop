@@ -141,6 +141,15 @@ service PetService {
   // swipe card's `similar_adopted_fast` activity label. `pets.read`.
   rpc GetAdoptionStats(GetAdoptionStatsRequest) returns (GetAdoptionStatsResponse);
 
+  // Impact-report figures for a date range: the median days from a pet's
+  // record creation (created_at) to its adoption (adopted_date) over pets
+  // adopted in the range, and the number of recorded returns (an
+  // adopted -> available status transition) in the range. Same
+  // rescue-scoping rule as GetStats: rescue staff pinned to their own
+  // rescue; pets.read:any may pass rescue_id_filter or omit it for
+  // platform-wide. Aggregates only. `pets.read`.
+  rpc GetAdoptionImpact(GetAdoptionImpactRequest) returns (GetAdoptionImpactResponse);
+
   // Record that the calling (authenticated) principal viewed a pet's
   // detail page. Deduped per user + pet inside a rolling hour, so
   // refreshes don't inflate the count. Anonymous callers are rejected
@@ -670,6 +679,24 @@ message AdoptionCohortStats {
 
 message GetAdoptionStatsResponse {
   repeated AdoptionCohortStats stats = 1;
+}
+
+// --- GetAdoptionImpact ---------------------------------------------------
+
+message GetAdoptionImpactRequest {
+  optional string rescue_id_filter = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Inclusive bounds applied to adopted_date and to the return transition's
+  // transitioned_at.
+  optional string start_date = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string end_date = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetAdoptionImpactResponse {
+  // Median days from created_at to adopted_date over pets adopted in the
+  // range. Absent (not 0) when no pet was adopted in the range.
+  optional double median_days_to_adoption = 1;
+  // Count of adopted -> available status transitions in the range.
+  uint32 returns = 2;
 }
 
 // --- Pet views --------------------------------------------------------

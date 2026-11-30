@@ -22,6 +22,8 @@ import {
   RescueV1,
   type RescueCheckSelfErasureRequest,
   type RescueCheckSelfErasureResponse,
+  type CountFosterPlacementsRequest,
+  type CountFosterPlacementsResponse,
   type CreateRescueRequest,
   type CreateRescueResponse,
   type GetRescueNamesRequest,
@@ -139,6 +141,38 @@ describe('rescue-client — gRPC contract', () => {
     try {
       const result = await client.checkSelfErasure({}, new Metadata());
       expect(result).toEqual(want);
+    } finally {
+      client.close();
+    }
+  });
+
+  it('countFosterPlacements — rescue and range arrive and the count round-trips', async () => {
+    let received: CountFosterPlacementsRequest | undefined;
+
+    port = await startServer(
+      makeHandlers({
+        countFosterPlacements: (
+          call: ServerUnaryCall<CountFosterPlacementsRequest, CountFosterPlacementsResponse>,
+          cb: sendUnaryData<CountFosterPlacementsResponse>
+        ) => {
+          received = call.request;
+          cb(null, { count: 7 });
+        },
+      })
+    );
+
+    const client = createRescueClient({ address: `127.0.0.1:${port}` });
+    try {
+      const result = await client.countFosterPlacements(
+        { rescueId: 'rescue-001', startDate: '2026-01-01', endDate: '2026-03-31' },
+        new Metadata()
+      );
+      expect(received).toMatchObject({
+        rescueId: 'rescue-001',
+        startDate: '2026-01-01',
+        endDate: '2026-03-31',
+      });
+      expect(result.count).toBe(7);
     } finally {
       client.close();
     }

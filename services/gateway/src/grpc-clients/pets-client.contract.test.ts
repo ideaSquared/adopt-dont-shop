@@ -22,6 +22,8 @@ import {
   PetsV1,
   type CreatePetRequest,
   type CreatePetResponse,
+  type GetAdoptionImpactRequest,
+  type GetAdoptionImpactResponse,
   type GetAdoptionTrendRequest,
   type GetAdoptionTrendResponse,
   type GetPetRequest,
@@ -195,6 +197,37 @@ describe('pets-client — gRPC contract', () => {
       const result = await client.getAdoptionTrend({ groupBy: 'month' }, new Metadata());
       expect(receivedGroupBy).toBe('month');
       expect(result.points).toEqual([{ date: '2026-01-01', count: 3 }]);
+    } finally {
+      client.close();
+    }
+  });
+
+  it('getAdoptionImpact — range arrives and an absent median round-trips as absent', async () => {
+    const want: GetAdoptionImpactResponse = { medianDaysToAdoption: undefined, returns: 2 };
+    let received: GetAdoptionImpactRequest | undefined;
+
+    port = await startServer(
+      makeHandlers({
+        getAdoptionImpact: (
+          call: ServerUnaryCall<GetAdoptionImpactRequest, GetAdoptionImpactResponse>,
+          cb: sendUnaryData<GetAdoptionImpactResponse>
+        ) => {
+          received = call.request;
+          cb(null, want);
+        },
+      })
+    );
+
+    const client = createPetsClient({ address: `127.0.0.1:${port}` });
+    try {
+      const result = await client.getAdoptionImpact(
+        { startDate: '2026-01-01', endDate: '2026-03-31' },
+        new Metadata()
+      );
+      expect(received?.startDate).toBe('2026-01-01');
+      expect(received?.endDate).toBe('2026-03-31');
+      expect(result.medianDaysToAdoption).toBeUndefined();
+      expect(result.returns).toBe(2);
     } finally {
       client.close();
     }

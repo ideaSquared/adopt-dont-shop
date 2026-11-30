@@ -17932,6 +17932,66 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.pets.v1.GetAdoptionImpactRequest': {
+      fullName: 'adopt_dont_shop.pets.v1.GetAdoptionImpactRequest',
+      fields: [
+        {
+          name: 'rescue_id_filter',
+          jsonName: 'rescueIdFilter',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'start_date',
+          jsonName: 'startDate',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+          comment:
+            "Inclusive bounds applied to adopted_date and to the return transition's\ntransitioned_at.",
+        },
+        {
+          name: 'end_date',
+          jsonName: 'endDate',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.pets.v1.GetAdoptionImpactResponse': {
+      fullName: 'adopt_dont_shop.pets.v1.GetAdoptionImpactResponse',
+      fields: [
+        {
+          name: 'median_days_to_adoption',
+          jsonName: 'medianDaysToAdoption',
+          kind: 'scalar',
+          scalarType: 'double',
+          repeated: false,
+          optional: true,
+          sensitivity: null,
+          comment:
+            'Median days from created_at to adopted_date over pets adopted in the\nrange. Absent (not 0) when no pet was adopted in the range.',
+        },
+        {
+          name: 'returns',
+          jsonName: 'returns',
+          kind: 'scalar',
+          scalarType: 'uint32',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment: 'Count of adopted -> available status transitions in the range.',
+        },
+      ],
+    },
     'adopt_dont_shop.pets.v1.GetAdoptionStatsRequest': {
       fullName: 'adopt_dont_shop.pets.v1.GetAdoptionStatsRequest',
       fields: [
@@ -19840,6 +19900,53 @@ export const PROTO_SCHEMA: ProtoSchema = {
           sensitivity: null,
           comment:
             'Machine-readable reason when allowed is false ("last_rescue_staff");\nempty otherwise.',
+        },
+      ],
+    },
+    'adopt_dont_shop.rescue.v1.CountFosterPlacementsRequest': {
+      fullName: 'adopt_dont_shop.rescue.v1.CountFosterPlacementsRequest',
+      fields: [
+        {
+          name: 'rescue_id',
+          jsonName: 'rescueId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'start_date',
+          jsonName: 'startDate',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+          comment: "Inclusive bounds on the placement's start_date; each optional.",
+        },
+        {
+          name: 'end_date',
+          jsonName: 'endDate',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.rescue.v1.CountFosterPlacementsResponse': {
+      fullName: 'adopt_dont_shop.rescue.v1.CountFosterPlacementsResponse',
+      fields: [
+        {
+          name: 'count',
+          jsonName: 'count',
+          kind: 'scalar',
+          scalarType: 'uint32',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
         },
       ],
     },
@@ -24569,6 +24676,13 @@ export const PROTO_SCHEMA: ProtoSchema = {
             'Time-to-adoption for "pets like this" cohorts (type + size + age\ngroup), over adoptions in the last 365 days. One entry per requested\ncohort, in request order, with the sample count and the median days\nfrom available_since to adopted_date. Platform-wide by design (no\nrescue scope): it returns aggregates only, never pet rows. Backs the\nswipe card\'s `similar_adopted_fast` activity label. `pets.read`.',
         },
         {
+          name: 'GetAdoptionImpact',
+          inputType: 'adopt_dont_shop.pets.v1.GetAdoptionImpactRequest',
+          outputType: 'adopt_dont_shop.pets.v1.GetAdoptionImpactResponse',
+          comment:
+            "Impact-report figures for a date range: the median days from a pet's\nrecord creation (created_at) to its adoption (adopted_date) over pets\nadopted in the range, and the number of recorded returns (an\nadopted -> available status transition) in the range. Same\nrescue-scoping rule as GetStats: rescue staff pinned to their own\nrescue; pets.read:any may pass rescue_id_filter or omit it for\nplatform-wide. Aggregates only. `pets.read`.",
+        },
+        {
           name: 'RecordPetView',
           inputType: 'adopt_dont_shop.pets.v1.RecordPetViewRequest',
           outputType: 'adopt_dont_shop.pets.v1.RecordPetViewResponse',
@@ -24707,6 +24821,13 @@ export const PROTO_SCHEMA: ProtoSchema = {
           outputType: 'adopt_dont_shop.rescue.v1.ListFosterPlacementsResponse',
           comment:
             'List foster placements with optional filters (rescue, foster user,\nstatus). Caller MUST have `foster.read` for the rescue.',
+        },
+        {
+          name: 'CountFosterPlacements',
+          inputType: 'adopt_dont_shop.rescue.v1.CountFosterPlacementsRequest',
+          outputType: 'adopt_dont_shop.rescue.v1.CountFosterPlacementsResponse',
+          comment:
+            'Count foster placements that STARTED in a date range (start_date within\nthe inclusive range), excluding cancelled placements. Same scoping as\nListFosterPlacements: `foster.read` for the rescue; without rescue_id\nnon-super_admins are pinned to their own verified rescue. Aggregate only:\nno placement rows or foster-user ids leave the service.',
         },
         {
           name: 'GetFosterPlacement',

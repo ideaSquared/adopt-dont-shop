@@ -302,6 +302,8 @@ export type {
   GetAdoptionStatsRequest,
   AdoptionCohortStats,
   GetAdoptionStatsResponse,
+  GetAdoptionImpactRequest,
+  GetAdoptionImpactResponse,
   PetServiceServer,
   PetServiceClient,
 } from './generated/proto/adopt_dont_shop/pets/v1/pet.js';
@@ -347,6 +349,8 @@ export type {
   CreateFosterPlacementResponse,
   ListFosterPlacementsRequest,
   ListFosterPlacementsResponse,
+  CountFosterPlacementsRequest,
+  CountFosterPlacementsResponse,
   GetFosterPlacementRequest,
   GetFosterPlacementResponse,
   EndFosterPlacementRequest,

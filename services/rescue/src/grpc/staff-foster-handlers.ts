@@ -32,6 +32,8 @@ import {
   type AcceptInvitationResponse,
   type CancelRescueInvitationRequest,
   type CancelRescueInvitationResponse,
+  type CountFosterPlacementsRequest,
+  type CountFosterPlacementsResponse,
   type CreateFosterPlacementRequest,
   type CreateFosterPlacementResponse,
   type CreateStaffMemberRequest,
@@ -699,37 +701,47 @@ async function insertFosterPlacement(
 
 // --- ListFosterPlacements --------------------------------------------
 
+// foster.read is rescue-scoped. With an explicit rescue_id we gate on it.
+// Without one, hasPermission ignores rescue scope — so a missing rescue_id
+// must NOT fall through to an unscoped, cross-rescue read for ordinary staff.
+// Pin non-super_admins to their own verified rescue (mirroring
+// listStaffMembers); only super_admin may read across rescues (undefined).
+async function resolveFosterReadScope(
+  deps: HandlerDeps,
+  principal: Principal,
+  rescueId: string | undefined
+): Promise<string | undefined> {
+  const isSuperAdmin = principal.roles.includes('super_admin');
+  if (rescueId) {
+    if (!requirePermission(principal, FOSTER_READ, { rescueId: rescueId as RescueId })) {
+      throw new HandlerError('PERMISSION_DENIED', `'${FOSTER_READ}' required for this rescue`);
+    }
+    return rescueId;
+  }
+  if (isSuperAdmin) {
+    return undefined;
+  }
+  if (!hasPermission(principal, FOSTER_READ)) {
+    throw new HandlerError('PERMISSION_DENIED', `'${FOSTER_READ}' required`);
+  }
+  const mine = await deps.pool.query<{ rescue_id: string }>(
+    `SELECT rescue_id FROM rescue.staff_members
+     WHERE user_id = $1 AND is_verified = true AND deleted_at IS NULL
+     LIMIT 1`,
+    [principal.userId]
+  );
+  if (!mine.rows[0]) {
+    throw new HandlerError('NOT_FOUND', 'you are not associated with any rescue organisation');
+  }
+  return mine.rows[0].rescue_id;
+}
+
 export async function listFosterPlacements(
   deps: HandlerDeps,
   principal: Principal,
   req: ListFosterPlacementsRequest
 ): Promise<ListFosterPlacementsResponse> {
-  // foster.read is rescue-scoped. With an explicit rescue_id we gate on
-  // it. Without one, hasPermission ignores rescue scope — so a missing
-  // rescue_id must NOT fall through to an unscoped, cross-rescue read for
-  // ordinary staff. Pin non-super_admins to their own verified rescue
-  // (mirroring listStaffMembers); only super_admin may list across rescues.
-  const isSuperAdmin = principal.roles.includes('super_admin');
-  let scopedRescueId = req.rescueId;
-  if (req.rescueId) {
-    if (!requirePermission(principal, FOSTER_READ, { rescueId: req.rescueId as RescueId })) {
-      throw new HandlerError('PERMISSION_DENIED', `'${FOSTER_READ}' required for this rescue`);
-    }
-  } else if (!isSuperAdmin) {
-    if (!hasPermission(principal, FOSTER_READ)) {
-      throw new HandlerError('PERMISSION_DENIED', `'${FOSTER_READ}' required`);
-    }
-    const mine = await deps.pool.query<{ rescue_id: string }>(
-      `SELECT rescue_id FROM rescue.staff_members
-       WHERE user_id = $1 AND is_verified = true AND deleted_at IS NULL
-       LIMIT 1`,
-      [principal.userId]
-    );
-    if (!mine.rows[0]) {
-      throw new HandlerError('NOT_FOUND', 'you are not associated with any rescue organisation');
-    }
-    scopedRescueId = mine.rows[0].rescue_id;
-  }
+  const scopedRescueId = await resolveFosterReadScope(deps, principal, req.rescueId);
 
   const statusDb = fosterStatusFilterToDb(req.statusFilter);
   const conditions: string[] = ['deleted_at IS NULL'];
@@ -754,6 +766,42 @@ export async function listFosterPlacements(
     params
   );
   return { placements: res.rows.map(fosterRowToProto) };
+}
+
+// --- CountFosterPlacements -------------------------------------------
+
+// Counts placements by START date: a placement counts when its start_date is
+// within the (inclusive) range, whether or not it has ended since. Cancelled
+// placements never ran, so they are excluded; active and completed count.
+// Aggregate only — no rows or foster-user ids leave the service.
+export async function countFosterPlacements(
+  deps: HandlerDeps,
+  principal: Principal,
+  req: CountFosterPlacementsRequest
+): Promise<CountFosterPlacementsResponse> {
+  const scopedRescueId = await resolveFosterReadScope(deps, principal, req.rescueId);
+
+  const conditions: string[] = ['deleted_at IS NULL', "status <> 'cancelled'"];
+  const params: unknown[] = [];
+  if (scopedRescueId) {
+    params.push(scopedRescueId);
+    conditions.push(`rescue_id = $${params.length}`);
+  }
+  if (req.startDate) {
+    params.push(req.startDate);
+    conditions.push(`start_date >= $${params.length}`);
+  }
+  if (req.endDate) {
+    params.push(req.endDate);
+    conditions.push(`start_date <= $${params.length}`);
+  }
+
+  const res = await deps.pool.query<{ count: string }>(
+    `SELECT COUNT(*)::text AS count FROM rescue.foster_placements
+     WHERE ${conditions.join(' AND ')}`,
+    params
+  );
+  return { count: Number.parseInt(res.rows[0]?.count ?? '0', 10) };
 }
 
 // --- GetFosterPlacement ----------------------------------------------

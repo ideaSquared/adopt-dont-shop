@@ -21,6 +21,7 @@ import { createRescueClient, type RescueClient } from './rescue-client.js';
 import {
   createPet,
   deletePet,
+  getAdoptionImpact,
   getAdoptionStats,
   getAdoptionsByType,
   getAdoptionTrend,
@@ -87,6 +88,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     getSearchSuggestions: adapt(getSearchSuggestions, { deps, logger }),
     getPetFacets: adapt(getPetFacets, { deps, logger }),
     getAdoptionStats: adapt(getAdoptionStats, { deps, logger }),
+    getAdoptionImpact: adapt(getAdoptionImpact, { deps, logger }),
     recordPetView: adapt(recordPetView, { deps, logger }),
     getViewsToday: adapt(getViewsToday, { deps, logger }),
   });
