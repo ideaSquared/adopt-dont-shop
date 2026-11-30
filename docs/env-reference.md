@@ -320,8 +320,6 @@ Read by `service-ops`, the server half of `pnpm ops`. Dev needs none of it: `doc
 # CHOKIDAR_USEPOLLING=true
 # CHOKIDAR_INTERVAL=1000
 # CHOKIDAR_AWAITWRITEFINISH=2000
-# Same, for app.rescue's watcher.
-# WATCHPACK_POLLING=true
 ```
 
 ## Seed data (dev/test only)
@@ -348,7 +346,7 @@ How to seed and log in: `docs/operations/dev-seed-data.md`.
 | `BACKUP_ENDPOINT_URL`                         | GitHub repo variable → `scripts/snapshot-*.sh` | Optional. S3-compatible endpoint for non-AWS storage, e.g. Cloudflare R2 (`https://<account id>.r2.cloudflarestorage.com`). Unset means AWS S3. |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | GitHub repo secrets (restore drill only)       | The production host uses its own credentials; the GitHub-hosted drill runner needs read-only keys.                                              |
 
-Runbooks: `docs/db-backup-runbook.md`, `docs/operations/restore.md`, `docs/operations/snapshot-policy.md`.
+Runbooks: [`db-backup-runbook.md`](./db-backup-runbook.md), [`operations/restore-drills.md`](./operations/restore-drills.md), [`operations/snapshot-policy.md`](./operations/snapshot-policy.md).
 
 ## Deploy (host `/opt/ads/<env>/.env`)
 

@@ -96,7 +96,7 @@ pnpm dev:apps            # frontend apps only
 | Client      | http://localhost:3000 | Public adoption portal                                                                                                                                                                                         |
 | Admin       | http://localhost:3001 | Internal management                                                                                                                                                                                            |
 | Rescue      | http://localhost:3002 | Rescue organization portal                                                                                                                                                                                     |
-| API gateway | http://localhost:4000 | Fastify REST + WebSocket edge (health: `/health/simple`)                                                                                                                                                       |
+| API gateway | http://localhost:4000 | Fastify REST + WebSocket edge (liveness: `/health/simple`; readiness, used by the compose healthcheck: `/health/ready`)                                                                                        |
 | Nginx proxy | http://localhost      | Reverse proxy (subdomains: api, admin, rescue); `/api` + `/socket.io` route to the gateway. **Not started by `pnpm docker:dev`** — it is gated to the `proxy`/`full` profile: `pnpm docker:dev --profile full` |
 
 ## Project Structure
@@ -118,7 +118,8 @@ adopt-dont-shop/
 │   ├── scheduler/ seed-faker/ service-bootstrap/ test-utils/
 │   ├── eslint-config-{base,node,react}/
 │   └── lib.*                   #   the lib.* packages (see docs/libraries/README.md)
-├── docker-compose.yml          # Dev stack (gateway + services + apps under the `full` profile)
+├── docker-compose.yml          # Base stack: infra unprofiled; gateway, services and apps behind profiles
+├── docker-compose.dev.yml      # Dev override (shared dev image, bind mounts, HMR); `pnpm docker:dev` layers it on
 ├── docker-compose.staging.yml  # Staging (pre-built GHCR images)
 ├── docker-compose.prod.yml     # Production overlay
 ├── Dockerfile.service          # Parameterised image for the gateway + services

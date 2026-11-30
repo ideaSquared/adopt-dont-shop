@@ -185,8 +185,9 @@ async function startStack() {
   // The `dev` profile starts client/admin/rescue + services (gateway), but NOT
   // nginx — nginx is gated to `--profile proxy`/`full` in docker-compose.yml
   // and is the only thing listening on host port 80. Check the gateway's own
-  // health endpoint instead (services/gateway/src/server.ts `/health/simple`,
-  // the same path docker-compose.yml's service-gateway healthcheck uses).
+  // liveness endpoint instead (services/gateway/src/server.ts `/health/simple`).
+  // docker-compose.yml's service-gateway healthcheck probes `/health/ready`,
+  // which also checks DB/NATS/Redis; this wait only needs the gateway up.
   logInfo('Waiting for service.gateway /health/simple (up to 60s)...');
   const ok = await waitForHealth('http://localhost:4000/health/simple', 60000);
   if (!ok) {
@@ -337,7 +338,6 @@ async function setup() {
             'CHOKIDAR_USEPOLLING=true',
             'CHOKIDAR_INTERVAL=1000',
             'CHOKIDAR_AWAITWRITEFINISH=2000',
-            'WATCHPACK_POLLING=true',
             '',
           ].join('\n')
         );

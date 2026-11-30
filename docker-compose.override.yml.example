@@ -48,7 +48,6 @@ services:
   #     CHOKIDAR_USEPOLLING: 'true'
   #     CHOKIDAR_INTERVAL: '1000'
   #     CHOKIDAR_AWAITWRITEFINISH: '2000'
-  #     WATCHPACK_POLLING: 'true'
   #
   # You can also set these in your .env (compose interpolates ${CHOKIDAR_*})
   # if you prefer a single switch.
