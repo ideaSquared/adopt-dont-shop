@@ -39,3 +39,14 @@ describe('dependabot.yml npm groups', () => {
     expect(names.indexOf('prettier')).toBeLessThan(names.indexOf('minor-and-patch'));
   });
 });
+
+describe('dependabot.yml routine version updates', () => {
+  it('are switched off for every ecosystem, leaving only security updates', () => {
+    const blocks = readFileSync(CONFIG, 'utf8')
+      .split(/^ {2}- package-ecosystem: /m)
+      .slice(1);
+
+    expect(blocks.length).toBeGreaterThan(0);
+    expect(blocks.every(block => /^ {4}open-pull-requests-limit: 0$/m.test(block))).toBe(true);
+  });
+});
