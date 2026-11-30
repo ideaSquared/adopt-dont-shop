@@ -41,8 +41,8 @@
     "@adopt-dont-shop/observability": "workspace:*",
     "@grpc/grpc-js": "^1.14.7",
     "fastify": "^5.12.6",
-    "nats": "^2.29.3",
-    "pg": "^8.23.1",
+    "nats": "catalog:",
+    "pg": "catalog:",
     "zod": "^4.6.6"
   },
   "peerDependencies": {
