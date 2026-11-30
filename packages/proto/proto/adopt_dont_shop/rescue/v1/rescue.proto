@@ -235,6 +235,25 @@ service RescueService {
   // `rescue.staffInvitationCancelled` after commit.
   rpc CancelRescueInvitation(CancelRescueInvitationRequest)
       returns (CancelRescueInvitationResponse);
+
+  // --- Donate link click counts ---------------------------------------
+
+  // Count one visitor click on a rescue's donate link. Public and
+  // anonymous: the visitor is not identified and nothing about them is
+  // stored. Only a per-rescue, per-day, per-source counter is incremented,
+  // and only when the rescue exists, is not deleted and has a donation URL
+  // set. The response is identical either way, so the call does not reveal
+  // which rescues exist. Not audited: a click is not a state change that
+  // needs a forensic trail.
+  rpc RecordDonationClick(RecordDonationClickRequest)
+      returns (RecordDonationClickResponse);
+
+  // Donate-link click totals for the caller's own rescue over an inclusive
+  // date range, split by where the click happened. Caller MUST have
+  // `reports.read.rescue` for the rescue (the permission the rescue
+  // Analytics page requires). The rescue comes from the principal.
+  rpc GetDonationClickCounts(GetDonationClickCountsRequest)
+      returns (GetDonationClickCountsResponse);
 }
 
 // --- ENUMs — value lists mirror the Postgres types verbatim ----------
@@ -873,4 +892,37 @@ message SendRescueEmailRequest {
 
 message SendRescueEmailResponse {
   bool queued = 1;
+}
+
+// --- Donate link click counts -----------------------------------------
+
+// Where on the client app the donate link was clicked. Mirrors the CHECK on
+// rescue.donation_click_counts.source.
+enum DonationClickSource {
+  DONATION_CLICK_SOURCE_UNSPECIFIED = 0;
+  DONATION_CLICK_SOURCE_RESCUE_PROFILE = 1;
+  DONATION_CLICK_SOURCE_PET_PAGE = 2;
+}
+
+message RecordDonationClickRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  DonationClickSource source = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message RecordDonationClickResponse {}
+
+message GetDonationClickCountsRequest {
+  // Inclusive calendar dates, YYYY-MM-DD.
+  string start_date = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string end_date = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetDonationClickCountsResponse {
+  // Whether the rescue currently has a donation URL set. The Analytics page
+  // only shows the figure when it does.
+  bool donation_link_set = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Clicks from the rescue profile plus pet pages.
+  uint32 total = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  uint32 rescue_profile = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  uint32 pet_page = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }

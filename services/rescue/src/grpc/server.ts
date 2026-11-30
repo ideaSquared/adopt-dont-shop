@@ -49,6 +49,7 @@ import {
   removeStaffMember,
   updateStaffMember,
 } from './staff-foster-handlers.js';
+import { getDonationClickCounts, recordDonationClick } from './donation-click-handlers.js';
 import {
   createApplicationQuestion,
   deleteApplicationQuestion,
@@ -120,9 +121,12 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     sendRescueEmail: adapt(sendRescueEmail, { deps, logger }),
     listRescueInvitations: adapt(listRescueInvitations, { deps, logger }),
     cancelRescueInvitation: adapt(cancelRescueInvitation, { deps, logger }),
+    // Public and anonymous: a visitor clicked a rescue's donate link.
+    recordDonationClick: adaptUnauth(recordDonationClick, { deps, logger }),
+    getDonationClickCounts: adapt(getDonationClickCounts, { deps, logger }),
   });
 
-  logger.info('gRPC RescueService registered', { count: 33, grpcPort: config.grpcPort });
+  logger.info('gRPC RescueService registered', { count: 35, grpcPort: config.grpcPort });
 
   return server;
 };

@@ -20516,6 +20516,74 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.rescue.v1.GetDonationClickCountsRequest': {
+      fullName: 'adopt_dont_shop.rescue.v1.GetDonationClickCountsRequest',
+      fields: [
+        {
+          name: 'start_date',
+          jsonName: 'startDate',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment: 'Inclusive calendar dates, YYYY-MM-DD.',
+        },
+        {
+          name: 'end_date',
+          jsonName: 'endDate',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.rescue.v1.GetDonationClickCountsResponse': {
+      fullName: 'adopt_dont_shop.rescue.v1.GetDonationClickCountsResponse',
+      fields: [
+        {
+          name: 'donation_link_set',
+          jsonName: 'donationLinkSet',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment:
+            'Whether the rescue currently has a donation URL set. The Analytics page\nonly shows the figure when it does.',
+        },
+        {
+          name: 'total',
+          jsonName: 'total',
+          kind: 'scalar',
+          scalarType: 'uint32',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment: 'Clicks from the rescue profile plus pet pages.',
+        },
+        {
+          name: 'rescue_profile',
+          jsonName: 'rescueProfile',
+          kind: 'scalar',
+          scalarType: 'uint32',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'pet_page',
+          jsonName: 'petPage',
+          kind: 'scalar',
+          scalarType: 'uint32',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
     'adopt_dont_shop.rescue.v1.GetFosterPlacementRequest': {
       fullName: 'adopt_dont_shop.rescue.v1.GetFosterPlacementRequest',
       fields: [
@@ -21129,6 +21197,33 @@ export const PROTO_SCHEMA: ProtoSchema = {
           sensitivity: null,
         },
       ],
+    },
+    'adopt_dont_shop.rescue.v1.RecordDonationClickRequest': {
+      fullName: 'adopt_dont_shop.rescue.v1.RecordDonationClickRequest',
+      fields: [
+        {
+          name: 'rescue_id',
+          jsonName: 'rescueId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'source',
+          jsonName: 'source',
+          kind: 'enum',
+          typeName: 'adopt_dont_shop.rescue.v1.DonationClickSource',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.rescue.v1.RecordDonationClickResponse': {
+      fullName: 'adopt_dont_shop.rescue.v1.RecordDonationClickResponse',
+      fields: [],
     },
     'adopt_dont_shop.rescue.v1.RegisterRescueRequest': {
       fullName: 'adopt_dont_shop.rescue.v1.RegisterRescueRequest',
@@ -22906,6 +23001,14 @@ export const PROTO_SCHEMA: ProtoSchema = {
         { name: 'APPLICATION_QUESTION_SCOPE_UNSPECIFIED', number: 0 },
         { name: 'APPLICATION_QUESTION_SCOPE_CORE', number: 1 },
         { name: 'APPLICATION_QUESTION_SCOPE_RESCUE_SPECIFIC', number: 2 },
+      ],
+    },
+    'adopt_dont_shop.rescue.v1.DonationClickSource': {
+      fullName: 'adopt_dont_shop.rescue.v1.DonationClickSource',
+      values: [
+        { name: 'DONATION_CLICK_SOURCE_UNSPECIFIED', number: 0 },
+        { name: 'DONATION_CLICK_SOURCE_RESCUE_PROFILE', number: 1 },
+        { name: 'DONATION_CLICK_SOURCE_PET_PAGE', number: 2 },
       ],
     },
     'adopt_dont_shop.rescue.v1.FosterEndOutcome': {
@@ -24818,6 +24921,20 @@ export const PROTO_SCHEMA: ProtoSchema = {
           outputType: 'adopt_dont_shop.rescue.v1.CancelRescueInvitationResponse',
           comment:
             'Cancel (hard-delete) a single PENDING invitation. Admin-only — caller\nMUST have `admin.security.manage`. NOT_FOUND when the invitation is\nunknown, already accepted, or belongs to a different rescue. Publishes\n`rescue.staffInvitationCancelled` after commit.',
+        },
+        {
+          name: 'RecordDonationClick',
+          inputType: 'adopt_dont_shop.rescue.v1.RecordDonationClickRequest',
+          outputType: 'adopt_dont_shop.rescue.v1.RecordDonationClickResponse',
+          comment:
+            "Count one visitor click on a rescue's donate link. Public and\nanonymous: the visitor is not identified and nothing about them is\nstored. Only a per-rescue, per-day, per-source counter is incremented,\nand only when the rescue exists, is not deleted and has a donation URL\nset. The response is identical either way, so the call does not reveal\nwhich rescues exist. Not audited: a click is not a state change that\nneeds a forensic trail.",
+        },
+        {
+          name: 'GetDonationClickCounts',
+          inputType: 'adopt_dont_shop.rescue.v1.GetDonationClickCountsRequest',
+          outputType: 'adopt_dont_shop.rescue.v1.GetDonationClickCountsResponse',
+          comment:
+            "Donate-link click totals for the caller's own rescue over an inclusive\ndate range, split by where the click happened. Caller MUST have\n`reports.read.rescue` for the rescue (the permission the rescue\nAnalytics page requires). The rescue comes from the principal.",
         },
       ],
     },
