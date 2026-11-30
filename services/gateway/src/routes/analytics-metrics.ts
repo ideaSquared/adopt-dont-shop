@@ -41,6 +41,7 @@ import {
 import type { ApplicationsClient } from '../grpc-clients/applications-client.js';
 import type { NotificationsClient } from '../grpc-clients/notifications-client.js';
 import type { PetsClient } from '../grpc-clients/pets-client.js';
+import type { RescueClient } from '../grpc-clients/rescue-client.js';
 import { buildMetadata } from '../middleware/metadata.js';
 import { handleGrpcError } from '../middleware/grpc-error.js';
 
@@ -51,6 +52,9 @@ export type AnalyticsMetricsRoutesOptions = {
   // Absent (e.g. a gateway configured without notifications) → the email-report
   // route is not registered and the request falls through to the catch-all.
   notificationsClient?: NotificationsClient;
+  // Optional: when present the impact report includes foster placements
+  // (service.rescue). Absent, that row is omitted rather than shown as 0.
+  rescueClient?: RescueClient;
 };
 
 const rate = (numerator: number, denominator: number): number =>
@@ -356,19 +360,44 @@ function renderAnalyticsPdf(
 // --- Impact report preset (trustee / funder summary). Not a second pipeline:
 // it is a different serialisation of the SAME composed figures the full
 // analytics PDF uses, so the numbers match the Analytics page by construction.
-// Only figures that already have an analytics source are included.
+// Animals rehomed and the application figures come from the composed
+// dashboard reads; median time to adoption and returns come from
+// pets.getAdoptionImpact and foster placements from rescue.countFosterPlacements,
+// each scoped to the same date range and (server-side) to the caller's rescue.
 const IMPACT_REPORT_TYPE = 'impact-report';
+
+type ImpactExtras = {
+  // Absent (not 0) when no pet was adopted in the range.
+  medianDaysToAdoption: number | undefined;
+  returns: number;
+  // Absent when the rescue service is not configured on this gateway.
+  fosterPlacements: number | undefined;
+};
+
+const formatMedianDays = (days: number | undefined): string => {
+  if (days === undefined) {
+    return 'No adoptions in this period';
+  }
+  const rounded = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 }).format(days);
+  return `${rounded} ${rounded === '1' ? 'day' : 'days'}`;
+};
 
 const impactReportSections = (
   adoption: AdoptionShape,
-  applications: ApplicationShape
+  applications: ApplicationShape,
+  extras: ImpactExtras
 ): ReturnType<typeof PDF_SECTIONS> => [
   {
     title: 'Headline figures',
     head: ['Measure', 'Value'],
     body: [
       ['Animals rehomed', adoption.totalAdoptions],
+      ['Median time to adoption', formatMedianDays(extras.medianDaysToAdoption)],
       ['Applications received', applications.totalApplications],
+      ['Returns', extras.returns],
+      ...(extras.fosterPlacements === undefined
+        ? []
+        : [['Foster placements started', extras.fosterPlacements] as [string, number]]),
     ],
   },
   {
@@ -383,19 +412,32 @@ const impactReportSections = (
       ['Withdrawn', applications.outcomes.withdrawn],
     ],
   },
+  {
+    title: 'How these figures are measured',
+    head: ['Measure', 'Definition'],
+    body: [
+      [
+        'Median time to adoption',
+        'Days from the pet record being created to the adoption, for pets adopted in the period',
+      ],
+      ['Returns', 'Adopted pets put back to available in the period'],
+      ['Foster placements started', 'Placements that began in the period; cancelled ones excluded'],
+    ],
+  },
 ];
 
 function renderImpactReportPdf(
   range: { startDate: string; endDate: string },
   adoption: AdoptionShape,
-  applications: ApplicationShape
+  applications: ApplicationShape,
+  extras: ImpactExtras
 ): Buffer {
   const doc = new jsPDF();
   doc.setFontSize(16);
   doc.text("Adopt Don't Shop — Impact Report", 14, 18);
   doc.setFontSize(10);
   doc.text(`Period: ${range.startDate} to ${range.endDate}`, 14, 26);
-  impactReportSections(adoption, applications).reduce((cursorY, section) => {
+  impactReportSections(adoption, applications, extras).reduce((cursorY, section) => {
     autoTable(doc, {
       startY: cursorY,
       head: [[section.title, ...Array(section.head.length - 1).fill('')]],
@@ -478,11 +520,30 @@ async function composeDashboard(
   };
 }
 
+async function readImpactExtras(
+  petsClient: PetsClient,
+  rescueClient: RescueClient | undefined,
+  metadata: ReportMetadata,
+  start: string,
+  end: string
+): Promise<ImpactExtras> {
+  const range = { startDate: start, endDate: end };
+  const [impact, fosterPlacements] = await Promise.all([
+    petsClient.getAdoptionImpact(range, metadata),
+    rescueClient?.countFosterPlacements(range, metadata),
+  ]);
+  return {
+    medianDaysToAdoption: impact.medianDaysToAdoption,
+    returns: impact.returns,
+    fosterPlacements: fosterPlacements?.count,
+  };
+}
+
 export const registerAnalyticsMetricsRoutes = async (
   app: FastifyInstance,
   opts: AnalyticsMetricsRoutesOptions
 ): Promise<void> => {
-  const { petsClient, applicationsClient, notificationsClient } = opts;
+  const { petsClient, applicationsClient, notificationsClient, rescueClient } = opts;
 
   app.get(
     '/api/v1/analytics/adoption-metrics',
@@ -782,17 +843,15 @@ export const registerAnalyticsMetricsRoutes = async (
         });
       }
       try {
-        const report = await composeDashboard(
-          petsClient,
-          applicationsClient,
-          buildMetadata(req),
-          start,
-          end
-        );
+        const metadata = buildMetadata(req);
         const isImpactReport = body.reportType === IMPACT_REPORT_TYPE;
+        const [report, extras] = await Promise.all([
+          composeDashboard(petsClient, applicationsClient, metadata, start, end),
+          isImpactReport ? readImpactExtras(petsClient, rescueClient, metadata, start, end) : null,
+        ]);
         const range = { startDate: start, endDate: end };
-        const pdf = isImpactReport
-          ? renderImpactReportPdf(range, report.adoption, report.applications)
+        const pdf = extras
+          ? renderImpactReportPdf(range, report.adoption, report.applications, extras)
           : renderAnalyticsPdf(
               range,
               report.adoption,

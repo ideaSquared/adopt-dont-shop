@@ -83,7 +83,7 @@ bypass scope.
 | `RemoveStaffMember`                                                                                                     | `staff.delete` (scoped) or `admin.security.manage`                                    |
 | `ListRescueInvitations` / `CancelRescueInvitation`                                                                      | `admin.security.manage`                                                               |
 | `CreateFosterPlacement`                                                                                                 | `foster.create` (scoped; validates pet via pets gRPC)                                 |
-| `ListFosterPlacements` / `GetFosterPlacement`                                                                           | `foster.read` (scoped)                                                                |
+| `ListFosterPlacements` / `GetFosterPlacement` / `CountFosterPlacements`                                                 | `foster.read` (scoped)                                                                |
 | `EndFosterPlacement`                                                                                                    | `foster.update` (scoped; idempotent)                                                  |
 | `GetInvitationByToken` / `AcceptInvitation`                                                                             | none (the token is the credential)                                                    |
 | `ListApplicationQuestions`                                                                                              | `applications.read` (scoped)                                                          |

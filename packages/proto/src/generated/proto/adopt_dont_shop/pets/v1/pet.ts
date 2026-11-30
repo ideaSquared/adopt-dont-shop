@@ -830,6 +830,30 @@ export interface GetAdoptionStatsResponse {
   stats: AdoptionCohortStats[];
 }
 
+export interface GetAdoptionImpactRequest {
+  rescueIdFilter?:
+    | string
+    | undefined;
+  /**
+   * Inclusive bounds applied to adopted_date and to the return transition's
+   * transitioned_at.
+   */
+  startDate?: string | undefined;
+  endDate?: string | undefined;
+}
+
+export interface GetAdoptionImpactResponse {
+  /**
+   * Median days from created_at to adopted_date over pets adopted in the
+   * range. Absent (not 0) when no pet was adopted in the range.
+   */
+  medianDaysToAdoption?:
+    | number
+    | undefined;
+  /** Count of adopted -> available status transitions in the range. */
+  returns: number;
+}
+
 export interface RecordPetViewRequest {
   petId: string;
 }
@@ -7327,6 +7351,208 @@ export const GetAdoptionStatsResponse: MessageFns<GetAdoptionStatsResponse> = {
   },
 };
 
+function createBaseGetAdoptionImpactRequest(): GetAdoptionImpactRequest {
+  return { rescueIdFilter: undefined, startDate: undefined, endDate: undefined };
+}
+
+export const GetAdoptionImpactRequest: MessageFns<GetAdoptionImpactRequest> = {
+  encode(message: GetAdoptionImpactRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueIdFilter !== undefined) {
+      writer.uint32(10).string(message.rescueIdFilter);
+    }
+    if (message.startDate !== undefined) {
+      writer.uint32(18).string(message.startDate);
+    }
+    if (message.endDate !== undefined) {
+      writer.uint32(26).string(message.endDate);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetAdoptionImpactRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetAdoptionImpactRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueIdFilter = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.startDate = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.endDate = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetAdoptionImpactRequest {
+    return {
+      rescueIdFilter: isSet(object.rescueIdFilter)
+        ? globalThis.String(object.rescueIdFilter)
+        : isSet(object.rescue_id_filter)
+        ? globalThis.String(object.rescue_id_filter)
+        : undefined,
+      startDate: isSet(object.startDate)
+        ? globalThis.String(object.startDate)
+        : isSet(object.start_date)
+        ? globalThis.String(object.start_date)
+        : undefined,
+      endDate: isSet(object.endDate)
+        ? globalThis.String(object.endDate)
+        : isSet(object.end_date)
+        ? globalThis.String(object.end_date)
+        : undefined,
+    };
+  },
+
+  toJSON(message: GetAdoptionImpactRequest): unknown {
+    const obj: any = {};
+    if (message.rescueIdFilter !== undefined) {
+      obj.rescueIdFilter = message.rescueIdFilter;
+    }
+    if (message.startDate !== undefined) {
+      obj.startDate = message.startDate;
+    }
+    if (message.endDate !== undefined) {
+      obj.endDate = message.endDate;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetAdoptionImpactRequest>, I>>(base?: I): GetAdoptionImpactRequest {
+    return GetAdoptionImpactRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetAdoptionImpactRequest>, I>>(object: I): GetAdoptionImpactRequest {
+    const message = createBaseGetAdoptionImpactRequest();
+    message.rescueIdFilter = object.rescueIdFilter ?? undefined;
+    message.startDate = object.startDate ?? undefined;
+    message.endDate = object.endDate ?? undefined;
+    return message;
+  },
+};
+
+function createBaseGetAdoptionImpactResponse(): GetAdoptionImpactResponse {
+  return { medianDaysToAdoption: undefined, returns: 0 };
+}
+
+export const GetAdoptionImpactResponse: MessageFns<GetAdoptionImpactResponse> = {
+  encode(message: GetAdoptionImpactResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.medianDaysToAdoption !== undefined) {
+      writer.uint32(9).double(message.medianDaysToAdoption);
+    }
+    if (message.returns !== 0) {
+      writer.uint32(16).uint32(message.returns);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetAdoptionImpactResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetAdoptionImpactResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 9) {
+              break;
+            }
+
+            message.medianDaysToAdoption = reader.double();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.returns = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetAdoptionImpactResponse {
+    return {
+      medianDaysToAdoption: isSet(object.medianDaysToAdoption)
+        ? globalThis.Number(object.medianDaysToAdoption)
+        : isSet(object.median_days_to_adoption)
+        ? globalThis.Number(object.median_days_to_adoption)
+        : undefined,
+      returns: isSet(object.returns) ? globalThis.Number(object.returns) : 0,
+    };
+  },
+
+  toJSON(message: GetAdoptionImpactResponse): unknown {
+    const obj: any = {};
+    if (message.medianDaysToAdoption !== undefined) {
+      obj.medianDaysToAdoption = floatToJson(message.medianDaysToAdoption);
+    }
+    if (message.returns !== 0) {
+      obj.returns = Math.round(message.returns);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetAdoptionImpactResponse>, I>>(base?: I): GetAdoptionImpactResponse {
+    return GetAdoptionImpactResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetAdoptionImpactResponse>, I>>(object: I): GetAdoptionImpactResponse {
+    const message = createBaseGetAdoptionImpactResponse();
+    message.medianDaysToAdoption = object.medianDaysToAdoption ?? undefined;
+    message.returns = object.returns ?? 0;
+    return message;
+  },
+};
+
 function createBaseRecordPetViewRequest(): RecordPetViewRequest {
   return { petId: "" };
 }
@@ -8052,6 +8278,26 @@ export const PetServiceService = {
     responseDeserialize: (value: Buffer): GetAdoptionStatsResponse => GetAdoptionStatsResponse.decode(value),
   },
   /**
+   * Impact-report figures for a date range: the median days from a pet's
+   * record creation (created_at) to its adoption (adopted_date) over pets
+   * adopted in the range, and the number of recorded returns (an
+   * adopted -> available status transition) in the range. Same
+   * rescue-scoping rule as GetStats: rescue staff pinned to their own
+   * rescue; pets.read:any may pass rescue_id_filter or omit it for
+   * platform-wide. Aggregates only. `pets.read`.
+   */
+  getAdoptionImpact: {
+    path: "/adopt_dont_shop.pets.v1.PetService/GetAdoptionImpact" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetAdoptionImpactRequest): Buffer =>
+      Buffer.from(GetAdoptionImpactRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetAdoptionImpactRequest => GetAdoptionImpactRequest.decode(value),
+    responseSerialize: (value: GetAdoptionImpactResponse): Buffer =>
+      Buffer.from(GetAdoptionImpactResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetAdoptionImpactResponse => GetAdoptionImpactResponse.decode(value),
+  },
+  /**
    * Record that the calling (authenticated) principal viewed a pet's
    * detail page. Deduped per user + pet inside a rolling hour, so
    * refreshes don't inflate the count. Anonymous callers are rejected
@@ -8213,6 +8459,16 @@ export interface PetServiceServer extends UntypedServiceImplementation {
    * swipe card's `similar_adopted_fast` activity label. `pets.read`.
    */
   getAdoptionStats: handleUnaryCall<GetAdoptionStatsRequest, GetAdoptionStatsResponse>;
+  /**
+   * Impact-report figures for a date range: the median days from a pet's
+   * record creation (created_at) to its adoption (adopted_date) over pets
+   * adopted in the range, and the number of recorded returns (an
+   * adopted -> available status transition) in the range. Same
+   * rescue-scoping rule as GetStats: rescue staff pinned to their own
+   * rescue; pets.read:any may pass rescue_id_filter or omit it for
+   * platform-wide. Aggregates only. `pets.read`.
+   */
+  getAdoptionImpact: handleUnaryCall<GetAdoptionImpactRequest, GetAdoptionImpactResponse>;
   /**
    * Record that the calling (authenticated) principal viewed a pet's
    * detail page. Deduped per user + pet inside a rolling hour, so
@@ -8664,6 +8920,30 @@ export interface PetServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: GetAdoptionStatsResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Impact-report figures for a date range: the median days from a pet's
+   * record creation (created_at) to its adoption (adopted_date) over pets
+   * adopted in the range, and the number of recorded returns (an
+   * adopted -> available status transition) in the range. Same
+   * rescue-scoping rule as GetStats: rescue staff pinned to their own
+   * rescue; pets.read:any may pass rescue_id_filter or omit it for
+   * platform-wide. Aggregates only. `pets.read`.
+   */
+  getAdoptionImpact(
+    request: GetAdoptionImpactRequest,
+    callback: (error: ServiceError | null, response: GetAdoptionImpactResponse) => void,
+  ): ClientUnaryCall;
+  getAdoptionImpact(
+    request: GetAdoptionImpactRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetAdoptionImpactResponse) => void,
+  ): ClientUnaryCall;
+  getAdoptionImpact(
+    request: GetAdoptionImpactRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetAdoptionImpactResponse) => void,
   ): ClientUnaryCall;
   /**
    * Record that the calling (authenticated) principal viewed a pet's

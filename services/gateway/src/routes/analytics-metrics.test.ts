@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApplicationsClient } from '../grpc-clients/applications-client.js';
 import type { NotificationsClient } from '../grpc-clients/notifications-client.js';
 import type { PetsClient } from '../grpc-clients/pets-client.js';
+import type { RescueClient } from '../grpc-clients/rescue-client.js';
 
 import { registerAnalyticsMetricsRoutes } from './analytics-metrics.js';
 
@@ -17,8 +18,17 @@ function makePetsClient(): {
     getAdoptionTrend: vi.fn(),
     getStats: vi.fn(),
     getTopBreedsByAdoptions: vi.fn(),
+    getAdoptionImpact: vi.fn(),
   };
   return { petsClient: mocks as unknown as PetsClient, mocks };
+}
+
+function makeRescueClient(): {
+  rescueClient: RescueClient;
+  mocks: Record<string, ReturnType<typeof vi.fn>>;
+} {
+  const mocks = { countFosterPlacements: vi.fn() };
+  return { rescueClient: mocks as unknown as RescueClient, mocks };
 }
 
 function makeApplicationsClient(): {
@@ -57,19 +67,25 @@ describe('/api/v1/analytics gateway routes', () => {
   let petsMocks: ReturnType<typeof makePetsClient>['mocks'];
   let applicationsMocks: ReturnType<typeof makeApplicationsClient>['mocks'];
   let notificationsMocks: ReturnType<typeof makeNotificationsClient>['mocks'];
+  let rescueMocks: ReturnType<typeof makeRescueClient>['mocks'];
 
   beforeEach(async () => {
     app = Fastify({ logger: false });
     const { petsClient, mocks: pm } = makePetsClient();
     const { applicationsClient, mocks: am } = makeApplicationsClient();
     const { notificationsClient, mocks: nm } = makeNotificationsClient();
+    const { rescueClient, mocks: rm } = makeRescueClient();
     petsMocks = pm;
+    rescueMocks = rm;
+    pm.getAdoptionImpact.mockResolvedValue({ medianDaysToAdoption: undefined, returns: 0 });
+    rm.countFosterPlacements.mockResolvedValue({ count: 0 });
     applicationsMocks = am;
     notificationsMocks = nm;
     await registerAnalyticsMetricsRoutes(app, {
       petsClient,
       applicationsClient,
       notificationsClient,
+      rescueClient,
     });
   });
 
@@ -466,6 +482,74 @@ describe('/api/v1/analytics gateway routes', () => {
         });
 
         expect(pdfText(res.rawPayload)).toMatch(/\(Animals rehomed\)[\s\S]*\(7\)/);
+      });
+
+      it('renders median time to adoption, returns and foster placements for the report range', async () => {
+        primeReads();
+        petsMocks.getAdoptionImpact.mockResolvedValue({ medianDaysToAdoption: 12.5, returns: 3 });
+        rescueMocks.countFosterPlacements.mockResolvedValue({ count: 9 });
+
+        const res = await app.inject({
+          method: 'POST',
+          url: '/api/v1/analytics/export/pdf',
+          payload: impactPayload,
+        });
+
+        expect(res.statusCode).toBe(200);
+        const text = pdfText(res.rawPayload);
+        expect(text).toMatch(/\(Median time to adoption\)[\s\S]*\(12\.5 days\)/);
+        expect(text).toMatch(/\(Returns\)[\s\S]*\(3\)/);
+        expect(text).toMatch(/\(Foster placements started\)[\s\S]*\(9\)/);
+        expect(petsMocks.getAdoptionImpact).toHaveBeenCalledWith(
+          { startDate: '2026-01-08T00:00:00.000Z', endDate: '2026-01-15T00:00:00.000Z' },
+          expect.anything()
+        );
+        expect(rescueMocks.countFosterPlacements).toHaveBeenCalledWith(
+          { startDate: '2026-01-08T00:00:00.000Z', endDate: '2026-01-15T00:00:00.000Z' },
+          expect.anything()
+        );
+      });
+
+      it('says there were no adoptions rather than showing a zero median', async () => {
+        primeReads();
+        petsMocks.getAdoptionImpact.mockResolvedValue({
+          medianDaysToAdoption: undefined,
+          returns: 0,
+        });
+
+        const res = await app.inject({
+          method: 'POST',
+          url: '/api/v1/analytics/export/pdf',
+          payload: impactPayload,
+        });
+
+        const text = pdfText(res.rawPayload);
+        expect(text).toMatch(/\(Median time to adoption\)[\s\S]*\(No adoptions in this period\)/);
+        expect(text).not.toContain('(0 days)');
+      });
+
+      it('maps an upstream foster read failure to its HTTP status', async () => {
+        primeReads();
+        rescueMocks.countFosterPlacements.mockRejectedValue({ code: grpcStatus.PERMISSION_DENIED });
+
+        const res = await app.inject({
+          method: 'POST',
+          url: '/api/v1/analytics/export/pdf',
+          payload: impactPayload,
+        });
+
+        expect(res.statusCode).toBe(403);
+      });
+
+      it('does not fetch the impact-only figures for the full analytics PDF', async () => {
+        primeReads();
+        await app.inject({
+          method: 'POST',
+          url: '/api/v1/analytics/export/pdf',
+          payload: validPayload,
+        });
+        expect(petsMocks.getAdoptionImpact).not.toHaveBeenCalled();
+        expect(rescueMocks.countFosterPlacements).not.toHaveBeenCalled();
       });
 
       it('does not render the full analytics sections', async () => {

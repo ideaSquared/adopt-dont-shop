@@ -11,6 +11,7 @@ import type { PetsClient } from './pets-client.js';
 import {
   acceptInvitation,
   cancelRescueInvitation,
+  countFosterPlacements,
   createStaffMember,
   endFosterPlacement,
   getFosterPlacement,
@@ -781,6 +782,66 @@ describe('listFosterPlacements', () => {
     expect(mocks.poolMock.query).toHaveBeenCalledTimes(1);
     const fosterSql = mocks.poolMock.query.mock.calls[0][0] as string;
     expect(fosterSql).not.toMatch(/rescue_id = \$/);
+  });
+});
+
+// --- CountFosterPlacements ------------------------------------------
+
+describe('countFosterPlacements', () => {
+  let mocks: ReturnType<typeof makeMocks>;
+  beforeEach(() => {
+    mocks = makeMocks();
+  });
+
+  it('counts non-cancelled placements that started in the range for the rescue', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [{ count: '4' }] });
+
+    const res = await countFosterPlacements(mocks.deps, STAFF, {
+      rescueId: RESCUE_ID,
+      startDate: '2026-01-01',
+      endDate: '2026-03-31',
+    });
+
+    expect(res.count).toBe(4);
+    const sql = mocks.poolMock.query.mock.calls[0][0] as string;
+    const params = mocks.poolMock.query.mock.calls[0][1] as unknown[];
+    expect(sql).toMatch(/start_date >= \$/);
+    expect(sql).toMatch(/start_date <= \$/);
+    expect(sql).toContain("status <> 'cancelled'");
+    expect(params).toEqual([RESCUE_ID, '2026-01-01', '2026-03-31']);
+  });
+
+  it('returns 0 when nothing started in the range', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [{ count: '0' }] });
+    const res = await countFosterPlacements(mocks.deps, STAFF, { rescueId: RESCUE_ID });
+    expect(res.count).toBe(0);
+  });
+
+  it('rejects a caller without foster.read for the rescue', async () => {
+    await expect(
+      countFosterPlacements(mocks.deps, UNPRIVILEGED, { rescueId: RESCUE_ID })
+    ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+    await expect(
+      countFosterPlacements(mocks.deps, STAFF, { rescueId: 'rsc-other' })
+    ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+    expect(mocks.poolMock.query).not.toHaveBeenCalled();
+  });
+
+  it('pins a non-super_admin with no rescue_id to their own rescue', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [{ rescue_id: RESCUE_ID }] }); // membership
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [{ count: '2' }] });
+
+    const res = await countFosterPlacements(mocks.deps, STAFF, {});
+
+    expect(res.count).toBe(2);
+    expect(mocks.poolMock.query.mock.calls[1][1]).toContain(RESCUE_ID);
+  });
+
+  it('returns NOT_FOUND when a non-super_admin with no rescue_id has no membership', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [] });
+    await expect(countFosterPlacements(mocks.deps, STAFF, {})).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 });
 

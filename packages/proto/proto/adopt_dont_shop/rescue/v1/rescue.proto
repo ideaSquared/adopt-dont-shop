@@ -121,6 +121,14 @@ service RescueService {
   rpc ListFosterPlacements(ListFosterPlacementsRequest)
       returns (ListFosterPlacementsResponse);
 
+  // Count foster placements that STARTED in a date range (start_date within
+  // the inclusive range), excluding cancelled placements. Same scoping as
+  // ListFosterPlacements: `foster.read` for the rescue; without rescue_id
+  // non-super_admins are pinned to their own verified rescue. Aggregate only:
+  // no placement rows or foster-user ids leave the service.
+  rpc CountFosterPlacements(CountFosterPlacementsRequest)
+      returns (CountFosterPlacementsResponse);
+
   // Fetch a single foster placement by id.
   rpc GetFosterPlacement(GetFosterPlacementRequest)
       returns (GetFosterPlacementResponse);
@@ -629,6 +637,17 @@ message ListFosterPlacementsRequest {
 
 message ListFosterPlacementsResponse {
   repeated FosterPlacement placements = 1;
+}
+
+message CountFosterPlacementsRequest {
+  optional string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Inclusive bounds on the placement's start_date; each optional.
+  optional string start_date = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string end_date = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message CountFosterPlacementsResponse {
+  uint32 count = 1;
 }
 
 message GetFosterPlacementRequest {

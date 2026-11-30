@@ -9,6 +9,7 @@ import { PetsV1, RescueV1, type CreatePetRequest } from '@adopt-dont-shop/proto'
 import {
   createPet,
   deletePet,
+  getAdoptionImpact,
   getAdoptionStats,
   getAdoptionsByType,
   getAdoptionTrend,
@@ -2442,5 +2443,75 @@ describe('getAdoptionStats', () => {
         cohorts: Array.from({ length: 51 }, () => SMALL_YOUNG_DOGS),
       })
     ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+  });
+});
+
+// --- getAdoptionImpact -------------------------------------------------
+
+describe('getAdoptionImpact', () => {
+  let mocks: ReturnType<typeof makeMocks>;
+  beforeEach(() => {
+    mocks = makeMocks();
+  });
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('rejects principals without pets.read', async () => {
+    const noPermsAdopter: Principal = {
+      userId: 'usr-noperms' as UserId,
+      roles: ['adopter'],
+      permissions: [],
+    };
+    await expect(getAdoptionImpact(mocks.deps, noPermsAdopter, {})).rejects.toMatchObject({
+      code: 'PERMISSION_DENIED',
+    });
+    expect(mocks.poolMock.query).not.toHaveBeenCalled();
+  });
+
+  it('rejects a caller with pets.read but no rescue scope and no :any', async () => {
+    await expect(getAdoptionImpact(mocks.deps, ADOPTER, {})).rejects.toMatchObject({
+      code: 'PERMISSION_DENIED',
+    });
+    expect(mocks.poolMock.query).not.toHaveBeenCalled();
+  });
+
+  it('pins rescue staff to their own rescue and ignores a foreign rescue_id_filter', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [{ median_days: '12.5', returns: '2' }] });
+
+    const res = await getAdoptionImpact(mocks.deps, STAFF, {
+      rescueIdFilter: 'rsc-other',
+      startDate: '2026-01-01',
+      endDate: '2026-06-30',
+    });
+
+    const call = mocks.poolMock.query.mock.calls[0] as [string, unknown[]];
+    expect(call[1]).toEqual([RESCUE_ID, '2026-01-01', '2026-06-30']);
+    expect(res).toEqual({ medianDaysToAdoption: 12.5, returns: 2 });
+  });
+
+  it('lets pets.read:any pass a rescue_id_filter or go platform-wide', async () => {
+    const adminAny: Principal = {
+      userId: 'svc-admin' as UserId,
+      roles: ['admin'],
+      permissions: ['pets.read' as Permission, 'pets.read:any' as Permission],
+    };
+    mocks.poolMock.query.mockResolvedValue({ rows: [{ median_days: null, returns: '0' }] });
+
+    await getAdoptionImpact(mocks.deps, adminAny, { rescueIdFilter: 'rsc-target' });
+    await getAdoptionImpact(mocks.deps, adminAny, {});
+
+    const [first, second] = mocks.poolMock.query.mock.calls as [string, unknown[]][];
+    expect(first[1][0]).toBe('rsc-target');
+    expect(second[1][0]).toBeNull();
+  });
+
+  it('returns no median (not 0) when nothing was adopted in the range', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [{ median_days: null, returns: '0' }] });
+
+    const res = await getAdoptionImpact(mocks.deps, STAFF, {});
+
+    expect(res.medianDaysToAdoption).toBeUndefined();
+    expect(res.returns).toBe(0);
   });
 });
