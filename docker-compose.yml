@@ -123,7 +123,7 @@ services:
   # ⚠️ SECURITY: Requires POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB in .env file
   # Development uses sensible defaults, production MUST override
   database:
-    image: postgis/postgis:16-3.6
+    image: postgis/postgis:16-3.7
     restart: always
     ports:
       - '127.0.0.1:5432:5432'
@@ -168,7 +168,7 @@ services:
 
   # Redis for caching and sessions
   redis:
-    image: redis:8.10-alpine
+    image: redis:8.12-alpine
     restart: always
     ports:
       - '127.0.0.1:6379:6379'
@@ -302,7 +302,7 @@ services:
   # alongside a single frontend profile when they want subdomain routing.
   nginx:
     profiles: ['proxy', 'full']
-    image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+    image: nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
     ports:
       - '127.0.0.1:80:80'
       - '127.0.0.1:443:443'
@@ -374,7 +374,7 @@ services:
 
   grafana:
     profiles: ["observability", "full"]
-    image: grafana/grafana:13.3.1
+    image: grafana/grafana:13.3.2
     ports:
       - '127.0.0.1:3030:3000'
     environment:
@@ -427,7 +427,7 @@ services:
   # observability/alertmanager/alertmanager.yml.
   alertmanager:
     profiles: ["observability", "full"]
-    image: prom/alertmanager:v0.35.0
+    image: prom/alertmanager:v0.35.1
     command:
       - '--config.file=/etc/alertmanager/alertmanager.yml'
       - '--storage.path=/alertmanager'

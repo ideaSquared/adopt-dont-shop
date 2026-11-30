@@ -196,7 +196,7 @@ x-app-common: &app-common
 services:
   # Database - Production configuration
   database:
-    image: postgis/postgis:16-3.6@sha256:d07ce3f06f657b6516c7511412232e97174d7e9dcf4c9fe520109b682b44a201
+    image: postgis/postgis:16-3.7@sha256:c493152a135059753aef4d8db20c9c55a11aaeae0768e8d7710c23df47be89f2
     container_name: ads_prod_db
     # ADS-1042: raise max_connections above the pooled connection budget so
     # services can scale past a single replica without `FATAL: too many
@@ -256,7 +256,7 @@ services:
 
   # Redis - Production configuration
   redis:
-    image: redis:8.10-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+    image: redis:8.12-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
     container_name: ads_prod_redis
     restart: always
     ports: []  # Don't expose Redis port to host in production
@@ -738,7 +738,7 @@ services:
   # Public TLS is handled by the gateway stack — this nginx only listens on
   # the internal network and is reverse-proxied by the gateway.
   nginx:
-    image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+    image: nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
     container_name: ads_prod_nginx
     restart: always
     volumes:
