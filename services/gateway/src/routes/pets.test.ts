@@ -773,6 +773,88 @@ describe('PATCH /api/v1/pets/:id', () => {
   });
 });
 
+describe('per-pet application cap routes', () => {
+  it('PATCH sets the cap and returns it on the pet view', async () => {
+    const { client, updateMock } = makeClient();
+    const app = await makeApp(client);
+    try {
+      updateMock.mockResolvedValueOnce({
+        pet: { ...PET_FIXTURE, maxOpenApplications: 5 },
+      } satisfies UpdatePetResponse);
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/pets/pet-1',
+        payload: { max_open_applications: 5 },
+      });
+      expect(res.statusCode).toBe(200);
+      const body = res.json() as { data: { max_open_applications: number } };
+      expect(body.data.max_open_applications).toBe(5);
+      expect(updateMock.mock.calls[0][0].maxOpenApplications).toBe(5);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('PATCH with null clears the cap', async () => {
+    const { client, updateMock } = makeClient();
+    const app = await makeApp(client);
+    try {
+      updateMock.mockResolvedValueOnce({ pet: PET_FIXTURE } satisfies UpdatePetResponse);
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/pets/pet-1',
+        payload: { max_open_applications: null },
+      });
+      expect(res.statusCode).toBe(200);
+      const [req] = updateMock.mock.calls[0];
+      expect(req.clearMaxOpenApplications).toBe(true);
+      expect(req.maxOpenApplications).toBeUndefined();
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('POST forwards the cap to the service', async () => {
+    const { client, createMock } = makeClient();
+    const app = await makeApp(client);
+    try {
+      createMock.mockResolvedValueOnce({ pet: PET_FIXTURE } satisfies CreatePetResponse);
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/v1/pets',
+        payload: { name: 'Rex', rescue_id: 'rsc-1', type: 'dog', max_open_applications: 2 },
+      });
+      expect(res.statusCode).toBe(201);
+      expect(createMock.mock.calls[0][0].maxOpenApplications).toBe(2);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it.each([0, -1, 1.5])('rejects a cap of %s with 400 and never calls the service', async cap => {
+    const { client, updateMock, createMock } = makeClient();
+    const app = await makeApp(client);
+    try {
+      const patch = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/pets/pet-1',
+        payload: { max_open_applications: cap },
+      });
+      const post = await app.inject({
+        method: 'POST',
+        url: '/api/v1/pets',
+        payload: { name: 'Rex', rescue_id: 'rsc-1', type: 'dog', max_open_applications: cap },
+      });
+      expect(patch.statusCode).toBe(400);
+      expect(post.statusCode).toBe(400);
+      expect(updateMock).not.toHaveBeenCalled();
+      expect(createMock).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+  });
+});
+
 describe('POST /api/v1/pets/:id/status', () => {
   let app: FastifyInstance;
   let updateStatusMock: ReturnType<typeof vi.fn>;
