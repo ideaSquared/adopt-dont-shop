@@ -506,14 +506,13 @@ services:
       PUSH_PROVIDER: "${PUSH_PROVIDER:-none}"
       FCM_PROJECT_ID: "${FCM_PROJECT_ID:-}"
       FCM_SERVICE_ACCOUNT_JSON_FILE: /run/secrets/fcm_service_account_json
-    # Notifications needs the third-party provider secrets on top of the
-    # common DB/Redis ones (ADS-1302).
+    # Notifications needs the push provider secret on top of the common
+    # DB/Redis ones (ADS-1302). No Resend key: staging sends no email.
     secrets:
       - database_url
       - redis_url
       - principal_signing_key
       - nats_auth_token
-      - resend_api_key
       - fcm_service_account_json
     expose:
       - "5001"
@@ -758,7 +757,5 @@ secrets:
   alert_secret:
     file: ./secrets/alert_secret
   # ADS-1302: third-party provider credentials for service-notifications.
-  resend_api_key:
-    file: ./secrets/resend_api_key
   fcm_service_account_json:
     file: ./secrets/fcm_service_account_json

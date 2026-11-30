@@ -918,7 +918,11 @@ jobs:
             # secrets deploy-secrets.sh writes, so — like POSTGRES_USER/
             # REDIS_PASSWORD there — they're read straight from the host
             # .env rather than threaded through as GitHub Action secrets.
-            RESEND_KEY="$(read_env RESEND_API_KEY)"
+            # Staging sends no email (EMAIL_PROVIDER=console in its compose
+            # file), so only production needs the Resend key.
+            if [ "$ENV" = "production" ]; then
+              RESEND_KEY="$(read_env RESEND_API_KEY)"
+            fi
             # Push is optional: the compose files default PUSH_PROVIDER to
             # 'none'. Normalise it the way compose and the service read it
             # (inline comment, whitespace, quotes, case — same coercions as
@@ -943,11 +947,14 @@ jobs:
             read_env OPS_GITHUB_CLIENT_ID > /dev/null
             read_env OPS_GITHUB_ORG > /dev/null
             read_env OPS_GITHUB_TEAM > /dev/null
-            printf '%s' "$RESEND_KEY" > secrets/resend_api_key
             printf '%s' "$FCM_JSON"   > secrets/fcm_service_account_json
             # 644 inside the 700 secrets/ dir: service-notifications reads
             # them as its container user (see scripts/deploy-secrets.sh).
-            chmod 644 secrets/resend_api_key secrets/fcm_service_account_json
+            chmod 644 secrets/fcm_service_account_json
+            if [ "$ENV" = "production" ]; then
+              printf '%s' "$RESEND_KEY" > secrets/resend_api_key
+              chmod 644 secrets/resend_api_key
+            fi
 
             # ADS-1342: GlitchTip's DB password / Django SECRET_KEY / Redis
             # password are file-mounted secrets too, but — like RESEND_KEY/

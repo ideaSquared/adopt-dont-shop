@@ -19,14 +19,15 @@ Every command block starts with a **Where:** line:
 | --------------------- | ---------------------------------------------------------------------------------------- | ----------------------------- |
 | **laptop terminal**   | A terminal on your own computer (Git Bash on Windows), not logged in to the server       | your usual one, ending in `$` |
 | **deploy SSH window** | A laptop terminal where you ran `ssh -i ~/.ssh/ads-deploy deploy@<vps-ip>` (from step 4) | `deploy@<server-name>:~$`     |
-| **website — …**       | A website, named on the line (GitHub, Resend)                                            | —                             |
+| **website — …**       | A website, named on the line (GitHub)                                                    | —                             |
 
 ## Before you start
 
 You need:
 
 - The [server setup](./SERVER-SETUP.md) finished, including the DNS records for `adoptdontshop.app`, `www` and the four `staging-*` names.
-- A **Resend** account (resend.com) with `adoptdontshop.app` added as a sending domain, and an API key. Staging will not deploy without it.
+
+Staging sends no real email, so it needs no Resend account. Production does; see [PRODUCTION-SETUP.md](./PRODUCTION-SETUP.md).
 
 ## Step 1. Application secrets
 
@@ -92,8 +93,6 @@ REDIS_PASSWORD=$(openssl rand -hex 32)
 CORS_ORIGIN=https://staging.adoptdontshop.app,https://staging-admin.adoptdontshop.app,https://staging-rescue.adoptdontshop.app
 FRONTEND_URL=https://staging.adoptdontshop.app
 RESCUE_FRONTEND_URL=https://staging-rescue.adoptdontshop.app
-EMAIL_PROVIDER=resend
-RESEND_API_KEY=FILL_IN
 DEFAULT_FROM_EMAIL=noreply@adoptdontshop.app
 OPS_GITHUB_CLIENT_ID=FILL_IN
 OPS_GITHUB_ORG=ideaSquared
@@ -104,7 +103,7 @@ EOF
 
 The gateway always joins `ads-prod-network`, which the production stack normally creates. Until production exists, you create it by hand; the production setup removes it again.
 
-Open the file and replace the two `FILL_IN` values: the Resend API key, and the Client ID from step 3. Save with Ctrl+O then Enter, and exit with Ctrl+X:
+Open the file and replace the `FILL_IN` value with the Client ID from step 3. Save with Ctrl+O then Enter, and exit with Ctrl+X:
 
 ```bash
 nano /opt/ads/staging/.env
@@ -216,7 +215,7 @@ Staging is done. When you are ready to launch, continue with [PRODUCTION-SETUP.m
 
 - **Redeploy staging:** the `gh workflow run` command from step 5 (or `make staging`, where `make` is installed) deploys the latest `main`.
 - **Test accounts:** staging has no seeded users. Run `pnpm ops demo create-kit -e staging` to get an adopter, a rescue owner, an admin and a moderator login to hand to testers. See [the ops CLI README](../../packages/ops-cli/README.md#test-data-dev-and-staging-only).
-- **Emails:** staging sends no real email (`EMAIL_PROVIDER=console` in `docker-compose.staging.yml`). When a test needs the link from a verification, password-reset or invitation email, run `pnpm ops demo latest-email <address> -e staging`. The deploy still expects `RESEND_API_KEY` in `/opt/ads/staging/.env`; the value is no longer used.
+- **Emails:** staging sends no real email (`EMAIL_PROVIDER=console` in `docker-compose.staging.yml`). When a test needs the link from a verification, password-reset or invitation email, run `pnpm ops demo latest-email <address> -e staging`.
 - **Change who can see staging:** edit the files from step 7, then reload: `cd /opt/ads/gateway && docker compose -f docker-compose.gateway.yml exec nginx nginx -s reload`.
 - **Gateway config changes** arrive with every deploy and go live within 12 hours, or straight away with the reload above. A change to the gateway's compose file needs step 8 again.
 - **Check which IP nginx sees for you:** `docker logs ads_gateway --tail 20`.
