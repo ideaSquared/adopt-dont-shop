@@ -66,11 +66,17 @@ export type RegisterSanctionSubscriberOptions = {
 
 type ActionRow = { reason: string; is_active: boolean };
 
+// Type predicate, not an assertion: it narrows only after the runtime check.
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+// moderation has no zod dependency and sibling subscribers parse by hand, so
+// this follows the same defensive field checks (see the event-driven skill).
 const parseEvent = (payload: unknown): SanctionRequestedEvent | null => {
-  if (typeof payload !== 'object' || payload === null) {
+  if (!isRecord(payload)) {
     return null;
   }
-  const { actionId, userId, kind, actorUserId, expiresAt } = payload as Record<string, unknown>;
+  const { actionId, userId, kind, actorUserId, expiresAt } = payload;
   if (
     typeof actionId !== 'string' ||
     typeof userId !== 'string' ||
@@ -88,10 +94,8 @@ const parseEvent = (payload: unknown): SanctionRequestedEvent | null => {
   };
 };
 
-const grpcCode = (err: unknown): number | undefined => {
-  const code = (err as { code?: unknown } | null)?.code;
-  return typeof code === 'number' ? code : undefined;
-};
+const grpcCode = (err: unknown): number | undefined =>
+  isRecord(err) && typeof err.code === 'number' ? err.code : undefined;
 
 export const applySanctionRequest = async (
   deps: HandlerDeps,
