@@ -198,6 +198,80 @@ describe('rescues public routes', () => {
     expect(mocks.update.mock.calls[0][0]).toMatchObject({ email: 'new@happytails.org' });
   });
 
+  describe('donation link', () => {
+    it('PUT forwards a valid https donationUrl to the service', async () => {
+      mocks.update.mockResolvedValueOnce({ rescue: RESCUE });
+      const res = await app.inject({
+        method: 'PUT',
+        url: '/api/v1/rescues/rsc-1',
+        payload: { donationUrl: 'https://www.justgiving.com/happytails' },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(mocks.update.mock.calls[0][0].donationUrl).toBe(
+        'https://www.justgiving.com/happytails'
+      );
+    });
+
+    it.each([
+      ['an empty string', ''],
+      ['null', null],
+    ])('PUT treats %s as removing the link', async (_label, donationUrl) => {
+      mocks.update.mockResolvedValueOnce({ rescue: RESCUE });
+      const res = await app.inject({
+        method: 'PUT',
+        url: '/api/v1/rescues/rsc-1',
+        payload: { name: 'Happy Tails', donationUrl },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(mocks.update.mock.calls[0][0].donationUrl).toBe('');
+    });
+
+    it('PUT leaves the link alone when donationUrl is not sent', async () => {
+      mocks.update.mockResolvedValueOnce({ rescue: RESCUE });
+      await app.inject({
+        method: 'PUT',
+        url: '/api/v1/rescues/rsc-1',
+        payload: { name: 'Happy Tails' },
+      });
+      expect(mocks.update.mock.calls[0][0].donationUrl).toBeUndefined();
+    });
+
+    it.each([
+      ['http', 'http://example.org/donate'],
+      ['javascript:', 'javascript:alert(1)'],
+      ['credentials', 'https://user:pw@example.org/donate'],
+      ['an over-long value', `https://example.org/${'a'.repeat(2048)}`],
+    ])(
+      'PUT rejects a donationUrl using %s with 400 and does not call gRPC',
+      async (_label, url) => {
+        const res = await app.inject({
+          method: 'PUT',
+          url: '/api/v1/rescues/rsc-1',
+          payload: { donationUrl: url },
+        });
+        expect(res.statusCode).toBe(400);
+        expect((res.json() as { success: boolean }).success).toBe(false);
+        expect(mocks.update).not.toHaveBeenCalled();
+      }
+    );
+
+    it('GET exposes the stored link as donation_url, and null when none is set', async () => {
+      mocks.get.mockResolvedValueOnce({
+        rescue: { ...RESCUE, donationUrl: 'https://www.justgiving.com/happytails' },
+      });
+      const withLink = await app.inject({ method: 'GET', url: '/api/v1/rescues/rsc-1' });
+      expect((withLink.json() as { data: { donation_url: string | null } }).data.donation_url).toBe(
+        'https://www.justgiving.com/happytails'
+      );
+
+      mocks.get.mockResolvedValueOnce({ rescue: RESCUE });
+      const without = await app.inject({ method: 'GET', url: '/api/v1/rescues/rsc-1' });
+      expect(
+        (without.json() as { data: { donation_url: string | null } }).data.donation_url
+      ).toBeNull();
+    });
+  });
+
   it('PUT /api/v1/rescues/:id 404s when the rescue does not exist', async () => {
     mocks.update.mockResolvedValueOnce({ rescue: undefined });
     const res = await app.inject({

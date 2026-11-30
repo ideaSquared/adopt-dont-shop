@@ -40,6 +40,13 @@ describe('rescueToView', () => {
     expect(v.verification_source).toBeNull();
   });
 
+  it('emits donation_url, or null when the rescue has no donate link', () => {
+    expect(
+      rescueToView(makeRescue({ donationUrl: 'https://example.org/donate' })).donation_url
+    ).toBe('https://example.org/donate');
+    expect(rescueToView(makeRescue()).donation_url).toBeNull();
+  });
+
   it('handles malformed settings_json safely', () => {
     expect(rescueToView(makeRescue({ settingsJson: 'not-json' })).settings).toEqual({});
     expect(rescueToView(makeRescue({ settingsJson: '[1,2]' })).settings).toEqual({});

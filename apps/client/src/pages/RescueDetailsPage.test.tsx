@@ -140,3 +140,28 @@ describe('RescueDetailsPage – pet pagination', () => {
     expect(screen.queryByRole('button', { name: /load more pets/i })).not.toBeInTheDocument();
   });
 });
+
+describe('RescueDetailsPage – donation link', () => {
+  it('shows a Donate button that opens the rescue donation page in a new tab when a link is set', async () => {
+    getRescueMock.mockResolvedValue(
+      buildRescue({ donationUrl: 'https://www.justgiving.com/happytails' })
+    );
+
+    renderWithProviders(<RescueDetailsPage />);
+
+    const donate = await screen.findByRole('link', { name: /donate to this rescue/i });
+    expect(donate).toHaveAttribute('href', 'https://www.justgiving.com/happytails');
+    expect(donate).toHaveAttribute('target', '_blank');
+    expect(donate.getAttribute('rel')).toContain('noopener');
+    expect(donate).toHaveAccessibleName(/opens an external site in a new tab/i);
+  });
+
+  it('shows no Donate button when the rescue has not set a link', async () => {
+    getRescueMock.mockResolvedValue(buildRescue());
+
+    renderWithProviders(<RescueDetailsPage />);
+
+    await screen.findByRole('heading', { level: 1, name: /happy tails/i });
+    expect(screen.queryByRole('link', { name: /donate/i })).not.toBeInTheDocument();
+  });
+});
