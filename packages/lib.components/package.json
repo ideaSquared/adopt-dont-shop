@@ -64,9 +64,9 @@
   },
   "devDependencies": {
     "@adopt-dont-shop/eslint-config-react": "workspace:*",
-    "@storybook/addon-a11y": "^10.6.8",
-    "@storybook/react": "^10.6.8",
-    "@storybook/react-vite": "^10.6.8",
+    "@storybook/addon-a11y": "^10.6.9",
+    "@storybook/react": "^10.6.9",
+    "@storybook/react-vite": "^10.6.9",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -83,8 +83,8 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "identity-obj-proxy": "^3.0.0",
     "rimraf": "^6.1.4",
-    "storybook": "^10.6.8",
-    "vite": "^8.3.8",
+    "storybook": "^10.6.9",
+    "vite": "^8.4.0",
     "vitest-axe": "0.1.0"
   },
   "peerDependencies": {
