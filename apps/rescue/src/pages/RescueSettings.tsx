@@ -38,6 +38,7 @@ type RescueView = {
   postcode: string;
   country: string;
   website: string | null;
+  donation_url: string | null;
   description: string | null;
   status: string;
   settings?: { adoptionPolicies?: AdoptionPolicy };
@@ -61,6 +62,7 @@ const toRescueProfile = (view: RescueView, rescueId: string): RescueProfile => (
   },
   description: view.description ?? undefined,
   website: view.website ?? undefined,
+  donationUrl: view.donation_url ?? undefined,
   adoptionPolicies: view.settings?.adoptionPolicies,
   verified: view.status === 'verified',
   createdAt: view.created_at,

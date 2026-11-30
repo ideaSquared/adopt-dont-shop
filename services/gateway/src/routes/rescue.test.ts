@@ -408,6 +408,80 @@ describe('PATCH /api/v1/rescue/:id', () => {
     }
   });
 
+  it('forwards a valid https donationUrl on update', async () => {
+    const { client, updateMock } = makeClient();
+    const app = await makeApp(client);
+    try {
+      updateMock.mockResolvedValueOnce({ rescue: RESCUE_FIXTURE } as UpdateRescueResponse);
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/rescue/rsc-1',
+        payload: { donationUrl: 'https://www.justgiving.com/pawsome' },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(updateMock.mock.calls[0][0].donationUrl).toBe('https://www.justgiving.com/pawsome');
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('treats an empty donationUrl on update as removing the link', async () => {
+    const { client, updateMock } = makeClient();
+    const app = await makeApp(client);
+    try {
+      updateMock.mockResolvedValueOnce({ rescue: RESCUE_FIXTURE } as UpdateRescueResponse);
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/rescue/rsc-1',
+        payload: { donationUrl: '' },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(updateMock.mock.calls[0][0].donationUrl).toBe('');
+    } finally {
+      await app.close();
+    }
+  });
+
+  it.each([
+    ['http', 'http://example.org/donate'],
+    ['javascript:', 'javascript:alert(1)'],
+    ['credentials', 'https://user:pw@example.org/donate'],
+  ])('rejects a donationUrl using %s on update with 400', async (_label, donationUrl) => {
+    const { client, updateMock } = makeClient();
+    const app = await makeApp(client);
+    try {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/rescue/rsc-1',
+        payload: { donationUrl },
+      });
+      expect(res.statusCode).toBe(400);
+      expect(updateMock).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('returns the stored donationUrl in the update response', async () => {
+    const { client, updateMock } = makeClient();
+    const app = await makeApp(client);
+    try {
+      updateMock.mockResolvedValueOnce({
+        rescue: { ...RESCUE_FIXTURE, donationUrl: 'https://example.org/donate' },
+      } as UpdateRescueResponse);
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/rescue/rsc-1',
+        payload: { name: 'Pawsome' },
+      });
+      expect((res.json() as { rescue: { donationUrl?: string } }).rescue.donationUrl).toBe(
+        'https://example.org/donate'
+      );
+    } finally {
+      await app.close();
+    }
+  });
+
   it('rejects a javascript: website on update with 400 and does not call gRPC (ADS-1292)', async () => {
     const { client, updateMock } = makeClient();
     const app = await makeApp(client);

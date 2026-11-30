@@ -48,6 +48,7 @@ export const RescueSchema = z.object({
   postcode: z.string(),
   country: z.string(),
   website: z.string().optional(),
+  donationUrl: z.string().optional(),
   description: z.string().optional(),
   mission: z.string().optional(),
   companiesHouseNumber: z.string().optional(),
@@ -88,6 +89,9 @@ export const RescueAPIResponseSchema = z.object({
   postcode: z.string(),
   country: z.string(),
   website: z.string().optional(),
+  // null when the rescue has no donate link.
+  donation_url: z.string().nullish(),
+  donationUrl: z.string().nullish(),
   description: z.string().optional(),
   mission: z.string().optional(),
   companies_house_number: z.string().optional(),

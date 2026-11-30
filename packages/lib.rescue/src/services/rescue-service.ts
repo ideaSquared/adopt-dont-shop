@@ -35,6 +35,7 @@ const transformRescueFromAPI = (rescue: RescueAPIResponse): Rescue => {
     postcode: rescue.postcode,
     country: rescue.country,
     website: rescue.website,
+    donationUrl: rescue.donation_url ?? rescue.donationUrl ?? undefined,
     description: rescue.description,
     mission: rescue.mission,
     companiesHouseNumber: rescue.companies_house_number || rescue.companiesHouseNumber,

@@ -21516,6 +21516,17 @@ export const PROTO_SCHEMA: ProtoSchema = {
           comment:
             "Optimistic-concurrency version — bumped on every Update. Optional\n(rather than a plain scalar) so existing callers that construct a\nRescue without it — fixtures, stub servers — keep working; only\nfetchRescue's real row-to-proto mapping is expected to set it.",
         },
+        {
+          name: 'donation_url',
+          jsonName: 'donationUrl',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'PUBLIC',
+          comment:
+            'External donation page (absolute https URL). Unset = the rescue has no\ndonate link. Public: it is shown to logged-out visitors.',
+        },
       ],
     },
     'adopt_dont_shop.rescue.v1.RescueLocation': {
@@ -22145,6 +22156,17 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: true,
           sensitivity: 'PII',
           comment: "The rescue's primary email (rescue.rescues.email, unique).",
+        },
+        {
+          name: 'donation_url',
+          jsonName: 'donationUrl',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'PUBLIC',
+          comment:
+            'External donation page. An empty string clears it (stored as NULL);\notherwise it must be an absolute https URL.',
         },
       ],
     },

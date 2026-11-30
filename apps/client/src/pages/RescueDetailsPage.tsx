@@ -8,6 +8,7 @@ import React from 'react';
 import { BadgeCheck, Globe, Info, Mail, MapPin, PawPrint, Phone } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { AdoptionPoliciesDisplay } from '@/components/rescue/AdoptionPoliciesDisplay';
+import { DonateLink } from '@/components/rescue/DonateLink';
 import * as styles from './RescueDetailsPage.css';
 import { useRescue, useRescuePets } from './useRescueDetails';
 
@@ -124,6 +125,7 @@ export const RescueDetailsPage: React.FC<RescueDetailsPageProps> = () => {
               </Button>
             </a>
           )}
+          <DonateLink donationUrl={rescue.donationUrl} rescueName={rescue.name} />
         </div>
       </div>
 

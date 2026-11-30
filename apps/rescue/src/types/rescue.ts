@@ -13,6 +13,7 @@ export interface RescueProfile {
   address: RescueAddress;
   description?: string;
   website?: string;
+  donationUrl?: string;
   logo_url?: string;
   operatingHours?: OperatingHours[];
   applicationQuestions?: CustomQuestion[];

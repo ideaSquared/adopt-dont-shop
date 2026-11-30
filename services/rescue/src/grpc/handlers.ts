@@ -85,6 +85,7 @@ import {
   type RescueVerificationSourceDb,
 } from './enum-map.js';
 import { rescueActionTaken } from './audit.js';
+import { DONATION_URL_MAX_LENGTH, isValidDonationUrl } from './donation-url.js';
 import { lockUserMembership } from './membership-lock.js';
 import { isLegalTransition } from './status-machine.js';
 import type { Coordinates, Geocoder } from '../geocode.js';
@@ -144,6 +145,7 @@ type RescueRow = {
   zip_code: string;
   country: string;
   website: string | null;
+  donation_url: string | null;
   description: string | null;
   mission: string | null;
   companies_house_number: string | null;
@@ -189,6 +191,7 @@ function rowToProto(row: RescueRow): Rescue {
     postcode: row.zip_code,
     country: row.country,
     website: row.website ?? undefined,
+    donationUrl: row.donation_url ?? undefined,
     description: row.description ?? undefined,
     mission: row.mission ?? undefined,
     companiesHouseNumber: row.companies_house_number ?? undefined,
@@ -267,6 +270,7 @@ const PUBLIC_RESCUE_ACCESS_MAP: FieldAccessMap = {
   county: 'read',
   country: 'read',
   website: 'read',
+  donationUrl: 'read',
   description: 'read',
   mission: 'read',
   status: 'read',
@@ -297,7 +301,7 @@ function invitationRowToProto(row: InvitationRow): Invitation {
 
 const RESCUES_SELECT = `
   rescue_id, name, email, phone, address, city, state, zip_code, country,
-  website, description, mission, companies_house_number, charity_registration_number,
+  website, donation_url, description, mission, companies_house_number, charity_registration_number,
   contact_person, contact_title, contact_email, contact_phone,
   status, verified_at, verified_by, verification_source, verification_failure_reason,
   settings, plan, plan_expires_at, version, created_at, updated_at
@@ -812,6 +816,7 @@ const UPDATABLE_RESCUE_FIELDS = [
   'postcode',
   'country',
   'website',
+  'donationUrl',
   'description',
   'mission',
   'contactPerson',
@@ -832,6 +837,7 @@ const RESCUE_FIELD_COLUMNS: Record<(typeof UPDATABLE_RESCUE_FIELDS)[number], str
   postcode: 'zip_code',
   country: 'country',
   website: 'website',
+  donationUrl: 'donation_url',
   description: 'description',
   mission: 'mission',
   contactPerson: 'contact_person',
@@ -840,6 +846,26 @@ const RESCUE_FIELD_COLUMNS: Record<(typeof UPDATABLE_RESCUE_FIELDS)[number], str
   contactPhone: 'contact_phone',
   settingsJson: 'settings',
 };
+
+// An empty donationUrl means "remove the link": stored as NULL, not ''.
+function assertValidDonationUrl(donationUrl: string | undefined): void {
+  if (donationUrl && !isValidDonationUrl(donationUrl)) {
+    throw new HandlerError(
+      'INVALID_ARGUMENT',
+      `donation_url must be an absolute https URL without credentials, at most ${DONATION_URL_MAX_LENGTH} characters`
+    );
+  }
+}
+
+function toColumnValue(field: (typeof UPDATABLE_RESCUE_FIELDS)[number], value: unknown): unknown {
+  if (field === 'settingsJson') {
+    return value || '{}';
+  }
+  if (field === 'donationUrl') {
+    return value || null;
+  }
+  return value;
+}
 
 export async function updateRescue(
   deps: HandlerDeps,
@@ -850,6 +876,7 @@ export async function updateRescue(
     throw new HandlerError('INVALID_ARGUMENT', 'rescue_id is required');
   }
   assertValidCountry(req.country);
+  assertValidDonationUrl(req.donationUrl);
 
   const existing = await fetchRescue(deps, req.rescueId);
   if (!existing) {
@@ -901,7 +928,7 @@ export async function updateRescue(
     if (value === undefined) {
       continue;
     }
-    set(RESCUE_FIELD_COLUMNS[field], field === 'settingsJson' ? value || '{}' : value);
+    set(RESCUE_FIELD_COLUMNS[field], toColumnValue(field, value));
   }
 
   // A CHANGED postcode (or country) invalidates the stored coordinates:

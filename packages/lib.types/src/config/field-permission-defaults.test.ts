@@ -43,6 +43,13 @@ describe('field-permission defaults', () => {
       expect(getDefaultFieldAccess('users', 'rescue_staff', 'firstName')).toBe('read');
     });
 
+    it('lets rescue staff write the donation link while other roles only read it', () => {
+      expect(getDefaultFieldAccess('rescues', 'rescue_staff', 'donationUrl')).toBe('write');
+      expect(getDefaultFieldAccess('rescues', 'admin', 'donationUrl')).toBe('write');
+      expect(getDefaultFieldAccess('rescues', 'adopter', 'donationUrl')).toBe('read');
+      expect(getDefaultFieldAccess('rescues', 'moderator', 'donationUrl')).toBe('read');
+    });
+
     it("returns 'none' for fields not configured for the role", () => {
       expect(getDefaultFieldAccess('users', 'adopter', 'nonexistentField')).toBe('none');
     });

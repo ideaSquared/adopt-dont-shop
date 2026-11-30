@@ -320,7 +320,14 @@ export interface Rescue {
    * Rescue without it — fixtures, stub servers — keep working; only
    * fetchRescue's real row-to-proto mapping is expected to set it.
    */
-  version?: number | undefined;
+  version?:
+    | number
+    | undefined;
+  /**
+   * External donation page (absolute https URL). Unset = the rescue has no
+   * donate link. Public: it is shown to logged-out visitors.
+   */
+  donationUrl?: string | undefined;
 }
 
 /**
@@ -488,7 +495,14 @@ export interface UpdateRescueRequest {
     | number
     | undefined;
   /** The rescue's primary email (rescue.rescues.email, unique). */
-  email?: string | undefined;
+  email?:
+    | string
+    | undefined;
+  /**
+   * External donation page. An empty string clears it (stored as NULL);
+   * otherwise it must be an absolute https URL.
+   */
+  donationUrl?: string | undefined;
 }
 
 export interface UpdateRescueResponse {
@@ -930,6 +944,7 @@ function createBaseRescue(): Rescue {
     plan: "",
     planExpiresAt: undefined,
     version: undefined,
+    donationUrl: undefined,
   };
 }
 
@@ -1021,6 +1036,9 @@ export const Rescue: MessageFns<Rescue> = {
     }
     if (message.version !== undefined) {
       writer.uint32(232).uint32(message.version);
+    }
+    if (message.donationUrl !== undefined) {
+      writer.uint32(242).string(message.donationUrl);
     }
     return writer;
   },
@@ -1270,6 +1288,14 @@ export const Rescue: MessageFns<Rescue> = {
             message.version = reader.uint32();
             continue;
           }
+          case 30: {
+            if (tag !== 242) {
+              break;
+            }
+
+            message.donationUrl = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1373,6 +1399,11 @@ export const Rescue: MessageFns<Rescue> = {
         ? globalThis.String(object.plan_expires_at)
         : undefined,
       version: isSet(object.version) ? globalThis.Number(object.version) : undefined,
+      donationUrl: isSet(object.donationUrl)
+        ? globalThis.String(object.donationUrl)
+        : isSet(object.donation_url)
+        ? globalThis.String(object.donation_url)
+        : undefined,
     };
   },
 
@@ -1465,6 +1496,9 @@ export const Rescue: MessageFns<Rescue> = {
     if (message.version !== undefined) {
       obj.version = Math.round(message.version);
     }
+    if (message.donationUrl !== undefined) {
+      obj.donationUrl = message.donationUrl;
+    }
     return obj;
   },
 
@@ -1502,6 +1536,7 @@ export const Rescue: MessageFns<Rescue> = {
     message.plan = object.plan ?? "";
     message.planExpiresAt = object.planExpiresAt ?? undefined;
     message.version = object.version ?? undefined;
+    message.donationUrl = object.donationUrl ?? undefined;
     return message;
   },
 };
@@ -3085,6 +3120,7 @@ function createBaseUpdateRescueRequest(): UpdateRescueRequest {
     settingsJson: undefined,
     expectedVersion: undefined,
     email: undefined,
+    donationUrl: undefined,
   };
 }
 
@@ -3143,6 +3179,9 @@ export const UpdateRescueRequest: MessageFns<UpdateRescueRequest> = {
     }
     if (message.email !== undefined) {
       writer.uint32(146).string(message.email);
+    }
+    if (message.donationUrl !== undefined) {
+      writer.uint32(154).string(message.donationUrl);
     }
     return writer;
   },
@@ -3304,6 +3343,14 @@ export const UpdateRescueRequest: MessageFns<UpdateRescueRequest> = {
             message.email = reader.string();
             continue;
           }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.donationUrl = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3364,6 +3411,11 @@ export const UpdateRescueRequest: MessageFns<UpdateRescueRequest> = {
         ? globalThis.Number(object.expected_version)
         : undefined,
       email: isSet(object.email) ? globalThis.String(object.email) : undefined,
+      donationUrl: isSet(object.donationUrl)
+        ? globalThis.String(object.donationUrl)
+        : isSet(object.donation_url)
+        ? globalThis.String(object.donation_url)
+        : undefined,
     };
   },
 
@@ -3423,6 +3475,9 @@ export const UpdateRescueRequest: MessageFns<UpdateRescueRequest> = {
     if (message.email !== undefined) {
       obj.email = message.email;
     }
+    if (message.donationUrl !== undefined) {
+      obj.donationUrl = message.donationUrl;
+    }
     return obj;
   },
 
@@ -3449,6 +3504,7 @@ export const UpdateRescueRequest: MessageFns<UpdateRescueRequest> = {
     message.settingsJson = object.settingsJson ?? undefined;
     message.expectedVersion = object.expectedVersion ?? undefined;
     message.email = object.email ?? undefined;
+    message.donationUrl = object.donationUrl ?? undefined;
     return message;
   },
 };

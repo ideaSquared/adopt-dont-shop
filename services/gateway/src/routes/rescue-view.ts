@@ -42,6 +42,7 @@ export type RescueView = {
   postcode: string;
   country: string;
   website: string | null;
+  donation_url: string | null;
   description: string | null;
   mission: string | null;
   companies_house_number: string | null;
@@ -74,6 +75,7 @@ export function rescueToView(r: Rescue): RescueView {
     postcode: r.postcode,
     country: r.country,
     website: r.website ?? null,
+    donation_url: r.donationUrl ?? null,
     description: r.description ?? null,
     mission: r.mission ?? null,
     companies_house_number: r.companiesHouseNumber ?? null,
