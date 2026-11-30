@@ -1,5 +1,4 @@
 import { PetCard } from '@/components/PetCard';
-import { useAnalytics } from '@/contexts/AnalyticsContext';
 import { useNearbySearch } from '@/hooks/useNearbySearch';
 import { useSearchFilters } from '@/hooks/useSearchFilters';
 import { useStatsig } from '@/hooks/useStatsig';
@@ -27,7 +26,6 @@ export const SearchPage: React.FC = () => {
   'use memo';
   const [searchParams, setSearchParams] = useSearchParams();
   const { logEvent } = useStatsig();
-  const { trackPageView, trackEvent } = useAnalytics();
   const nearby = useNearbySearch();
   const filterState = useSearchFilters(searchParams, setSearchParams);
 
@@ -38,26 +36,12 @@ export const SearchPage: React.FC = () => {
     const initialQuery = initialSearchQueryRef.current;
     const initialFilters = initialFiltersRef.current;
 
-    trackPageView('/search');
-    trackEvent({
-      category: 'search',
-      action: 'page_viewed',
-      label: 'search_page_load',
-      sessionId: 'search-session',
-      timestamp: new Date(),
-      properties: {
-        has_initial_query: !!initialQuery,
-        initial_type_filter: initialFilters.type || 'none',
-        page_number: initialFilters.page || 1,
-      },
-    });
-
     logEvent('search_page_viewed', 1, {
       has_initial_query: (!!initialQuery).toString(),
       initial_type_filter: initialFilters.type || 'none',
       page_number: (initialFilters.page || 1).toString(),
     });
-  }, [trackPageView, trackEvent, logEvent]);
+  }, [logEvent]);
 
   // Results follow the filters and typed text after a short pause, so typing in
   // the search or location box doesn't fire a request per keystroke.
@@ -70,7 +54,6 @@ export const SearchPage: React.FC = () => {
       ? { latitude: nearby.latitude, longitude: nearby.longitude }
       : null,
     logEvent,
-    trackEvent,
   });
   const pets = searchQuery.data?.pets ?? [];
   const pagination = searchQuery.data?.pagination ?? null;

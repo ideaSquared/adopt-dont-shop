@@ -11,6 +11,15 @@
 #     exists before the first error.
 #   auth_logins_total{outcome}     counter — login attempts by outcome
 #     (services/auth/src/grpc/auth-metrics.ts)
+#   auth_token_refreshes_total{outcome}  counter — refresh attempts by outcome:
+#     success, invalid_token, token_revoked, concurrent_reuse,
+#     family_revoked_on_reuse (same file)
+#   grpc_handler_duration_seconds_count{service,method,code,direction}
+#     — code 7 is PERMISSION_DENIED; direction="in" is the handler side
+#   gateway_frontend_error_reports_total{outcome}  counter — browser error
+#     reports at the Sentry tunnel: forwarded, rejected, upstream_error
+#     (services/gateway/src/routes/monitoring-tunnel.ts). Every outcome is
+#     exported at 0 from start-up.
 #
 # Each rule needs both an absolute floor (so one error on a quiet service does
 # not fire) and a rate of at least 3x the previous 24 hours.
@@ -52,3 +61,64 @@ groups:
             minutes, at over three times the rate across the previous 24 hours.
             Possible credential stuffing or password spraying.
           runbook: docs/runbooks/failed-login-spike.md
+
+      # Probing with a stolen or low-privilege account: every call it is not
+      # allowed to make is a correct PERMISSION_DENIED answer, so no
+      # error-rate rule sees it. Floor: 30 denials in 15 minutes platform-wide
+      # (a person clicking a hidden button makes a handful).
+      - alert: PermissionDenialsRising
+        expr: |
+          sum(increase(grpc_handler_duration_seconds_count{direction="in",code="7"}[15m])) > 30
+          and
+          sum(rate(grpc_handler_duration_seconds_count{direction="in",code="7"}[15m]))
+            > 3 * (sum(rate(grpc_handler_duration_seconds_count{direction="in",code="7"}[1d] offset 15m)) or vector(0))
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Permission denials at over 3x the usual rate'
+          description: >-
+            More than 30 requests were denied for missing permission in 15
+            minutes, at over three times the rate across the previous 24 hours.
+            Possible probing with a stolen or low-privilege account.
+          runbook: docs/runbooks/suspicious-access.md
+
+      # A replayed or stolen refresh token. Every outcome except success counts
+      # (a reuse is counted under two outcomes, which only makes it fire
+      # sooner). Floor: 10 failed refreshes in 15 minutes.
+      - alert: FailedTokenRefreshesRising
+        expr: |
+          sum(increase(auth_token_refreshes_total{outcome!="success"}[15m])) > 10
+          and
+          sum(rate(auth_token_refreshes_total{outcome!="success"}[15m]))
+            > 3 * (sum(rate(auth_token_refreshes_total{outcome!="success"}[1d] offset 15m)) or vector(0))
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Failed token refreshes at over 3x the usual rate'
+          description: >-
+            More than 10 token refreshes were rejected in 15 minutes, at over
+            three times the rate across the previous 24 hours. Possible
+            replayed or stolen refresh tokens.
+          runbook: docs/runbooks/suspicious-access.md
+
+      # Errors in the three browser apps, which no service log or gRPC metric
+      # sees. Counts only reports GlitchTip accepted. Floor: 50 reports in 15
+      # minutes (one page that throws in a loop is capped at 60 a minute per
+      # address by the tunnel, so a handful of users stays below it).
+      - alert: FrontendErrorsRising
+        expr: |
+          sum(increase(gateway_frontend_error_reports_total{outcome="forwarded"}[15m])) > 50
+          and
+          sum(rate(gateway_frontend_error_reports_total{outcome="forwarded"}[15m]))
+            > 3 * (sum(rate(gateway_frontend_error_reports_total{outcome="forwarded"}[1d] offset 15m)) or vector(0))
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Browser error reports at over 3x the usual rate'
+          description: >-
+            More than 50 browser error reports reached GlitchTip in 15 minutes,
+            at over three times the rate across the previous 24 hours.
+          runbook: docs/runbooks/rising-errors.md

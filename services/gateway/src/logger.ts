@@ -12,6 +12,8 @@ export const LOG_FIELDS = [
   'event',
   'widgetId',
   'metric',
+  'directive',
+  'blocked',
 ] as const;
 
 export type ServiceLogger = Logger<(typeof LOG_FIELDS)[number]>;

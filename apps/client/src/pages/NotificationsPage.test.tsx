@@ -12,6 +12,7 @@ import { MemoryRouter, Routes, Route } from 'react-router';
 import { ThemeProvider } from '@adopt-dont-shop/lib.components';
 
 const mockIsAuthenticated = { value: true };
+const logEventMock = vi.fn();
 
 const notificationsStateMock: {
   notifications: unknown[];
@@ -52,11 +53,8 @@ vi.mock('@/contexts/NotificationsContext', () => ({
   useNotifications: () => notificationsStateMock,
 }));
 
-vi.mock('@/contexts/AnalyticsContext', () => ({
-  useAnalytics: () => ({
-    trackPageView: vi.fn(),
-    trackEvent: vi.fn(),
-  }),
+vi.mock('@/hooks/useStatsig', () => ({
+  useStatsig: () => ({ logEvent: logEventMock }),
 }));
 
 import { NotificationsPage } from './NotificationsPage';
@@ -163,6 +161,15 @@ describe('NotificationsPage clicking a notification', () => {
     expect(screen.getByTestId('application-page')).toBeInTheDocument();
   });
 
+  it('reports the read to Statsig without any notification content', async () => {
+    notificationsStateMock.notifications = [unread];
+    renderPage();
+
+    await userEvent.click(screen.getByRole('button', { name: /application update/i }));
+
+    expect(logEventMock).toHaveBeenCalledWith('notification_read', 1, { notification_id: 'n1' });
+  });
+
   it('stays on the page and does not re-mark a read notification without a link', async () => {
     notificationsStateMock.notifications = [
       { ...unread, readAt: '2024-03-06T10:00:00Z', actionUrl: undefined },
@@ -173,6 +180,47 @@ describe('NotificationsPage clicking a notification', () => {
 
     expect(notificationsStateMock.markAsRead).not.toHaveBeenCalled();
     expect(screen.getByRole('heading', { name: /^notifications$/i })).toBeInTheDocument();
+  });
+});
+
+describe('NotificationsPage Statsig events', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockIsAuthenticated.value = true;
+    notificationsStateMock.isLoading = false;
+    notificationsStateMock.notifications = [];
+    notificationsStateMock.unreadCount = 0;
+  });
+
+  it('reports a page view with the counts for a signed-in visitor', () => {
+    notificationsStateMock.notifications = [
+      { id: 'n1', title: 'A', message: 'm', createdAt: '2026-01-01T00:00:00Z', readAt: null },
+    ];
+    notificationsStateMock.unreadCount = 1;
+    renderPage();
+
+    expect(logEventMock).toHaveBeenCalledWith('notifications_page_viewed', 1, {
+      total_notifications: '1',
+      unread_count: '1',
+    });
+  });
+
+  it('reports nothing when a signed-out visitor is redirected', () => {
+    mockIsAuthenticated.value = false;
+    renderPage();
+
+    expect(logEventMock).not.toHaveBeenCalled();
+  });
+
+  it('reports mark-all-read with how many were marked', async () => {
+    notificationsStateMock.unreadCount = 3;
+    renderPage();
+
+    await userEvent.click(screen.getByRole('button', { name: /mark all/i }));
+
+    expect(logEventMock).toHaveBeenCalledWith('notifications_mark_all_read', 1, {
+      notifications_marked: '3',
+    });
   });
 });
 

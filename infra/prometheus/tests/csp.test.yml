@@ -1,0 +1,45 @@
+# promtool unit tests for the Content-Security-Policy violation rule. Run from
+# the repo root:
+#   promtool test rules infra/prometheus/tests/*.test.yml
+# CI runs this in "Validate Observability Config" (.github/workflows/ci.yml).
+rule_files:
+  - ../rules/csp.yml
+evaluation_interval: 30s
+tests:
+  # Violations jump from none to 5 a minute, with no earlier series for that
+  # directive: fires.
+  - interval: 1m
+    input_series:
+      - series: 'gateway_csp_violations_total{job="service-gateway",directive="style-src-elem"}'
+        values: '_x1440 5+5x60'
+    alert_rule_test:
+      - eval_time: 24h30m
+        alertname: CspViolationsRising
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: 'Content-Security-Policy violations at over 3x the usual rate'
+              description: 'Browsers reported more than 20 Content-Security-Policy violations in 15 minutes, at over three times the rate across the previous 24 hours. Either a deploy broke the policy or something tried to inject content the policy blocked.'
+              runbook: docs/runbooks/csp-violations.md
+
+  # A steady 3 a minute for two days is the normal level (over the floor, but no
+  # higher than the day before): nothing fires.
+  - interval: 1m
+    input_series:
+      - series: 'gateway_csp_violations_total{job="service-gateway",directive="img-src"}'
+        values: '0+3x2880'
+    alert_rule_test:
+      - eval_time: 47h
+        alertname: CspViolationsRising
+        exp_alerts: []
+
+  # A handful of violations after a quiet day stays under the floor: nothing
+  # fires.
+  - interval: 1m
+    input_series:
+      - series: 'gateway_csp_violations_total{job="service-gateway",directive="script-src-elem"}'
+        values: '0x1440 1 2 3 3x60'
+    alert_rule_test:
+      - eval_time: 24h30m
+        alertname: CspViolationsRising
+        exp_alerts: []

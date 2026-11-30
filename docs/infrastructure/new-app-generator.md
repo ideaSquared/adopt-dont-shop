@@ -38,11 +38,11 @@ The generator only scaffolds React apps under `app.*`. Backend services are not 
 
 ### Templates
 
-| Template     | Description                                        | Pre-installed libraries                                                                                                                                                                                  |
-| ------------ | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `minimal`    | Basic React app with auth and routing              | `lib.components`, `lib.auth`                                                                                                                                                                             |
-| `standard`   | Full-featured app with data fetching and analytics | `lib.components`, `lib.auth`, `lib.analytics`, `lib.api`, `@tanstack/react-query`                                                                                                                        |
-| `enterprise` | Complete enterprise app with all features          | `lib.components`, `lib.auth`, `lib.analytics`, `lib.api`, `lib.feature-flags`, `lib.notifications`, `lib.permissions`, `lib.discovery`, `lib.search`, `@statsig/react-bindings`, `@tanstack/react-query` |
+| Template     | Description                               | Pre-installed libraries                                                                                                                                                                 |
+| ------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minimal`    | Basic React app with auth and routing     | `lib.components`, `lib.auth`                                                                                                                                                            |
+| `standard`   | Full-featured app with data fetching      | `lib.components`, `lib.auth`, `lib.api`, `@tanstack/react-query`                                                                                                                        |
+| `enterprise` | Complete enterprise app with all features | `lib.components`, `lib.auth`, `lib.api`, `lib.feature-flags`, `lib.notifications`, `lib.permissions`, `lib.discovery`, `lib.search`, `@statsig/react-bindings`, `@tanstack/react-query` |
 
 ## Examples
 
@@ -74,7 +74,7 @@ apps/{slug}/
 ├── src/
 │   ├── App.tsx  main.tsx            # from the template
 │   ├── components/dev/DevLoginPanel.{tsx,css.ts}
-│   ├── contexts/AuthContext.tsx     # (+ Analytics/Notifications/Permissions/Statsig for standard/enterprise)
+│   ├── contexts/AuthContext.tsx     # (+ Notifications/Permissions/Statsig for enterprise)
 │   ├── pages/HomePage.{tsx,css.ts}
 │   ├── hooks/  services/  utils/  types/  test-utils/  __tests__/   # empty scaffolding dirs
 │   └── ...
@@ -190,8 +190,8 @@ scripts/templates/
 ├── app/
 │   ├── common/       # copied into every app (config, HomePage, DevLoginPanel, AuthContext)
 │   ├── minimal/      # + package.json, App.tsx, main.tsx
-│   ├── standard/     # + AnalyticsContext
-│   └── enterprise/   # + Analytics/FeatureFlags/Notifications/Permissions/Statsig contexts
+│   ├── standard/     # + data-fetching deps
+│   └── enterprise/   # + FeatureFlags/Notifications/Permissions/Statsig contexts
 └── lib/
     ├── common/  service/  utility/   # used by the lib generator, not this one
 ```

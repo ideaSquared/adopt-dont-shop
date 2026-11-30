@@ -4,9 +4,12 @@ import { fileURLToPath } from 'url';
 import { describe, expect, it } from 'vitest';
 
 import {
+  CSP_REPORT_PATH,
   extractPolicies,
   findApexIncludeProblems,
   findMissingOrigins,
+  findReportUriProblems,
+  findUnterminatedHeaderValues,
   REQUIRED_ORIGINS,
 } from './check-csp-headers.mjs';
 
@@ -53,6 +56,56 @@ describe('findMissingOrigins', () => {
   });
 });
 
+describe('findReportUriProblems', () => {
+  it('passes a same-origin report-uri to the gateway endpoint', () => {
+    expect(findReportUriProblems(`default-src 'self'; report-uri ${CSP_REPORT_PATH}`)).toEqual([]);
+  });
+
+  it('passes an absolute report-uri on the API host', () => {
+    expect(
+      findReportUriProblems(
+        `default-src 'self'; report-uri https://api.example.com${CSP_REPORT_PATH}; form-action 'self'`
+      )
+    ).toHaveLength(0);
+  });
+
+  it('flags a policy with no report-uri', () => {
+    expect(findReportUriProblems("default-src 'self'")).toHaveLength(1);
+  });
+
+  it('flags a report-uri that points somewhere else', () => {
+    expect(findReportUriProblems("default-src 'self'; report-uri /other")).toHaveLength(1);
+  });
+});
+
+describe('findUnterminatedHeaderValues', () => {
+  it('passes a header whose quoted value is followed by a space or the semicolon', () => {
+    const text = [
+      `        add_header Content-Security-Policy "default-src 'self'" always;`,
+      '        add_header X-Frame-Options "DENY";',
+    ].join('\n');
+    expect(findUnterminatedHeaderValues(text)).toEqual([]);
+  });
+
+  it('flags a closing quote run straight into the next word, which nginx refuses to load', () => {
+    const text = [
+      '        add_header X-Frame-Options "DENY" always;',
+      `        add_header Content-Security-Policy "default-src 'self'"always;`,
+    ].join('\n');
+    expect(findUnterminatedHeaderValues(text)).toEqual([2]);
+  });
+
+  it.each([
+    'deploy/gateway/nginx.conf',
+    'deploy/gateway/snippets/apex-landing.conf',
+    'deploy/gateway/snippets/apex-production.conf',
+    'nginx/nginx.conf',
+    'nginx/nginx.prod.conf',
+  ])('%s has no such header', path => {
+    expect(findUnterminatedHeaderValues(read(path))).toEqual([]);
+  });
+});
+
 describe('findApexIncludeProblems', () => {
   const landing = '        include /etc/nginx/snippets/apex-landing.conf;';
   const production = '        include /etc/nginx/snippets/apex-production.conf;';
@@ -84,6 +137,22 @@ describe('repo nginx configs', () => {
     ];
     expect(spaPolicies.length).toBeGreaterThan(0);
     spaPolicies.forEach(policy => expect(findMissingOrigins(policy)).toEqual([]));
+  });
+
+  it('names the report endpoint in every nginx and app-container policy', () => {
+    const files = [
+      'Dockerfile.app',
+      'deploy/gateway/nginx.conf',
+      'deploy/gateway/snippets/apex-landing.conf',
+      'deploy/gateway/snippets/apex-production.conf',
+      'nginx/nginx.conf',
+      'nginx/nginx.prod.conf',
+    ];
+    files.forEach(file => {
+      const policies = extractPolicies(read(file).replace(/'"'"'/g, "'"));
+      expect(policies.length).toBeGreaterThan(0);
+      policies.forEach(policy => expect(findReportUriProblems(policy)).toEqual([]));
+    });
   });
 
   it('requires fonts and telemetry origins', () => {

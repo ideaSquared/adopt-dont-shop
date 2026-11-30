@@ -1,0 +1,36 @@
+# Content-Security-Policy violation rules.
+#
+# Every SPA and the API host send `report-uri /api/v1/monitoring/csp-report`
+# in their policy, and the gateway counts each browser report
+# (services/gateway/src/routes/csp-report.ts):
+#
+#   gateway_csp_violations_total{directive}   counter — one per reported
+#     violation. `directive` is the violated directive from a fixed allow-list
+#     (script-src-elem, style-src-elem, ...), or `other`. The series for a
+#     directive appears at its first violation, so the baseline uses
+#     `or vector(0)`.
+#
+# Fires on an absolute floor AND a rate of at least 3x the previous 24 hours:
+# a deploy that breaks the policy or an injection attempt is a jump, while a
+# steady trickle (browser extensions, old cached pages) is the normal level.
+groups:
+  - name: ads-csp
+    interval: 30s
+    rules:
+      - alert: CspViolationsRising
+        expr: |
+          sum(increase(gateway_csp_violations_total[15m])) > 20
+          and
+          sum(rate(gateway_csp_violations_total[15m]))
+            > 3 * (sum(rate(gateway_csp_violations_total[1d] offset 15m)) or vector(0))
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Content-Security-Policy violations at over 3x the usual rate'
+          description: >-
+            Browsers reported more than 20 Content-Security-Policy violations
+            in 15 minutes, at over three times the rate across the previous 24
+            hours. Either a deploy broke the policy or something tried to
+            inject content the policy blocked.
+          runbook: docs/runbooks/csp-violations.md

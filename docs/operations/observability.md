@@ -14,7 +14,7 @@ Only **staging** exists today. Everything below says `staging`; production repea
 Browser (3 SPAs)       │                                                                             │
   Sentry SDK ──POST /api/v1/monitoring/errors──▶ gateway ──▶ glitchtip-web:8080 ◀── services (Sentry)│
   Statsig SDK ──▶ Statsig (events, replay)      │   │  logs ─▶ Loki ◀─ services' logs              │
-  lib.analytics ──▶ gateway /api/v1/analytics ──┘   │ metrics ─▶ Prometheus ─▶ Alertmanager ─┐     │
+                                                    │ metrics ─▶ Prometheus ─▶ Alertmanager ─┐     │
                        │                             │                                        │     │
                        │  cloudflared ── Cloudflare Tunnel ─┬─ ads-loki.adoptdontshop.app      │     │
                        └────────────────────────────────────┼─ ads-glitchtip.adoptdontshop.app ┘     │
@@ -24,15 +24,14 @@ Browser (3 SPAs)       │                                                      
                          Agent Idea: `idea logs ads`, `idea errors ads`   (ads-github channel)        │
 ```
 
-| Signal                    | Written by                                                     | Stored in                                                          | How a developer reads it                                                                             |
-| ------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Backend logs              | every service, via `@ideasquared/log`                          | Loki (staging server)                                              | `idea logs ads` (sanitised, team-gated), or Grafana → Explore → Loki over an SSH tunnel              |
-| Backend errors            | gateway (5xx) and services (unexpected errors), `@sentry/node` | GlitchTip, project `ads-staging`                                   | https://ads-glitchtip.adoptdontshop.app (GitHub sign-in, `AdoptDontShop` team), or `idea errors ads` |
-| Frontend errors           | the three apps, `@sentry/react`, through the gateway tunnel    | GlitchTip, same project, tag `app` = `client` / `admin` / `rescue` | as above                                                                                             |
-| New-issue alerts          | GlitchTip → ideasquared-bot                                    | Discord `ads-github`, **no** `@everyone`                           | Discord                                                                                              |
-| Metric alerts             | Prometheus rules → Alertmanager → ideasquared-bot              | Discord `ads-github`; `@everyone` for **critical** only            | Discord                                                                                              |
-| Product analytics         | Statsig SDK (`logEvent`, consent-gated autocapture and replay) | Statsig project "AdoptDontShop Staging"                            | Statsig console                                                                                      |
-| Analytics events (legacy) | `lib.analytics` `trackEvent` → gateway `/api/v1/analytics/*`   | only Loki log lines; nothing analyses them                         | not really; see [Analytics](#analytics)                                                              |
+| Signal            | Written by                                                     | Stored in                                                          | How a developer reads it                                                                             |
+| ----------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Backend logs      | every service, via `@ideasquared/log`                          | Loki (staging server)                                              | `idea logs ads` (sanitised, team-gated), or Grafana → Explore → Loki over an SSH tunnel              |
+| Backend errors    | gateway (5xx) and services (unexpected errors), `@sentry/node` | GlitchTip, project `ads-staging`                                   | https://ads-glitchtip.adoptdontshop.app (GitHub sign-in, `AdoptDontShop` team), or `idea errors ads` |
+| Frontend errors   | the three apps, `@sentry/react`, through the gateway tunnel    | GlitchTip, same project, tag `app` = `client` / `admin` / `rescue` | as above                                                                                             |
+| New-issue alerts  | GlitchTip → ideasquared-bot                                    | Discord `ads-github`, **no** `@everyone`                           | Discord                                                                                              |
+| Metric alerts     | Prometheus rules → Alertmanager → ideasquared-bot              | Discord `ads-github`; `@everyone` for **critical** only            | Discord                                                                                              |
+| Product analytics | Statsig SDK (`logEvent`, consent-gated autocapture and replay) | Statsig project "AdoptDontShop Staging"                            | Statsig console                                                                                      |
 
 ## Errors (GlitchTip)
 
@@ -76,8 +75,8 @@ Copy the issue's `request_id` tag, then in Grafana → Explore → Loki:
 {service=~".+"} |= "<id>" | json | meta_requestId="<id>"
 ```
 
-The id is at `meta.requestId` in each log line (Loki's `json` stage names it `meta_requestId`). `idea logs ads`
-cannot filter by request id. The gateway reuses a caller's `x-request-id` only if it is 1–128 characters of
+The id is at `meta.requestId` in each log line (Loki's `json` stage names it `meta_requestId`). From a terminal,
+`idea logs ads --request-id <id>` returns the same request's lines, sanitised. The gateway reuses a caller's `x-request-id` only if it is 1–128 characters of
 letters, digits and `. _ : -`; anything else is replaced by a fresh UUID, so a caller cannot put free text into
 the logs.
 
@@ -90,12 +89,23 @@ the logs.
 - **Every alert carries `env`** (`staging` / `production`): a Prometheus external label, set from the Compose
   project name by `docker-compose.observability.yml`. Staging and production post to the same Discord channel, so
   this label is what tells them apart.
-- **Rising errors** (`rising-errors.yml`), both `warning`:
+- **Rising errors** (`rising-errors.yml`), all `warning`:
   - `ErrorLogsRising`: a service wrote more than 10 error-level log events in 15 minutes, at over 3x its own
     previous 24 hours (`log_events_total{level}`, counted by the shared logger). Catches failures that never
     return a 5xx: scheduled jobs, NATS subscribers. Runbook: [`rising-errors.md`](../runbooks/rising-errors.md).
   - `FailedLoginsRising`: more than 20 rejected logins in 15 minutes, at over 3x the previous 24 hours. Runbook:
     [`failed-login-spike.md`](../runbooks/failed-login-spike.md).
+  - `PermissionDenialsRising`: more than 30 `PERMISSION_DENIED` handler calls in 15 minutes, at over 3x the
+    previous 24 hours (`grpc_handler_duration_seconds_count{code="7",direction="in"}`). Runbook:
+    [`suspicious-access.md`](../runbooks/suspicious-access.md).
+  - `FailedTokenRefreshesRising`: more than 10 failed refreshes in 15 minutes
+    (`auth_token_refreshes_total{outcome!="success"}`), at over 3x the previous 24 hours. Runbook:
+    [`suspicious-access.md`](../runbooks/suspicious-access.md).
+  - `FrontendErrorsRising`: more than 50 browser error reports forwarded to GlitchTip in 15 minutes, at over 3x
+    the previous 24 hours (`gateway_frontend_error_reports_total{outcome="forwarded"}`, counted by the Sentry
+    tunnel). Runbook: [`rising-errors.md`](../runbooks/rising-errors.md).
+  - `CspViolationsRising` (`csp.yml`): more than 20 browser-reported Content-Security-Policy violations in 15
+    minutes, at over 3x the previous 24 hours. Runbook: [`csp-violations.md`](../runbooks/csp-violations.md).
   - GlitchTip posts a new issue once, and again when one issue passes 20 events in 5 minutes (runbook §6c). This
     is the only rising-error alert that covers the three browser apps.
 - Fixed-threshold error alerts: `HighErrorRate` (HTTP 5xx over 1%), `HighGrpcErrorRate`, and the `SLOBurnRate*`
@@ -126,39 +136,39 @@ its `requestId` and `trace_id`.
 
 What is recorded today for running a safe platform, and what watches it.
 
-| Signal                                             | Where                                                                                     | Watched by                         |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------- |
-| Logins, registrations, token refreshes by outcome  | `auth_logins_total`, `auth_registrations_total`, `auth_token_refreshes_total`             | `FailedLoginsRising` (logins only) |
-| Rate-limit hits and per-email login limiter trips  | `gateway_rate_limit_hits_total`, `gateway_login_email_ratelimit_trips_total`              | `GatewayRateLimitSpike`            |
-| WebSocket handshake rejects, revoked-session drops | `gateway_ws_handshake_ratelimit_rejects_total`, `gateway_ws_revocation_disconnects_total` | nothing                            |
-| Every state change (`*.actionTaken`)               | `services/audit`, kept in Postgres                                                        | admin app audit views; no alert    |
-| Login history and active sessions per user         | admin app → Security Center                                                               | a person, during an incident       |
-| GDPR erasure progress                              | `gdpr_sagas`                                                                              | `GdprSaga*` alerts                 |
-| Permission denials                                 | `grpc_handler_duration_seconds_count{code="7"}`                                           | nothing (see gaps)                 |
+| Signal                                             | Where                                                                                                                                           | Watched by                                                              |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Logins, registrations, token refreshes by outcome  | `auth_logins_total`, `auth_registrations_total`, `auth_token_refreshes_total`                                                                   | `FailedLoginsRising` (logins), `FailedTokenRefreshesRising` (refreshes) |
+| Rate-limit hits and per-email login limiter trips  | `gateway_rate_limit_hits_total`, `gateway_login_email_ratelimit_trips_total`                                                                    | `GatewayRateLimitSpike`                                                 |
+| Content-Security-Policy violations                 | `gateway_csp_violations_total{directive}` and a `csp violation reported` log line, from browser reports to `POST /api/v1/monitoring/csp-report` | `CspViolationsRising`                                                   |
+| WebSocket handshake rejects, revoked-session drops | `gateway_ws_handshake_ratelimit_rejects_total`, `gateway_ws_revocation_disconnects_total`                                                       | nothing                                                                 |
+| Every state change (`*.actionTaken`)               | `services/audit`, kept in Postgres                                                                                                              | admin app audit views; no alert                                         |
+| Login history and active sessions per user         | admin app → Security Center                                                                                                                     | a person, during an incident                                            |
+| GDPR erasure progress                              | `gdpr_sagas`                                                                                                                                    | `GdprSaga*` alerts                                                      |
+| Permission denials                                 | `grpc_handler_duration_seconds_count{code="7"}`                                                                                                 | `PermissionDenialsRising`                                               |
 
-Known gaps, none fixed here:
+Known gaps:
 
-- No alert on a rise in permission denials (`code="7"`) or failed token refreshes, which is what a stolen or
-  replayed token looks like.
-- Content-Security-Policy violations are not collected: the policy has no report endpoint.
-- Browser error volume is not in Prometheus, so the GlitchTip threshold alert is its only alert.
-- There is no personal-data-breach runbook (who decides, the ICO 72-hour report). `failed-login-spike.md` points
-  at the obligation but there is no procedure.
-- `idea logs ads` cannot filter by request id (Agent Idea reads labels only), so step 3 above needs Grafana.
+- Production does not exist yet. `idea logs ads --env production` and `idea errors ads --env production` fail
+  until production's Loki and GlitchTip are behind the tunnel.
+- The personal data breach runbook has two open TODOs for the owner: who decides whether to notify the ICO, and
+  whether Adopt Don't Shop is controller or processor for each kind of data.
+- Browsers report Content-Security-Policy violations with `report-uri` only; no `Reporting-Endpoints` header is
+  sent, so a browser that drops `report-uri` in future would stop reporting.
 
 ## Analytics
 
-Two pipelines run side by side today:
+Product analytics goes through one pipeline, **Statsig** (`logEvent`, consent-gated autocapture and session
+replay). Needs `VITE_STATSIG_CLIENT_KEY` (a `client-…` key from the Statsig project's Keys & Environments) in
+`staging-vars`. Staging has its own Statsig project, "AdoptDontShop Staging", because the SDK does not set an
+environment tier and would otherwise count staging as production.
 
-- **Statsig** (`logEvent`, about 55 call sites, consent-gated autocapture and session replay). Needs
-  `VITE_STATSIG_CLIENT_KEY` (a `client-…` key from the Statsig project's Keys & Environments) in `staging-vars`.
-  Staging has its own Statsig project, "AdoptDontShop Staging", because the SDK does not set an environment tier
-  and would otherwise count staging as production.
-- **`lib.analytics`** (`trackEvent`, about 15 call sites) posts to the gateway, which only writes log lines to
-  Loki. Nothing stores or analyses them, and many events are sent to both pipelines.
+The earlier `lib.analytics` event tracking (`trackEvent` posting to the gateway's `/api/v1/analytics/events`,
+which only wrote log lines) has been removed; every event it sent is now a Statsig event. `lib.analytics` still
+exists, but only as the saved-report data layer behind the admin reports (see
+[`ANALYTICS-REPORTS.md`](../ANALYTICS-REPORTS.md)).
 
-No app reads a Statsig gate or dynamic config any more (removed in #1856); settings belong in code. Open decision:
-drop `lib.analytics` and keep Statsig (recommended), or move both to a single tool such as PostHog.
+No app reads a Statsig gate or dynamic config any more (removed in #1856); settings belong in code.
 
 ## Setup checklist (staging)
 
@@ -256,6 +266,7 @@ doesn't fall back from `localhost` to IPv4 (use `127.0.0.1`); Compose clears an 
 | A deploy took the stack down                                       | [`runbooks/deploy-stack-down.md`](../runbooks/deploy-stack-down.md)                                                                |
 | Prometheus/Grafana/Loki down                                       | [`runbooks/observability-stack-down.md`](../runbooks/observability-stack-down.md)                                                  |
 | Maintenance mode (gateway file switch; there is no Statsig switch) | [`runbooks/maintenance-mode.md`](../runbooks/maintenance-mode.md)                                                                  |
+| Personal data breach (who decides, the ICO 72-hour report)         | [`runbooks/personal-data-breach.md`](../runbooks/personal-data-breach.md)                                                          |
 | SLOs and alert severities                                          | [`slo.md`](../slo.md), [`runbooks/README.md`](../runbooks/README.md)                                                               |
 | Tunnel, Access, `idea logs/errors ads`, staff access to GlitchTip  | agent-idea [`docs/ads-tunnel.md`](https://github.com/ideaSquared/agent-idea/blob/main/docs/ads-tunnel.md)                          |
 | Alertmanager and GlitchTip → Discord                               | ideasquared-bot [`README.md`](https://github.com/ideaSquared/ideasquared-bot/blob/master/README.md)                                |

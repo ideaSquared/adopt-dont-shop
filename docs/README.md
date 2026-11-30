@@ -82,6 +82,8 @@ Documentation for the adopt-don't-shop monorepo, organised by audience: **Start 
 - [5xx spike](./runbooks/5xx-spike.md) — diagnose elevated server errors
 - [Errors rising](./runbooks/rising-errors.md) — a service logs errors well above its usual rate
 - [Failed logins rising](./runbooks/failed-login-spike.md) — possible credential stuffing or password spraying
+- [Permission denials or failed token refreshes rising](./runbooks/suspicious-access.md) — probing or a replayed refresh token
+- [CSP violations rising](./runbooks/csp-violations.md) — a deploy broke the Content-Security-Policy, or an injection attempt was blocked
 - [DB pool exhaustion](./runbooks/db-pool-exhaustion.md) — recover from connection saturation
 - [Postgres disk full](./runbooks/postgres-disk-full.md) — out of disk; writes failing with "No space left on device"
 - [NATS down](./runbooks/nats-down.md) — the NATS/JetStream broker is down and events can't flow
@@ -91,6 +93,7 @@ Documentation for the adopt-don't-shop monorepo, organised by audience: **Start 
 - [Redis outage](./runbooks/redis-outage.md) — degrade gracefully when Redis is down
 - [Maintenance mode](./runbooks/maintenance-mode.md) — engage / disengage maintenance mode
 - [GDPR erasure incident](./runbooks/gdpr-erasure-incident.md) — recover a failed / timed-out erasure saga
+- [Personal data breach](./runbooks/personal-data-breach.md) — contain, assess, and decide on the ICO 72-hour report
 - [GHCR pull failure](./runbooks/ghcr-pull-failure.md) — a deploy/rollback can't pull images from GHCR
 - [Host reboot](./runbooks/host-reboot.md) — the prod host rebooted; verify the stack came back
 - [TLS cert renewal](./runbooks/tls-cert-renewal.md) — the public TLS cert is expiring/expired
@@ -203,7 +206,7 @@ Documentation for the adopt-don't-shop monorepo, organised by audience: **Start 
 ### Library consumer lists
 
 - [lib.account consumers](./libraries/lib.account-consumers.md) — 3 consumer(s)
-- [lib.analytics consumers](./libraries/lib.analytics-consumers.md) — 3 consumer(s)
+- [lib.analytics consumers](./libraries/lib.analytics-consumers.md) — 1 consumer(s)
 - [lib.api consumers](./libraries/lib.api-consumers.md) — 20 consumer(s)
 - [lib.applications consumers](./libraries/lib.applications-consumers.md) — 2 consumer(s)
 - [lib.audit-logs consumers](./libraries/lib.audit-logs-consumers.md) — 1 consumer(s)
@@ -225,7 +228,7 @@ Documentation for the adopt-don't-shop monorepo, organised by audience: **Start 
 - [lib.rescue consumers](./libraries/lib.rescue-consumers.md) — 3 consumer(s)
 - [lib.search consumers](./libraries/lib.search-consumers.md) — 2 consumer(s)
 - [lib.support-tickets consumers](./libraries/lib.support-tickets-consumers.md) — 1 consumer(s)
-- [lib.types consumers](./libraries/lib.types-consumers.md) — 32 consumer(s)
+- [lib.types consumers](./libraries/lib.types-consumers.md) — 31 consumer(s)
 - [lib.utils consumers](./libraries/lib.utils-consumers.md) — 4 consumer(s)
 - [lib.validation consumers](./libraries/lib.validation-consumers.md) — 5 consumer(s)
 

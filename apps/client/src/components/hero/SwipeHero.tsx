@@ -1,23 +1,16 @@
 import React from 'react';
 import { Hand, Search, TrendingUp, WandSparkles, Zap } from 'lucide-react';
 import { Link } from 'react-router';
-import { useAnalytics } from '@/contexts/AnalyticsContext';
+import { useStatsig } from '@/hooks/useStatsig';
 import * as styles from './SwipeHero.css';
 
 export const SwipeHero: React.FC = () => {
-  const { trackEvent } = useAnalytics();
+  const { logEvent } = useStatsig();
 
   const trackHeroCtaClick = (entryPath: 'discover' | 'search') => {
-    trackEvent({
-      category: 'homepage',
-      action: 'hero_cta_clicked',
-      label: entryPath,
-      sessionId: 'homepage-session',
-      timestamp: new Date(),
-      properties: {
-        entry_path: entryPath,
-        source: 'swipe_hero',
-      },
+    logEvent('hero_cta_clicked', 1, {
+      entry_path: entryPath,
+      source: 'swipe_hero',
     });
   };
 

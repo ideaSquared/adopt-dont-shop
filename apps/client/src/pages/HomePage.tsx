@@ -2,7 +2,6 @@ import { PetCard } from '@/components/PetCard';
 import { SwipeHero } from '@/components/hero/SwipeHero';
 import { TopPicksHomeModule } from '@/components/home/TopPicksHomeModule';
 import { useAuth } from '@adopt-dont-shop/lib.auth';
-import { useAnalytics } from '@/contexts/AnalyticsContext';
 import { useStatsig } from '@/hooks/useStatsig';
 import { petService } from '@/services';
 import { Button, EmptyState, ErrorState } from '@adopt-dont-shop/lib.components';
@@ -17,18 +16,14 @@ const FEATURED_PET_COUNT = 8;
 export const HomePage: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const { logEvent } = useStatsig();
-  const { trackPageView, trackEvent } = useAnalytics();
 
   useEffect(() => {
-    // Track page view with new analytics service
-    trackPageView('/');
-
-    // Log page view (existing Statsig tracking)
+    // Log page view
     logEvent('homepage_viewed', 1, {
       user_authenticated: isAuthenticated.toString(),
       timestamp: new Date().toISOString(),
     });
-  }, [isAuthenticated, logEvent, trackPageView]);
+  }, [isAuthenticated, logEvent]);
 
   const featuredQuery = useQuery({
     queryKey: ['pets', 'featured', FEATURED_PET_COUNT],
@@ -50,20 +45,6 @@ export const HomePage: React.FC = () => {
     if (!pets) {
       return;
     }
-    // Track with new analytics service
-    trackEvent({
-      category: 'homepage',
-      action: 'featured_pets_loaded',
-      label: 'pet_loading_success',
-      value: pets.length,
-      sessionId: 'homepage-session', // This would normally come from a session manager
-      timestamp: new Date(),
-      properties: {
-        pet_count: pets.length,
-        user_authenticated: isAuthenticated,
-      },
-    });
-
     // Log successful load (existing Statsig tracking)
     logEvent('featured_pets_loaded', pets.length, {
       pet_count: pets.length.toString(),
@@ -80,19 +61,6 @@ export const HomePage: React.FC = () => {
     }
     console.error('Error loading featured pets:', err);
 
-    // Track error with new analytics service
-    trackEvent({
-      category: 'homepage',
-      action: 'featured_pets_load_error',
-      label: 'pet_loading_failed',
-      sessionId: 'homepage-session',
-      timestamp: new Date(),
-      properties: {
-        error_message: err.message || 'Unknown error',
-        user_authenticated: isAuthenticated,
-      },
-    });
-
     // Log error (existing Statsig tracking)
     logEvent('featured_pets_load_error', 1, {
       error_message: err.message || 'Unknown error',
@@ -102,19 +70,6 @@ export const HomePage: React.FC = () => {
   }, [featuredQuery.errorUpdatedAt]);
 
   const handleViewAllPetsClick = () => {
-    // Track with new analytics service
-    trackEvent({
-      category: 'homepage',
-      action: 'view_all_pets_clicked',
-      label: 'navigation_to_search',
-      sessionId: 'homepage-session',
-      timestamp: new Date(),
-      properties: {
-        featured_pets_count: featuredPets.length,
-        user_authenticated: isAuthenticated,
-      },
-    });
-
     // Existing Statsig tracking
     logEvent('homepage_view_all_pets_clicked', 1, {
       featured_pets_count: featuredPets.length.toString(),
@@ -123,22 +78,6 @@ export const HomePage: React.FC = () => {
   };
 
   const handleCTAClick = (action: 'browse_pets' | 'get_started' | 'learn_more') => {
-    // Track with new analytics service
-    trackEvent({
-      category: 'homepage',
-      action: 'cta_clicked',
-      label: action,
-      sessionId: 'homepage-session',
-      timestamp: new Date(),
-      properties: {
-        cta_action: action,
-        entry_path: action === 'browse_pets' ? 'search' : action,
-        source: 'homepage_cta',
-        user_authenticated: isAuthenticated,
-        featured_pets_visible: featuredPets.length,
-      },
-    });
-
     // Existing Statsig tracking
     logEvent('homepage_cta_clicked', 1, {
       cta_action: action,

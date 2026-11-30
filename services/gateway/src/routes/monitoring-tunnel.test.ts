@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance } from 'fastify';
+import { getMetricsRegistry } from '@adopt-dont-shop/observability';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeTestLogger } from '../../test/helpers/test-logger.js';
@@ -83,6 +84,13 @@ describe('envelopeMatchesDsn', () => {
   });
 });
 
+// The counter lives on the shared registry, so it carries over between tests:
+// assertions compare against the value read before the request.
+const reportCount = async (outcome: string): Promise<number | undefined> => {
+  const metrics = await getMetricsRegistry().getMetricsAsJSON();
+  const metric = metrics.find(m => m.name === 'gateway_frontend_error_reports_total');
+  return metric?.values.find(v => v.labels.outcome === outcome)?.value;
+};
 describe('envelopeItemTypes', () => {
   it('lists the type of every item', () => {
     const body = envelopeWith(BROWSER_DSN, [
@@ -265,5 +273,71 @@ describe(`POST ${MONITORING_TUNNEL_PATH}`, () => {
     expect(res.statusCode).toBe(502);
     expect(testLogger.events).toHaveLength(1);
     expect(JSON.stringify(testLogger.events)).not.toContain('boom');
+  });
+
+  describe('gateway_frontend_error_reports_total', () => {
+    const OUTCOMES = ['forwarded', 'rejected', 'upstream_error'] as const;
+
+    const post = (payload: string) =>
+      app.inject({
+        method: 'POST',
+        url: MONITORING_TUNNEL_PATH,
+        headers: { 'content-type': 'text/plain' },
+        payload,
+      });
+
+    const countsAfter = async (send: () => Promise<unknown>) => {
+      const before = await Promise.all(OUTCOMES.map(reportCount));
+      await send();
+      const after = await Promise.all(OUTCOMES.map(reportCount));
+      return after.map((value, i) => (value ?? 0) - (before[i] ?? 0));
+    };
+
+    it('exports every outcome from start-up, before the first report', async () => {
+      expect(await Promise.all(OUTCOMES.map(reportCount))).toEqual([
+        expect.any(Number),
+        expect.any(Number),
+        expect.any(Number),
+      ]);
+    });
+
+    it('counts a report GlitchTip accepted as forwarded', async () => {
+      expect(await countsAfter(() => post(envelope(BROWSER_DSN)))).toEqual([1, 0, 0]);
+    });
+
+    it('counts an envelope for another project as rejected', async () => {
+      expect(await countsAfter(() => post(envelope('https://abc123@evil.example/99')))).toEqual([
+        0, 1, 0,
+      ]);
+    });
+
+    it('counts an envelope with an unsupported item as rejected', async () => {
+      const payload = 'binary-ish payload';
+      const withAttachment = envelopeWith(BROWSER_DSN, [
+        [{ type: 'event' }, '{"message":"boom"}'],
+        [{ type: 'attachment', length: Buffer.byteLength(payload) }, payload],
+      ]);
+
+      expect(await countsAfter(() => post(withAttachment))).toEqual([0, 1, 0]);
+    });
+
+    it('does not count a forwarded envelope that carries no error event', async () => {
+      const sessionOnly = envelopeWith(BROWSER_DSN, [[{ type: 'session' }, '{"sid":"s-1"}']]);
+
+      expect(await countsAfter(() => post(sessionOnly))).toEqual([0, 0, 0]);
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+    });
+
+    it('counts a report GlitchTip refused or could not be reached for as upstream_error', async () => {
+      fetchImpl.mockResolvedValueOnce(new Response(null, { status: 500 }));
+      fetchImpl.mockRejectedValueOnce(new Error('connect ECONNREFUSED'));
+
+      expect(
+        await countsAfter(async () => {
+          await post(envelope(BROWSER_DSN));
+          await post(envelope(BROWSER_DSN));
+        })
+      ).toEqual([0, 0, 2]);
+    });
   });
 });

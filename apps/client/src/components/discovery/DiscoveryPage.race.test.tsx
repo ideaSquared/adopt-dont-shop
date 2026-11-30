@@ -40,10 +40,6 @@ vi.mock('@adopt-dont-shop/lib.feature-flags', () => ({
   useFeatureGate: () => ({ value: false }),
 }));
 
-vi.mock('@/contexts/AnalyticsContext', () => ({
-  useAnalytics: () => ({ trackEvent: vi.fn(), trackPageView: vi.fn() }),
-}));
-
 vi.mock('@/contexts/FavoritesContext', () => ({
   useFavorites: () => ({
     favoritePetIds: new Set<string>(),

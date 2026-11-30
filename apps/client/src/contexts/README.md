@@ -9,7 +9,6 @@ where it is mounted, and its hook. The shared provider spine is described in
 | Context                             | Owns                                                                                   | Mounted in | Hook               |
 | ----------------------------------- | -------------------------------------------------------------------------------------- | ---------- | ------------------ |
 | `StatsigContext` (`StatsigWrapper`) | Wraps `@statsig/react-bindings` for feature flags                                      | `main.tsx` | —                  |
-| `AnalyticsContext`                  | Forwards UI events into `lib.analytics`                                                | `App.tsx`  | `useAnalytics`     |
 | `NotificationsContext`              | Real-time notifications, unread counts, browser-notification opt-in                    | `App.tsx`  | `useNotifications` |
 | `ChatContext`                       | Chat connection state from `lib.chat` + outbound message queueing via `offlineManager` | `App.tsx`  | `useChat`          |
 | `FavoritesContext`                  | Favorited pets and optimistic favorite/unfavorite                                      | `App.tsx`  | `useFavorites`     |
@@ -28,15 +27,13 @@ composes the app-owned providers in this exact order (`src/App.tsx`):
 <PermissionsProvider service={permissionsService}>
   {' '}
   {/* from lib.auth; service from @/services/libraryServices */}
-  <AnalyticsProvider>
-    <NotificationsProvider userId={user?.userId}>
-      <ChatProvider>
-        <FavoritesProvider>
-          <MatchAcknowledgementProvider>{/* routes */}</MatchAcknowledgementProvider>
-        </FavoritesProvider>
-      </ChatProvider>
-    </NotificationsProvider>
-  </AnalyticsProvider>
+  <NotificationsProvider userId={user?.userId}>
+    <ChatProvider>
+      <FavoritesProvider>
+        <MatchAcknowledgementProvider>{/* routes */}</MatchAcknowledgementProvider>
+      </FavoritesProvider>
+    </ChatProvider>
+  </NotificationsProvider>
 </PermissionsProvider>
 ```
 

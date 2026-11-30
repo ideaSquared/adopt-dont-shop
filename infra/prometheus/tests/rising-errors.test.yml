@@ -69,3 +69,101 @@ tests:
       - eval_time: 26h
         alertname: FailedLoginsRising
         exp_alerts: []
+
+  # Permission denials jump from none to 5 a minute: fires. Successful calls
+  # alongside are ignored.
+  - interval: 1m
+    input_series:
+      - series: 'grpc_handler_duration_seconds_count{job="service-pets",service="pets",method="/pets.PetService/ArchivePet",code="7",direction="in"}'
+        values: '0x1440 5+5x60'
+      - series: 'grpc_handler_duration_seconds_count{job="service-pets",service="pets",method="/pets.PetService/ListPets",code="0",direction="in"}'
+        values: '0+10x1500'
+    alert_rule_test:
+      - eval_time: 24h30m
+        alertname: PermissionDenialsRising
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: 'Permission denials at over 3x the usual rate'
+              description: 'More than 30 requests were denied for missing permission in 15 minutes, at over three times the rate across the previous 24 hours. Possible probing with a stolen or low-privilege account.'
+              runbook: docs/runbooks/suspicious-access.md
+
+  # A steady 3 denials a minute all day is that platform's normal (over the
+  # floor, but no higher than the day before), and a burst of other codes or of
+  # outgoing calls is not a denial: nothing fires.
+  - interval: 1m
+    input_series:
+      - series: 'grpc_handler_duration_seconds_count{job="service-pets",service="pets",method="/pets.PetService/ArchivePet",code="7",direction="in"}'
+        values: '0+3x2880'
+      - series: 'grpc_handler_duration_seconds_count{job="service-pets",service="pets",method="/pets.PetService/ArchivePet",code="5",direction="in"}'
+        values: '0x1440 100+100x60'
+      - series: 'grpc_handler_duration_seconds_count{job="service-gateway",service="pets",method="/pets.PetService/ArchivePet",code="7",direction="out"}'
+        values: '0x1440 100+100x60'
+    alert_rule_test:
+      - eval_time: 24h30m
+        alertname: PermissionDenialsRising
+        exp_alerts: []
+
+  # Failed refreshes jump from none to 5 a minute, with no earlier series for
+  # that outcome: fires.
+  - interval: 1m
+    input_series:
+      - series: 'auth_token_refreshes_total{job="service-auth",outcome="success"}'
+        values: '0+1x1500'
+      - series: 'auth_token_refreshes_total{job="service-auth",outcome="invalid_token"}'
+        values: '_x1440 5+5x60'
+    alert_rule_test:
+      - eval_time: 24h30m
+        alertname: FailedTokenRefreshesRising
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: 'Failed token refreshes at over 3x the usual rate'
+              description: 'More than 10 token refreshes were rejected in 15 minutes, at over three times the rate across the previous 24 hours. Possible replayed or stolen refresh tokens.'
+              runbook: docs/runbooks/suspicious-access.md
+
+  # One failed refresh a minute all day is the normal level, and a burst of
+  # successful refreshes (a deploy signing everyone back in) is not a failure:
+  # nothing fires.
+  - interval: 1m
+    input_series:
+      - series: 'auth_token_refreshes_total{job="service-auth",outcome="token_revoked"}'
+        values: '0+1x2880'
+      - series: 'auth_token_refreshes_total{job="service-auth",outcome="success"}'
+        values: '0x1440 100+100x60'
+    alert_rule_test:
+      - eval_time: 24h30m
+        alertname: FailedTokenRefreshesRising
+        exp_alerts: []
+
+  # Forwarded browser reports jump from none to 10 a minute: fires. Rejected
+  # reports alongside are ignored.
+  - interval: 1m
+    input_series:
+      - series: 'gateway_frontend_error_reports_total{job="service-gateway",outcome="forwarded"}'
+        values: '0x1440 10+10x60'
+      - series: 'gateway_frontend_error_reports_total{job="service-gateway",outcome="rejected"}'
+        values: '0x1500'
+    alert_rule_test:
+      - eval_time: 24h30m
+        alertname: FrontendErrorsRising
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: 'Browser error reports at over 3x the usual rate'
+              description: 'More than 50 browser error reports reached GlitchTip in 15 minutes, at over three times the rate across the previous 24 hours.'
+              runbook: docs/runbooks/rising-errors.md
+
+  # Five forwarded reports a minute all day is the normal level, and a burst of
+  # rejected envelopes (someone posting to the tunnel) is not a browser error:
+  # nothing fires.
+  - interval: 1m
+    input_series:
+      - series: 'gateway_frontend_error_reports_total{job="service-gateway",outcome="forwarded"}'
+        values: '0+5x2880'
+      - series: 'gateway_frontend_error_reports_total{job="service-gateway",outcome="rejected"}'
+        values: '0x1440 100+100x60'
+    alert_rule_test:
+      - eval_time: 24h30m
+        alertname: FrontendErrorsRising
+        exp_alerts: []

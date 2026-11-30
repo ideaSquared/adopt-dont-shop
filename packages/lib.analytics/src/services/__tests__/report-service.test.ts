@@ -2,7 +2,7 @@ import { ReportService } from '../report-service';
 import type { ApiService } from '@adopt-dont-shop/lib.api';
 import type { ReportConfig } from '../../schemas/reports';
 
-// Mock lib.api — matches the shape used by analytics-service.test.ts so the
+// Mock lib.api — so the
 // default `new ApiService()` constructor in ReportService is also stubbed.
 vi.mock('@adopt-dont-shop/lib.api', () => ({
   apiService: {

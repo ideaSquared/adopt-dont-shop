@@ -16,16 +16,7 @@ import { setupServer } from 'msw/node';
 import React from 'react';
 
 // Mock the hooks that SearchPage depends on
-const mockTrackEvent = vi.fn();
-const mockTrackPageView = vi.fn();
 const mockLogEvent = vi.fn();
-
-vi.mock('@/contexts/AnalyticsContext', () => ({
-  useAnalytics: () => ({
-    trackEvent: mockTrackEvent,
-    trackPageView: mockTrackPageView,
-  }),
-}));
 
 vi.mock('@/hooks/useStatsig', () => ({
   useStatsig: () => ({

@@ -449,9 +449,6 @@ importers:
       '@adopt-dont-shop/lib.account':
         specifier: workspace:*
         version: link:../../packages/lib.account
-      '@adopt-dont-shop/lib.analytics':
-        specifier: workspace:*
-        version: link:../../packages/lib.analytics
       '@adopt-dont-shop/lib.api':
         specifier: workspace:*
         version: link:../../packages/lib.api
@@ -645,9 +642,6 @@ importers:
       '@adopt-dont-shop/lib.account':
         specifier: workspace:*
         version: link:../../packages/lib.account
-      '@adopt-dont-shop/lib.analytics':
-        specifier: workspace:*
-        version: link:../../packages/lib.analytics
       '@adopt-dont-shop/lib.api':
         specifier: workspace:*
         version: link:../../packages/lib.api
@@ -1012,9 +1006,6 @@ importers:
       '@adopt-dont-shop/lib.api':
         specifier: workspace:*
         version: link:../lib.api
-      '@adopt-dont-shop/lib.types':
-        specifier: workspace:*
-        version: link:../lib.types
       '@tanstack/react-query':
         specifier: ^5.108.2
         version: 5.108.4(@types/react@19.3.0)(react@19.3.1)

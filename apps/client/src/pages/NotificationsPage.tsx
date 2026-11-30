@@ -2,7 +2,7 @@ import React from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { useAuth } from '@adopt-dont-shop/lib.auth';
 import { useNotifications } from '@/contexts/NotificationsContext';
-import { useAnalytics } from '@/contexts/AnalyticsContext';
+import { useStatsig } from '@/hooks/useStatsig';
 import {
   Button,
   EmptyState,
@@ -26,26 +26,18 @@ export const NotificationsPage: React.FC = () => {
     isLoadingMore,
     loadMore,
   } = useNotifications();
-  const { trackPageView, trackEvent } = useAnalytics();
+  const { logEvent } = useStatsig();
   const navigate = useNavigate();
 
   React.useEffect(() => {
     if (!isAuthenticated) {
       return;
     }
-    trackPageView('/notifications');
-    trackEvent({
-      category: 'notifications',
-      action: 'page_viewed',
-      label: 'notifications_page',
-      sessionId: 'notifications-session',
-      timestamp: new Date(),
-      properties: {
-        total_notifications: notifications.length,
-        unread_count: unreadCount,
-      },
+    logEvent('notifications_page_viewed', 1, {
+      total_notifications: notifications.length.toString(),
+      unread_count: unreadCount.toString(),
     });
-  }, [isAuthenticated, trackPageView, trackEvent, notifications.length, unreadCount]);
+  }, [isAuthenticated, logEvent, notifications.length, unreadCount]);
 
   if (!isAuthenticated) {
     return <Navigate to='/login' replace />;
@@ -55,15 +47,8 @@ export const NotificationsPage: React.FC = () => {
     const notificationId = notification.id;
     if (!isNotificationRead(notification)) {
       markAsRead(notificationId);
-      trackEvent({
-        category: 'notifications',
-        action: 'notification_read',
-        label: 'notification_clicked',
-        sessionId: 'notifications-session',
-        timestamp: new Date(),
-        properties: {
-          notification_id: notificationId,
-        },
+      logEvent('notification_read', 1, {
+        notification_id: notificationId,
       });
     }
     openTarget(notification.actionUrl);
@@ -84,15 +69,8 @@ export const NotificationsPage: React.FC = () => {
 
   const handleMarkAllAsRead = () => {
     markAllAsRead('bulk_mark_read');
-    trackEvent({
-      category: 'notifications',
-      action: 'mark_all_read',
-      label: 'bulk_action',
-      sessionId: 'notifications-session',
-      timestamp: new Date(),
-      properties: {
-        notifications_marked: unreadCount,
-      },
+    logEvent('notifications_mark_all_read', 1, {
+      notifications_marked: unreadCount.toString(),
     });
   };
 
