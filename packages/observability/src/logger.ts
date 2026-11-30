@@ -67,6 +67,7 @@ export const BASE_LOG_FIELDS = [
   'provider',
   'userId',
   'rescueId',
+  'actionId',
 ] as const;
 
 export type BaseLogField = (typeof BASE_LOG_FIELDS)[number];

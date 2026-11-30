@@ -174,7 +174,7 @@ describe('logModeratorAction', () => {
   });
 });
 
-describe('logModeratorAction - user sanctions through auth.ApplyUserSanction', () => {
+describe('logModeratorAction - user sanctions are requested through the outbox', () => {
   const SUSPEND_REQ: LogModeratorActionRequest = {
     ...VALID_LOG_REQ,
     actionType: ModerationV1.ModeratorActionType.MODERATOR_ACTION_TYPE_USER_SUSPENDED,
@@ -186,51 +186,62 @@ describe('logModeratorAction - user sanctions through auth.ApplyUserSanction', (
     targetUserId: 'usr-2',
   };
   // Action management alone is not enough to suspend or ban: the human also
-  // needs moderation.users.sanction (the service principal always has it).
+  // needs moderation.users.sanction.
   const SANCTIONER = makePrincipal({
     permissions: ['moderation.actions.manage', 'moderation.users.sanction'],
   });
-  const makeAuth = (applyUserSanction = vi.fn().mockResolvedValue(undefined)) => ({
-    applyUserSanction,
-    close: vi.fn(),
-  });
+  const publishedOf = (deps: HandlerDeps) =>
+    (deps as { _publish?: ReturnType<typeof vi.fn> })._publish!.mock.calls.map(
+      c => c[0] as { type: string; id: string; payload: Record<string, unknown> }
+    );
 
-  it('suspends the target user with the human moderator as actor, then publishes', async () => {
-    const { deps } = makeDeps([{ rows: [actionRow({ action_type: 'user_suspended' })] }]);
-    const auth = makeAuth();
-    await logModeratorAction(deps, SANCTIONER, SUSPEND_REQ, auth);
-    expect(auth.applyUserSanction).toHaveBeenCalledTimes(1);
-    expect(auth.applyUserSanction).toHaveBeenCalledWith({
+  it('stages a sanctionRequested event for a ban, in the same transaction as the action row', async () => {
+    const { deps } = makeDeps([
+      { rows: [actionRow({ action_id: 'act-9', action_type: 'user_banned' })] },
+    ]);
+    await logModeratorAction(deps, SANCTIONER, BAN_REQ);
+    const requested = publishedOf(deps).find(e => e.type === 'moderation.sanctionRequested');
+    expect(requested).toBeDefined();
+    expect(requested?.payload).toMatchObject({
       userId: 'usr-2',
-      kind: 'suspend',
-      reason: SUSPEND_REQ.reason,
+      kind: 'ban',
       actorUserId: SANCTIONER.userId,
-      expiresAt: undefined,
     });
-    const publish = (deps as { _publish?: ReturnType<typeof vi.fn> })._publish!;
-    expect(publish.mock.calls[0][0]).toMatchObject({ type: 'moderation.actionLogged' });
+    expect(requested?.payload.expiresAt).toBeUndefined();
+    // The id is derived from the action so a retried publish is deduplicated.
+    expect(requested?.id).toBe(`moderation.sanctionRequested.${requested?.payload.actionId}`);
   });
 
-  it('carries the suspension expiry to auth as an ISO timestamp', async () => {
+  it('carries the suspension expiry as an ISO timestamp', async () => {
     const { deps } = makeDeps([
       { rows: [actionRow({ action_type: 'user_suspended', duration: 7 })] },
     ]);
-    const auth = makeAuth();
     const before = Date.now();
-    await logModeratorAction(deps, SANCTIONER, { ...SUSPEND_REQ, duration: 7 }, auth);
-    const sent = auth.applyUserSanction.mock.calls[0][0] as { expiresAt: string };
+    await logModeratorAction(deps, SANCTIONER, { ...SUSPEND_REQ, duration: 7 });
+    const requested = publishedOf(deps).find(e => e.type === 'moderation.sanctionRequested');
+    expect(requested?.payload.kind).toBe('suspend');
     const sevenDays = 7 * 24 * 60 * 60 * 1000;
-    expect(new Date(sent.expiresAt).getTime()).toBeGreaterThanOrEqual(before + sevenDays);
-    expect(new Date(sent.expiresAt).getTime()).toBeLessThanOrEqual(Date.now() + sevenDays);
+    const expiresAt = new Date(String(requested?.payload.expiresAt)).getTime();
+    expect(expiresAt).toBeGreaterThanOrEqual(before + sevenDays);
+    expect(expiresAt).toBeLessThanOrEqual(Date.now() + sevenDays);
   });
 
-  it('bans through the same single call, with no expiry', async () => {
+  it('does not put the free-text reason in the event; the subscriber reads it from the action row', async () => {
     const { deps } = makeDeps([{ rows: [actionRow({ action_type: 'user_banned' })] }]);
-    const auth = makeAuth();
-    await logModeratorAction(deps, SANCTIONER, BAN_REQ, auth);
-    expect(auth.applyUserSanction).toHaveBeenCalledTimes(1);
-    expect(auth.applyUserSanction).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'usr-2', kind: 'ban', expiresAt: undefined })
+    await logModeratorAction(deps, SANCTIONER, BAN_REQ);
+    const requested = publishedOf(deps).find(e => e.type === 'moderation.sanctionRequested');
+    expect(requested?.payload).not.toHaveProperty('reason');
+  });
+
+  it('still records the action and its audit event alongside the request', async () => {
+    const { deps } = makeDeps([{ rows: [actionRow({ action_type: 'user_banned' })] }]);
+    await logModeratorAction(deps, SANCTIONER, BAN_REQ);
+    expect(publishedOf(deps).map(e => e.type)).toEqual(
+      expect.arrayContaining([
+        'moderation.actionLogged',
+        'moderation.actionTaken',
+        'moderation.sanctionRequested',
+      ])
     );
   });
 
@@ -241,43 +252,17 @@ describe('logModeratorAction - user sanctions through auth.ApplyUserSanction', (
     'refuses a %s from someone who can manage actions but not sanction users',
     async (_label, req) => {
       const { deps, query } = makeDeps([]);
-      const auth = makeAuth();
-      await expect(logModeratorAction(deps, makePrincipal(), req, auth)).rejects.toMatchObject({
+      await expect(logModeratorAction(deps, makePrincipal(), req)).rejects.toMatchObject({
         code: 'PERMISSION_DENIED',
       });
       expect(query).not.toHaveBeenCalled();
-      expect(auth.applyUserSanction).not.toHaveBeenCalled();
     }
   );
 
-  it('does not call auth for other action types', async () => {
+  it('stages no sanction request for other action types', async () => {
     const { deps } = makeDeps([{ rows: [actionRow()] }]);
-    const auth = makeAuth();
-    await logModeratorAction(deps, SANCTIONER, VALID_LOG_REQ, auth);
-    expect(auth.applyUserSanction).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['suspension', SUSPEND_REQ, 'user_suspended'],
-    ['ban', BAN_REQ, 'user_banned'],
-  ])('fails the whole %s (no event) when auth refuses', async (_label, req, actionType) => {
-    const { deps } = makeDeps([{ rows: [actionRow({ action_type: actionType })] }]);
-    const auth = makeAuth(vi.fn().mockRejectedValue({ code: 7, message: 'denied' }));
-    await expect(logModeratorAction(deps, SANCTIONER, req, auth)).rejects.toMatchObject({
-      code: 'PERMISSION_DENIED',
-    });
-    // withTransaction rolls back on throw; the event is only published after
-    // auth accepts, so nothing was queued.
-    expect((deps as { _publish?: unknown })._publish).toBeUndefined();
-  });
-
-  it('keeps UNAVAILABLE from auth so the gateway answers 503, not 500', async () => {
-    const { deps } = makeDeps([{ rows: [actionRow({ action_type: 'user_banned' })] }]);
-    const auth = makeAuth(vi.fn().mockRejectedValue({ code: 14, message: 'unavailable' }));
-    await expect(logModeratorAction(deps, SANCTIONER, BAN_REQ, auth)).rejects.toMatchObject({
-      code: 'UNAVAILABLE',
-    });
-    expect((deps as { _publish?: unknown })._publish).toBeUndefined();
+    await logModeratorAction(deps, SANCTIONER, VALID_LOG_REQ);
+    expect(publishedOf(deps).map(e => e.type)).not.toContain('moderation.sanctionRequested');
   });
 
   it.each([
@@ -286,7 +271,7 @@ describe('logModeratorAction - user sanctions through auth.ApplyUserSanction', (
   ])('rejects a %s with no target user before touching the database', async (_label, req) => {
     const { deps, query } = makeDeps([]);
     await expect(
-      logModeratorAction(deps, SANCTIONER, { ...req, targetUserId: undefined }, makeAuth())
+      logModeratorAction(deps, SANCTIONER, { ...req, targetUserId: undefined })
     ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
     expect(query).not.toHaveBeenCalled();
   });

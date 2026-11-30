@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { AuthV1 } from '@adopt-dont-shop/proto';
 
-import { createAuthClient, grpcStatusToHandlerCode } from './auth-client.js';
+import { createAuthClient } from './auth-client.js';
 
 describe('createAuthClient (moderation)', () => {
   let server: Server;
@@ -118,23 +118,5 @@ describe('createAuthClient (moderation)', () => {
     } finally {
       client.close();
     }
-  });
-});
-
-describe('grpcStatusToHandlerCode', () => {
-  it.each([
-    [status.INVALID_ARGUMENT, 'INVALID_ARGUMENT'],
-    [status.UNAUTHENTICATED, 'UNAUTHENTICATED'],
-    [status.PERMISSION_DENIED, 'PERMISSION_DENIED'],
-    [status.NOT_FOUND, 'NOT_FOUND'],
-    [status.UNAVAILABLE, 'UNAVAILABLE'],
-    [status.FAILED_PRECONDITION, 'FAILED_PRECONDITION'],
-    [status.DATA_LOSS, 'INTERNAL'],
-  ])('maps gRPC status %i to %s', (code, expected) => {
-    expect(grpcStatusToHandlerCode({ code })).toBe(expected);
-  });
-
-  it('maps a non-gRPC error to INTERNAL', () => {
-    expect(grpcStatusToHandlerCode(new Error('boom'))).toBe('INTERNAL');
   });
 });

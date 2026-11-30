@@ -31,7 +31,6 @@ import {
   type ModeratorActionRow,
 } from './action-evidence-mapper.js';
 import { HandlerError, type HandlerDeps } from './adapter.js';
-import { grpcStatusToHandlerCode, type AuthClient } from './auth-client.js';
 import { decodeCursor, encodeCursor, InvalidCursorError } from './cursor.js';
 import {
   actionTypeToDb,
@@ -77,8 +76,7 @@ function parseMetadataJson(raw: string | undefined): string {
 export async function logModeratorAction(
   deps: HandlerDeps,
   principal: Principal,
-  req: LogModeratorActionRequest,
-  authClient?: AuthClient
+  req: LogModeratorActionRequest
 ): Promise<LogModeratorActionResponse> {
   ensureModerationPermission(principal);
 
@@ -104,8 +102,9 @@ export async function logModeratorAction(
   const metadataJson = parseMetadataJson(req.metadataJson);
 
   // A user_suspended / user_banned action must really restrict the account
-  // (B11), which is an auth-service concern. Validate up front so a malformed
-  // request never opens a transaction.
+  // (B11), which is an auth-service concern applied after commit (see the
+  // sanctionRequested event below). Validate up front so a malformed request
+  // never opens a transaction.
   const suspendsUser = actionTypeDb === 'user_suspended';
   const bansUser = actionTypeDb === 'user_banned';
   if ((suspendsUser || bansUser) && (req.targetUserId === undefined || req.targetUserId === '')) {
@@ -119,9 +118,6 @@ export async function logModeratorAction(
   // to suspend or ban a user.
   if ((suspendsUser || bansUser) && !requirePermission(principal, MODERATION_USERS_SANCTION)) {
     throw new HandlerError('PERMISSION_DENIED', `'${MODERATION_USERS_SANCTION}' required`);
-  }
-  if ((suspendsUser || bansUser) && authClient === undefined) {
-    throw new HandlerError('INTERNAL', 'auth client not configured; cannot restrict a user');
   }
 
   // duration is a number of DAYS (the admin UI offers 1, 7, 30 or
@@ -166,27 +162,27 @@ export async function logModeratorAction(
       throw new HandlerError('INTERNAL', 'insert returned no rows');
     }
 
-    // The suspension runs inside the transaction: if auth rejects it the
-    // throw rolls back the action row and the queued event, so a failed
-    // sanction leaves nothing half-written.
-    // One auth call applies the whole sanction (a ban also ends every
-    // session) and records the audit event there. If auth refuses, the throw
-    // rolls back the action row and the queued events.
-    if ((suspendsUser || bansUser) && authClient !== undefined && req.targetUserId) {
-      try {
-        await authClient.applyUserSanction({
+    // Restricting the account is auth's write, so it never happens inside this
+    // transaction. `moderation.sanctionRequested` is staged in the outbox with
+    // the action row (both commit or neither does), and a subscriber
+    // (nats/sanction-requested.ts) calls auth.ApplyUserSanction after commit,
+    // retrying until auth accepts or permanently refuses it.
+    // For callers: this response means the action is RECORDED, not that the
+    // account is already restricted. If auth refuses for good, the action is
+    // deactivated (isActive=false) with an internal note and a failed
+    // moderation.actionTaken is audited.
+    if ((suspendsUser || bansUser) && req.targetUserId) {
+      publish({
+        type: 'moderation.sanctionRequested',
+        id: `moderation.sanctionRequested.${actionId}`,
+        payload: {
+          actionId,
           userId: req.targetUserId,
           kind: bansUser ? 'ban' : 'suspend',
-          reason: req.reason,
           actorUserId: principal.userId,
-          expiresAt: suspendsUser && expiresAt ? expiresAt : undefined,
-        });
-      } catch (err) {
-        throw new HandlerError(
-          grpcStatusToHandlerCode(err),
-          `could not ${bansUser ? 'ban' : 'suspend'} user ${req.targetUserId}: ${(err as Error).message}`
-        );
-      }
+          ...(suspendsUser && expiresAt ? { expiresAt } : {}),
+        },
+      });
     }
 
     publish({
@@ -232,17 +228,6 @@ export async function logModeratorAction(
     return { action: actionRowToProto(inserted.rows[0]) };
   });
 }
-
-// logModeratorAction needs the auth client to apply user_suspended; the gRPC
-// server closes over it here (same factory shape as rescue's pets client).
-export const makeLogModeratorAction =
-  (authClient: AuthClient) =>
-  (
-    deps: HandlerDeps,
-    principal: Principal,
-    req: LogModeratorActionRequest
-  ): Promise<LogModeratorActionResponse> =>
-    logModeratorAction(deps, principal, req, authClient);
 
 // --- ListModeratorActions --------------------------------------------
 

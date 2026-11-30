@@ -46,3 +46,19 @@ export type ApplicationSubmittedEvent = {
   // publisher without it still parses cleanly.
   whyAdopt?: string;
 };
+
+// moderation.sanctionRequested: published by service.moderation itself
+// (logModeratorAction) in the same transaction as the moderator_actions row,
+// and consumed by its own sanction subscriber, which calls auth. A
+// command-style event, not an audit event. The free-text reason is read from
+// the action row instead of travelling on the bus.
+export type SanctionRequestedEvent = {
+  actionId: string;
+  // The account to restrict.
+  userId: string;
+  kind: 'ban' | 'suspend';
+  // The human moderator, recorded as the audit actor in auth.
+  actorUserId: string;
+  // RFC 3339; suspend only. Omitted = indefinite.
+  expiresAt?: string;
+};
