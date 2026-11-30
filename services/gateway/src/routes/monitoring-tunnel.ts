@@ -9,7 +9,9 @@
 // Only envelopes for the configured project are forwarded: the envelope
 // header's DSN must carry the same public key and project id as
 // SENTRY_TUNNEL_DSN, so the route cannot be used to reach any other host or
-// project. The body is never parsed past that header line and never logged.
+// project. Only the item types the SPAs' SDK config produces are forwarded:
+// the route reads each item's header line to check its type, never parses the
+// payloads, and never logs the body.
 //
 // Public and CSRF-exempt: error reports are sent before sign-in and by the
 // SDK's own fetch, which carries no CSRF header. Accepting a report changes no
@@ -21,14 +23,27 @@ import type { ServiceLogger } from '../logger.js';
 
 export const MONITORING_TUNNEL_PATH = '/api/v1/monitoring/errors';
 
-// Browser envelopes are small (an error event with breadcrumbs is a few KB).
-// 1 MB leaves room for a large stack trace without accepting replays or
-// attachments wholesale.
-const MAX_ENVELOPE_BYTES = 1024 * 1024;
+// Browser envelopes are small: an error event with the default 100 breadcrumbs
+// is tens of KB at most. Replays and attachments are not sent (see below).
+export const MAX_ENVELOPE_BYTES = 200 * 1024;
 const UPSTREAM_TIMEOUT_MS = 5000;
-// Per source IP. A page that throws in a loop is capped here; the SDK backs
-// off on 429 by itself.
-const TUNNEL_RATE_LIMIT = { max: 60, timeWindow: '1 minute' } as const;
+// Per source IP. A page load sends a few envelopes (a session, its errors, a
+// client report), and the SDK sends a session update on each in-app
+// navigation, so 30 leaves room for a busy tab or a shared address while a
+// page that throws in a loop is still capped. The SDK backs off on 429.
+const TUNNEL_RATE_LIMIT = { max: 30, timeWindow: '1 minute' } as const;
+
+// The item types the SPAs send (packages/lib.observability/src/sentry.ts):
+// error events, sampled transactions (tracesSampleRate), release-health
+// sessions and the SDK's client reports. Replays, attachments, profiles,
+// feedback and logs are not enabled there, so they are refused.
+export const ALLOWED_ITEM_TYPES: ReadonlySet<string> = new Set([
+  'event',
+  'transaction',
+  'session',
+  'sessions',
+  'client_report',
+]);
 
 // The response headers the SDK reads to back off when GlitchTip rate-limits it.
 const PASSTHROUGH_HEADERS = ['retry-after', 'x-sentry-rate-limits'] as const;
@@ -86,6 +101,72 @@ export const envelopeMatchesDsn = (envelope: string, expected: SentryDsn): boole
   return dsn?.publicKey === expected.publicKey && dsn.projectId === expected.projectId;
 };
 
+const NEWLINE = 0x0a;
+
+const lineEndFrom = (buf: Buffer, from: number): number => {
+  const end = buf.indexOf(NEWLINE, from);
+  return end === -1 ? buf.length : end;
+};
+
+const parseItemHeader = (line: string): { type: string; length?: number } | undefined => {
+  let header: unknown;
+  try {
+    header = JSON.parse(line);
+  } catch {
+    return undefined;
+  }
+  if (typeof header !== 'object' || header === null || !('type' in header)) {
+    return undefined;
+  }
+  if (typeof header.type !== 'string') {
+    return undefined;
+  }
+  if (!('length' in header) || header.length === undefined) {
+    return { type: header.type };
+  }
+  const { length } = header;
+  return typeof length === 'number' && Number.isInteger(length) && length >= 0
+    ? { type: header.type, length }
+    : undefined;
+};
+
+// The item types in a Sentry envelope, read from the item header lines only.
+// An envelope is the envelope header line, then per item a header line and a
+// payload that is either `length` bytes (when the item header gives it) or the
+// rest of the line. Returns undefined for anything malformed.
+export const envelopeItemTypes = (envelope: Buffer): string[] | undefined => {
+  const types: string[] = [];
+  let offset = lineEndFrom(envelope, 0) + 1;
+  // A loop, not recursion: one envelope can hold thousands of tiny items.
+  while (offset < envelope.length) {
+    const headerEnd = lineEndFrom(envelope, offset);
+    const headerLine = envelope.toString('utf8', offset, headerEnd);
+    if (headerLine.trim() === '' && headerEnd >= envelope.length - 1) {
+      // A trailing newline after the last item.
+      return types;
+    }
+    const header = parseItemHeader(headerLine);
+    if (!header) {
+      return undefined;
+    }
+    types.push(header.type);
+    const payloadStart = headerEnd + 1;
+    const payloadEnd =
+      header.length === undefined
+        ? lineEndFrom(envelope, payloadStart)
+        : payloadStart + header.length;
+    if (payloadEnd > envelope.length) {
+      return undefined;
+    }
+    offset = payloadEnd + 1;
+  }
+  return types;
+};
+
+// True when every item in the envelope is a type the SPAs send.
+export const envelopeHasOnlyAllowedItems = (envelope: Buffer): boolean =>
+  envelopeItemTypes(envelope)?.every(type => ALLOWED_ITEM_TYPES.has(type)) ?? false;
+
 export type MonitoringTunnelConfig = {
   dsn: SentryDsn;
   logger: ServiceLogger;
@@ -125,6 +206,9 @@ export const registerMonitoringTunnelRoutes = async (
         const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
         if (!envelopeMatchesDsn(body.toString('utf8'), dsn)) {
           return reply.code(400).send({ error: 'unknown project' });
+        }
+        if (!envelopeHasOnlyAllowedItems(body)) {
+          return reply.code(400).send({ error: 'unsupported envelope item' });
         }
 
         let upstream: Response;

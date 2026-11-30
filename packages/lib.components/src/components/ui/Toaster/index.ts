@@ -1,5 +1,4 @@
 export { Toaster } from './Toaster';
-export type { ToasterProps } from './Toaster';
-// Re-export sonner's `toast` function so consumers have a single import
-// surface for both the provider and the imperative API.
-export { toast } from 'sonner';
+export type { ToasterPosition, ToasterProps } from './Toaster';
+export { toast } from './toast-store';
+export type { ToastAction, ToastOptions, ToastType } from './toast-store';

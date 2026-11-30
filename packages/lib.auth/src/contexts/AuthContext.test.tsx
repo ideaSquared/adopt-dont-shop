@@ -38,7 +38,7 @@ vi.mock('@adopt-dont-shop/lib.api', () => ({
 }));
 
 // C2-5: stub the toast bridge so the session-expired notification is
-// observable without dragging in sonner's real toast machinery.
+// observable without dragging in the real toast machinery.
 const mockToastError = vi.hoisted(() => vi.fn());
 // ADS-914 follow-up: same idea for the backup-codes-exhausted warning.
 const mockToastWarning = vi.hoisted(() => vi.fn());

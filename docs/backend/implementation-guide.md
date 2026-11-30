@@ -267,7 +267,7 @@ The root `docker-compose.prod.yml` overlay exercises this path end-to-end — se
 
 The gateway is the only HTTP edge. Domain logic lives in a gRPC microservice; the gateway route translates REST → gRPC.
 
-1. **Define / extend the proto** in `packages/proto/proto/<domain>.v1.proto`, regenerate (`pnpm exec turbo build --filter=@adopt-dont-shop/proto`), and implement the new RPC in `services/<domain>/src/grpc/handlers.ts` with a co-located `*.test.ts`.
+1. **Define / extend the proto** in `packages/proto/proto/adopt_dont_shop/<domain>/v1/<name>.proto` (file basenames are per-domain, not uniform: `auth/v1/auth.proto`, `pets/v1/pet.proto`, `matching/v1/matching.proto`), regenerate (`pnpm exec turbo build --filter=@adopt-dont-shop/proto`), and implement the new RPC in `services/<domain>/src/grpc/handlers.ts` with a co-located `*.test.ts`.
 2. **Add the gateway route** in `services/gateway/src/routes/<domain>.ts` — register a Fastify route that validates input with the shared zod schemas in `lib.validation`, calls the gRPC client, and maps the response with the generated proto JSON helpers.
 3. **Wire the route** in `services/gateway/src/server.ts` (or its existing per-domain registration helper).
 4. **Permission-gate inside the handler.** The gateway does not enforce permissions — it only

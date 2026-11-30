@@ -3,7 +3,7 @@
  * calling `toast.success` displays a message to the user.
  *
  * The global setup-tests.ts mocks @adopt-dont-shop/lib.components, so we
- * unmock it for this file to exercise the real sonner-backed exports.
+ * unmock it for this file to exercise the real toast exports.
  */
 import { render, screen, act } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
