@@ -9,7 +9,9 @@ import {
 } from '@adopt-dont-shop/service-bootstrap';
 
 import { loadConfig } from './config.js';
+import { createAuthClient, type AuthClient } from './grpc/auth-client.js';
 import { startGrpcServer, type RunningGrpcServer } from './grpc/server.js';
+import { registerSanctionSubscriber } from './nats/sanction-requested.js';
 import { registerSubscribers } from './nats/subscribers.js';
 import { createServer } from './server.js';
 
@@ -19,6 +21,7 @@ const main = async (): Promise<void> => {
   let nats: NatsConnection | undefined;
   let pool: ReturnType<typeof createDbClient> | undefined;
   let grpc: RunningGrpcServer | undefined;
+  let authClient: AuthClient | undefined;
   let grpcReady = false;
 
   try {
@@ -65,6 +68,11 @@ const main = async (): Promise<void> => {
     // connection on shutdown.
     registerSubscribers({ nats, deps: { pool, nats }, logger });
 
+    // Applies suspend/ban requests to auth after the moderation transaction
+    // commits (moderation.sanctionRequested). The client is closed in teardown.
+    authClient = createAuthClient({ address: config.authGrpcUrl });
+    registerSanctionSubscriber({ nats, deps: { pool, nats }, authClient, logger });
+
     const httpServer = createServer({
       config,
       logger,
@@ -83,6 +91,7 @@ const main = async (): Promise<void> => {
 
     const teardown = (): Promise<void> => {
       outboxRelay.stop();
+      authClient?.close();
       return runServiceShutdown({ httpServer, grpc, nats, pool, logger });
     };
 

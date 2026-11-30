@@ -51,6 +51,7 @@ describe('moderation migrations', () => {
     '010_make_reporter_id_nullable.ts',
     '011_add_sanction_acknowledged_at.ts',
     '013_create_event_outbox.ts',
+    '014_create_processed_events.ts',
   ])('%s exports `up` and `down` functions', async filename => {
     const mod = (await import(`./${filename}`)) as {
       up: unknown;
