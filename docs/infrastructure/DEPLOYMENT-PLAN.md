@@ -149,7 +149,7 @@ Build-time-only secret (`build-and-push` in `deploy.yml`, not shipped to the hos
                 .env, .last_sha, secrets/
 ```
 
-`.last_sha` and `secrets/*` are written by the deploy workflow; do not hand-edit them. **ADS-1312**: everything else listed above is now `scp`'d fresh by `deploy.yml`/`rollback.yml` on every run (see "Repo files"), so it no longer needs a manual copy — only `.env`, the alerting secret files under `production/observability/alertmanager/secrets/`, `gateway/staging-access/` and the initial directory skeleton are hand-provisioned. The host `.env` files carry only non-secret config; `DEPLOY_SHA` is written by the deploy workflow on each run. Their contents are in STAGING-SETUP.md step 4 and PRODUCTION-SETUP.md step 6.
+`.last_sha` and `secrets/*` are written by the deploy workflow; do not hand-edit them. **ADS-1312**: everything else listed above is now `scp`'d fresh by `deploy.yml`/`rollback.yml` on every run (see "Repo files"), so it no longer needs a manual copy — only `.env`, the alerting secret files under `production/observability/alertmanager/secrets/` and the initial directory skeleton are hand-provisioned. The host `.env` files carry only non-secret config; `DEPLOY_SHA` is written by the deploy workflow on each run. Their contents are in STAGING-SETUP.md step 4 and PRODUCTION-SETUP.md step 6.
 
 ### Network exposure
 

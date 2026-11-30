@@ -68,6 +68,11 @@ export PROD_HOSTNAME=<the production hostname>
    - `Timeout during connect` / HTTP-01 challenge fails → the ACME server can't
      reach `http://$PROD_HOSTNAME/.well-known/acme-challenge/...`. nginx isn't
      serving the webroot, or DNS / firewall on 80 is broken.
+   - A challenge fails for one name only → that name no longer points at this
+     server. One failing name fails the renewal of the whole certificate, the
+     apex included. The staging hostnames are the known case: they go through
+     the Cloudflare Tunnel (STAGING-SETUP.md step 7) and must not be on this
+     certificate. Reissue it without them: Mitigation step 4.
    - `too many certificates already issued` → Let's Encrypt rate limit; wait it
      out, don't loop `--force-renewal`.
    - No recent output at all → the container died; restart it.
@@ -112,6 +117,20 @@ renewal` (nothing to do). A challenge failure prints the reason — fix it (port
    ```bash
    docker compose -f docker-compose.gateway.yml up -d certbot
    ```
+
+4. **If the certificate lists a name that no longer points at this server**,
+   reissue it with only the names that do. List the names, then pass a `-d` for
+   each one to keep, `adoptdontshop.app` first, and answer `U` (update) when
+   certbot asks:
+
+   ```bash
+   docker compose -f docker-compose.gateway.yml run --rm --no-deps --entrypoint certbot certbot certificates
+   docker compose -f docker-compose.gateway.yml run --rm --no-deps --entrypoint certbot certbot certonly \
+     --webroot -w /var/www/certbot --cert-name adoptdontshop.app \
+     -d adoptdontshop.app -d www.adoptdontshop.app
+   ```
+
+   Then reload nginx (step 2).
 
 ## Verify
 
