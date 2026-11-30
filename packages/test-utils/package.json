@@ -35,10 +35,10 @@
     "@adopt-dont-shop/db": "workspace:*",
     "@adopt-dont-shop/lib.types": "workspace:*",
     "@grpc/grpc-js": "^1.14.7",
-    "nats": "^2.29.3",
-    "pg": "^8.23.1",
+    "nats": "catalog:",
+    "pg": "catalog:",
     "tsx": "^4.23.15",
-    "vitest": "^5.1.1"
+    "vitest": "catalog:"
   },
   "devDependencies": {
     "@adopt-dont-shop/proto": "workspace:*",

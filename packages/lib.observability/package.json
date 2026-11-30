@@ -50,7 +50,7 @@
   },
   "devDependencies": {
     "@adopt-dont-shop/eslint-config-base": "workspace:*",
-    "@types/react": "^19.3.0",
+    "@types/react": "catalog:",
     "react": "catalog:"
   },
   "peerDependencies": {

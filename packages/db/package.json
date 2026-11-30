@@ -37,8 +37,8 @@
   },
   "dependencies": {
     "@adopt-dont-shop/observability": "workspace:*",
-    "node-pg-migrate": "^9.0.0",
-    "pg": "^8.23.1"
+    "node-pg-migrate": "catalog:",
+    "pg": "catalog:"
   },
   "devDependencies": {
     "@types/pg": "^8.23.1"
