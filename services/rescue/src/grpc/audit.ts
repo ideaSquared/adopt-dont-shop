@@ -5,10 +5,22 @@
 import { randomUUID } from 'node:crypto';
 
 export type RescueAudit = {
-  aggregateType: 'rescue' | 'staff_member';
+  aggregateType:
+    'rescue' | 'staff_member' | 'recruitment_application' | 'recruitment_retention_run';
   aggregateId: string;
-  action: 'delete' | 'verify' | 'reject' | 'updateStatus' | 'create' | 'update' | 'remove';
-  actorUserId: string;
+  action:
+    | 'delete'
+    | 'verify'
+    | 'reject'
+    | 'updateStatus'
+    | 'create'
+    | 'update'
+    | 'remove'
+    | 'submit'
+    | 'approve'
+    | 'retention_purge';
+  // Omitted for system actions (scheduled jobs); the audit insert stores NULL.
+  actorUserId?: string;
   details: Record<string, unknown>;
 };
 

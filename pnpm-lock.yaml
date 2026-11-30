@@ -2730,6 +2730,9 @@ importers:
       '@adopt-dont-shop/proto':
         specifier: workspace:*
         version: link:../../packages/proto
+      '@adopt-dont-shop/scheduler':
+        specifier: workspace:*
+        version: link:../../packages/scheduler
       '@adopt-dont-shop/seed-faker':
         specifier: workspace:*
         version: link:../../packages/seed-faker
@@ -2751,6 +2754,9 @@ importers:
       pg:
         specifier: 'catalog:'
         version: 8.23.1
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
     devDependencies:
       '@adopt-dont-shop/eslint-config-node':
         specifier: workspace:*

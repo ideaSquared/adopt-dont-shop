@@ -57,6 +57,12 @@ import {
   reorderApplicationQuestions,
   updateApplicationQuestion,
 } from './application-question-handlers.js';
+import {
+  decideRecruitmentApplication,
+  listRecruitmentApplications,
+  setRecruitmentAcceptance,
+  submitRecruitmentApplication,
+} from './recruitment-handlers.js';
 import { checkSelfErasure } from './self-erasure-handlers.js';
 import { createPetsClient, type PetsClient } from './pets-client.js';
 
@@ -122,9 +128,13 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     sendRescueEmail: adapt(sendRescueEmail, { deps, logger }),
     listRescueInvitations: adapt(listRescueInvitations, { deps, logger }),
     cancelRescueInvitation: adapt(cancelRescueInvitation, { deps, logger }),
+    submitRecruitmentApplication: adapt(submitRecruitmentApplication, { deps, logger }),
+    listRecruitmentApplications: adapt(listRecruitmentApplications, { deps, logger }),
+    decideRecruitmentApplication: adapt(decideRecruitmentApplication, { deps, logger }),
+    setRecruitmentAcceptance: adapt(setRecruitmentAcceptance, { deps, logger }),
   });
 
-  logger.info('gRPC RescueService registered', { count: 33, grpcPort: config.grpcPort });
+  logger.info('gRPC RescueService registered', { count: 37, grpcPort: config.grpcPort });
 
   return server;
 };

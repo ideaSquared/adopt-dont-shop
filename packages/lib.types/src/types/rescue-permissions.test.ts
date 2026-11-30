@@ -6,6 +6,9 @@ import {
   MODERATION_REPORTS_VIEW,
   MODERATION_USERS_SANCTION,
   ADMIN_SYSTEM_SETTINGS,
+  FOSTER_CREATE,
+  FOSTER_READ,
+  FOSTER_UPDATE,
   RescuePermissions,
   RescuePermissionGroups,
 } from './rescue-permissions';
@@ -18,6 +21,13 @@ describe('rescue permission constants', () => {
     expect(MODERATION_REPORTS_VIEW).toBe('moderation.reports.view');
     expect(MODERATION_USERS_SANCTION).toBe('moderation.users.sanction');
     expect(ADMIN_SYSTEM_SETTINGS).toBe('admin.system_settings');
+  });
+
+  it('names the foster permissions seeded for rescue staff', () => {
+    expect(FOSTER_CREATE).toBe('foster.create');
+    expect(FOSTER_READ).toBe('foster.read');
+    expect(FOSTER_UPDATE).toBe('foster.update');
+    expect(RescuePermissions.FOSTER_READ).toBe(FOSTER_READ);
   });
 });
 

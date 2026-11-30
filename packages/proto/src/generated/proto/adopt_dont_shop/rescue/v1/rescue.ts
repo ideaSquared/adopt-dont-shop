@@ -220,6 +220,96 @@ export function fosterEndOutcomeToJSON(object: FosterEndOutcome): string {
   }
 }
 
+export enum RecruitmentKind {
+  RECRUITMENT_KIND_UNSPECIFIED = 0,
+  RECRUITMENT_KIND_FOSTER = 1,
+  RECRUITMENT_KIND_VOLUNTEER = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function recruitmentKindFromJSON(object: any): RecruitmentKind {
+  switch (object) {
+    case 0:
+    case "RECRUITMENT_KIND_UNSPECIFIED":
+      return RecruitmentKind.RECRUITMENT_KIND_UNSPECIFIED;
+    case 1:
+    case "RECRUITMENT_KIND_FOSTER":
+      return RecruitmentKind.RECRUITMENT_KIND_FOSTER;
+    case 2:
+    case "RECRUITMENT_KIND_VOLUNTEER":
+      return RecruitmentKind.RECRUITMENT_KIND_VOLUNTEER;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return RecruitmentKind.UNRECOGNIZED;
+  }
+}
+
+export function recruitmentKindToJSON(object: RecruitmentKind): string {
+  switch (object) {
+    case RecruitmentKind.RECRUITMENT_KIND_UNSPECIFIED:
+      return "RECRUITMENT_KIND_UNSPECIFIED";
+    case RecruitmentKind.RECRUITMENT_KIND_FOSTER:
+      return "RECRUITMENT_KIND_FOSTER";
+    case RecruitmentKind.RECRUITMENT_KIND_VOLUNTEER:
+      return "RECRUITMENT_KIND_VOLUNTEER";
+    case RecruitmentKind.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+export enum RecruitmentStatus {
+  RECRUITMENT_STATUS_UNSPECIFIED = 0,
+  RECRUITMENT_STATUS_SUBMITTED = 1,
+  RECRUITMENT_STATUS_APPROVED = 2,
+  RECRUITMENT_STATUS_DECLINED = 3,
+  RECRUITMENT_STATUS_WITHDRAWN = 4,
+  UNRECOGNIZED = -1,
+}
+
+export function recruitmentStatusFromJSON(object: any): RecruitmentStatus {
+  switch (object) {
+    case 0:
+    case "RECRUITMENT_STATUS_UNSPECIFIED":
+      return RecruitmentStatus.RECRUITMENT_STATUS_UNSPECIFIED;
+    case 1:
+    case "RECRUITMENT_STATUS_SUBMITTED":
+      return RecruitmentStatus.RECRUITMENT_STATUS_SUBMITTED;
+    case 2:
+    case "RECRUITMENT_STATUS_APPROVED":
+      return RecruitmentStatus.RECRUITMENT_STATUS_APPROVED;
+    case 3:
+    case "RECRUITMENT_STATUS_DECLINED":
+      return RecruitmentStatus.RECRUITMENT_STATUS_DECLINED;
+    case 4:
+    case "RECRUITMENT_STATUS_WITHDRAWN":
+      return RecruitmentStatus.RECRUITMENT_STATUS_WITHDRAWN;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return RecruitmentStatus.UNRECOGNIZED;
+  }
+}
+
+export function recruitmentStatusToJSON(object: RecruitmentStatus): string {
+  switch (object) {
+    case RecruitmentStatus.RECRUITMENT_STATUS_UNSPECIFIED:
+      return "RECRUITMENT_STATUS_UNSPECIFIED";
+    case RecruitmentStatus.RECRUITMENT_STATUS_SUBMITTED:
+      return "RECRUITMENT_STATUS_SUBMITTED";
+    case RecruitmentStatus.RECRUITMENT_STATUS_APPROVED:
+      return "RECRUITMENT_STATUS_APPROVED";
+    case RecruitmentStatus.RECRUITMENT_STATUS_DECLINED:
+      return "RECRUITMENT_STATUS_DECLINED";
+    case RecruitmentStatus.RECRUITMENT_STATUS_WITHDRAWN:
+      return "RECRUITMENT_STATUS_WITHDRAWN";
+    case RecruitmentStatus.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export enum ApplicationQuestionScope {
   APPLICATION_QUESTION_SCOPE_UNSPECIFIED = 0,
   APPLICATION_QUESTION_SCOPE_CORE = 1,
@@ -716,6 +806,68 @@ export interface EndFosterPlacementRequest {
 
 export interface EndFosterPlacementResponse {
   placement?: FosterPlacement | undefined;
+}
+
+export interface RecruitmentApplication {
+  applicationId: string;
+  rescueId: string;
+  userId: string;
+  kind: RecruitmentKind;
+  status: RecruitmentStatus;
+  /**
+   * The applicant's validated answers as a JSON object: reason, experience,
+   * hasOtherPets, hasChildren, speciesComfort, availability.
+   */
+  answersJson: string;
+  decidedBy?: string | undefined;
+  decidedAt?: string | undefined;
+  decisionNote?: string | undefined;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SubmitRecruitmentApplicationRequest {
+  rescueId: string;
+  kind: RecruitmentKind;
+  answersJson: string;
+}
+
+export interface SubmitRecruitmentApplicationResponse {
+  application?: RecruitmentApplication | undefined;
+}
+
+export interface ListRecruitmentApplicationsRequest {
+  rescueId: string;
+  /** UNSPECIFIED = no filter. */
+  kindFilter: RecruitmentKind;
+  statusFilter: RecruitmentStatus;
+}
+
+export interface ListRecruitmentApplicationsResponse {
+  applications: RecruitmentApplication[];
+}
+
+export interface DecideRecruitmentApplicationRequest {
+  applicationId: string;
+  /** Only APPROVED or DECLINED are accepted. */
+  decision: RecruitmentStatus;
+  decisionNote?: string | undefined;
+}
+
+export interface DecideRecruitmentApplicationResponse {
+  application?: RecruitmentApplication | undefined;
+}
+
+export interface SetRecruitmentAcceptanceRequest {
+  rescueId: string;
+  acceptsFosterApplications?: boolean | undefined;
+  acceptsVolunteerApplications?: boolean | undefined;
+}
+
+/** The switches after the update. */
+export interface SetRecruitmentAcceptanceResponse {
+  acceptsFosterApplications: boolean;
+  acceptsVolunteerApplications: boolean;
 }
 
 export interface GetInvitationByTokenRequest {
@@ -6573,6 +6725,1059 @@ export const EndFosterPlacementResponse: MessageFns<EndFosterPlacementResponse> 
   },
 };
 
+function createBaseRecruitmentApplication(): RecruitmentApplication {
+  return {
+    applicationId: "",
+    rescueId: "",
+    userId: "",
+    kind: 0,
+    status: 0,
+    answersJson: "",
+    decidedBy: undefined,
+    decidedAt: undefined,
+    decisionNote: undefined,
+    createdAt: "",
+    updatedAt: "",
+  };
+}
+
+export const RecruitmentApplication: MessageFns<RecruitmentApplication> = {
+  encode(message: RecruitmentApplication, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.rescueId !== "") {
+      writer.uint32(18).string(message.rescueId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(26).string(message.userId);
+    }
+    if (message.kind !== 0) {
+      writer.uint32(32).int32(message.kind);
+    }
+    if (message.status !== 0) {
+      writer.uint32(40).int32(message.status);
+    }
+    if (message.answersJson !== "") {
+      writer.uint32(50).string(message.answersJson);
+    }
+    if (message.decidedBy !== undefined) {
+      writer.uint32(58).string(message.decidedBy);
+    }
+    if (message.decidedAt !== undefined) {
+      writer.uint32(66).string(message.decidedAt);
+    }
+    if (message.decisionNote !== undefined) {
+      writer.uint32(74).string(message.decisionNote);
+    }
+    if (message.createdAt !== "") {
+      writer.uint32(82).string(message.createdAt);
+    }
+    if (message.updatedAt !== "") {
+      writer.uint32(90).string(message.updatedAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RecruitmentApplication {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRecruitmentApplication();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.kind = reader.int32() as any;
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.answersJson = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.decidedBy = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.decidedAt = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.decisionNote = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.createdAt = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.updatedAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RecruitmentApplication {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      kind: isSet(object.kind) ? recruitmentKindFromJSON(object.kind) : 0,
+      status: isSet(object.status) ? recruitmentStatusFromJSON(object.status) : 0,
+      answersJson: isSet(object.answersJson)
+        ? globalThis.String(object.answersJson)
+        : isSet(object.answers_json)
+        ? globalThis.String(object.answers_json)
+        : "",
+      decidedBy: isSet(object.decidedBy)
+        ? globalThis.String(object.decidedBy)
+        : isSet(object.decided_by)
+        ? globalThis.String(object.decided_by)
+        : undefined,
+      decidedAt: isSet(object.decidedAt)
+        ? globalThis.String(object.decidedAt)
+        : isSet(object.decided_at)
+        ? globalThis.String(object.decided_at)
+        : undefined,
+      decisionNote: isSet(object.decisionNote)
+        ? globalThis.String(object.decisionNote)
+        : isSet(object.decision_note)
+        ? globalThis.String(object.decision_note)
+        : undefined,
+      createdAt: isSet(object.createdAt)
+        ? globalThis.String(object.createdAt)
+        : isSet(object.created_at)
+        ? globalThis.String(object.created_at)
+        : "",
+      updatedAt: isSet(object.updatedAt)
+        ? globalThis.String(object.updatedAt)
+        : isSet(object.updated_at)
+        ? globalThis.String(object.updated_at)
+        : "",
+    };
+  },
+
+  toJSON(message: RecruitmentApplication): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.kind !== 0) {
+      obj.kind = recruitmentKindToJSON(message.kind);
+    }
+    if (message.status !== 0) {
+      obj.status = recruitmentStatusToJSON(message.status);
+    }
+    if (message.answersJson !== "") {
+      obj.answersJson = message.answersJson;
+    }
+    if (message.decidedBy !== undefined) {
+      obj.decidedBy = message.decidedBy;
+    }
+    if (message.decidedAt !== undefined) {
+      obj.decidedAt = message.decidedAt;
+    }
+    if (message.decisionNote !== undefined) {
+      obj.decisionNote = message.decisionNote;
+    }
+    if (message.createdAt !== "") {
+      obj.createdAt = message.createdAt;
+    }
+    if (message.updatedAt !== "") {
+      obj.updatedAt = message.updatedAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RecruitmentApplication>, I>>(base?: I): RecruitmentApplication {
+    return RecruitmentApplication.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RecruitmentApplication>, I>>(object: I): RecruitmentApplication {
+    const message = createBaseRecruitmentApplication();
+    message.applicationId = object.applicationId ?? "";
+    message.rescueId = object.rescueId ?? "";
+    message.userId = object.userId ?? "";
+    message.kind = object.kind ?? 0;
+    message.status = object.status ?? 0;
+    message.answersJson = object.answersJson ?? "";
+    message.decidedBy = object.decidedBy ?? undefined;
+    message.decidedAt = object.decidedAt ?? undefined;
+    message.decisionNote = object.decisionNote ?? undefined;
+    message.createdAt = object.createdAt ?? "";
+    message.updatedAt = object.updatedAt ?? "";
+    return message;
+  },
+};
+
+function createBaseSubmitRecruitmentApplicationRequest(): SubmitRecruitmentApplicationRequest {
+  return { rescueId: "", kind: 0, answersJson: "" };
+}
+
+export const SubmitRecruitmentApplicationRequest: MessageFns<SubmitRecruitmentApplicationRequest> = {
+  encode(message: SubmitRecruitmentApplicationRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.kind !== 0) {
+      writer.uint32(16).int32(message.kind);
+    }
+    if (message.answersJson !== "") {
+      writer.uint32(26).string(message.answersJson);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SubmitRecruitmentApplicationRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSubmitRecruitmentApplicationRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.kind = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.answersJson = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SubmitRecruitmentApplicationRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      kind: isSet(object.kind) ? recruitmentKindFromJSON(object.kind) : 0,
+      answersJson: isSet(object.answersJson)
+        ? globalThis.String(object.answersJson)
+        : isSet(object.answers_json)
+        ? globalThis.String(object.answers_json)
+        : "",
+    };
+  },
+
+  toJSON(message: SubmitRecruitmentApplicationRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.kind !== 0) {
+      obj.kind = recruitmentKindToJSON(message.kind);
+    }
+    if (message.answersJson !== "") {
+      obj.answersJson = message.answersJson;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SubmitRecruitmentApplicationRequest>, I>>(
+    base?: I,
+  ): SubmitRecruitmentApplicationRequest {
+    return SubmitRecruitmentApplicationRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SubmitRecruitmentApplicationRequest>, I>>(
+    object: I,
+  ): SubmitRecruitmentApplicationRequest {
+    const message = createBaseSubmitRecruitmentApplicationRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.kind = object.kind ?? 0;
+    message.answersJson = object.answersJson ?? "";
+    return message;
+  },
+};
+
+function createBaseSubmitRecruitmentApplicationResponse(): SubmitRecruitmentApplicationResponse {
+  return { application: undefined };
+}
+
+export const SubmitRecruitmentApplicationResponse: MessageFns<SubmitRecruitmentApplicationResponse> = {
+  encode(message: SubmitRecruitmentApplicationResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.application !== undefined) {
+      RecruitmentApplication.encode(message.application, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SubmitRecruitmentApplicationResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSubmitRecruitmentApplicationResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.application = RecruitmentApplication.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SubmitRecruitmentApplicationResponse {
+    return { application: isSet(object.application) ? RecruitmentApplication.fromJSON(object.application) : undefined };
+  },
+
+  toJSON(message: SubmitRecruitmentApplicationResponse): unknown {
+    const obj: any = {};
+    if (message.application !== undefined) {
+      obj.application = RecruitmentApplication.toJSON(message.application);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SubmitRecruitmentApplicationResponse>, I>>(
+    base?: I,
+  ): SubmitRecruitmentApplicationResponse {
+    return SubmitRecruitmentApplicationResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SubmitRecruitmentApplicationResponse>, I>>(
+    object: I,
+  ): SubmitRecruitmentApplicationResponse {
+    const message = createBaseSubmitRecruitmentApplicationResponse();
+    message.application = (object.application !== undefined && object.application !== null)
+      ? RecruitmentApplication.fromPartial(object.application)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseListRecruitmentApplicationsRequest(): ListRecruitmentApplicationsRequest {
+  return { rescueId: "", kindFilter: 0, statusFilter: 0 };
+}
+
+export const ListRecruitmentApplicationsRequest: MessageFns<ListRecruitmentApplicationsRequest> = {
+  encode(message: ListRecruitmentApplicationsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.kindFilter !== 0) {
+      writer.uint32(16).int32(message.kindFilter);
+    }
+    if (message.statusFilter !== 0) {
+      writer.uint32(24).int32(message.statusFilter);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListRecruitmentApplicationsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListRecruitmentApplicationsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.kindFilter = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.statusFilter = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListRecruitmentApplicationsRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      kindFilter: isSet(object.kindFilter)
+        ? recruitmentKindFromJSON(object.kindFilter)
+        : isSet(object.kind_filter)
+        ? recruitmentKindFromJSON(object.kind_filter)
+        : 0,
+      statusFilter: isSet(object.statusFilter)
+        ? recruitmentStatusFromJSON(object.statusFilter)
+        : isSet(object.status_filter)
+        ? recruitmentStatusFromJSON(object.status_filter)
+        : 0,
+    };
+  },
+
+  toJSON(message: ListRecruitmentApplicationsRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.kindFilter !== 0) {
+      obj.kindFilter = recruitmentKindToJSON(message.kindFilter);
+    }
+    if (message.statusFilter !== 0) {
+      obj.statusFilter = recruitmentStatusToJSON(message.statusFilter);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListRecruitmentApplicationsRequest>, I>>(
+    base?: I,
+  ): ListRecruitmentApplicationsRequest {
+    return ListRecruitmentApplicationsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListRecruitmentApplicationsRequest>, I>>(
+    object: I,
+  ): ListRecruitmentApplicationsRequest {
+    const message = createBaseListRecruitmentApplicationsRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.kindFilter = object.kindFilter ?? 0;
+    message.statusFilter = object.statusFilter ?? 0;
+    return message;
+  },
+};
+
+function createBaseListRecruitmentApplicationsResponse(): ListRecruitmentApplicationsResponse {
+  return { applications: [] };
+}
+
+export const ListRecruitmentApplicationsResponse: MessageFns<ListRecruitmentApplicationsResponse> = {
+  encode(message: ListRecruitmentApplicationsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.applications) {
+      RecruitmentApplication.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListRecruitmentApplicationsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListRecruitmentApplicationsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applications.push(RecruitmentApplication.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListRecruitmentApplicationsResponse {
+    return {
+      applications: globalThis.Array.isArray(object?.applications)
+        ? object.applications.map((e: any) => RecruitmentApplication.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListRecruitmentApplicationsResponse): unknown {
+    const obj: any = {};
+    if (message.applications?.length) {
+      obj.applications = message.applications.map((e) => RecruitmentApplication.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListRecruitmentApplicationsResponse>, I>>(
+    base?: I,
+  ): ListRecruitmentApplicationsResponse {
+    return ListRecruitmentApplicationsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListRecruitmentApplicationsResponse>, I>>(
+    object: I,
+  ): ListRecruitmentApplicationsResponse {
+    const message = createBaseListRecruitmentApplicationsResponse();
+    message.applications = object.applications?.map((e) => RecruitmentApplication.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseDecideRecruitmentApplicationRequest(): DecideRecruitmentApplicationRequest {
+  return { applicationId: "", decision: 0, decisionNote: undefined };
+}
+
+export const DecideRecruitmentApplicationRequest: MessageFns<DecideRecruitmentApplicationRequest> = {
+  encode(message: DecideRecruitmentApplicationRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.decision !== 0) {
+      writer.uint32(16).int32(message.decision);
+    }
+    if (message.decisionNote !== undefined) {
+      writer.uint32(26).string(message.decisionNote);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DecideRecruitmentApplicationRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDecideRecruitmentApplicationRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.decision = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.decisionNote = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DecideRecruitmentApplicationRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      decision: isSet(object.decision) ? recruitmentStatusFromJSON(object.decision) : 0,
+      decisionNote: isSet(object.decisionNote)
+        ? globalThis.String(object.decisionNote)
+        : isSet(object.decision_note)
+        ? globalThis.String(object.decision_note)
+        : undefined,
+    };
+  },
+
+  toJSON(message: DecideRecruitmentApplicationRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.decision !== 0) {
+      obj.decision = recruitmentStatusToJSON(message.decision);
+    }
+    if (message.decisionNote !== undefined) {
+      obj.decisionNote = message.decisionNote;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DecideRecruitmentApplicationRequest>, I>>(
+    base?: I,
+  ): DecideRecruitmentApplicationRequest {
+    return DecideRecruitmentApplicationRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DecideRecruitmentApplicationRequest>, I>>(
+    object: I,
+  ): DecideRecruitmentApplicationRequest {
+    const message = createBaseDecideRecruitmentApplicationRequest();
+    message.applicationId = object.applicationId ?? "";
+    message.decision = object.decision ?? 0;
+    message.decisionNote = object.decisionNote ?? undefined;
+    return message;
+  },
+};
+
+function createBaseDecideRecruitmentApplicationResponse(): DecideRecruitmentApplicationResponse {
+  return { application: undefined };
+}
+
+export const DecideRecruitmentApplicationResponse: MessageFns<DecideRecruitmentApplicationResponse> = {
+  encode(message: DecideRecruitmentApplicationResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.application !== undefined) {
+      RecruitmentApplication.encode(message.application, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DecideRecruitmentApplicationResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDecideRecruitmentApplicationResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.application = RecruitmentApplication.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DecideRecruitmentApplicationResponse {
+    return { application: isSet(object.application) ? RecruitmentApplication.fromJSON(object.application) : undefined };
+  },
+
+  toJSON(message: DecideRecruitmentApplicationResponse): unknown {
+    const obj: any = {};
+    if (message.application !== undefined) {
+      obj.application = RecruitmentApplication.toJSON(message.application);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DecideRecruitmentApplicationResponse>, I>>(
+    base?: I,
+  ): DecideRecruitmentApplicationResponse {
+    return DecideRecruitmentApplicationResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DecideRecruitmentApplicationResponse>, I>>(
+    object: I,
+  ): DecideRecruitmentApplicationResponse {
+    const message = createBaseDecideRecruitmentApplicationResponse();
+    message.application = (object.application !== undefined && object.application !== null)
+      ? RecruitmentApplication.fromPartial(object.application)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSetRecruitmentAcceptanceRequest(): SetRecruitmentAcceptanceRequest {
+  return { rescueId: "", acceptsFosterApplications: undefined, acceptsVolunteerApplications: undefined };
+}
+
+export const SetRecruitmentAcceptanceRequest: MessageFns<SetRecruitmentAcceptanceRequest> = {
+  encode(message: SetRecruitmentAcceptanceRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.acceptsFosterApplications !== undefined) {
+      writer.uint32(16).bool(message.acceptsFosterApplications);
+    }
+    if (message.acceptsVolunteerApplications !== undefined) {
+      writer.uint32(24).bool(message.acceptsVolunteerApplications);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetRecruitmentAcceptanceRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetRecruitmentAcceptanceRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.acceptsFosterApplications = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.acceptsVolunteerApplications = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetRecruitmentAcceptanceRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      acceptsFosterApplications: isSet(object.acceptsFosterApplications)
+        ? globalThis.Boolean(object.acceptsFosterApplications)
+        : isSet(object.accepts_foster_applications)
+        ? globalThis.Boolean(object.accepts_foster_applications)
+        : undefined,
+      acceptsVolunteerApplications: isSet(object.acceptsVolunteerApplications)
+        ? globalThis.Boolean(object.acceptsVolunteerApplications)
+        : isSet(object.accepts_volunteer_applications)
+        ? globalThis.Boolean(object.accepts_volunteer_applications)
+        : undefined,
+    };
+  },
+
+  toJSON(message: SetRecruitmentAcceptanceRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.acceptsFosterApplications !== undefined) {
+      obj.acceptsFosterApplications = message.acceptsFosterApplications;
+    }
+    if (message.acceptsVolunteerApplications !== undefined) {
+      obj.acceptsVolunteerApplications = message.acceptsVolunteerApplications;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SetRecruitmentAcceptanceRequest>, I>>(base?: I): SetRecruitmentAcceptanceRequest {
+    return SetRecruitmentAcceptanceRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SetRecruitmentAcceptanceRequest>, I>>(
+    object: I,
+  ): SetRecruitmentAcceptanceRequest {
+    const message = createBaseSetRecruitmentAcceptanceRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.acceptsFosterApplications = object.acceptsFosterApplications ?? undefined;
+    message.acceptsVolunteerApplications = object.acceptsVolunteerApplications ?? undefined;
+    return message;
+  },
+};
+
+function createBaseSetRecruitmentAcceptanceResponse(): SetRecruitmentAcceptanceResponse {
+  return { acceptsFosterApplications: false, acceptsVolunteerApplications: false };
+}
+
+export const SetRecruitmentAcceptanceResponse: MessageFns<SetRecruitmentAcceptanceResponse> = {
+  encode(message: SetRecruitmentAcceptanceResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.acceptsFosterApplications !== false) {
+      writer.uint32(8).bool(message.acceptsFosterApplications);
+    }
+    if (message.acceptsVolunteerApplications !== false) {
+      writer.uint32(16).bool(message.acceptsVolunteerApplications);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetRecruitmentAcceptanceResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetRecruitmentAcceptanceResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.acceptsFosterApplications = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.acceptsVolunteerApplications = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetRecruitmentAcceptanceResponse {
+    return {
+      acceptsFosterApplications: isSet(object.acceptsFosterApplications)
+        ? globalThis.Boolean(object.acceptsFosterApplications)
+        : isSet(object.accepts_foster_applications)
+        ? globalThis.Boolean(object.accepts_foster_applications)
+        : false,
+      acceptsVolunteerApplications: isSet(object.acceptsVolunteerApplications)
+        ? globalThis.Boolean(object.acceptsVolunteerApplications)
+        : isSet(object.accepts_volunteer_applications)
+        ? globalThis.Boolean(object.accepts_volunteer_applications)
+        : false,
+    };
+  },
+
+  toJSON(message: SetRecruitmentAcceptanceResponse): unknown {
+    const obj: any = {};
+    if (message.acceptsFosterApplications !== false) {
+      obj.acceptsFosterApplications = message.acceptsFosterApplications;
+    }
+    if (message.acceptsVolunteerApplications !== false) {
+      obj.acceptsVolunteerApplications = message.acceptsVolunteerApplications;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SetRecruitmentAcceptanceResponse>, I>>(
+    base?: I,
+  ): SetRecruitmentAcceptanceResponse {
+    return SetRecruitmentAcceptanceResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SetRecruitmentAcceptanceResponse>, I>>(
+    object: I,
+  ): SetRecruitmentAcceptanceResponse {
+    const message = createBaseSetRecruitmentAcceptanceResponse();
+    message.acceptsFosterApplications = object.acceptsFosterApplications ?? false;
+    message.acceptsVolunteerApplications = object.acceptsVolunteerApplications ?? false;
+    return message;
+  },
+};
+
 function createBaseGetInvitationByTokenRequest(): GetInvitationByTokenRequest {
   return { token: "" };
 }
@@ -10494,6 +11699,80 @@ export const RescueServiceService = {
     responseDeserialize: (value: Buffer): CancelRescueInvitationResponse =>
       CancelRescueInvitationResponse.decode(value),
   },
+  /**
+   * Apply to foster or volunteer for a rescue. Self-scoped: any signed-in
+   * user, no permission needed. FAILED_PRECONDITION when the rescue is not
+   * accepting that kind (the default); ALREADY_EXISTS when the caller already
+   * has a submitted or approved application of that kind for the rescue.
+   * Publishes `rescue.recruitmentApplicationSubmitted` and `rescue.actionTaken`.
+   */
+  submitRecruitmentApplication: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/SubmitRecruitmentApplication" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: SubmitRecruitmentApplicationRequest): Buffer =>
+      Buffer.from(SubmitRecruitmentApplicationRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SubmitRecruitmentApplicationRequest =>
+      SubmitRecruitmentApplicationRequest.decode(value),
+    responseSerialize: (value: SubmitRecruitmentApplicationResponse): Buffer =>
+      Buffer.from(SubmitRecruitmentApplicationResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SubmitRecruitmentApplicationResponse =>
+      SubmitRecruitmentApplicationResponse.decode(value),
+  },
+  /**
+   * List a rescue's recruitment applications, newest first. Caller MUST have
+   * `foster.read` scoped to the rescue.
+   */
+  listRecruitmentApplications: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/ListRecruitmentApplications" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListRecruitmentApplicationsRequest): Buffer =>
+      Buffer.from(ListRecruitmentApplicationsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListRecruitmentApplicationsRequest =>
+      ListRecruitmentApplicationsRequest.decode(value),
+    responseSerialize: (value: ListRecruitmentApplicationsResponse): Buffer =>
+      Buffer.from(ListRecruitmentApplicationsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListRecruitmentApplicationsResponse =>
+      ListRecruitmentApplicationsResponse.decode(value),
+  },
+  /**
+   * Approve or decline a submitted application. Caller MUST have
+   * `foster.update` scoped to the application's rescue. An approved volunteer
+   * gets a recorded status only; no role or membership is granted. Publishes
+   * `rescue.recruitmentApplicationDecided` and `rescue.actionTaken`.
+   */
+  decideRecruitmentApplication: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/DecideRecruitmentApplication" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DecideRecruitmentApplicationRequest): Buffer =>
+      Buffer.from(DecideRecruitmentApplicationRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DecideRecruitmentApplicationRequest =>
+      DecideRecruitmentApplicationRequest.decode(value),
+    responseSerialize: (value: DecideRecruitmentApplicationResponse): Buffer =>
+      Buffer.from(DecideRecruitmentApplicationResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DecideRecruitmentApplicationResponse =>
+      DecideRecruitmentApplicationResponse.decode(value),
+  },
+  /**
+   * Turn a rescue's foster and/or volunteer applications on or off. Caller
+   * MUST have `rescues.update` scoped to the rescue. Only supplied switches
+   * are written. Publishes `rescue.actionTaken`.
+   */
+  setRecruitmentAcceptance: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/SetRecruitmentAcceptance" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: SetRecruitmentAcceptanceRequest): Buffer =>
+      Buffer.from(SetRecruitmentAcceptanceRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SetRecruitmentAcceptanceRequest =>
+      SetRecruitmentAcceptanceRequest.decode(value),
+    responseSerialize: (value: SetRecruitmentAcceptanceResponse): Buffer =>
+      Buffer.from(SetRecruitmentAcceptanceResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SetRecruitmentAcceptanceResponse =>
+      SetRecruitmentAcceptanceResponse.decode(value),
+  },
 } as const;
 
 export interface RescueServiceServer extends UntypedServiceImplementation {
@@ -10725,6 +12004,38 @@ export interface RescueServiceServer extends UntypedServiceImplementation {
    * `rescue.staffInvitationCancelled` after commit.
    */
   cancelRescueInvitation: handleUnaryCall<CancelRescueInvitationRequest, CancelRescueInvitationResponse>;
+  /**
+   * Apply to foster or volunteer for a rescue. Self-scoped: any signed-in
+   * user, no permission needed. FAILED_PRECONDITION when the rescue is not
+   * accepting that kind (the default); ALREADY_EXISTS when the caller already
+   * has a submitted or approved application of that kind for the rescue.
+   * Publishes `rescue.recruitmentApplicationSubmitted` and `rescue.actionTaken`.
+   */
+  submitRecruitmentApplication: handleUnaryCall<
+    SubmitRecruitmentApplicationRequest,
+    SubmitRecruitmentApplicationResponse
+  >;
+  /**
+   * List a rescue's recruitment applications, newest first. Caller MUST have
+   * `foster.read` scoped to the rescue.
+   */
+  listRecruitmentApplications: handleUnaryCall<ListRecruitmentApplicationsRequest, ListRecruitmentApplicationsResponse>;
+  /**
+   * Approve or decline a submitted application. Caller MUST have
+   * `foster.update` scoped to the application's rescue. An approved volunteer
+   * gets a recorded status only; no role or membership is granted. Publishes
+   * `rescue.recruitmentApplicationDecided` and `rescue.actionTaken`.
+   */
+  decideRecruitmentApplication: handleUnaryCall<
+    DecideRecruitmentApplicationRequest,
+    DecideRecruitmentApplicationResponse
+  >;
+  /**
+   * Turn a rescue's foster and/or volunteer applications on or off. Caller
+   * MUST have `rescues.update` scoped to the rescue. Only supplied switches
+   * are written. Publishes `rescue.actionTaken`.
+   */
+  setRecruitmentAcceptance: handleUnaryCall<SetRecruitmentAcceptanceRequest, SetRecruitmentAcceptanceResponse>;
 }
 
 export interface RescueServiceClient extends Client {
@@ -11431,6 +12742,88 @@ export interface RescueServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: CancelRescueInvitationResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Apply to foster or volunteer for a rescue. Self-scoped: any signed-in
+   * user, no permission needed. FAILED_PRECONDITION when the rescue is not
+   * accepting that kind (the default); ALREADY_EXISTS when the caller already
+   * has a submitted or approved application of that kind for the rescue.
+   * Publishes `rescue.recruitmentApplicationSubmitted` and `rescue.actionTaken`.
+   */
+  submitRecruitmentApplication(
+    request: SubmitRecruitmentApplicationRequest,
+    callback: (error: ServiceError | null, response: SubmitRecruitmentApplicationResponse) => void,
+  ): ClientUnaryCall;
+  submitRecruitmentApplication(
+    request: SubmitRecruitmentApplicationRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SubmitRecruitmentApplicationResponse) => void,
+  ): ClientUnaryCall;
+  submitRecruitmentApplication(
+    request: SubmitRecruitmentApplicationRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SubmitRecruitmentApplicationResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * List a rescue's recruitment applications, newest first. Caller MUST have
+   * `foster.read` scoped to the rescue.
+   */
+  listRecruitmentApplications(
+    request: ListRecruitmentApplicationsRequest,
+    callback: (error: ServiceError | null, response: ListRecruitmentApplicationsResponse) => void,
+  ): ClientUnaryCall;
+  listRecruitmentApplications(
+    request: ListRecruitmentApplicationsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListRecruitmentApplicationsResponse) => void,
+  ): ClientUnaryCall;
+  listRecruitmentApplications(
+    request: ListRecruitmentApplicationsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListRecruitmentApplicationsResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Approve or decline a submitted application. Caller MUST have
+   * `foster.update` scoped to the application's rescue. An approved volunteer
+   * gets a recorded status only; no role or membership is granted. Publishes
+   * `rescue.recruitmentApplicationDecided` and `rescue.actionTaken`.
+   */
+  decideRecruitmentApplication(
+    request: DecideRecruitmentApplicationRequest,
+    callback: (error: ServiceError | null, response: DecideRecruitmentApplicationResponse) => void,
+  ): ClientUnaryCall;
+  decideRecruitmentApplication(
+    request: DecideRecruitmentApplicationRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DecideRecruitmentApplicationResponse) => void,
+  ): ClientUnaryCall;
+  decideRecruitmentApplication(
+    request: DecideRecruitmentApplicationRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DecideRecruitmentApplicationResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Turn a rescue's foster and/or volunteer applications on or off. Caller
+   * MUST have `rescues.update` scoped to the rescue. Only supplied switches
+   * are written. Publishes `rescue.actionTaken`.
+   */
+  setRecruitmentAcceptance(
+    request: SetRecruitmentAcceptanceRequest,
+    callback: (error: ServiceError | null, response: SetRecruitmentAcceptanceResponse) => void,
+  ): ClientUnaryCall;
+  setRecruitmentAcceptance(
+    request: SetRecruitmentAcceptanceRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SetRecruitmentAcceptanceResponse) => void,
+  ): ClientUnaryCall;
+  setRecruitmentAcceptance(
+    request: SetRecruitmentAcceptanceRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SetRecruitmentAcceptanceResponse) => void,
   ): ClientUnaryCall;
 }
 

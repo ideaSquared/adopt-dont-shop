@@ -114,7 +114,7 @@ export const CONSUMER_REGISTRY: RegistryEntry[] = [
         service: 'service.notifications',
         file: 'services/notifications/src/nats/subscribers.ts',
         description:
-          'Subscribes to rescue.verified, rescue.rejected, and rescue.staffInvited (all stub — log only pending recipient-discovery work).',
+          'Subscribes to rescue.verified, rescue.rejected, and rescue.staffInvited (all stub — log only pending recipient-discovery work), plus rescue.recruitmentApplicationSubmitted (notifies the rescue staff) and rescue.recruitmentApplicationDecided (notifies the applicant).',
       },
       {
         service: 'service.audit',

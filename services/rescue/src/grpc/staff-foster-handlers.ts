@@ -20,10 +20,12 @@ import { withTransaction, type WithTransactionDeps } from '@adopt-dont-shop/even
 // scoped to its own rescue), so it can't be used to leak across rescues.
 import {
   ADMIN_SECURITY_MANAGE,
+  FOSTER_CREATE,
+  FOSTER_READ,
+  FOSTER_UPDATE,
   STAFF_DELETE,
   STAFF_UPDATE,
   STAFF_VIEW as STAFF_READ,
-  type Permission,
   type RescueId,
 } from '@adopt-dont-shop/lib.types';
 import {
@@ -69,12 +71,6 @@ import { principalToMetadata } from './principal.js';
 // grpc-js status codes service.pets can return on Get.
 const PETS_GRPC_NOT_FOUND = 5;
 const PETS_GRPC_PERMISSION_DENIED = 7;
-
-// --- Permissions -----------------------------------------------------
-
-const FOSTER_CREATE: Permission = 'foster.create';
-const FOSTER_READ: Permission = 'foster.read';
-const FOSTER_UPDATE: Permission = 'foster.update';
 
 // --- Row shapes ------------------------------------------------------
 

@@ -166,6 +166,30 @@ export type RescueRejectedEvent = {
   reason: string | null;
 };
 
+// rescue.recruitmentApplicationSubmitted — service.rescue publishes when a
+// signed-in user applies to foster or volunteer. Fanned out to the rescue's
+// staff the same way as rescue.verified (RescueService.ListStaffMembers). The
+// applicant's answers are not carried: staff read them in the portal.
+export type RecruitmentApplicationSubmittedEvent = {
+  applicationId: string;
+  rescueId: string;
+  userId: UserId;
+  kind: 'foster' | 'volunteer';
+  submittedAt: string; // RFC 3339
+};
+
+// rescue.recruitmentApplicationDecided — service.rescue publishes when staff
+// approve or decline. Goes to the applicant (userId). The staff decision note
+// is free text and is deliberately not carried.
+export type RecruitmentApplicationDecidedEvent = {
+  applicationId: string;
+  rescueId: string;
+  userId: UserId;
+  kind: 'foster' | 'volunteer';
+  status: 'approved' | 'declined';
+  decidedAt: string; // RFC 3339
+};
+
 // rescue.staffInvited — service.rescue publishes when InviteStaff
 // mints + persists an invitation row (Phase 4.3b). Carries the invitee
 // email and the raw one-time token so auth-emails.ts can email the accept

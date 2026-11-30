@@ -50,6 +50,8 @@ import type {
   ChatMessageCreatedEvent,
   PetDeletedEvent,
   PetStatusChangedEvent,
+  RecruitmentApplicationDecidedEvent,
+  RecruitmentApplicationSubmittedEvent,
   RescueRejectedEvent,
   RescueStaffInvitationCancelledEvent,
   RescueVerifiedEvent,
@@ -363,6 +365,80 @@ export const registerSubscribers = (opts: RegisterSubscribersOptions): Subscript
         if (failed > 0) {
           throw new Error('applications.staffNudgeDue: notification create failed for some staff');
         }
+      }
+    )
+  );
+
+  // rescue.recruitmentApplicationSubmitted — tell the rescue's staff a
+  // foster or volunteer application is waiting. Same recipient discovery and
+  // fail-open shape as rescue.verified. Like staffNudgeDue, this event is the
+  // staff's only prompt, so a failed recipient throws after all were tried and
+  // JetStream redelivers; the per-recipient dedup keys make the replay a no-op
+  // for recipients that already succeeded.
+  subscriptions.push(
+    subscribe<RecruitmentApplicationSubmittedEvent>(
+      nats,
+      {
+        subject: 'rescue.recruitmentApplicationSubmitted',
+        durable: durableFor('rescue.recruitmentApplicationSubmitted'),
+        onError,
+      },
+      async (payload, meta) => {
+        if (!rescueClient) {
+          logger.warn(
+            'rescue.recruitmentApplicationSubmitted fan-out skipped — no RESCUE_GRPC_URL configured',
+            { applicationId: payload.applicationId }
+          );
+          return;
+        }
+        const staff = await rescueClient.listStaffMembers(payload.rescueId);
+        const rescueName = await rescueClient.getRescueName(payload.rescueId);
+        let failed = 0;
+        for (const userId of staff) {
+          try {
+            await createNotification(
+              deps,
+              SYSTEM_PRINCIPAL,
+              buildRecruitmentApplicationSubmittedCreate(payload, rescueName, userId),
+              perRecipientDedup('rescue.recruitmentApplicationSubmitted', meta, userId)
+            );
+          } catch (err) {
+            failed += 1;
+            logger.warn(
+              'rescue.recruitmentApplicationSubmitted notification create failed',
+              { applicationId: payload.applicationId, recipientUserId: userId },
+              err
+            );
+          }
+        }
+        if (failed > 0) {
+          throw new Error(
+            'rescue.recruitmentApplicationSubmitted: notification create failed for some staff'
+          );
+        }
+      }
+    )
+  );
+
+  // rescue.recruitmentApplicationDecided — tell the applicant the outcome. The
+  // rescue name is decoration: when the rescue client is absent or the lookup
+  // fails the notification still goes out with a generic body.
+  subscriptions.push(
+    subscribe<RecruitmentApplicationDecidedEvent>(
+      nats,
+      {
+        subject: 'rescue.recruitmentApplicationDecided',
+        durable: durableFor('rescue.recruitmentApplicationDecided'),
+        onError,
+      },
+      async (payload, meta) => {
+        const rescueName = await rescueClient?.getRescueName(payload.rescueId).catch(() => null);
+        await createNotification(
+          deps,
+          SYSTEM_PRINCIPAL,
+          buildRecruitmentApplicationDecidedCreate(payload, rescueName ?? null),
+          dedupFor('rescue.recruitmentApplicationDecided', meta)
+        );
       }
     )
   );
@@ -814,6 +890,67 @@ export const buildRescueRejectedCreate = (
     NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_RESCUE,
   relatedEntityId: event.rescueId,
 });
+
+// rescue.recruitmentApplicationSubmitted — tell a staff member an application
+// is waiting. SYSTEM_ANNOUNCEMENT is the closest existing type (there is no
+// recruitment type), with the RESCUE related entity so it links to the rescue,
+// not to an adoption application. No applicant name or answers in the body.
+export const buildRecruitmentApplicationSubmittedCreate = (
+  event: RecruitmentApplicationSubmittedEvent,
+  rescueName: string | null,
+  recipientUserId: string
+): CreateNotificationRequest => ({
+  userId: recipientUserId,
+  type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_SYSTEM_ANNOUNCEMENT,
+  channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+  priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_NORMAL,
+  title: `New ${event.kind} application`,
+  message: rescueName
+    ? `Someone has applied to ${event.kind} for ${rescueName}. Review it in your rescue portal.`
+    : `Someone has applied to ${event.kind} for your rescue. Review it in your rescue portal.`,
+  dataJson: JSON.stringify({
+    recruitmentApplicationId: event.applicationId,
+    rescueId: event.rescueId,
+    kind: event.kind,
+  }),
+  templateVariablesJson: '{}',
+  relatedEntityType:
+    NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_RESCUE,
+  relatedEntityId: event.rescueId,
+});
+
+// rescue.recruitmentApplicationDecided — tell the applicant the outcome.
+export const buildRecruitmentApplicationDecidedCreate = (
+  event: RecruitmentApplicationDecidedEvent,
+  rescueName: string | null
+): CreateNotificationRequest => {
+  const approved = event.status === 'approved';
+  const who = rescueName ?? 'The rescue';
+  return {
+    userId: event.userId,
+    type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_SYSTEM_ANNOUNCEMENT,
+    channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+    priority: approved
+      ? NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_HIGH
+      : NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_NORMAL,
+    title: approved
+      ? `Your ${event.kind} application was approved`
+      : `Your ${event.kind} application was not approved`,
+    message: approved
+      ? `${who} has approved your ${event.kind} application.`
+      : `${who} was unable to approve your ${event.kind} application this time.`,
+    dataJson: JSON.stringify({
+      recruitmentApplicationId: event.applicationId,
+      rescueId: event.rescueId,
+      kind: event.kind,
+      status: event.status,
+    }),
+    templateVariablesJson: '{}',
+    relatedEntityType:
+      NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_RESCUE,
+    relatedEntityId: event.rescueId,
+  };
+};
 
 // --- Declarative routing table for simple single-recipient events ----
 //

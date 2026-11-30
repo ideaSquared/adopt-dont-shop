@@ -20,6 +20,8 @@ import {
   buildAuthUserLoggedInCreate,
   buildChatMessageReceivedCreate,
   buildPetStatusChangedCreate,
+  buildRecruitmentApplicationDecidedCreate,
+  buildRecruitmentApplicationSubmittedCreate,
   buildRescueRejectedCreate,
   buildRescueVerifiedCreate,
   registerSubscribers,
@@ -439,6 +441,65 @@ describe('event → CreateNotificationRequest translation', () => {
       expect(data.reason).toBeNull();
     });
   });
+
+  describe('buildRecruitmentApplicationSubmittedCreate', () => {
+    const event = {
+      applicationId: 'rapp-1',
+      rescueId: 'res-1',
+      userId: 'usr-applicant' as UserId,
+      kind: 'foster' as const,
+      submittedAt: '2026-06-01T10:00:00Z',
+    };
+
+    it('tells a staff member a foster application is waiting, linked to the rescue', () => {
+      const req = buildRecruitmentApplicationSubmittedCreate(event, 'Happy Tails', 'usr-staff');
+
+      expect(req.userId).toBe('usr-staff');
+      expect(req.title).toBe('New foster application');
+      expect(req.message).toContain('Happy Tails');
+      expect(req.relatedEntityType).toBe(
+        NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_RESCUE
+      );
+      expect(req.relatedEntityId).toBe('res-1');
+      expect(JSON.parse(req.dataJson)).toMatchObject({ recruitmentApplicationId: 'rapp-1' });
+    });
+
+    it('never names the applicant', () => {
+      const req = buildRecruitmentApplicationSubmittedCreate(event, null, 'usr-staff');
+
+      expect(req.message).not.toContain('usr-applicant');
+      expect(req.message).not.toContain('null');
+    });
+  });
+
+  describe('buildRecruitmentApplicationDecidedCreate', () => {
+    const decided = (status: 'approved' | 'declined') => ({
+      applicationId: 'rapp-1',
+      rescueId: 'res-1',
+      userId: 'usr-applicant' as UserId,
+      kind: 'volunteer' as const,
+      status,
+      decidedAt: '2026-06-02T09:00:00Z',
+    });
+
+    it('tells the applicant their application was approved', () => {
+      const req = buildRecruitmentApplicationDecidedCreate(decided('approved'), 'Happy Tails');
+
+      expect(req.userId).toBe('usr-applicant');
+      expect(req.title).toBe('Your volunteer application was approved');
+      expect(req.message).toContain('Happy Tails');
+      expect(req.priority).toBe(NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_HIGH);
+    });
+
+    it('tells the applicant kindly when it was declined, with a generic body when the rescue name is unknown', () => {
+      const req = buildRecruitmentApplicationDecidedCreate(decided('declined'), null);
+
+      expect(req.title).toBe('Your volunteer application was not approved');
+      expect(req.message).toMatch(/^The rescue was unable to approve/);
+      expect(req.priority).toBe(NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_NORMAL);
+      expect(JSON.parse(req.dataJson)).toMatchObject({ status: 'declined' });
+    });
+  });
 });
 
 // --- Subscriber registration ----------------------------------------
@@ -509,7 +570,7 @@ describe('registerSubscribers', () => {
     const subs = registerSubscribers({ nats, deps, logger });
     await flush();
 
-    expect(subs).toHaveLength(18);
+    expect(subs).toHaveLength(20);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toEqual([
       'applications.submitted',
@@ -528,6 +589,8 @@ describe('registerSubscribers', () => {
       'rescue.verified',
       'rescue.rejected',
       'applications.staffNudgeDue',
+      'rescue.recruitmentApplicationSubmitted',
+      'rescue.recruitmentApplicationDecided',
       'rescue.staffInvitationCancelled',
       'chat.messageCreated',
     ]);
@@ -550,7 +613,7 @@ describe('registerSubscribers', () => {
     });
     await flush();
 
-    expect(subs).toHaveLength(23);
+    expect(subs).toHaveLength(25);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toContain('auth.userRegistered');
     expect(subjects).toContain('auth.passwordResetRequested');
@@ -893,5 +956,106 @@ describe('registerSubscribers idempotency wiring', () => {
     await flush();
 
     expect(mockedCreate).not.toHaveBeenCalled();
+  });
+
+  it('fans rescue.recruitmentApplicationSubmitted out to every staff member with a per-recipient dedup key', async () => {
+    const nats = makeYieldingNats({
+      'rescue.recruitmentApplicationSubmitted': [
+        {
+          id: 'evt-ra',
+          payload: {
+            applicationId: 'rapp-1',
+            rescueId: 'res-1',
+            userId: 'usr-applicant',
+            kind: 'foster',
+            submittedAt: '2026-06-01T10:00:00Z',
+          },
+        },
+      ],
+    });
+    const rescueClient = {
+      listStaffMembers: vi.fn(async () => ['usr-s1', 'usr-s2']),
+      getRescueName: vi.fn(async () => 'Happy Tails'),
+      close: vi.fn(),
+    };
+
+    registerSubscribers({ nats, deps, logger, rescueClient });
+    await flush();
+
+    expect(rescueClient.listStaffMembers).toHaveBeenCalledWith('res-1');
+    expect(mockedCreate.mock.calls.map(c => [c[2].userId, c[3]?.dedup])).toEqual([
+      ['usr-s1', { consumer: 'rescue.recruitmentApplicationSubmitted', eventId: 'evt-ra:usr-s1' }],
+      ['usr-s2', { consumer: 'rescue.recruitmentApplicationSubmitted', eventId: 'evt-ra:usr-s2' }],
+    ]);
+  });
+
+  it('notifies the applicant of a rescue.recruitmentApplicationDecided outcome with a subject-scoped dedup key', async () => {
+    const nats = makeYieldingNats({
+      'rescue.recruitmentApplicationDecided': [
+        {
+          id: 'evt-rd',
+          payload: {
+            applicationId: 'rapp-1',
+            rescueId: 'res-1',
+            userId: 'usr-applicant',
+            kind: 'foster',
+            status: 'approved',
+            decidedAt: '2026-06-02T09:00:00Z',
+          },
+        },
+      ],
+    });
+    const rescueClient = {
+      listStaffMembers: vi.fn(async () => []),
+      getRescueName: vi.fn(async () => 'Happy Tails'),
+      close: vi.fn(),
+    };
+
+    registerSubscribers({ nats, deps, logger, rescueClient });
+    await flush();
+
+    expect(mockedCreate.mock.calls.map(c => [c[2].userId, c[3]?.dedup])).toEqual([
+      ['usr-applicant', { consumer: 'rescue.recruitmentApplicationDecided', eventId: 'evt-rd' }],
+    ]);
+    expect(mockedCreate.mock.calls[0][2].message).toContain('Happy Tails');
+  });
+
+  it('still notifies the applicant when the rescue name lookup fails or no rescue client is configured', async () => {
+    const message = {
+      id: 'evt-rd',
+      payload: {
+        applicationId: 'rapp-1',
+        rescueId: 'res-1',
+        userId: 'usr-applicant',
+        kind: 'volunteer',
+        status: 'declined',
+        decidedAt: '2026-06-02T09:00:00Z',
+      },
+    };
+    const failingRescueClient = {
+      listStaffMembers: vi.fn(async () => []),
+      getRescueName: vi.fn(async () => {
+        throw new Error('rescue unavailable');
+      }),
+      close: vi.fn(),
+    };
+
+    registerSubscribers({
+      nats: makeYieldingNats({ 'rescue.recruitmentApplicationDecided': [message] }),
+      deps,
+      logger,
+      rescueClient: failingRescueClient,
+    });
+    registerSubscribers({
+      nats: makeYieldingNats({ 'rescue.recruitmentApplicationDecided': [message] }),
+      deps,
+      logger,
+    });
+    await flush();
+
+    expect(mockedCreate.mock.calls.map(c => c[2].userId)).toEqual([
+      'usr-applicant',
+      'usr-applicant',
+    ]);
   });
 });
