@@ -374,6 +374,11 @@ export interface Pet {
   adoptedDate?: string | undefined;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Per-pet cap on open applications. Unset == no cap. Staff-only: left unset on
+   * public / adopter reads (see rowToProto's includeInternalNotes gate).
+   */
+  maxOpenApplications?: number | undefined;
 }
 
 /**
@@ -417,7 +422,11 @@ export interface CreatePetRequest {
    * secondary_breed_id wins. An unknown name is INVALID_ARGUMENT.
    */
   breedName?: string | undefined;
-  secondaryBreedName?: string | undefined;
+  secondaryBreedName?:
+    | string
+    | undefined;
+  /** Per-pet cap on open applications. Unset == no cap; must be > 0 when set. */
+  maxOpenApplications?: number | undefined;
 }
 
 export interface CreatePetResponse {
@@ -560,7 +569,15 @@ export interface UpdatePetRequest {
    * CreatePetRequest.breed_name. An explicit breed_id wins.
    */
   breedName?: string | undefined;
-  secondaryBreedName?: string | undefined;
+  secondaryBreedName?:
+    | string
+    | undefined;
+  /** Set or change the per-pet application cap; must be > 0. Unset leaves it as is. */
+  maxOpenApplications?:
+    | number
+    | undefined;
+  /** Remove the cap (back to "no cap"). Mutually exclusive with max_open_applications. */
+  clearMaxOpenApplications?: boolean | undefined;
 }
 
 export interface UpdatePetResponse {
@@ -911,6 +928,7 @@ function createBasePet(): Pet {
     adoptedDate: undefined,
     createdAt: "",
     updatedAt: "",
+    maxOpenApplications: undefined,
   };
 }
 
@@ -1011,6 +1029,9 @@ export const Pet: MessageFns<Pet> = {
     }
     if (message.updatedAt !== "") {
       writer.uint32(258).string(message.updatedAt);
+    }
+    if (message.maxOpenApplications !== undefined) {
+      writer.uint32(264).int32(message.maxOpenApplications);
     }
     return writer;
   },
@@ -1284,6 +1305,14 @@ export const Pet: MessageFns<Pet> = {
             message.updatedAt = reader.string();
             continue;
           }
+          case 33: {
+            if (tag !== 264) {
+              break;
+            }
+
+            message.maxOpenApplications = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1426,6 +1455,11 @@ export const Pet: MessageFns<Pet> = {
         : isSet(object.updated_at)
         ? globalThis.String(object.updated_at)
         : "",
+      maxOpenApplications: isSet(object.maxOpenApplications)
+        ? globalThis.Number(object.maxOpenApplications)
+        : isSet(object.max_open_applications)
+        ? globalThis.Number(object.max_open_applications)
+        : undefined,
     };
   },
 
@@ -1527,6 +1561,9 @@ export const Pet: MessageFns<Pet> = {
     if (message.updatedAt !== "") {
       obj.updatedAt = message.updatedAt;
     }
+    if (message.maxOpenApplications !== undefined) {
+      obj.maxOpenApplications = Math.round(message.maxOpenApplications);
+    }
     return obj;
   },
 
@@ -1567,6 +1604,7 @@ export const Pet: MessageFns<Pet> = {
     message.adoptedDate = object.adoptedDate ?? undefined;
     message.createdAt = object.createdAt ?? "";
     message.updatedAt = object.updatedAt ?? "";
+    message.maxOpenApplications = object.maxOpenApplications ?? undefined;
     return message;
   },
 };
@@ -1791,6 +1829,7 @@ function createBaseCreatePetRequest(): CreatePetRequest {
     extraJson: "",
     breedName: undefined,
     secondaryBreedName: undefined,
+    maxOpenApplications: undefined,
   };
 }
 
@@ -1858,6 +1897,9 @@ export const CreatePetRequest: MessageFns<CreatePetRequest> = {
     }
     if (message.secondaryBreedName !== undefined) {
       writer.uint32(170).string(message.secondaryBreedName);
+    }
+    if (message.maxOpenApplications !== undefined) {
+      writer.uint32(176).int32(message.maxOpenApplications);
     }
     return writer;
   },
@@ -2043,6 +2085,14 @@ export const CreatePetRequest: MessageFns<CreatePetRequest> = {
             message.secondaryBreedName = reader.string();
             continue;
           }
+          case 22: {
+            if (tag !== 176) {
+              break;
+            }
+
+            message.maxOpenApplications = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2146,6 +2196,11 @@ export const CreatePetRequest: MessageFns<CreatePetRequest> = {
         : isSet(object.secondary_breed_name)
         ? globalThis.String(object.secondary_breed_name)
         : undefined,
+      maxOpenApplications: isSet(object.maxOpenApplications)
+        ? globalThis.Number(object.maxOpenApplications)
+        : isSet(object.max_open_applications)
+        ? globalThis.Number(object.max_open_applications)
+        : undefined,
     };
   },
 
@@ -2214,6 +2269,9 @@ export const CreatePetRequest: MessageFns<CreatePetRequest> = {
     if (message.secondaryBreedName !== undefined) {
       obj.secondaryBreedName = message.secondaryBreedName;
     }
+    if (message.maxOpenApplications !== undefined) {
+      obj.maxOpenApplications = Math.round(message.maxOpenApplications);
+    }
     return obj;
   },
 
@@ -2243,6 +2301,7 @@ export const CreatePetRequest: MessageFns<CreatePetRequest> = {
     message.extraJson = object.extraJson ?? "";
     message.breedName = object.breedName ?? undefined;
     message.secondaryBreedName = object.secondaryBreedName ?? undefined;
+    message.maxOpenApplications = object.maxOpenApplications ?? undefined;
     return message;
   },
 };
@@ -3202,6 +3261,8 @@ function createBaseUpdatePetRequest(): UpdatePetRequest {
     archived: undefined,
     breedName: undefined,
     secondaryBreedName: undefined,
+    maxOpenApplications: undefined,
+    clearMaxOpenApplications: undefined,
   };
 }
 
@@ -3269,6 +3330,12 @@ export const UpdatePetRequest: MessageFns<UpdatePetRequest> = {
     }
     if (message.secondaryBreedName !== undefined) {
       writer.uint32(170).string(message.secondaryBreedName);
+    }
+    if (message.maxOpenApplications !== undefined) {
+      writer.uint32(176).int32(message.maxOpenApplications);
+    }
+    if (message.clearMaxOpenApplications !== undefined) {
+      writer.uint32(184).bool(message.clearMaxOpenApplications);
     }
     return writer;
   },
@@ -3454,6 +3521,22 @@ export const UpdatePetRequest: MessageFns<UpdatePetRequest> = {
             message.secondaryBreedName = reader.string();
             continue;
           }
+          case 22: {
+            if (tag !== 176) {
+              break;
+            }
+
+            message.maxOpenApplications = reader.int32();
+            continue;
+          }
+          case 23: {
+            if (tag !== 184) {
+              break;
+            }
+
+            message.clearMaxOpenApplications = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3553,6 +3636,16 @@ export const UpdatePetRequest: MessageFns<UpdatePetRequest> = {
         : isSet(object.secondary_breed_name)
         ? globalThis.String(object.secondary_breed_name)
         : undefined,
+      maxOpenApplications: isSet(object.maxOpenApplications)
+        ? globalThis.Number(object.maxOpenApplications)
+        : isSet(object.max_open_applications)
+        ? globalThis.Number(object.max_open_applications)
+        : undefined,
+      clearMaxOpenApplications: isSet(object.clearMaxOpenApplications)
+        ? globalThis.Boolean(object.clearMaxOpenApplications)
+        : isSet(object.clear_max_open_applications)
+        ? globalThis.Boolean(object.clear_max_open_applications)
+        : undefined,
     };
   },
 
@@ -3621,6 +3714,12 @@ export const UpdatePetRequest: MessageFns<UpdatePetRequest> = {
     if (message.secondaryBreedName !== undefined) {
       obj.secondaryBreedName = message.secondaryBreedName;
     }
+    if (message.maxOpenApplications !== undefined) {
+      obj.maxOpenApplications = Math.round(message.maxOpenApplications);
+    }
+    if (message.clearMaxOpenApplications !== undefined) {
+      obj.clearMaxOpenApplications = message.clearMaxOpenApplications;
+    }
     return obj;
   },
 
@@ -3650,6 +3749,8 @@ export const UpdatePetRequest: MessageFns<UpdatePetRequest> = {
     message.archived = object.archived ?? undefined;
     message.breedName = object.breedName ?? undefined;
     message.secondaryBreedName = object.secondaryBreedName ?? undefined;
+    message.maxOpenApplications = object.maxOpenApplications ?? undefined;
+    message.clearMaxOpenApplications = object.clearMaxOpenApplications ?? undefined;
     return message;
   },
 };

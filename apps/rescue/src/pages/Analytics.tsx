@@ -25,6 +25,7 @@ import StageDistributionChart from '../components/analytics/StageDistributionCha
 import AdoptionTrendsChart from '../components/analytics/AdoptionTrendsChart';
 import ConversionFunnelChart from '../components/analytics/ConversionFunnelChart';
 import ExportButton from '../components/analytics/ExportButton';
+import { DonationClicksMetric } from '../components/analytics/DonationClicksMetric';
 
 // The shared DateRangePicker works in ISO `yyyy-mm-dd` strings, while the
 // analytics service reasons in `Date`s. Convert at the picker boundary only.
@@ -293,6 +294,8 @@ const Analytics: React.FC = () => {
           helperText="In current period"
           loading={loading}
         />
+
+        <DonationClicksMetric range={{ start: rangeKey.start, end: rangeKey.end }} />
       </div>
 
       {/* Adoption Trends */}

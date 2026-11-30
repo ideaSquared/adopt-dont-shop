@@ -9,6 +9,7 @@ import {
   ConfirmDialog,
   FormField,
   Input,
+  SelectInput,
   TextArea,
   useConfirm,
 } from '@adopt-dont-shop/lib.components';
@@ -39,6 +40,10 @@ type QuestionCategory =
   | 'references_verification'
   | 'final_acknowledgments';
 
+// `enquiry` questions are asked on the adopter's short first-stage enquiry;
+// `full` questions on the full application. `full` is the single-stage default.
+type QuestionStage = 'enquiry' | 'full';
+
 type ConditionalLogic = {
   showWhen: {
     questionKey: string;
@@ -63,15 +68,18 @@ type Question = {
   isEnabled: boolean;
   isRequired: boolean;
   conditionalLogic: ConditionalLogic | null;
+  stage: QuestionStage;
 };
 
 // The gateway serialises proto JSON: the scope enum arrives as
 // APPLICATION_QUESTION_SCOPE_CORE / APPLICATION_QUESTION_SCOPE_RESCUE_SPECIFIC.
-type GatewayQuestion = Omit<Question, 'scope'> & { scope: string };
+// `stage` is absent from responses that predate the field.
+type GatewayQuestion = Omit<Question, 'scope' | 'stage'> & { scope: string; stage?: string };
 
 const toQuestion = (q: GatewayQuestion): Question => ({
   ...q,
   scope: q.scope === 'APPLICATION_QUESTION_SCOPE_RESCUE_SPECIFIC' ? 'rescue_specific' : 'core',
+  stage: q.stage === 'enquiry' ? 'enquiry' : 'full',
 });
 
 type QuestionFormData = {
@@ -84,6 +92,7 @@ type QuestionFormData = {
   isRequired: boolean;
   options: string;
   conditionalLogic: string;
+  stage: QuestionStage;
 };
 
 type QuestionsBuilderProps = {
@@ -114,6 +123,19 @@ const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
   date: 'Date',
   file: 'File upload',
 };
+
+const STAGE_LABELS: Record<QuestionStage, string> = {
+  enquiry: 'Enquiry stage',
+  full: 'Full application stage',
+};
+
+const STAGE_OPTIONS = (Object.keys(STAGE_LABELS) as QuestionStage[]).map(stage => ({
+  value: stage,
+  label: STAGE_LABELS[stage],
+}));
+
+const STAGE_HELP_TEXT =
+  'Enquiry stage questions are shown to every adopter on the first, short enquiry. Full application stage questions are asked on the full form. If every question is on the full application stage, adopters complete one form as before.';
 
 const QUESTION_TEMPLATES: Array<{ label: string; data: Partial<QuestionFormData> }> = [
   {
@@ -177,6 +199,7 @@ const defaultFormData: QuestionFormData = {
   isRequired: false,
   options: '',
   conditionalLogic: '',
+  stage: 'full',
 };
 
 // ─── Helper Functions ─────────────────────────────────────────────────────────
@@ -319,6 +342,7 @@ const QuestionsBuilder: React.FC<QuestionsBuilderProps> = ({ rescueId }) => {
       conditionalLogic: question.conditionalLogic
         ? JSON.stringify(question.conditionalLogic, null, 2)
         : '',
+      stage: question.stage,
     });
     setFormErrors({});
     setShowForm(true);
@@ -333,7 +357,7 @@ const QuestionsBuilder: React.FC<QuestionsBuilderProps> = ({ rescueId }) => {
 
   const handleFieldChange = (
     field: keyof QuestionFormData,
-    value: string | boolean | QuestionType | QuestionCategory
+    value: string | boolean | QuestionType | QuestionCategory | QuestionStage
   ) => {
     setFormData(prev => {
       const updated = { ...prev, [field]: value };
@@ -373,6 +397,7 @@ const QuestionsBuilder: React.FC<QuestionsBuilderProps> = ({ rescueId }) => {
       isRequired: formData.isRequired,
       options: parseOptions(formData.options),
       conditionalLogic: parseConditionalLogic(formData.conditionalLogic),
+      stage: formData.stage,
     };
 
     try {
@@ -660,6 +685,20 @@ const QuestionsBuilder: React.FC<QuestionsBuilderProps> = ({ rescueId }) => {
               </FormField>
             </div>
 
+            <div className={styles.formGroupFullWidth}>
+              <SelectInput
+                label="Application stage"
+                options={STAGE_OPTIONS}
+                value={formData.stage}
+                onChange={value =>
+                  handleFieldChange('stage', value === 'enquiry' ? 'enquiry' : 'full')
+                }
+                helperText={STAGE_HELP_TEXT}
+                fullWidth
+                data-testid="question-stage-select"
+              />
+            </div>
+
             <div className={styles.formGroup}>
               <CheckboxInput
                 data-testid="question-required-checkbox"
@@ -788,6 +827,9 @@ const QuestionsBuilder: React.FC<QuestionsBuilderProps> = ({ rescueId }) => {
                       {!question.isRequired && (
                         <span className={styles.badge({ variant: 'optional' })}>Optional</span>
                       )}
+                      <span className={styles.badge({ variant: 'stage' })}>
+                        {STAGE_LABELS[question.stage]}
+                      </span>
                       {!question.isEnabled && (
                         <span className={styles.badge({ variant: 'disabled' })}>Disabled</span>
                       )}

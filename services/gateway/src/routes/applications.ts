@@ -34,6 +34,7 @@ import {
   ApplicationsV1,
   PetsV1,
   type Application,
+  type CheckInSettings,
   type ApproveRequest,
   type GetApplicantProfileResponse,
   type CompleteHomeVisitRequest,
@@ -1736,6 +1737,71 @@ export const registerApplicationsRoutes = async (
     '/api/v1/applications/:id/timeline/events',
     { config: { rateLimit: RL_WRITE }, schema: addTimelineNoteSchema },
     addTimelineNoteHandler
+  );
+
+  // ---------- Post-adoption check-in settings (#1906) ----------
+  //
+  // Per-rescue schedule for post-adoption check-ins (off by default). The
+  // service gates both calls on rescues.update scoped to :rescueId and owns
+  // the offsets validation; the gateway only shapes the body.
+
+  const checkInSettingsView = (rescueId: string, s: CheckInSettings | undefined) => ({
+    rescueId,
+    enabled: s?.enabled ?? false,
+    offsetsDays: s?.offsetsDays ?? [],
+  });
+
+  app.get<{ Params: { rescueId: string } }>(
+    '/api/v1/rescues/:rescueId/check-in-settings',
+    { config: { rateLimit: RL_READ }, schema: { tags: ['applications'] } },
+    async (req, reply) => {
+      try {
+        const res = await client.getCheckInSettings(
+          { rescueId: req.params.rescueId },
+          buildMetadata(req)
+        );
+        return reply.send({ data: checkInSettingsView(req.params.rescueId, res.settings) });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  app.put<{
+    Params: { rescueId: string };
+    Body: { enabled: boolean; offsetsDays?: number[] };
+  }>(
+    '/api/v1/rescues/:rescueId/check-in-settings',
+    {
+      config: { rateLimit: RL_WRITE },
+      schema: {
+        tags: ['applications'],
+        body: {
+          type: 'object',
+          required: ['enabled'],
+          properties: {
+            enabled: { type: 'boolean' },
+            offsetsDays: { type: 'array', maxItems: 20, items: { type: 'integer' } },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.updateCheckInSettings(
+          {
+            rescueId: req.params.rescueId,
+            enabled: req.body.enabled,
+            offsetsDays: req.body.offsetsDays ?? [],
+          },
+          buildMetadata(req)
+        );
+        return reply.send({ data: checkInSettingsView(req.params.rescueId, res.settings) });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
   );
 
   // ---------- Applicant profile (ADS-1140) ----------

@@ -381,6 +381,40 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.applications.v1.CheckInSettings': {
+      fullName: 'adopt_dont_shop.applications.v1.CheckInSettings',
+      fields: [
+        {
+          name: 'rescue_id',
+          jsonName: 'rescueId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'enabled',
+          jsonName: 'enabled',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+        {
+          name: 'offsets_days',
+          jsonName: 'offsetsDays',
+          kind: 'scalar',
+          scalarType: 'int32',
+          repeated: true,
+          optional: false,
+          sensitivity: null,
+          comment:
+            'Days after adoption at which a check-in falls due. Positive, unique,\nascending, 1 to 365, at most 5 entries.',
+        },
+      ],
+    },
     'adopt_dont_shop.applications.v1.CompleteHomeVisitRequest': {
       fullName: 'adopt_dont_shop.applications.v1.CompleteHomeVisitRequest',
       fields: [
@@ -729,6 +763,34 @@ export const PROTO_SCHEMA: ProtoSchema = {
           kind: 'message',
           typeName: 'adopt_dont_shop.applications.v1.TimelineEntry',
           repeated: true,
+          optional: false,
+          sensitivity: null,
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.GetCheckInSettingsRequest': {
+      fullName: 'adopt_dont_shop.applications.v1.GetCheckInSettingsRequest',
+      fields: [
+        {
+          name: 'rescue_id',
+          jsonName: 'rescueId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.GetCheckInSettingsResponse': {
+      fullName: 'adopt_dont_shop.applications.v1.GetCheckInSettingsResponse',
+      fields: [
+        {
+          name: 'settings',
+          jsonName: 'settings',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.applications.v1.CheckInSettings',
+          repeated: false,
           optional: false,
           sensitivity: null,
         },
@@ -2015,6 +2077,54 @@ export const PROTO_SCHEMA: ProtoSchema = {
           jsonName: 'preferencesJson',
           kind: 'scalar',
           scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.UpdateCheckInSettingsRequest': {
+      fullName: 'adopt_dont_shop.applications.v1.UpdateCheckInSettingsRequest',
+      fields: [
+        {
+          name: 'rescue_id',
+          jsonName: 'rescueId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'enabled',
+          jsonName: 'enabled',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+        {
+          name: 'offsets_days',
+          jsonName: 'offsetsDays',
+          kind: 'scalar',
+          scalarType: 'int32',
+          repeated: true,
+          optional: false,
+          sensitivity: null,
+          comment:
+            "Empty keeps the rescue's stored offsets, or the defaults (3, 21, 90)\nwhen it has none.",
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.UpdateCheckInSettingsResponse': {
+      fullName: 'adopt_dont_shop.applications.v1.UpdateCheckInSettingsResponse',
+      fields: [
+        {
+          name: 'settings',
+          jsonName: 'settings',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.applications.v1.CheckInSettings',
           repeated: false,
           optional: false,
           sensitivity: null,
@@ -18035,6 +18145,16 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: true,
           sensitivity: 'PUBLIC',
         },
+        {
+          name: 'max_open_applications',
+          jsonName: 'maxOpenApplications',
+          kind: 'scalar',
+          scalarType: 'int32',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+          comment: 'Per-pet cap on open applications. Unset == no cap; must be > 0 when set.',
+        },
       ],
     },
     'adopt_dont_shop.pets.v1.CreatePetResponse': {
@@ -19322,6 +19442,17 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: false,
           sensitivity: 'INTERNAL',
         },
+        {
+          name: 'max_open_applications',
+          jsonName: 'maxOpenApplications',
+          kind: 'scalar',
+          scalarType: 'int32',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+          comment:
+            "Per-pet cap on open applications. Unset == no cap. Staff-only: left unset on\npublic / adopter reads (see rowToProto's includeInternalNotes gate).",
+        },
       ],
     },
     'adopt_dont_shop.pets.v1.PetFacet': {
@@ -19752,6 +19883,27 @@ export const PROTO_SCHEMA: ProtoSchema = {
           repeated: false,
           optional: true,
           sensitivity: 'PUBLIC',
+        },
+        {
+          name: 'max_open_applications',
+          jsonName: 'maxOpenApplications',
+          kind: 'scalar',
+          scalarType: 'int32',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+          comment: 'Set or change the per-pet application cap; must be > 0. Unset leaves it as is.',
+        },
+        {
+          name: 'clear_max_open_applications',
+          jsonName: 'clearMaxOpenApplications',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: true,
+          sensitivity: null,
+          comment:
+            'Remove the cap (back to "no cap"). Mutually exclusive with max_open_applications.',
         },
       ],
     },
@@ -20816,6 +20968,74 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.rescue.v1.GetDonationClickCountsRequest': {
+      fullName: 'adopt_dont_shop.rescue.v1.GetDonationClickCountsRequest',
+      fields: [
+        {
+          name: 'start_date',
+          jsonName: 'startDate',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment: 'Inclusive calendar dates, YYYY-MM-DD.',
+        },
+        {
+          name: 'end_date',
+          jsonName: 'endDate',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.rescue.v1.GetDonationClickCountsResponse': {
+      fullName: 'adopt_dont_shop.rescue.v1.GetDonationClickCountsResponse',
+      fields: [
+        {
+          name: 'donation_link_set',
+          jsonName: 'donationLinkSet',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment:
+            'Whether the rescue currently has a donation URL set. The Analytics page\nonly shows the figure when it does.',
+        },
+        {
+          name: 'total',
+          jsonName: 'total',
+          kind: 'scalar',
+          scalarType: 'uint32',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment: 'Clicks from the rescue profile plus pet pages.',
+        },
+        {
+          name: 'rescue_profile',
+          jsonName: 'rescueProfile',
+          kind: 'scalar',
+          scalarType: 'uint32',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'pet_page',
+          jsonName: 'petPage',
+          kind: 'scalar',
+          scalarType: 'uint32',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
     'adopt_dont_shop.rescue.v1.GetFosterPlacementRequest': {
       fullName: 'adopt_dont_shop.rescue.v1.GetFosterPlacementRequest',
       fields: [
@@ -21429,6 +21649,33 @@ export const PROTO_SCHEMA: ProtoSchema = {
           sensitivity: null,
         },
       ],
+    },
+    'adopt_dont_shop.rescue.v1.RecordDonationClickRequest': {
+      fullName: 'adopt_dont_shop.rescue.v1.RecordDonationClickRequest',
+      fields: [
+        {
+          name: 'rescue_id',
+          jsonName: 'rescueId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'source',
+          jsonName: 'source',
+          kind: 'enum',
+          typeName: 'adopt_dont_shop.rescue.v1.DonationClickSource',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.rescue.v1.RecordDonationClickResponse': {
+      fullName: 'adopt_dont_shop.rescue.v1.RecordDonationClickResponse',
+      fields: [],
     },
     'adopt_dont_shop.rescue.v1.RegisterRescueRequest': {
       fullName: 'adopt_dont_shop.rescue.v1.RegisterRescueRequest',
@@ -23236,6 +23483,14 @@ export const PROTO_SCHEMA: ProtoSchema = {
         { name: 'APPLICATION_QUESTION_SCOPE_RESCUE_SPECIFIC', number: 2 },
       ],
     },
+    'adopt_dont_shop.rescue.v1.DonationClickSource': {
+      fullName: 'adopt_dont_shop.rescue.v1.DonationClickSource',
+      values: [
+        { name: 'DONATION_CLICK_SOURCE_UNSPECIFIED', number: 0 },
+        { name: 'DONATION_CLICK_SOURCE_RESCUE_PROFILE', number: 1 },
+        { name: 'DONATION_CLICK_SOURCE_PET_PAGE', number: 2 },
+      ],
+    },
     'adopt_dont_shop.rescue.v1.FosterEndOutcome': {
       fullName: 'adopt_dont_shop.rescue.v1.FosterEndOutcome',
       values: [
@@ -23482,6 +23737,16 @@ export const PROTO_SCHEMA: ProtoSchema = {
           name: 'ListTimelineNotes',
           inputType: 'adopt_dont_shop.applications.v1.ListTimelineNotesRequest',
           outputType: 'adopt_dont_shop.applications.v1.ListTimelineNotesResponse',
+        },
+        {
+          name: 'GetCheckInSettings',
+          inputType: 'adopt_dont_shop.applications.v1.GetCheckInSettingsRequest',
+          outputType: 'adopt_dont_shop.applications.v1.GetCheckInSettingsResponse',
+        },
+        {
+          name: 'UpdateCheckInSettings',
+          inputType: 'adopt_dont_shop.applications.v1.UpdateCheckInSettingsRequest',
+          outputType: 'adopt_dont_shop.applications.v1.UpdateCheckInSettingsResponse',
         },
         {
           name: 'GetLandlordConsent',
@@ -25170,6 +25435,20 @@ export const PROTO_SCHEMA: ProtoSchema = {
           outputType: 'adopt_dont_shop.rescue.v1.CancelRescueInvitationResponse',
           comment:
             'Cancel (hard-delete) a single PENDING invitation. Admin-only — caller\nMUST have `admin.security.manage`. NOT_FOUND when the invitation is\nunknown, already accepted, or belongs to a different rescue. Publishes\n`rescue.staffInvitationCancelled` after commit.',
+        },
+        {
+          name: 'RecordDonationClick',
+          inputType: 'adopt_dont_shop.rescue.v1.RecordDonationClickRequest',
+          outputType: 'adopt_dont_shop.rescue.v1.RecordDonationClickResponse',
+          comment:
+            "Count one visitor click on a rescue's donate link. Public and\nanonymous: the visitor is not identified and nothing about them is\nstored. Only a per-rescue, per-day, per-source counter is incremented,\nand only when the rescue exists, is not deleted and has a donation URL\nset. The response is identical either way, so the call does not reveal\nwhich rescues exist. Not audited: a click is not a state change that\nneeds a forensic trail.",
+        },
+        {
+          name: 'GetDonationClickCounts',
+          inputType: 'adopt_dont_shop.rescue.v1.GetDonationClickCountsRequest',
+          outputType: 'adopt_dont_shop.rescue.v1.GetDonationClickCountsResponse',
+          comment:
+            "Donate-link click totals for the caller's own rescue over an inclusive\ndate range, split by where the click happened. Caller MUST have\n`reports.read.rescue` for the rescue (the permission the rescue\nAnalytics page requires). The rescue comes from the principal.",
         },
       ],
     },

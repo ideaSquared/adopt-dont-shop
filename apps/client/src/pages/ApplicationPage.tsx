@@ -24,6 +24,7 @@ import { SubmissionSuccess } from '@/components/application/SubmissionSuccess';
 import { useApplicationDraft } from '@/hooks/useApplicationDraft';
 import { petService, apiService } from '@/services';
 import { applicationProfileService } from '@/services/applicationProfileService';
+import { isTwoStage, pickAnswersFor, questionsForInitialForm } from '@/utils/applicationStage';
 import {
   buildInitialAnswers,
   canQuickApply,
@@ -185,6 +186,8 @@ type ApplicationBootstrap =
       kind: 'ready';
       pet: Awaited<ReturnType<typeof petService.getPetById>>;
       questions: Question[];
+      // True when the rescue has enquiry-stage questions: `questions` then holds only those.
+      twoStage: boolean;
       defaults: ApplicationDefaults | null;
     };
 
@@ -209,10 +212,12 @@ const loadApplicationBootstrap = async (petId: string): Promise<ApplicationBoots
     apiService.get<{ data: Question[] }>(`/api/v1/rescues/${pet.rescue_id}/questions`),
     applicationProfileService.getApplicationDefaults().catch(() => null),
   ]);
+  const enabledQuestions = questionsResponse.data.filter((q: Question) => q.isEnabled);
   return {
     kind: 'ready',
     pet,
-    questions: questionsResponse.data.filter((q: Question) => q.isEnabled),
+    questions: questionsForInitialForm(enabledQuestions),
+    twoStage: isTwoStage(enabledQuestions),
     // The service returns its own defaults shape; narrowed once here.
     defaults: (defaults as ApplicationDefaults | null) ?? null,
   };
@@ -258,6 +263,12 @@ export const ApplicationPage: React.FC = () => {
   const ready = isReadyBootstrap(bootstrap) ? bootstrap : null;
   const pet = ready?.pet ?? null;
   const allQuestions = useMemo(() => ready?.questions ?? [], [ready]);
+  const twoStage = ready?.twoStage ?? false;
+  // Two-stage rescues only receive enquiry answers; single-stage answers pass through untouched.
+  const stageAnswers = useCallback(
+    (a: Record<string, unknown>) => (twoStage ? pickAnswersFor(allQuestions, a) : a),
+    [twoStage, allQuestions]
+  );
   const categories = useMemo<CategoryGroup[]>(
     () => groupQuestionsByMacroStep(allQuestions, pet?.name),
     [allQuestions, pet?.name]
@@ -273,7 +284,7 @@ export const ApplicationPage: React.FC = () => {
     if (!loadedDraft) {
       return;
     }
-    setAnswers(loadedDraft.answers);
+    setAnswers(stageAnswers(loadedDraft.answers));
     // Backend drafts only persist answers (not step) — last-write-wins means
     // every device sees the same answers, so the resumed user starts the
     // guided flow at step 1 with their answers already filled in.
@@ -281,7 +292,7 @@ export const ApplicationPage: React.FC = () => {
     setPrefilledKeys(new Set());
     setViewMode('guided');
     setDraftDecision('resume');
-  }, [loadedDraft]);
+  }, [loadedDraft, stageAnswers]);
 
   const handleStartOver = useCallback(() => {
     void clearDraft();
@@ -331,19 +342,19 @@ export const ApplicationPage: React.FC = () => {
     (updated: Record<string, unknown>) => {
       const normalised = applyConditionalDefaults(updated);
       setAnswers(normalised);
-      scheduleSave(normalised);
+      scheduleSave(stageAnswers(normalised));
     },
-    [scheduleSave]
+    [scheduleSave, stageAnswers]
   );
 
   const handleStepComplete = useCallback(
     (updatedAnswers: Record<string, unknown>) => {
       const normalised = applyConditionalDefaults(updatedAnswers);
       setAnswers(normalised);
-      scheduleSave(normalised);
+      scheduleSave(stageAnswers(normalised));
       setCurrentStep(prev => prev + 1);
     },
-    [scheduleSave]
+    [scheduleSave, stageAnswers]
   );
 
   const handleStepBack = useCallback(() => {
@@ -368,7 +379,7 @@ export const ApplicationPage: React.FC = () => {
       // The gateway answers with the application view, whose id is `id`.
       const result = await apiService.post<{ data: { id: string } }>('/api/v1/applications', {
         petId: pet.pet_id,
-        answers,
+        answers: stageAnswers(answers),
         referencesConsented,
       });
 

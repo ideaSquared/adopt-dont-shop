@@ -723,6 +723,38 @@ export interface ListTimelineNotesResponse {
   notes: TimelineNote[];
 }
 
+export interface CheckInSettings {
+  rescueId: string;
+  enabled: boolean;
+  /**
+   * Days after adoption at which a check-in falls due. Positive, unique,
+   * ascending, 1 to 365, at most 5 entries.
+   */
+  offsetsDays: number[];
+}
+
+export interface GetCheckInSettingsRequest {
+  rescueId: string;
+}
+
+export interface GetCheckInSettingsResponse {
+  settings?: CheckInSettings | undefined;
+}
+
+export interface UpdateCheckInSettingsRequest {
+  rescueId: string;
+  enabled: boolean;
+  /**
+   * Empty keeps the rescue's stored offsets, or the defaults (3, 21, 90)
+   * when it has none.
+   */
+  offsetsDays: number[];
+}
+
+export interface UpdateCheckInSettingsResponse {
+  settings?: CheckInSettings | undefined;
+}
+
 export interface LandlordConsent {
   applicationId: string;
   /** not_requested | letter_generated | consent_uploaded | verified. */
@@ -7943,6 +7975,465 @@ export const ListTimelineNotesResponse: MessageFns<ListTimelineNotesResponse> = 
   },
 };
 
+function createBaseCheckInSettings(): CheckInSettings {
+  return { rescueId: "", enabled: false, offsetsDays: [] };
+}
+
+export const CheckInSettings: MessageFns<CheckInSettings> = {
+  encode(message: CheckInSettings, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.enabled !== false) {
+      writer.uint32(16).bool(message.enabled);
+    }
+    if (message.offsetsDays.length !== 0) {
+      writer.uint32(26).fork();
+      for (const v of message.offsetsDays) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CheckInSettings {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCheckInSettings();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.enabled = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag === 24) {
+              message.offsetsDays.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 26) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.offsetsDays.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CheckInSettings {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      enabled: isSet(object.enabled) ? globalThis.Boolean(object.enabled) : false,
+      offsetsDays: globalThis.Array.isArray(object?.offsetsDays)
+        ? object.offsetsDays.map((e: any) => globalThis.Number(e))
+        : globalThis.Array.isArray(object?.offsets_days)
+        ? object.offsets_days.map((e: any) => globalThis.Number(e))
+        : [],
+    };
+  },
+
+  toJSON(message: CheckInSettings): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.enabled !== false) {
+      obj.enabled = message.enabled;
+    }
+    if (message.offsetsDays?.length) {
+      obj.offsetsDays = message.offsetsDays.map((e) => Math.round(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CheckInSettings>, I>>(base?: I): CheckInSettings {
+    return CheckInSettings.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CheckInSettings>, I>>(object: I): CheckInSettings {
+    const message = createBaseCheckInSettings();
+    message.rescueId = object.rescueId ?? "";
+    message.enabled = object.enabled ?? false;
+    message.offsetsDays = object.offsetsDays?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseGetCheckInSettingsRequest(): GetCheckInSettingsRequest {
+  return { rescueId: "" };
+}
+
+export const GetCheckInSettingsRequest: MessageFns<GetCheckInSettingsRequest> = {
+  encode(message: GetCheckInSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCheckInSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCheckInSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCheckInSettingsRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetCheckInSettingsRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCheckInSettingsRequest>, I>>(base?: I): GetCheckInSettingsRequest {
+    return GetCheckInSettingsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCheckInSettingsRequest>, I>>(object: I): GetCheckInSettingsRequest {
+    const message = createBaseGetCheckInSettingsRequest();
+    message.rescueId = object.rescueId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetCheckInSettingsResponse(): GetCheckInSettingsResponse {
+  return { settings: undefined };
+}
+
+export const GetCheckInSettingsResponse: MessageFns<GetCheckInSettingsResponse> = {
+  encode(message: GetCheckInSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.settings !== undefined) {
+      CheckInSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCheckInSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCheckInSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings = CheckInSettings.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCheckInSettingsResponse {
+    return { settings: isSet(object.settings) ? CheckInSettings.fromJSON(object.settings) : undefined };
+  },
+
+  toJSON(message: GetCheckInSettingsResponse): unknown {
+    const obj: any = {};
+    if (message.settings !== undefined) {
+      obj.settings = CheckInSettings.toJSON(message.settings);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCheckInSettingsResponse>, I>>(base?: I): GetCheckInSettingsResponse {
+    return GetCheckInSettingsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCheckInSettingsResponse>, I>>(object: I): GetCheckInSettingsResponse {
+    const message = createBaseGetCheckInSettingsResponse();
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? CheckInSettings.fromPartial(object.settings)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateCheckInSettingsRequest(): UpdateCheckInSettingsRequest {
+  return { rescueId: "", enabled: false, offsetsDays: [] };
+}
+
+export const UpdateCheckInSettingsRequest: MessageFns<UpdateCheckInSettingsRequest> = {
+  encode(message: UpdateCheckInSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.enabled !== false) {
+      writer.uint32(16).bool(message.enabled);
+    }
+    if (message.offsetsDays.length !== 0) {
+      writer.uint32(26).fork();
+      for (const v of message.offsetsDays) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateCheckInSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateCheckInSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.enabled = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag === 24) {
+              message.offsetsDays.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 26) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.offsetsDays.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateCheckInSettingsRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      enabled: isSet(object.enabled) ? globalThis.Boolean(object.enabled) : false,
+      offsetsDays: globalThis.Array.isArray(object?.offsetsDays)
+        ? object.offsetsDays.map((e: any) => globalThis.Number(e))
+        : globalThis.Array.isArray(object?.offsets_days)
+        ? object.offsets_days.map((e: any) => globalThis.Number(e))
+        : [],
+    };
+  },
+
+  toJSON(message: UpdateCheckInSettingsRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.enabled !== false) {
+      obj.enabled = message.enabled;
+    }
+    if (message.offsetsDays?.length) {
+      obj.offsetsDays = message.offsetsDays.map((e) => Math.round(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateCheckInSettingsRequest>, I>>(base?: I): UpdateCheckInSettingsRequest {
+    return UpdateCheckInSettingsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateCheckInSettingsRequest>, I>>(object: I): UpdateCheckInSettingsRequest {
+    const message = createBaseUpdateCheckInSettingsRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.enabled = object.enabled ?? false;
+    message.offsetsDays = object.offsetsDays?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseUpdateCheckInSettingsResponse(): UpdateCheckInSettingsResponse {
+  return { settings: undefined };
+}
+
+export const UpdateCheckInSettingsResponse: MessageFns<UpdateCheckInSettingsResponse> = {
+  encode(message: UpdateCheckInSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.settings !== undefined) {
+      CheckInSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateCheckInSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateCheckInSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings = CheckInSettings.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateCheckInSettingsResponse {
+    return { settings: isSet(object.settings) ? CheckInSettings.fromJSON(object.settings) : undefined };
+  },
+
+  toJSON(message: UpdateCheckInSettingsResponse): unknown {
+    const obj: any = {};
+    if (message.settings !== undefined) {
+      obj.settings = CheckInSettings.toJSON(message.settings);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateCheckInSettingsResponse>, I>>(base?: I): UpdateCheckInSettingsResponse {
+    return UpdateCheckInSettingsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateCheckInSettingsResponse>, I>>(
+    object: I,
+  ): UpdateCheckInSettingsResponse {
+    const message = createBaseUpdateCheckInSettingsResponse();
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? CheckInSettings.fromPartial(object.settings)
+      : undefined;
+    return message;
+  },
+};
+
 function createBaseLandlordConsent(): LandlordConsent {
   return {
     applicationId: "",
@@ -8911,6 +9402,39 @@ export const ApplicationServiceService = {
       Buffer.from(ListTimelineNotesResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): ListTimelineNotesResponse => ListTimelineNotesResponse.decode(value),
   },
+  getCheckInSettings: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/GetCheckInSettings" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetCheckInSettingsRequest): Buffer =>
+      Buffer.from(GetCheckInSettingsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetCheckInSettingsRequest => GetCheckInSettingsRequest.decode(value),
+    responseSerialize: (value: GetCheckInSettingsResponse): Buffer =>
+      Buffer.from(GetCheckInSettingsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetCheckInSettingsResponse => GetCheckInSettingsResponse.decode(value),
+  },
+  /**
+   * --- Landlord consent (#1935, step 1 of #1754) -----------------------
+   *
+   * Advisory record of an adopter's landlord pet consent for one
+   * application: a status plus a soft pointer to an application_documents
+   * row (the file itself goes through the AV-scanned document upload). It
+   * never gates submission or approval. Access: the owning adopter and that
+   * rescue's staff; the owner sets letter_generated / consent_uploaded,
+   * staff with applications.review mark verified. An application with no
+   * record reads as status "not_requested".
+   */
+  updateCheckInSettings: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/UpdateCheckInSettings" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: UpdateCheckInSettingsRequest): Buffer =>
+      Buffer.from(UpdateCheckInSettingsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): UpdateCheckInSettingsRequest => UpdateCheckInSettingsRequest.decode(value),
+    responseSerialize: (value: UpdateCheckInSettingsResponse): Buffer =>
+      Buffer.from(UpdateCheckInSettingsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): UpdateCheckInSettingsResponse => UpdateCheckInSettingsResponse.decode(value),
+  },
   getLandlordConsent: {
     path: "/adopt_dont_shop.applications.v1.ApplicationService/GetLandlordConsent" as const,
     requestStream: false as const,
@@ -9106,6 +9630,19 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
   updateReferenceCheck: handleUnaryCall<UpdateReferenceCheckRequest, UpdateReferenceCheckResponse>;
   addTimelineNote: handleUnaryCall<AddTimelineNoteRequest, AddTimelineNoteResponse>;
   listTimelineNotes: handleUnaryCall<ListTimelineNotesRequest, ListTimelineNotesResponse>;
+  getCheckInSettings: handleUnaryCall<GetCheckInSettingsRequest, GetCheckInSettingsResponse>;
+  /**
+   * --- Landlord consent (#1935, step 1 of #1754) -----------------------
+   *
+   * Advisory record of an adopter's landlord pet consent for one
+   * application: a status plus a soft pointer to an application_documents
+   * row (the file itself goes through the AV-scanned document upload). It
+   * never gates submission or approval. Access: the owning adopter and that
+   * rescue's staff; the owner sets letter_generated / consent_uploaded,
+   * staff with applications.review mark verified. An application with no
+   * record reads as status "not_requested".
+   */
+  updateCheckInSettings: handleUnaryCall<UpdateCheckInSettingsRequest, UpdateCheckInSettingsResponse>;
   getLandlordConsent: handleUnaryCall<GetLandlordConsentRequest, GetLandlordConsentResponse>;
   updateLandlordConsent: handleUnaryCall<UpdateLandlordConsentRequest, UpdateLandlordConsentResponse>;
 }
@@ -9683,6 +10220,47 @@ export interface ApplicationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: ListTimelineNotesResponse) => void,
+  ): ClientUnaryCall;
+  getCheckInSettings(
+    request: GetCheckInSettingsRequest,
+    callback: (error: ServiceError | null, response: GetCheckInSettingsResponse) => void,
+  ): ClientUnaryCall;
+  getCheckInSettings(
+    request: GetCheckInSettingsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetCheckInSettingsResponse) => void,
+  ): ClientUnaryCall;
+  getCheckInSettings(
+    request: GetCheckInSettingsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetCheckInSettingsResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * --- Landlord consent (#1935, step 1 of #1754) -----------------------
+   *
+   * Advisory record of an adopter's landlord pet consent for one
+   * application: a status plus a soft pointer to an application_documents
+   * row (the file itself goes through the AV-scanned document upload). It
+   * never gates submission or approval. Access: the owning adopter and that
+   * rescue's staff; the owner sets letter_generated / consent_uploaded,
+   * staff with applications.review mark verified. An application with no
+   * record reads as status "not_requested".
+   */
+  updateCheckInSettings(
+    request: UpdateCheckInSettingsRequest,
+    callback: (error: ServiceError | null, response: UpdateCheckInSettingsResponse) => void,
+  ): ClientUnaryCall;
+  updateCheckInSettings(
+    request: UpdateCheckInSettingsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: UpdateCheckInSettingsResponse) => void,
+  ): ClientUnaryCall;
+  updateCheckInSettings(
+    request: UpdateCheckInSettingsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: UpdateCheckInSettingsResponse) => void,
   ): ClientUnaryCall;
   getLandlordConsent(
     request: GetLandlordConsentRequest,

@@ -125,7 +125,12 @@ export const RescueDetailsPage: React.FC<RescueDetailsPageProps> = () => {
               </Button>
             </a>
           )}
-          <DonateLink donationUrl={rescue.donationUrl} rescueName={rescue.name} />
+          <DonateLink
+            donationUrl={rescue.donationUrl}
+            rescueName={rescue.name}
+            rescueId={rescue.rescueId}
+            source='rescue_profile'
+          />
         </div>
       </div>
 

@@ -64,6 +64,25 @@ export function applicationActionTaken(
   });
 }
 
+// A rescue changed its post-adoption check-in settings. The aggregate is the
+// rescue's settings row; `key` must be unique per change (the caller passes a
+// fresh uuid), since it is the JetStream de-dup id. Details carry flags and
+// day offsets only, no personal data.
+export function checkInSettingsUpdated(
+  rescueId: string,
+  key: string,
+  audit: { actorUserId: string; details: Record<string, unknown> }
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.update_check_in_settings.${key}`,
+    aggregateType: 'check_in_settings',
+    aggregateId: rescueId,
+    actorUserId: audit.actorUserId,
+    action: 'update_check_in_settings',
+    details: audit.details,
+  });
+}
+
 // Bulk retention purge: one summary event per run. A run has no single aggregate row, so
 // the run's own uuid is the aggregate id (and part of the envelope id, so a job that runs
 // again inside JetStream's 2-minute de-dup window is not dropped). Counts only, no PII.
