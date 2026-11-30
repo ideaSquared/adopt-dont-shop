@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "license": "AGPL-3.0-only",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.0.0 <25.0.0"
   },
   "private": true,
   "description": "Backend-side authorisation helpers that mirror adopt-dont-shop's existing permission-string model. Wraps the DB-driven Permission set (sourced via UserRole → Role → RolePermission) with hasPermission + requirePermission helpers plus optional rescue/owner scope checks. No new vocabulary, no CASL — same shape as lib.permissions, just usable from any extracted backend service.",

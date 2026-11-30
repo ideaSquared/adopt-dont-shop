@@ -253,6 +253,11 @@ jobs:
       - name: Verify every pnpm.overrides pin is documented
         run: pnpm check:overrides-docs
 
+      # ADS-1415 / ADS-1434: typescript, react and react-dom are declared once in the pnpm catalog,
+      # and every workspace shares the root engines.node. Dependency-free, like the guard above.
+      - name: Verify catalog-managed deps and engines.node are consistent
+        run: pnpm check:catalog
+
       # ADS-1446: the stories-coverage floor previously ran only in
       # storybook.yml's "Stories coverage report" job, which is not a required
       # check, so a lib.components regression merged green. Dependency-free

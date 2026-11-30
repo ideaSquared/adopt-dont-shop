@@ -81,6 +81,7 @@
   "check:docs-script-refs": "Guard: fail if a doc references a `pnpm run <script>` that doesn't exist.",
   "check:proto-breaking": "Guard: fail if a .proto change is backward-incompatible with origin/main (`buf breaking`; set PROTO_BASE_REF to compare elsewhere). Deploys roll out servers before callers, so old callers must keep working.",
   "check:proto-fresh": "Guard: fail if packages/proto committed codegen is out of sync with `buf generate` (run `pnpm generate` in packages/proto and commit).",
+  "check:catalog": "Guard: fail if a workspace pins a catalog-managed dep (typescript, react, react-dom) with a literal range instead of catalog:, or its engines.node differs from the root (ADS-1415, ADS-1434).",
   "check:overrides-docs": "Guard: fail if a CVE-style pnpm.overrides entry has no matching overridesDocumentation note (ADS-1113).",
   "check:stale-overrides": "Guard: fail if a security pnpm.overrides entry is no longer needed, because every consumer's own range resolves a patched version (ADS-1112).",
   "check:csp": "Guard: fail if any nginx config's Content-Security-Policy allows unsafe-inline/unsafe-eval, or a prod SPA vhost is missing its CSP header.",
