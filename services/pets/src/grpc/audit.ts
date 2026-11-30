@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 
 export type PetAudit = {
-  action: 'delete' | 'updateStatus';
+  action: 'delete' | 'updateStatus' | 'updateApplicationCap';
   petId: string;
   actorUserId: string;
   details: Record<string, unknown>;
