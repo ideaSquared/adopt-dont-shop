@@ -381,6 +381,40 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.applications.v1.CheckInSettings': {
+      fullName: 'adopt_dont_shop.applications.v1.CheckInSettings',
+      fields: [
+        {
+          name: 'rescue_id',
+          jsonName: 'rescueId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'enabled',
+          jsonName: 'enabled',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+        {
+          name: 'offsets_days',
+          jsonName: 'offsetsDays',
+          kind: 'scalar',
+          scalarType: 'int32',
+          repeated: true,
+          optional: false,
+          sensitivity: null,
+          comment:
+            'Days after adoption at which a check-in falls due. Positive, unique,\nascending, 1 to 365, at most 5 entries.',
+        },
+      ],
+    },
     'adopt_dont_shop.applications.v1.CompleteHomeVisitRequest': {
       fullName: 'adopt_dont_shop.applications.v1.CompleteHomeVisitRequest',
       fields: [
@@ -729,6 +763,34 @@ export const PROTO_SCHEMA: ProtoSchema = {
           kind: 'message',
           typeName: 'adopt_dont_shop.applications.v1.TimelineEntry',
           repeated: true,
+          optional: false,
+          sensitivity: null,
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.GetCheckInSettingsRequest': {
+      fullName: 'adopt_dont_shop.applications.v1.GetCheckInSettingsRequest',
+      fields: [
+        {
+          name: 'rescue_id',
+          jsonName: 'rescueId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.GetCheckInSettingsResponse': {
+      fullName: 'adopt_dont_shop.applications.v1.GetCheckInSettingsResponse',
+      fields: [
+        {
+          name: 'settings',
+          jsonName: 'settings',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.applications.v1.CheckInSettings',
+          repeated: false,
           optional: false,
           sensitivity: null,
         },
@@ -1924,6 +1986,54 @@ export const PROTO_SCHEMA: ProtoSchema = {
           jsonName: 'preferencesJson',
           kind: 'scalar',
           scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.UpdateCheckInSettingsRequest': {
+      fullName: 'adopt_dont_shop.applications.v1.UpdateCheckInSettingsRequest',
+      fields: [
+        {
+          name: 'rescue_id',
+          jsonName: 'rescueId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'enabled',
+          jsonName: 'enabled',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+        {
+          name: 'offsets_days',
+          jsonName: 'offsetsDays',
+          kind: 'scalar',
+          scalarType: 'int32',
+          repeated: true,
+          optional: false,
+          sensitivity: null,
+          comment:
+            "Empty keeps the rescue's stored offsets, or the defaults (3, 21, 90)\nwhen it has none.",
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.UpdateCheckInSettingsResponse': {
+      fullName: 'adopt_dont_shop.applications.v1.UpdateCheckInSettingsResponse',
+      fields: [
+        {
+          name: 'settings',
+          jsonName: 'settings',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.applications.v1.CheckInSettings',
           repeated: false,
           optional: false,
           sensitivity: null,
@@ -23342,6 +23452,16 @@ export const PROTO_SCHEMA: ProtoSchema = {
           name: 'ListTimelineNotes',
           inputType: 'adopt_dont_shop.applications.v1.ListTimelineNotesRequest',
           outputType: 'adopt_dont_shop.applications.v1.ListTimelineNotesResponse',
+        },
+        {
+          name: 'GetCheckInSettings',
+          inputType: 'adopt_dont_shop.applications.v1.GetCheckInSettingsRequest',
+          outputType: 'adopt_dont_shop.applications.v1.GetCheckInSettingsResponse',
+        },
+        {
+          name: 'UpdateCheckInSettings',
+          inputType: 'adopt_dont_shop.applications.v1.UpdateCheckInSettingsRequest',
+          outputType: 'adopt_dont_shop.applications.v1.UpdateCheckInSettingsResponse',
         },
       ],
     },

@@ -94,7 +94,19 @@ describe('eraseApplications', () => {
     expect(eventUpdateIdx).toBeGreaterThan(hatchIdx);
   });
 
-  it('returns the total read-model + document rows touched', async () => {
+  it('deletes the adopter’s post-adoption check-ins (free-text note and mood)', async () => {
+    const { client, query } = makeClient();
+
+    await eraseApplications(client, payload);
+
+    const call = query.mock.calls.find(c =>
+      /DELETE FROM applications\.adoption_check_ins/.test(c[0] as string)
+    );
+    expect(call?.[0]).toMatch(/adopter_id\s*=\s*\$1/);
+    expect(call?.[1]).toEqual([payload.userId]);
+  });
+
+  it('returns the total read-model, document and check-in rows touched', async () => {
     const { client, query } = makeClient();
     query.mockImplementation((sql: string) => {
       if (/UPDATE applications\.applications\b/.test(sql)) {
@@ -103,14 +115,17 @@ describe('eraseApplications', () => {
       if (/DELETE FROM applications\.application_documents/.test(sql)) {
         return Promise.resolve({ rowCount: 3 });
       }
+      if (/DELETE FROM applications\.adoption_check_ins/.test(sql)) {
+        return Promise.resolve({ rowCount: 4 });
+      }
       return Promise.resolve({ rowCount: 7 });
     });
 
     const total = await eraseApplications(client, payload);
 
     // The count reflects the user-facing records erased (applications +
-    // documents); event-store scrubbing is an internal anonymisation and
-    // is not double-counted into the reported total.
-    expect(total).toBe(5);
+    // documents + check-ins); event-store scrubbing is an internal
+    // anonymisation and is not double-counted into the reported total.
+    expect(total).toBe(9);
   });
 });
