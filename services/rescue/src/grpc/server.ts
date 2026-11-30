@@ -57,6 +57,7 @@ import {
   reorderApplicationQuestions,
   updateApplicationQuestion,
 } from './application-question-handlers.js';
+import { getEmbedSettings, updateEmbedSettings } from './embed-settings-handlers.js';
 import { checkSelfErasure } from './self-erasure-handlers.js';
 import { createPetsClient, type PetsClient } from './pets-client.js';
 
@@ -122,9 +123,11 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     sendRescueEmail: adapt(sendRescueEmail, { deps, logger }),
     listRescueInvitations: adapt(listRescueInvitations, { deps, logger }),
     cancelRescueInvitation: adapt(cancelRescueInvitation, { deps, logger }),
+    getEmbedSettings: adapt(getEmbedSettings, { deps, logger }),
+    updateEmbedSettings: adapt(updateEmbedSettings, { deps, logger }),
   });
 
-  logger.info('gRPC RescueService registered', { count: 33, grpcPort: config.grpcPort });
+  logger.info('gRPC RescueService registered', { count: 35, grpcPort: config.grpcPort });
 
   return server;
 };

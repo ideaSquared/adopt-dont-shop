@@ -92,6 +92,7 @@ import { registerInvitationAcceptRoutes } from './routes/invitation-accept.js';
 import { registerRescueRegisterRoutes } from './routes/rescue-register.js';
 import { registerRescuesPublicRoutes } from './routes/rescues-public.js';
 import { registerRescueAdminRoutes } from './routes/rescue-admin.js';
+import { registerRescueEmbedRoutes } from './routes/rescue-embed.js';
 import { registerSearchRoutes } from './routes/search.js';
 import { registerSecurityRoutes } from './routes/security.js';
 import { registerSessionsRoutes } from './routes/sessions.js';
@@ -712,6 +713,8 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
       client: opts.rescueClient,
       authClient: opts.authClient,
     });
+    // Per-rescue website-embed settings (off by default, verified rescues only).
+    await registerRescueEmbedRoutes(server, { client: opts.rescueClient });
   }
   // POST /api/v1/rescues/register — public rescue sign-up. Orchestrates auth
   // (owner account) + rescue (pending rescue + owner membership).

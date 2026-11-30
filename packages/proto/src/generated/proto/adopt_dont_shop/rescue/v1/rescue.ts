@@ -935,6 +935,45 @@ export interface SendRescueEmailResponse {
   queued: boolean;
 }
 
+/**
+ * Colours only. Each value is a strict 6-digit hex string (`#RRGGBB`); the
+ * theme is later injected into third-party pages, so nothing else is stored.
+ */
+export interface EmbedTheme {
+  primary: string;
+  background: string;
+  text: string;
+}
+
+export interface EmbedSettings {
+  /** Off by default for every rescue. */
+  embedEnabled: boolean;
+  /** Unset until a rescue first chooses colours. */
+  embedTheme?: EmbedTheme | undefined;
+}
+
+export interface GetEmbedSettingsRequest {
+  rescueId: string;
+}
+
+export interface GetEmbedSettingsResponse {
+  settings?: EmbedSettings | undefined;
+}
+
+export interface UpdateEmbedSettingsRequest {
+  rescueId: string;
+  /** Only supplied fields change. */
+  embedEnabled?:
+    | boolean
+    | undefined;
+  /** When supplied, all three colours are required and replace the stored theme. */
+  embedTheme?: EmbedTheme | undefined;
+}
+
+export interface UpdateEmbedSettingsResponse {
+  settings?: EmbedSettings | undefined;
+}
+
 function createBaseRescue(): Rescue {
   return {
     rescueId: "",
@@ -9908,6 +9947,528 @@ export const SendRescueEmailResponse: MessageFns<SendRescueEmailResponse> = {
   },
 };
 
+function createBaseEmbedTheme(): EmbedTheme {
+  return { primary: "", background: "", text: "" };
+}
+
+export const EmbedTheme: MessageFns<EmbedTheme> = {
+  encode(message: EmbedTheme, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.primary !== "") {
+      writer.uint32(10).string(message.primary);
+    }
+    if (message.background !== "") {
+      writer.uint32(18).string(message.background);
+    }
+    if (message.text !== "") {
+      writer.uint32(26).string(message.text);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EmbedTheme {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseEmbedTheme();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.primary = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.background = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): EmbedTheme {
+    return {
+      primary: isSet(object.primary) ? globalThis.String(object.primary) : "",
+      background: isSet(object.background) ? globalThis.String(object.background) : "",
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+    };
+  },
+
+  toJSON(message: EmbedTheme): unknown {
+    const obj: any = {};
+    if (message.primary !== "") {
+      obj.primary = message.primary;
+    }
+    if (message.background !== "") {
+      obj.background = message.background;
+    }
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<EmbedTheme>, I>>(base?: I): EmbedTheme {
+    return EmbedTheme.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<EmbedTheme>, I>>(object: I): EmbedTheme {
+    const message = createBaseEmbedTheme();
+    message.primary = object.primary ?? "";
+    message.background = object.background ?? "";
+    message.text = object.text ?? "";
+    return message;
+  },
+};
+
+function createBaseEmbedSettings(): EmbedSettings {
+  return { embedEnabled: false, embedTheme: undefined };
+}
+
+export const EmbedSettings: MessageFns<EmbedSettings> = {
+  encode(message: EmbedSettings, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.embedEnabled !== false) {
+      writer.uint32(8).bool(message.embedEnabled);
+    }
+    if (message.embedTheme !== undefined) {
+      EmbedTheme.encode(message.embedTheme, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EmbedSettings {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseEmbedSettings();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.embedEnabled = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.embedTheme = EmbedTheme.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): EmbedSettings {
+    return {
+      embedEnabled: isSet(object.embedEnabled)
+        ? globalThis.Boolean(object.embedEnabled)
+        : isSet(object.embed_enabled)
+        ? globalThis.Boolean(object.embed_enabled)
+        : false,
+      embedTheme: isSet(object.embedTheme)
+        ? EmbedTheme.fromJSON(object.embedTheme)
+        : isSet(object.embed_theme)
+        ? EmbedTheme.fromJSON(object.embed_theme)
+        : undefined,
+    };
+  },
+
+  toJSON(message: EmbedSettings): unknown {
+    const obj: any = {};
+    if (message.embedEnabled !== false) {
+      obj.embedEnabled = message.embedEnabled;
+    }
+    if (message.embedTheme !== undefined) {
+      obj.embedTheme = EmbedTheme.toJSON(message.embedTheme);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<EmbedSettings>, I>>(base?: I): EmbedSettings {
+    return EmbedSettings.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<EmbedSettings>, I>>(object: I): EmbedSettings {
+    const message = createBaseEmbedSettings();
+    message.embedEnabled = object.embedEnabled ?? false;
+    message.embedTheme = (object.embedTheme !== undefined && object.embedTheme !== null)
+      ? EmbedTheme.fromPartial(object.embedTheme)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseGetEmbedSettingsRequest(): GetEmbedSettingsRequest {
+  return { rescueId: "" };
+}
+
+export const GetEmbedSettingsRequest: MessageFns<GetEmbedSettingsRequest> = {
+  encode(message: GetEmbedSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetEmbedSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetEmbedSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetEmbedSettingsRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetEmbedSettingsRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetEmbedSettingsRequest>, I>>(base?: I): GetEmbedSettingsRequest {
+    return GetEmbedSettingsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetEmbedSettingsRequest>, I>>(object: I): GetEmbedSettingsRequest {
+    const message = createBaseGetEmbedSettingsRequest();
+    message.rescueId = object.rescueId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetEmbedSettingsResponse(): GetEmbedSettingsResponse {
+  return { settings: undefined };
+}
+
+export const GetEmbedSettingsResponse: MessageFns<GetEmbedSettingsResponse> = {
+  encode(message: GetEmbedSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.settings !== undefined) {
+      EmbedSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetEmbedSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetEmbedSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings = EmbedSettings.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetEmbedSettingsResponse {
+    return { settings: isSet(object.settings) ? EmbedSettings.fromJSON(object.settings) : undefined };
+  },
+
+  toJSON(message: GetEmbedSettingsResponse): unknown {
+    const obj: any = {};
+    if (message.settings !== undefined) {
+      obj.settings = EmbedSettings.toJSON(message.settings);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetEmbedSettingsResponse>, I>>(base?: I): GetEmbedSettingsResponse {
+    return GetEmbedSettingsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetEmbedSettingsResponse>, I>>(object: I): GetEmbedSettingsResponse {
+    const message = createBaseGetEmbedSettingsResponse();
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? EmbedSettings.fromPartial(object.settings)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateEmbedSettingsRequest(): UpdateEmbedSettingsRequest {
+  return { rescueId: "", embedEnabled: undefined, embedTheme: undefined };
+}
+
+export const UpdateEmbedSettingsRequest: MessageFns<UpdateEmbedSettingsRequest> = {
+  encode(message: UpdateEmbedSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.embedEnabled !== undefined) {
+      writer.uint32(16).bool(message.embedEnabled);
+    }
+    if (message.embedTheme !== undefined) {
+      EmbedTheme.encode(message.embedTheme, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateEmbedSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateEmbedSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.embedEnabled = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.embedTheme = EmbedTheme.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateEmbedSettingsRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      embedEnabled: isSet(object.embedEnabled)
+        ? globalThis.Boolean(object.embedEnabled)
+        : isSet(object.embed_enabled)
+        ? globalThis.Boolean(object.embed_enabled)
+        : undefined,
+      embedTheme: isSet(object.embedTheme)
+        ? EmbedTheme.fromJSON(object.embedTheme)
+        : isSet(object.embed_theme)
+        ? EmbedTheme.fromJSON(object.embed_theme)
+        : undefined,
+    };
+  },
+
+  toJSON(message: UpdateEmbedSettingsRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.embedEnabled !== undefined) {
+      obj.embedEnabled = message.embedEnabled;
+    }
+    if (message.embedTheme !== undefined) {
+      obj.embedTheme = EmbedTheme.toJSON(message.embedTheme);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateEmbedSettingsRequest>, I>>(base?: I): UpdateEmbedSettingsRequest {
+    return UpdateEmbedSettingsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateEmbedSettingsRequest>, I>>(object: I): UpdateEmbedSettingsRequest {
+    const message = createBaseUpdateEmbedSettingsRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.embedEnabled = object.embedEnabled ?? undefined;
+    message.embedTheme = (object.embedTheme !== undefined && object.embedTheme !== null)
+      ? EmbedTheme.fromPartial(object.embedTheme)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateEmbedSettingsResponse(): UpdateEmbedSettingsResponse {
+  return { settings: undefined };
+}
+
+export const UpdateEmbedSettingsResponse: MessageFns<UpdateEmbedSettingsResponse> = {
+  encode(message: UpdateEmbedSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.settings !== undefined) {
+      EmbedSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateEmbedSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateEmbedSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings = EmbedSettings.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateEmbedSettingsResponse {
+    return { settings: isSet(object.settings) ? EmbedSettings.fromJSON(object.settings) : undefined };
+  },
+
+  toJSON(message: UpdateEmbedSettingsResponse): unknown {
+    const obj: any = {};
+    if (message.settings !== undefined) {
+      obj.settings = EmbedSettings.toJSON(message.settings);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateEmbedSettingsResponse>, I>>(base?: I): UpdateEmbedSettingsResponse {
+    return UpdateEmbedSettingsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateEmbedSettingsResponse>, I>>(object: I): UpdateEmbedSettingsResponse {
+    const message = createBaseUpdateEmbedSettingsResponse();
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? EmbedSettings.fromPartial(object.settings)
+      : undefined;
+    return message;
+  },
+};
+
 /**
  * RescueService is the gRPC contract for the rescue vertical. It owns
  * the `rescue.*` schema (Rescue, RescueSettings, StaffMember, Invitation,
@@ -10494,6 +11055,40 @@ export const RescueServiceService = {
     responseDeserialize: (value: Buffer): CancelRescueInvitationResponse =>
       CancelRescueInvitationResponse.decode(value),
   },
+  /**
+   * Read a rescue's website-embed settings (rescue.rescue_settings). A rescue
+   * with no settings row yet reads as embedding off and no theme. Caller MUST
+   * have `rescues.read` for the rescue.
+   */
+  getEmbedSettings: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/GetEmbedSettings" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetEmbedSettingsRequest): Buffer =>
+      Buffer.from(GetEmbedSettingsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetEmbedSettingsRequest => GetEmbedSettingsRequest.decode(value),
+    responseSerialize: (value: GetEmbedSettingsResponse): Buffer =>
+      Buffer.from(GetEmbedSettingsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetEmbedSettingsResponse => GetEmbedSettingsResponse.decode(value),
+  },
+  /**
+   * Turn website embedding on or off and/or set its colour theme. Caller MUST
+   * have `rescues.update` for the rescue. Enabling fails with
+   * FAILED_PRECONDITION unless the rescue is VERIFIED; disabling is always
+   * allowed. Colours must be `#RRGGBB`, else INVALID_ARGUMENT. Publishes
+   * `rescue.actionTaken` after commit.
+   */
+  updateEmbedSettings: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/UpdateEmbedSettings" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: UpdateEmbedSettingsRequest): Buffer =>
+      Buffer.from(UpdateEmbedSettingsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): UpdateEmbedSettingsRequest => UpdateEmbedSettingsRequest.decode(value),
+    responseSerialize: (value: UpdateEmbedSettingsResponse): Buffer =>
+      Buffer.from(UpdateEmbedSettingsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): UpdateEmbedSettingsResponse => UpdateEmbedSettingsResponse.decode(value),
+  },
 } as const;
 
 export interface RescueServiceServer extends UntypedServiceImplementation {
@@ -10725,6 +11320,20 @@ export interface RescueServiceServer extends UntypedServiceImplementation {
    * `rescue.staffInvitationCancelled` after commit.
    */
   cancelRescueInvitation: handleUnaryCall<CancelRescueInvitationRequest, CancelRescueInvitationResponse>;
+  /**
+   * Read a rescue's website-embed settings (rescue.rescue_settings). A rescue
+   * with no settings row yet reads as embedding off and no theme. Caller MUST
+   * have `rescues.read` for the rescue.
+   */
+  getEmbedSettings: handleUnaryCall<GetEmbedSettingsRequest, GetEmbedSettingsResponse>;
+  /**
+   * Turn website embedding on or off and/or set its colour theme. Caller MUST
+   * have `rescues.update` for the rescue. Enabling fails with
+   * FAILED_PRECONDITION unless the rescue is VERIFIED; disabling is always
+   * allowed. Colours must be `#RRGGBB`, else INVALID_ARGUMENT. Publishes
+   * `rescue.actionTaken` after commit.
+   */
+  updateEmbedSettings: handleUnaryCall<UpdateEmbedSettingsRequest, UpdateEmbedSettingsResponse>;
 }
 
 export interface RescueServiceClient extends Client {
@@ -11431,6 +12040,48 @@ export interface RescueServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: CancelRescueInvitationResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Read a rescue's website-embed settings (rescue.rescue_settings). A rescue
+   * with no settings row yet reads as embedding off and no theme. Caller MUST
+   * have `rescues.read` for the rescue.
+   */
+  getEmbedSettings(
+    request: GetEmbedSettingsRequest,
+    callback: (error: ServiceError | null, response: GetEmbedSettingsResponse) => void,
+  ): ClientUnaryCall;
+  getEmbedSettings(
+    request: GetEmbedSettingsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetEmbedSettingsResponse) => void,
+  ): ClientUnaryCall;
+  getEmbedSettings(
+    request: GetEmbedSettingsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetEmbedSettingsResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Turn website embedding on or off and/or set its colour theme. Caller MUST
+   * have `rescues.update` for the rescue. Enabling fails with
+   * FAILED_PRECONDITION unless the rescue is VERIFIED; disabling is always
+   * allowed. Colours must be `#RRGGBB`, else INVALID_ARGUMENT. Publishes
+   * `rescue.actionTaken` after commit.
+   */
+  updateEmbedSettings(
+    request: UpdateEmbedSettingsRequest,
+    callback: (error: ServiceError | null, response: UpdateEmbedSettingsResponse) => void,
+  ): ClientUnaryCall;
+  updateEmbedSettings(
+    request: UpdateEmbedSettingsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: UpdateEmbedSettingsResponse) => void,
+  ): ClientUnaryCall;
+  updateEmbedSettings(
+    request: UpdateEmbedSettingsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: UpdateEmbedSettingsResponse) => void,
   ): ClientUnaryCall;
 }
 
