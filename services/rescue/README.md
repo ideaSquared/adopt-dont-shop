@@ -66,37 +66,39 @@ HTTP surface: `/health/simple`. Everything else is gRPC `RescueService`
 `/api/v1/staff/*`, `/api/v1/foster/*`, and `/api/v1/invitations/*`. Permission scope is the `rescue_id`; admin / `super_admin`
 bypass scope.
 
-| RPC                                                                                                                     | Permission                                                                             |
-| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `Create`                                                                                                                | `rescues.create`                                                                       |
-| `Get`                                                                                                                   | `rescues.read` (anonymous/non-privileged readers see a `verified` rescue only)         |
-| `List`                                                                                                                  | `rescues.read` (defaults to verified-only; `admin.security.manage` sees all statuses)  |
-| `Update`                                                                                                                | `rescues.update` (scoped; does not change status)                                      |
-| `Verify` / `Delete` / `UpdateRescuePlan` / `SendRescueEmail`                                                            | `admin.security.manage` (admin-only)                                                   |
-| `GetRescueStatistics`                                                                                                   | `rescues.read` (scoped to `rescue_id`; `admin.security.manage` reads any rescue)       |
-| `CountRescues`                                                                                                          | `admin.security.manage` (platform-wide status totals, admin-only)                      |
-| `InviteStaff`                                                                                                           | `staff.create` (scoped) or `admin.security.manage`; mints token, returned once         |
-| `GetMyStaffMembership`                                                                                                  | authenticated (self-scoped)                                                            |
-| `ListStaffMembers`                                                                                                      | `staff.read` (or `admin.security.manage`)                                              |
-| `CreateStaffMember`                                                                                                     | `staff.create` (scoped)                                                                |
-| `UpdateStaffMember`                                                                                                     | `staff.update` (scoped)                                                                |
-| `RemoveStaffMember`                                                                                                     | `staff.delete` (scoped) or `admin.security.manage`                                     |
-| `ListRescueInvitations` / `CancelRescueInvitation`                                                                      | `admin.security.manage`                                                                |
-| `CreateFosterPlacement`                                                                                                 | `foster.create` (scoped; validates pet via pets gRPC)                                  |
-| `ListFosterPlacements` / `GetFosterPlacement` / `CountFosterPlacements`                                                 | `foster.read` (scoped)                                                                 |
-| `EndFosterPlacement`                                                                                                    | `foster.update` (scoped; idempotent)                                                   |
-| `SubmitRecruitmentApplication`                                                                                          | authenticated (self-scoped); the rescue must have opted in, else `FAILED_PRECONDITION` |
-| `ListRecruitmentApplications`                                                                                           | `foster.read` (scoped)                                                                 |
-| `DecideRecruitmentApplication`                                                                                          | `foster.update` (scoped); approved volunteers get a recorded status only               |
-| `SetRecruitmentAcceptance`                                                                                              | `rescues.update` (scoped); both switches default off                                   |
-| `GetInvitationByToken` / `AcceptInvitation`                                                                             | none (the token is the credential)                                                     |
-| `ListApplicationQuestions`                                                                                              | `applications.read` (scoped)                                                           |
-| `CreateApplicationQuestion` / `UpdateApplicationQuestion` / `DeleteApplicationQuestion` / `ReorderApplicationQuestions` | `applications.update` (scoped)                                                         |
+| RPC                                                                                                                     | Permission                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `Create`                                                                                                                | `rescues.create`                                                                                        |
+| `Get`                                                                                                                   | `rescues.read` (anonymous/non-privileged readers see a `verified` rescue only)                          |
+| `List`                                                                                                                  | `rescues.read` (defaults to verified-only; `admin.security.manage` sees all statuses)                   |
+| `Update`                                                                                                                | `rescues.update` (scoped; does not change status)                                                       |
+| `Verify` / `Delete` / `UpdateRescuePlan` / `SendRescueEmail`                                                            | `admin.security.manage` (admin-only)                                                                    |
+| `GetRescueStatistics`                                                                                                   | `rescues.read` (scoped to `rescue_id`; `admin.security.manage` reads any rescue)                        |
+| `CountRescues`                                                                                                          | `admin.security.manage` (platform-wide status totals, admin-only)                                       |
+| `InviteStaff`                                                                                                           | `staff.create` (scoped) or `admin.security.manage`; mints token, returned once                          |
+| `GetMyStaffMembership`                                                                                                  | authenticated (self-scoped)                                                                             |
+| `ListStaffMembers`                                                                                                      | `staff.read` (or `admin.security.manage`)                                                               |
+| `CreateStaffMember`                                                                                                     | `staff.create` (scoped)                                                                                 |
+| `UpdateStaffMember`                                                                                                     | `staff.update` (scoped)                                                                                 |
+| `RemoveStaffMember`                                                                                                     | `staff.delete` (scoped) or `admin.security.manage`                                                      |
+| `ListRescueInvitations` / `CancelRescueInvitation`                                                                      | `admin.security.manage`                                                                                 |
+| `CreateFosterPlacement`                                                                                                 | `foster.create` (scoped; validates pet via pets gRPC)                                                   |
+| `ListFosterPlacements` / `GetFosterPlacement` / `CountFosterPlacements`                                                 | `foster.read` (scoped)                                                                                  |
+| `EndFosterPlacement`                                                                                                    | `foster.update` (scoped; idempotent)                                                                    |
+| `SubmitRecruitmentApplication`                                                                                          | authenticated (self-scoped); the rescue must have opted in, else `FAILED_PRECONDITION`                  |
+| `ListRecruitmentApplications`                                                                                           | `foster.read` (scoped)                                                                                  |
+| `DecideRecruitmentApplication`                                                                                          | `foster.update` (scoped); approved volunteers get a recorded status only                                |
+| `SetRecruitmentAcceptance`                                                                                              | `rescues.update` (scoped); both switches default off                                                    |
+| `GetInvitationByToken` / `AcceptInvitation`                                                                             | none (the token is the credential)                                                                      |
+| `RecordDonationClick`                                                                                                   | none (public, anonymous; increments a daily aggregate counter only when the rescue has a donation link) |
+| `GetDonationClickCounts`                                                                                                | `reports.read.rescue` (scoped to the caller's own rescue)                                               |
+| `ListApplicationQuestions`                                                                                              | `applications.read` (scoped)                                                                            |
+| `CreateApplicationQuestion` / `UpdateApplicationQuestion` / `DeleteApplicationQuestion` / `ReorderApplicationQuestions` | `applications.update` (scoped)                                                                          |
 
-Schema (`rescue`): `rescues`, `rescue_settings`, `staff_members` (user↔rescue
+Schema (`rescue`): `rescues`, `rescue_settings`, `donation_click_counts` (per-rescue, per-day, per-source click counts, no visitor data), `staff_members` (user↔rescue
 join, no cross-schema FK), `invitations` (one-time token), `foster_placements`,
 `application_questions`, `recruitment_applications` (foster / volunteer
-applications; migration 017, which also adds the per-rescue
+applications; migration 018, which also adds the per-rescue
 `accepts_foster_applications` / `accepts_volunteer_applications` switches), and `event_outbox` (the
 transactional publish-after-commit outbox — see
 [`packages/events`](../../packages/events/README.md)). Migrations:

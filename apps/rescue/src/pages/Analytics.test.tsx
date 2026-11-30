@@ -13,6 +13,7 @@ vi.mock('../services/analyticsService', () => ({
     getApplicationAnalytics: vi.fn(),
     getPetPerformance: vi.fn(),
     getStageDistribution: vi.fn(),
+    getDonationClicks: vi.fn(),
     exportToCSV: vi.fn(),
     exportToPDF: vi.fn(),
     emailReport: vi.fn(),
@@ -36,6 +37,35 @@ describe('Analytics page', () => {
     vi.mocked(analyticsService.getApplicationAnalytics).mockRejectedValue(new Error('no data'));
     vi.mocked(analyticsService.getPetPerformance).mockRejectedValue(new Error('no data'));
     vi.mocked(analyticsService.getStageDistribution).mockRejectedValue(new Error('no data'));
+    vi.mocked(analyticsService.getDonationClicks).mockResolvedValue({
+      donationLinkSet: false,
+      total: 0,
+      rescueProfile: 0,
+      petPage: 0,
+    });
+  });
+
+  it('shows the donate link click figure for the selected range when a link is set', async () => {
+    vi.mocked(analyticsService.getDonationClicks).mockResolvedValue({
+      donationLinkSet: true,
+      total: 7,
+      rescueProfile: 3,
+      petPage: 4,
+    });
+
+    renderWithProviders(<Analytics />);
+
+    expect(await screen.findByText('Donate link clicks')).toBeInTheDocument();
+    expect(screen.getByText('7')).toBeInTheDocument();
+    const [range] = vi.mocked(analyticsService.getDonationClicks).mock.calls[0];
+    expect(range.start).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('hides the donate link click figure when no link is set', async () => {
+    renderWithProviders(<Analytics />);
+
+    await waitFor(() => expect(analyticsService.getDonationClicks).toHaveBeenCalled());
+    expect(screen.queryByText('Donate link clicks')).not.toBeInTheDocument();
   });
 
   // D5: the shared DateRangePicker exposes labelled From/To date fields.
