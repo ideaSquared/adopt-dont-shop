@@ -56,6 +56,10 @@ packages/lib.<name>/
     └── test-utils/setup-tests.ts
 ```
 
+The generated `vitest.config.ts` uses `defineLibConfig` and starts with a `0` coverage floor in
+its own `thresholds` block (`pnpm check:workspaces` requires one). Ratchet it upward once the lib
+has tests: `node scripts/ratchet-coverage.mjs --package packages/lib.<name>`.
+
 Tests live in `src/services/__tests__/`, next to the code they cover. A
 `utility` lib swaps `services/` and `types/` for `components/`, `hooks/`, and
 `utils/` index files.
