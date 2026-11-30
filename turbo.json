@@ -30,13 +30,18 @@
       "dependsOn": ["^build"],
       "inputs": [
         "src/**",
-        "test/**/*.ts",
-        "test/**/*.tsx",
+        "test/**",
+        "tests/**",
+        "fixtures/**",
+        "helpers/**",
         "vitest.config.ts",
         "package.json",
         "$TURBO_ROOT$/vitest.shared.config.ts",
         "$TURBO_ROOT$/vite.shared.config.ts",
-        "$TURBO_ROOT$/tsconfig.base.json"
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/tsconfig.lib.base.json",
+        "$TURBO_ROOT$/tsconfig.service.base.json",
+        "$TURBO_ROOT$/tsconfig.cjs.base.json"
       ],
       "env": ["DATABASE_URL"]
     },
@@ -50,13 +55,18 @@
       "outputs": ["coverage/**"],
       "inputs": [
         "src/**",
-        "test/**/*.ts",
-        "test/**/*.tsx",
+        "test/**",
+        "tests/**",
+        "fixtures/**",
+        "helpers/**",
         "vitest.config.ts",
         "package.json",
         "$TURBO_ROOT$/vitest.shared.config.ts",
         "$TURBO_ROOT$/vite.shared.config.ts",
-        "$TURBO_ROOT$/tsconfig.base.json"
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/tsconfig.lib.base.json",
+        "$TURBO_ROOT$/tsconfig.service.base.json",
+        "$TURBO_ROOT$/tsconfig.cjs.base.json"
       ],
       "env": ["DATABASE_URL"]
     },
@@ -77,11 +87,31 @@
     },
     "format": {
       "outputs": [],
-      "inputs": ["src/**", "test/**", "package.json"]
+      "inputs": [
+        "src/**",
+        "test/**",
+        "tests/**",
+        "fixtures/**",
+        "helpers/**",
+        "package.json",
+        "$TURBO_ROOT$/packages/eslint-config-base/index.js",
+        "$TURBO_ROOT$/packages/eslint-config-node/index.js",
+        "$TURBO_ROOT$/packages/eslint-config-react/index.js"
+      ]
     },
     "format:check": {
       "outputs": [],
-      "inputs": ["src/**", "test/**", "package.json"]
+      "inputs": [
+        "src/**",
+        "test/**",
+        "tests/**",
+        "fixtures/**",
+        "helpers/**",
+        "package.json",
+        "$TURBO_ROOT$/packages/eslint-config-base/index.js",
+        "$TURBO_ROOT$/packages/eslint-config-node/index.js",
+        "$TURBO_ROOT$/packages/eslint-config-react/index.js"
+      ]
     },
     "type-check": {
       "dependsOn": ["^build"],
