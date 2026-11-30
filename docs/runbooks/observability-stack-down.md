@@ -63,9 +63,10 @@ DC="docker compose -f docker-compose.prod.yml -f docker-compose.observability.ym
   missing (`/etc/alertmanager/secrets/deadman_webhook_url`) — see
   [`observability-enable.md`](./observability-enable.md) step 4.
 - **Alertmanager running but alerts not arriving** (`AlertmanagerNotificationsFailing`,
-  or the dead-man's switch paging because `Watchdog` stopped) → deliveries are
-  failing. Check the cause in the logs and in Prometheus
-  (`alertmanager_notifications_failed_total`):
+  or the dead-man's switch paging because `Watchdog` stopped) → at least two
+  notifications failed within 20 minutes. A persistent failure trips this about 5
+  minutes after the first one, and it clears about 20 minutes after the last. Check
+  the cause in the logs and in Prometheus (`alertmanager_notifications_failed_total`):
   ```bash
   $DC logs --tail=100 --no-color alertmanager | grep -i "notify\|401"
   ```

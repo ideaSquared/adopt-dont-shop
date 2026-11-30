@@ -10,18 +10,31 @@
 # stops arriving, the pipeline — or the host — is down. See
 # docs/runbooks/observability-stack-down.md.
 #
-# The Watchdog also stands down while Alertmanager is failing to deliver
-# notifications. The `ads-bot` receiver needs a bearer token (ALERT_SECRET); if
-# it is empty or wrong the bot answers 401 and every critical and warning alert
-# is dropped, yet the Watchdog (which goes to a different receiver, with no
-# secret) would keep pinging. Going quiet in that case makes the external
-# dead-man's switch page, a path that does not depend on the bot.
+# The Watchdog also stands down while Alertmanager is repeatedly failing to
+# deliver notifications. The `ads-bot` receiver needs a bearer token
+# (ALERT_SECRET); if it is empty or wrong the bot answers 401 and every critical
+# and warning alert is dropped, yet the Watchdog (which goes to a different
+# receiver, with no secret) would keep pinging. Going quiet in that case makes
+# the external dead-man's switch page, a path that does not depend on the bot.
 # AlertmanagerNotificationsFailing is the same condition as a visible alert.
+#
+# "Repeatedly" is two or more failed notifications in 20 minutes. The metric
+# counts notifications that failed after their retries (5xx and timeouts are
+# retried inside one attempt, so a blip that recovers never counts). A 4xx such
+# as the 401 is not retried: the failed group is re-sent on every group_interval
+# (5m), so the counter steps about every 5 minutes for as long as the failure
+# lasts. One failure never trips this; the second, 5 minutes later, does, so a
+# persistent 401 is detected about 5 minutes after its first failure (worst case
+# about 7 with scrape and evaluation lag). It resolves about 20 minutes after
+# the last failure. The counters carry no receiver label (Alertmanager only adds
+# one behind a feature flag), so the dead-man receiver's own failures count too.
+# Detection needs something to send: with no critical or warning alert firing the
+# bot is never called, which scripts/deploy-check-alert-secret.sh covers.
 groups:
   - name: ads-watchdog
     rules:
       - alert: Watchdog
-        expr: vector(1) unless on() (sum(rate(alertmanager_notifications_failed_total[10m])) > 0)
+        expr: vector(1) unless on() (sum(increase(alertmanager_notifications_failed_total[20m])) >= 2)
         labels:
           severity: none
         annotations:
@@ -32,25 +45,25 @@ groups:
             Alertmanager receiver, so an operator is paged if Prometheus,
             Alertmanager, or the host itself stops running — a failure mode
             no ordinary alert can detect from inside the same stack. It stops
-            firing while Alertmanager is failing to deliver notifications, so
-            the external service also pages when alerts are being dropped.
+            firing while Alertmanager is repeatedly failing to deliver
+            notifications, so the external service also pages when alerts are
+            being dropped.
 
-      # Failed deliveries (a 401 from a missing ALERT_SECRET is one cause).
-      # Alertmanager retries on every group_interval, so a persistent failure
-      # keeps this rate above zero. It routes like any warning (to the bot, which
-      # may be the thing that is failing); the Watchdog gate above is the path
-      # that does not depend on the bot.
+      # Repeated failed deliveries (a 401 from a missing ALERT_SECRET is one
+      # cause); see the note at the top for why two in 20 minutes. It routes like
+      # any warning (to the bot, which may be the thing that is failing); the
+      # Watchdog gate above is the path that does not depend on the bot.
       - alert: AlertmanagerNotificationsFailing
-        expr: sum by (integration) (rate(alertmanager_notifications_failed_total[10m])) > 0
-        for: 5m
+        expr: sum by (integration) (increase(alertmanager_notifications_failed_total[20m])) >= 2
         labels:
           severity: warning
         annotations:
           summary: 'Alertmanager is failing to deliver {{ $labels.integration }} notifications'
           description: >-
             Alertmanager notifications through its {{ $labels.integration }}
-            integration have been failing for 5 minutes, so alerts may not be
-            reaching anyone. The usual cause is an empty or wrong ALERT_SECRET
-            (the bot answers 401) or an unreachable receiver. The Watchdog
-            stops firing while this holds, so the dead-man's switch pages too.
+            integration have failed repeatedly over the last 20 minutes, so
+            alerts may not be reaching anyone. The usual cause is an empty or
+            wrong ALERT_SECRET (the bot answers 401) or an unreachable receiver.
+            The Watchdog stops firing while this holds, so the dead-man's switch
+            pages too.
           runbook: docs/runbooks/observability-stack-down.md
