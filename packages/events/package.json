@@ -56,7 +56,7 @@
   },
   "devDependencies": {
     "@adopt-dont-shop/test-utils": "workspace:*",
-    "@types/pg": "^8.23.1",
+    "@types/pg": "catalog:",
     "node-pg-migrate": "catalog:",
     "pg": "catalog:"
   }

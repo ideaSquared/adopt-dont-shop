@@ -39,6 +39,8 @@ import {
   type GetApplicationPreferencesResponse,
   type GetApplicationRequest,
   type GetApplicationResponse,
+  type GetCheckInSettingsRequest,
+  type GetCheckInSettingsResponse,
   type GetStatsRequest,
   type GetStatsResponse,
   type ListApplicationsRequest,
@@ -71,6 +73,8 @@ import {
   type UpdateApplicationDefaultsResponse,
   type UpdateApplicationPreferencesRequest,
   type UpdateApplicationPreferencesResponse,
+  type UpdateCheckInSettingsRequest,
+  type UpdateCheckInSettingsResponse,
   type UpdateHomeVisitRequest,
   type UpdateHomeVisitResponse,
   type UpdateReferenceCheckRequest,
@@ -154,6 +158,14 @@ export type ApplicationsClient = {
     req: ListTimelineNotesRequest,
     metadata: Metadata
   ): Promise<ListTimelineNotesResponse>;
+  getCheckInSettings(
+    req: GetCheckInSettingsRequest,
+    metadata: Metadata
+  ): Promise<GetCheckInSettingsResponse>;
+  updateCheckInSettings(
+    req: UpdateCheckInSettingsRequest,
+    metadata: Metadata
+  ): Promise<UpdateCheckInSettingsResponse>;
   saveAgreementTemplateVersion(
     req: SaveAgreementTemplateVersionRequest,
     metadata: Metadata
@@ -264,6 +276,8 @@ export const createApplicationsClient = (
     updateReferenceCheck: (req, metadata) =>
       callUnary(stub.updateReferenceCheck, req, metadata, false),
     addTimelineNote: (req, metadata) => callUnary(stub.addTimelineNote, req, metadata, false),
+    updateCheckInSettings: (req, metadata) =>
+      callUnary(stub.updateCheckInSettings, req, metadata, false),
     // Saving inserts a new version each call, so it is not retried.
     saveAgreementTemplateVersion: (req, metadata) =>
       callUnary(stub.saveAgreementTemplateVersion, req, metadata, false),
@@ -287,6 +301,7 @@ export const createApplicationsClient = (
     getApplicationPreferences: (req, metadata) =>
       callUnary(stub.getApplicationPreferences, req, metadata, true),
     listTimelineNotes: (req, metadata) => callUnary(stub.listTimelineNotes, req, metadata, true),
+    getCheckInSettings: (req, metadata) => callUnary(stub.getCheckInSettings, req, metadata, true),
     getCurrentAgreementTemplate: (req, metadata) =>
       callUnary(stub.getCurrentAgreementTemplate, req, metadata, true),
     listAgreementTemplateVersions: (req, metadata) =>

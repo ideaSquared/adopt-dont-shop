@@ -63,6 +63,6 @@
     "@adopt-dont-shop/test-utils": "workspace:*",
     "@pact-foundation/pact": "^17.1.4",
     "@types/nodemailer": "^8.0.2",
-    "@types/pg": "^8.23.1"
+    "@types/pg": "catalog:"
   }
 }

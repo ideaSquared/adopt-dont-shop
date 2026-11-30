@@ -2,7 +2,7 @@
 // (issue #1951, step 1 of #1758).
 //
 // One template per rescue; every save inserts a new immutable version
-// (migration 018). Nothing here updates or deletes a version. The setting is off
+// (migration 019). Nothing here updates or deletes a version. The setting is off
 // by default: a rescue with no row reads as disabled.
 //
 // All five RPCs are rescue-scoped and require RESCUE_SETTINGS_UPDATE for the

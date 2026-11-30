@@ -64,6 +64,25 @@ export function applicationActionTaken(
   });
 }
 
+// A rescue changed its post-adoption check-in settings. The aggregate is the
+// rescue's settings row; `key` must be unique per change (the caller passes a
+// fresh uuid), since it is the JetStream de-dup id. Details carry flags and
+// day offsets only, no personal data.
+export function checkInSettingsUpdated(
+  rescueId: string,
+  key: string,
+  audit: { actorUserId: string; details: Record<string, unknown> }
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.update_check_in_settings.${key}`,
+    aggregateType: 'check_in_settings',
+    aggregateId: rescueId,
+    actorUserId: audit.actorUserId,
+    action: 'update_check_in_settings',
+    details: audit.details,
+  });
+}
+
 // Adoption agreement template changes (issue #1951). Carry ids and the version number only:
 // never the template body or title, which are rescue-authored text and live in the versions table.
 export type AgreementAuditAction = 'templatePublished' | 'settingChanged';

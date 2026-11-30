@@ -210,6 +210,17 @@ service ApplicationService {
 
   rpc ListTimelineNotes(ListTimelineNotesRequest) returns (ListTimelineNotesResponse);
 
+  // --- Post-adoption check-ins (#1906) ---------------------------------
+  //
+  // Per-rescue settings for the adoption check-in schedule. Both RPCs
+  // require rescues.update scoped to request.rescue_id. Check-ins are off
+  // by default: a rescue that never saved settings reads back
+  // enabled = false with the default offsets (3, 21, 90 days).
+
+  rpc GetCheckInSettings(GetCheckInSettingsRequest) returns (GetCheckInSettingsResponse);
+
+  rpc UpdateCheckInSettings(UpdateCheckInSettingsRequest) returns (UpdateCheckInSettingsResponse);
+
   // --- Adoption agreement templates (ADS: issue #1951, parent #1758) ----
   //
   // One template per rescue; every save inserts a new immutable version.
@@ -775,6 +786,36 @@ message ListTimelineNotesRequest {
 
 message ListTimelineNotesResponse {
   repeated TimelineNote notes = 1;
+}
+
+// --- Post-adoption check-ins (#1906) -----------------------------------
+
+message CheckInSettings {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  bool enabled = 2;
+  // Days after adoption at which a check-in falls due. Positive, unique,
+  // ascending, 1 to 365, at most 5 entries.
+  repeated int32 offsets_days = 3;
+}
+
+message GetCheckInSettingsRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetCheckInSettingsResponse {
+  CheckInSettings settings = 1;
+}
+
+message UpdateCheckInSettingsRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  bool enabled = 2;
+  // Empty keeps the rescue's stored offsets, or the defaults (3, 21, 90)
+  // when it has none.
+  repeated int32 offsets_days = 3;
+}
+
+message UpdateCheckInSettingsResponse {
+  CheckInSettings settings = 1;
 }
 
 // --- Adoption agreement templates ----------------------------------------
