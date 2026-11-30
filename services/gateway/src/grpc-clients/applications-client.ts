@@ -28,6 +28,8 @@ import {
   type GetApplicationPreferencesRequest,
   type GetApplicationPreferencesResponse,
   type GetApplicationRequest,
+  type GetLandlordConsentRequest,
+  type GetLandlordConsentResponse,
   type GetApplicationResponse,
   type GetStatsRequest,
   type GetStatsResponse,
@@ -60,6 +62,8 @@ import {
   type UpdateApplicationDefaultsRequest,
   type UpdateApplicationDefaultsResponse,
   type UpdateApplicationPreferencesRequest,
+  type UpdateLandlordConsentRequest,
+  type UpdateLandlordConsentResponse,
   type UpdateApplicationPreferencesResponse,
   type UpdateHomeVisitRequest,
   type UpdateHomeVisitResponse,
@@ -144,6 +148,14 @@ export type ApplicationsClient = {
     req: ListTimelineNotesRequest,
     metadata: Metadata
   ): Promise<ListTimelineNotesResponse>;
+  getLandlordConsent(
+    req: GetLandlordConsentRequest,
+    metadata: Metadata
+  ): Promise<GetLandlordConsentResponse>;
+  updateLandlordConsent(
+    req: UpdateLandlordConsentRequest,
+    metadata: Metadata
+  ): Promise<UpdateLandlordConsentResponse>;
   close(): void;
 };
 
@@ -234,6 +246,8 @@ export const createApplicationsClient = (
     updateReferenceCheck: (req, metadata) =>
       callUnary(stub.updateReferenceCheck, req, metadata, false),
     addTimelineNote: (req, metadata) => callUnary(stub.addTimelineNote, req, metadata, false),
+    updateLandlordConsent: (req, metadata) =>
+      callUnary(stub.updateLandlordConsent, req, metadata, false),
     // ── Idempotent (reads + idempotent deletes) ──────────────────────
     get: (req, metadata) => callUnary(stub.get, req, metadata, true),
     list: (req, metadata) => callUnary(stub.list, req, metadata, true),
@@ -251,6 +265,7 @@ export const createApplicationsClient = (
     getApplicationPreferences: (req, metadata) =>
       callUnary(stub.getApplicationPreferences, req, metadata, true),
     listTimelineNotes: (req, metadata) => callUnary(stub.listTimelineNotes, req, metadata, true),
+    getLandlordConsent: (req, metadata) => callUnary(stub.getLandlordConsent, req, metadata, true),
     close: () => stub.close(),
   };
 };

@@ -76,3 +76,29 @@ export function draftRetentionPurged(runId: string, deletedCount: number): Publi
     details: { runId, deletedCount },
   });
 }
+
+// Landlord consent status change (#1935). One event per change, staged inside the same
+// withTransaction as the write so it only fires on commit. `key` must be unique per change
+// (the caller passes a fresh uuid; the envelope id is stored in the outbox row, so relay
+// retries reuse it). Ids and statuses only: the consent document is personal data and never
+// goes in here.
+export type LandlordConsentAudit = {
+  action: 'update' | 'verify';
+  actorUserId: string;
+  details: Record<string, unknown>;
+};
+
+export function landlordConsentActionTaken(
+  applicationId: string,
+  key: string,
+  audit: LandlordConsentAudit
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.landlord_consent.${audit.action}.${applicationId}:${key}`,
+    aggregateType: 'application_landlord_consent',
+    aggregateId: applicationId,
+    actorUserId: audit.actorUserId,
+    action: audit.action,
+    details: audit.details,
+  });
+}

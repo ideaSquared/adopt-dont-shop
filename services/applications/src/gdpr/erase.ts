@@ -74,5 +74,17 @@ export async function eraseApplications(
   );
   total += docsRes.rowCount ?? 0;
 
+  // Landlord consent records (#1935): the row's status and its pointer to the consent
+  // document (deleted just above) are the applicant's personal data, so the record goes
+  // with it rather than being left dangling.
+  const consentRes = await client.query(
+    `DELETE FROM applications.application_landlord_consents
+       USING applications.applications a
+       WHERE applications.application_landlord_consents.application_id = a.application_id
+         AND a.user_id = $1`,
+    [payload.userId]
+  );
+  total += consentRes.rowCount ?? 0;
+
   return total;
 }

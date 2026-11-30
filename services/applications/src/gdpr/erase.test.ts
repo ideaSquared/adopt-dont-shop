@@ -61,6 +61,20 @@ describe('eraseApplications', () => {
     expect(deleteSql).toMatch(/application_documents/);
   });
 
+  it('deletes the landlord consent record of every application the user filed', async () => {
+    const { client, query } = makeClient();
+
+    await eraseApplications(client, payload);
+
+    const deleteSql = sqlMatching(query, /DELETE FROM applications\.application_landlord_consents/);
+    // Scoped to the user's applications through the read-model owner join.
+    expect(deleteSql).toMatch(/a\.user_id\s*=\s*\$1/);
+    const consentCall = query.mock.calls.find(c =>
+      /DELETE FROM applications\.application_landlord_consents/.test(c[0] as string)
+    );
+    expect(consentCall?.[1]).toEqual(['usr-erase-1']);
+  });
+
   it('scrubs PII out of the immutable event store for the user', async () => {
     const { client, query } = makeClient();
 
@@ -103,14 +117,17 @@ describe('eraseApplications', () => {
       if (/DELETE FROM applications\.application_documents/.test(sql)) {
         return Promise.resolve({ rowCount: 3 });
       }
+      if (/DELETE FROM applications\.application_landlord_consents/.test(sql)) {
+        return Promise.resolve({ rowCount: 1 });
+      }
       return Promise.resolve({ rowCount: 7 });
     });
 
     const total = await eraseApplications(client, payload);
 
     // The count reflects the user-facing records erased (applications +
-    // documents); event-store scrubbing is an internal anonymisation and
-    // is not double-counted into the reported total.
-    expect(total).toBe(5);
+    // documents + landlord consent records); event-store scrubbing is an
+    // internal anonymisation and is not double-counted into the reported total.
+    expect(total).toBe(6);
   });
 });

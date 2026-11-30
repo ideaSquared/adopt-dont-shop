@@ -209,6 +209,20 @@ service ApplicationService {
   rpc AddTimelineNote(AddTimelineNoteRequest) returns (AddTimelineNoteResponse);
 
   rpc ListTimelineNotes(ListTimelineNotesRequest) returns (ListTimelineNotesResponse);
+
+  // --- Landlord consent (#1935, step 1 of #1754) -----------------------
+  //
+  // Advisory record of an adopter's landlord pet consent for one
+  // application: a status plus a soft pointer to an application_documents
+  // row (the file itself goes through the AV-scanned document upload). It
+  // never gates submission or approval. Access: the owning adopter and that
+  // rescue's staff; the owner sets letter_generated / consent_uploaded,
+  // staff with applications.review mark verified. An application with no
+  // record reads as status "not_requested".
+
+  rpc GetLandlordConsent(GetLandlordConsentRequest) returns (GetLandlordConsentResponse);
+
+  rpc UpdateLandlordConsent(UpdateLandlordConsentRequest) returns (UpdateLandlordConsentResponse);
 }
 
 // --- ENUMs — value lists mirror the Postgres types verbatim ----------
@@ -759,4 +773,41 @@ message ListTimelineNotesRequest {
 
 message ListTimelineNotesResponse {
   repeated TimelineNote notes = 1;
+}
+
+// --- Landlord consent (#1935) --------------------------------------------
+
+message LandlordConsent {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // not_requested | letter_generated | consent_uploaded | verified.
+  string status = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The application_documents row holding the landlord's consent. The
+  // document is personal data and stays in application_documents; this is
+  // only a pointer to it.
+  optional string document_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string verified_at = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string verified_by = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Empty while no record exists yet (status "not_requested").
+  string updated_at = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetLandlordConsentRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetLandlordConsentResponse {
+  LandlordConsent consent = 1;
+}
+
+message UpdateLandlordConsentRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // letter_generated | consent_uploaded | verified.
+  string status = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Required for consent_uploaded: a landlord_consent document of this
+  // application.
+  optional string document_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message UpdateLandlordConsentResponse {
+  LandlordConsent consent = 1;
 }

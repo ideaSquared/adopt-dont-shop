@@ -30,6 +30,7 @@ import {
   type Application,
   type GetStatsResponse,
   type HomeVisitRecord,
+  type LandlordConsent,
   type ReferenceCheck,
   type TimelineEntry,
   type TimelineNote,
@@ -290,6 +291,35 @@ export function referenceCheckToView(r: ReferenceCheck): ReferenceCheckView {
   }
   if (r.contactedBy !== undefined) {
     view.contactedBy = r.contactedBy;
+  }
+  return view;
+}
+
+// --- Landlord consent view (#1935) ----------------------------------------
+
+export type LandlordConsentView = {
+  applicationId: string;
+  status: string;
+  documentId?: string;
+  verifiedAt?: string;
+  verifiedBy?: string;
+  updatedAt: string;
+};
+
+export function landlordConsentToView(c: LandlordConsent): LandlordConsentView {
+  const view: LandlordConsentView = {
+    applicationId: c.applicationId,
+    status: c.status,
+    updatedAt: c.updatedAt,
+  };
+  if (c.documentId !== undefined) {
+    view.documentId = c.documentId;
+  }
+  if (c.verifiedAt !== undefined) {
+    view.verifiedAt = c.verifiedAt;
+  }
+  if (c.verifiedBy !== undefined) {
+    view.verifiedBy = c.verifiedBy;
   }
   return view;
 }

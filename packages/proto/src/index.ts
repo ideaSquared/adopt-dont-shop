@@ -456,6 +456,11 @@ export type {
   AddTimelineNoteResponse,
   ListTimelineNotesRequest,
   ListTimelineNotesResponse,
+  LandlordConsent,
+  GetLandlordConsentRequest,
+  GetLandlordConsentResponse,
+  UpdateLandlordConsentRequest,
+  UpdateLandlordConsentResponse,
   ApplicationServiceServer,
   ApplicationServiceClient,
 } from './generated/proto/adopt_dont_shop/applications/v1/application.js';

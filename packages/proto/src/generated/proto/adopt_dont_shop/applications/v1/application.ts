@@ -723,6 +723,47 @@ export interface ListTimelineNotesResponse {
   notes: TimelineNote[];
 }
 
+export interface LandlordConsent {
+  applicationId: string;
+  /** not_requested | letter_generated | consent_uploaded | verified. */
+  status: string;
+  /**
+   * The application_documents row holding the landlord's consent. The
+   * document is personal data and stays in application_documents; this is
+   * only a pointer to it.
+   */
+  documentId?: string | undefined;
+  verifiedAt?: string | undefined;
+  verifiedBy?:
+    | string
+    | undefined;
+  /** Empty while no record exists yet (status "not_requested"). */
+  updatedAt: string;
+}
+
+export interface GetLandlordConsentRequest {
+  applicationId: string;
+}
+
+export interface GetLandlordConsentResponse {
+  consent?: LandlordConsent | undefined;
+}
+
+export interface UpdateLandlordConsentRequest {
+  applicationId: string;
+  /** letter_generated | consent_uploaded | verified. */
+  status: string;
+  /**
+   * Required for consent_uploaded: a landlord_consent document of this
+   * application.
+   */
+  documentId?: string | undefined;
+}
+
+export interface UpdateLandlordConsentResponse {
+  consent?: LandlordConsent | undefined;
+}
+
 function createBaseApplication(): Application {
   return {
     applicationId: "",
@@ -7902,6 +7943,504 @@ export const ListTimelineNotesResponse: MessageFns<ListTimelineNotesResponse> = 
   },
 };
 
+function createBaseLandlordConsent(): LandlordConsent {
+  return {
+    applicationId: "",
+    status: "",
+    documentId: undefined,
+    verifiedAt: undefined,
+    verifiedBy: undefined,
+    updatedAt: "",
+  };
+}
+
+export const LandlordConsent: MessageFns<LandlordConsent> = {
+  encode(message: LandlordConsent, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.status !== "") {
+      writer.uint32(18).string(message.status);
+    }
+    if (message.documentId !== undefined) {
+      writer.uint32(26).string(message.documentId);
+    }
+    if (message.verifiedAt !== undefined) {
+      writer.uint32(34).string(message.verifiedAt);
+    }
+    if (message.verifiedBy !== undefined) {
+      writer.uint32(42).string(message.verifiedBy);
+    }
+    if (message.updatedAt !== "") {
+      writer.uint32(50).string(message.updatedAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LandlordConsent {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLandlordConsent();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.status = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.documentId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.verifiedAt = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.verifiedBy = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.updatedAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LandlordConsent {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      documentId: isSet(object.documentId)
+        ? globalThis.String(object.documentId)
+        : isSet(object.document_id)
+        ? globalThis.String(object.document_id)
+        : undefined,
+      verifiedAt: isSet(object.verifiedAt)
+        ? globalThis.String(object.verifiedAt)
+        : isSet(object.verified_at)
+        ? globalThis.String(object.verified_at)
+        : undefined,
+      verifiedBy: isSet(object.verifiedBy)
+        ? globalThis.String(object.verifiedBy)
+        : isSet(object.verified_by)
+        ? globalThis.String(object.verified_by)
+        : undefined,
+      updatedAt: isSet(object.updatedAt)
+        ? globalThis.String(object.updatedAt)
+        : isSet(object.updated_at)
+        ? globalThis.String(object.updated_at)
+        : "",
+    };
+  },
+
+  toJSON(message: LandlordConsent): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.documentId !== undefined) {
+      obj.documentId = message.documentId;
+    }
+    if (message.verifiedAt !== undefined) {
+      obj.verifiedAt = message.verifiedAt;
+    }
+    if (message.verifiedBy !== undefined) {
+      obj.verifiedBy = message.verifiedBy;
+    }
+    if (message.updatedAt !== "") {
+      obj.updatedAt = message.updatedAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<LandlordConsent>, I>>(base?: I): LandlordConsent {
+    return LandlordConsent.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<LandlordConsent>, I>>(object: I): LandlordConsent {
+    const message = createBaseLandlordConsent();
+    message.applicationId = object.applicationId ?? "";
+    message.status = object.status ?? "";
+    message.documentId = object.documentId ?? undefined;
+    message.verifiedAt = object.verifiedAt ?? undefined;
+    message.verifiedBy = object.verifiedBy ?? undefined;
+    message.updatedAt = object.updatedAt ?? "";
+    return message;
+  },
+};
+
+function createBaseGetLandlordConsentRequest(): GetLandlordConsentRequest {
+  return { applicationId: "" };
+}
+
+export const GetLandlordConsentRequest: MessageFns<GetLandlordConsentRequest> = {
+  encode(message: GetLandlordConsentRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetLandlordConsentRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetLandlordConsentRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetLandlordConsentRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetLandlordConsentRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetLandlordConsentRequest>, I>>(base?: I): GetLandlordConsentRequest {
+    return GetLandlordConsentRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetLandlordConsentRequest>, I>>(object: I): GetLandlordConsentRequest {
+    const message = createBaseGetLandlordConsentRequest();
+    message.applicationId = object.applicationId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetLandlordConsentResponse(): GetLandlordConsentResponse {
+  return { consent: undefined };
+}
+
+export const GetLandlordConsentResponse: MessageFns<GetLandlordConsentResponse> = {
+  encode(message: GetLandlordConsentResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.consent !== undefined) {
+      LandlordConsent.encode(message.consent, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetLandlordConsentResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetLandlordConsentResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.consent = LandlordConsent.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetLandlordConsentResponse {
+    return { consent: isSet(object.consent) ? LandlordConsent.fromJSON(object.consent) : undefined };
+  },
+
+  toJSON(message: GetLandlordConsentResponse): unknown {
+    const obj: any = {};
+    if (message.consent !== undefined) {
+      obj.consent = LandlordConsent.toJSON(message.consent);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetLandlordConsentResponse>, I>>(base?: I): GetLandlordConsentResponse {
+    return GetLandlordConsentResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetLandlordConsentResponse>, I>>(object: I): GetLandlordConsentResponse {
+    const message = createBaseGetLandlordConsentResponse();
+    message.consent = (object.consent !== undefined && object.consent !== null)
+      ? LandlordConsent.fromPartial(object.consent)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateLandlordConsentRequest(): UpdateLandlordConsentRequest {
+  return { applicationId: "", status: "", documentId: undefined };
+}
+
+export const UpdateLandlordConsentRequest: MessageFns<UpdateLandlordConsentRequest> = {
+  encode(message: UpdateLandlordConsentRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.status !== "") {
+      writer.uint32(18).string(message.status);
+    }
+    if (message.documentId !== undefined) {
+      writer.uint32(26).string(message.documentId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateLandlordConsentRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateLandlordConsentRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.status = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.documentId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateLandlordConsentRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      documentId: isSet(object.documentId)
+        ? globalThis.String(object.documentId)
+        : isSet(object.document_id)
+        ? globalThis.String(object.document_id)
+        : undefined,
+    };
+  },
+
+  toJSON(message: UpdateLandlordConsentRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.documentId !== undefined) {
+      obj.documentId = message.documentId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateLandlordConsentRequest>, I>>(base?: I): UpdateLandlordConsentRequest {
+    return UpdateLandlordConsentRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateLandlordConsentRequest>, I>>(object: I): UpdateLandlordConsentRequest {
+    const message = createBaseUpdateLandlordConsentRequest();
+    message.applicationId = object.applicationId ?? "";
+    message.status = object.status ?? "";
+    message.documentId = object.documentId ?? undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateLandlordConsentResponse(): UpdateLandlordConsentResponse {
+  return { consent: undefined };
+}
+
+export const UpdateLandlordConsentResponse: MessageFns<UpdateLandlordConsentResponse> = {
+  encode(message: UpdateLandlordConsentResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.consent !== undefined) {
+      LandlordConsent.encode(message.consent, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateLandlordConsentResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateLandlordConsentResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.consent = LandlordConsent.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateLandlordConsentResponse {
+    return { consent: isSet(object.consent) ? LandlordConsent.fromJSON(object.consent) : undefined };
+  },
+
+  toJSON(message: UpdateLandlordConsentResponse): unknown {
+    const obj: any = {};
+    if (message.consent !== undefined) {
+      obj.consent = LandlordConsent.toJSON(message.consent);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateLandlordConsentResponse>, I>>(base?: I): UpdateLandlordConsentResponse {
+    return UpdateLandlordConsentResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateLandlordConsentResponse>, I>>(
+    object: I,
+  ): UpdateLandlordConsentResponse {
+    const message = createBaseUpdateLandlordConsentResponse();
+    message.consent = (object.consent !== undefined && object.consent !== null)
+      ? LandlordConsent.fromPartial(object.consent)
+      : undefined;
+    return message;
+  },
+};
+
 /**
  * ApplicationService is the gRPC contract for the applications
  * vertical — the EVENT-SOURCED extraction. Owns the `applications.*`
@@ -8372,6 +8911,28 @@ export const ApplicationServiceService = {
       Buffer.from(ListTimelineNotesResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): ListTimelineNotesResponse => ListTimelineNotesResponse.decode(value),
   },
+  getLandlordConsent: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/GetLandlordConsent" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetLandlordConsentRequest): Buffer =>
+      Buffer.from(GetLandlordConsentRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetLandlordConsentRequest => GetLandlordConsentRequest.decode(value),
+    responseSerialize: (value: GetLandlordConsentResponse): Buffer =>
+      Buffer.from(GetLandlordConsentResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetLandlordConsentResponse => GetLandlordConsentResponse.decode(value),
+  },
+  updateLandlordConsent: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/UpdateLandlordConsent" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: UpdateLandlordConsentRequest): Buffer =>
+      Buffer.from(UpdateLandlordConsentRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): UpdateLandlordConsentRequest => UpdateLandlordConsentRequest.decode(value),
+    responseSerialize: (value: UpdateLandlordConsentResponse): Buffer =>
+      Buffer.from(UpdateLandlordConsentResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): UpdateLandlordConsentResponse => UpdateLandlordConsentResponse.decode(value),
+  },
 } as const;
 
 export interface ApplicationServiceServer extends UntypedServiceImplementation {
@@ -8545,6 +9106,8 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
   updateReferenceCheck: handleUnaryCall<UpdateReferenceCheckRequest, UpdateReferenceCheckResponse>;
   addTimelineNote: handleUnaryCall<AddTimelineNoteRequest, AddTimelineNoteResponse>;
   listTimelineNotes: handleUnaryCall<ListTimelineNotesRequest, ListTimelineNotesResponse>;
+  getLandlordConsent: handleUnaryCall<GetLandlordConsentRequest, GetLandlordConsentResponse>;
+  updateLandlordConsent: handleUnaryCall<UpdateLandlordConsentRequest, UpdateLandlordConsentResponse>;
 }
 
 export interface ApplicationServiceClient extends Client {
@@ -9120,6 +9683,36 @@ export interface ApplicationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: ListTimelineNotesResponse) => void,
+  ): ClientUnaryCall;
+  getLandlordConsent(
+    request: GetLandlordConsentRequest,
+    callback: (error: ServiceError | null, response: GetLandlordConsentResponse) => void,
+  ): ClientUnaryCall;
+  getLandlordConsent(
+    request: GetLandlordConsentRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetLandlordConsentResponse) => void,
+  ): ClientUnaryCall;
+  getLandlordConsent(
+    request: GetLandlordConsentRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetLandlordConsentResponse) => void,
+  ): ClientUnaryCall;
+  updateLandlordConsent(
+    request: UpdateLandlordConsentRequest,
+    callback: (error: ServiceError | null, response: UpdateLandlordConsentResponse) => void,
+  ): ClientUnaryCall;
+  updateLandlordConsent(
+    request: UpdateLandlordConsentRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: UpdateLandlordConsentResponse) => void,
+  ): ClientUnaryCall;
+  updateLandlordConsent(
+    request: UpdateLandlordConsentRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: UpdateLandlordConsentResponse) => void,
   ): ClientUnaryCall;
 }
 
