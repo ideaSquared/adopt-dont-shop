@@ -3,9 +3,11 @@ import { Link } from 'react-router';
 import {
   Button,
   Card,
+  CheckboxInput,
   FormField,
   Modal,
   ProgressiveImage,
+  SelectInput,
   StatusBadge,
   TextArea,
 } from '@adopt-dont-shop/lib.components';
@@ -98,14 +100,13 @@ const PetCard: React.FC<PetCardProps> = ({
         {onToggleSelect && (
           // ADS-646: bulk-select checkbox overlay. Only renders when the
           // grid is in selection mode (parent passes onToggleSelect).
-          <label className={styles.selectCheckboxLabel}>
-            <input
-              type="checkbox"
+          <div className={styles.selectCheckboxLabel}>
+            <CheckboxInput
               checked={selected}
               onChange={() => onToggleSelect(pet.pet_id)}
               aria-label={`Select ${pet.name} for bulk action`}
             />
-          </label>
+          </div>
         )}
         <div className={styles.petImageContainer}>
           {primaryImageUrl ? (
@@ -175,31 +176,35 @@ const PetCard: React.FC<PetCardProps> = ({
             <Button variant="outline" size="sm" onClick={handleEdit}>
               Edit
             </Button>
-            <label className={styles.inlineStatusLabel} htmlFor={`inline-status-${pet.pet_id}`}>
-              <span className={styles.inlineStatusSrOnly}>Status for {pet.name}</span>
-              <select
-                id={`inline-status-${pet.pet_id}`}
-                className={styles.inlineStatusSelect}
+            <div className={styles.inlineStatusLabel}>
+              <label className={styles.inlineStatusSrOnly} htmlFor={`inline-status-${pet.pet_id}`}>
+                Change status for {pet.name}
+              </label>
+              <SelectInput
+                size="sm"
+                data-testid={`inline-status-${pet.pet_id}`}
+                options={[
+                  ...(INLINE_STATUS_OPTIONS.some(o => o.value === pet.status)
+                    ? []
+                    : [
+                        {
+                          value: '',
+                          label: getStatusDisplay('pet', pet.status ?? UNKNOWN_STATUS).label,
+                          disabled: true,
+                        },
+                      ]),
+                  ...INLINE_STATUS_OPTIONS.map(opt => ({ value: opt.value, label: opt.label })),
+                ]}
                 value={
                   INLINE_STATUS_OPTIONS.some(o => o.value === pet.status)
                     ? (pet.status as string)
                     : ''
                 }
-                onChange={e => handleInlineStatusChange(e.target.value as PetStatus)}
-                aria-label={`Change status for ${pet.name}`}
-              >
-                {!INLINE_STATUS_OPTIONS.some(o => o.value === pet.status) && (
-                  <option value="" disabled>
-                    {getStatusDisplay('pet', pet.status ?? UNKNOWN_STATUS).label}
-                  </option>
-                )}
-                {INLINE_STATUS_OPTIONS.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={next =>
+                  handleInlineStatusChange((typeof next === 'string' ? next : '') as PetStatus)
+                }
+              />
+            </div>
             <Button
               variant="outline"
               size="sm"

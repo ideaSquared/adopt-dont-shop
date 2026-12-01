@@ -29,6 +29,12 @@ import * as styles from './FosterCoordination.css';
 
 type StatusFilter = 'all' | 'active' | 'completed';
 const DEFAULT_STATUS_FILTER: StatusFilter = 'active';
+const END_OUTCOME_OPTIONS = [
+  { value: 'return_to_rescue', label: 'Returned to rescue' },
+  { value: 'adopted_by_foster', label: 'Adopted by foster' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
+
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: 'active', label: 'Active' },
   { value: 'completed', label: 'Completed' },
@@ -334,47 +340,50 @@ const FosterCoordination: React.FC = () => {
                 value={petSearch}
                 onChange={e => setPetSearch(e.target.value)}
               />
-              <select
-                id="foster-pet"
+              <SelectInput
+                data-testid="foster-pet"
+                options={[
+                  {
+                    value: '',
+                    label: petsQuery.isError
+                      ? 'Failed to load pets'
+                      : petsQuery.isPending
+                        ? 'Loading pets...'
+                        : pets.length === 0
+                          ? 'No pets in your rescue'
+                          : filteredPets.length === 0
+                            ? 'No pets match your search'
+                            : `Select a pet (${filteredPets.length} of ${pets.length})`,
+                  },
+                  ...filteredPets.map(pet => ({
+                    value: pet.pet_id,
+                    label: `${pet.name} ${pet.breed ? `(${pet.breed})` : ''}`,
+                  })),
+                ]}
                 value={form.petId}
-                onChange={e => setForm({ ...form, petId: e.target.value })}
+                onChange={next => setForm({ ...form, petId: typeof next === 'string' ? next : '' })}
                 required
-                aria-required={true}
-              >
-                <option value="">
-                  {petsQuery.isError
-                    ? 'Failed to load pets'
-                    : petsQuery.isPending
-                      ? 'Loading pets...'
-                      : pets.length === 0
-                        ? 'No pets in your rescue'
-                        : filteredPets.length === 0
-                          ? 'No pets match your search'
-                          : `Select a pet (${filteredPets.length} of ${pets.length})`}
-                </option>
-                {filteredPets.map(pet => (
-                  <option key={pet.pet_id} value={pet.pet_id}>
-                    {pet.name} {pet.breed ? `(${pet.breed})` : ''}
-                  </option>
-                ))}
-              </select>
+                fullWidth
+              />
             </>
           </FormField>
           <FormField label="Foster user" htmlFor="foster-user">
-            <select
-              id="foster-user"
+            <SelectInput
+              data-testid="foster-user"
+              options={[
+                { value: '', label: '— Select a foster user —' },
+                ...staff.map(member => ({
+                  value: member.userId,
+                  label: `${member.firstName} ${member.lastName} (${member.email})`,
+                })),
+              ]}
               value={form.fosterUserId}
-              onChange={e => setForm({ ...form, fosterUserId: e.target.value })}
+              onChange={next =>
+                setForm({ ...form, fosterUserId: typeof next === 'string' ? next : '' })
+              }
               required
-              aria-required={true}
-            >
-              <option value="">— Select a foster user —</option>
-              {staff.map(s => (
-                <option key={s.userId} value={s.userId}>
-                  {s.firstName} {s.lastName} ({s.email})
-                </option>
-              ))}
-            </select>
+              fullWidth
+            />
           </FormField>
           <FormField label="Start date" htmlFor="foster-start-date">
             <Input
@@ -409,17 +418,18 @@ const FosterCoordination: React.FC = () => {
       >
         <form onSubmit={handleEnd} className={styles.modalForm}>
           <FormField label="Outcome" htmlFor="foster-end-outcome">
-            <select
-              id="foster-end-outcome"
+            <SelectInput
+              data-testid="foster-end-outcome"
+              options={END_OUTCOME_OPTIONS}
               value={endForm.outcome}
-              onChange={e =>
-                setEndForm({ ...endForm, outcome: e.target.value as typeof endForm.outcome })
+              onChange={next =>
+                setEndForm({
+                  ...endForm,
+                  outcome: (typeof next === 'string' ? next : '') as typeof endForm.outcome,
+                })
               }
-            >
-              <option value="return_to_rescue">Returned to rescue</option>
-              <option value="adopted_by_foster">Adopted by foster</option>
-              <option value="cancelled">Cancelled</option>
-            </select>
+              fullWidth
+            />
           </FormField>
           <FormField label="Notes" htmlFor="foster-end-notes">
             <TextArea

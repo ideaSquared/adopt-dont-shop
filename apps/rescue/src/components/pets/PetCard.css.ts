@@ -54,13 +54,6 @@ export const selectCheckboxLabel = style({
   cursor: 'pointer',
 });
 
-globalStyle(`${selectCheckboxLabel} input[type="checkbox"]`, {
-  width: '1rem',
-  height: '1rem',
-  cursor: 'pointer',
-  margin: 0,
-});
-
 // ADS-646: inline status dropdown styled to match the outline-sm buttons it
 // sits next to in the action row, so the card actions read as a single
 // cohesive control strip.
@@ -79,18 +72,6 @@ export const inlineStatusSrOnly = style({
   clip: 'rect(0,0,0,0)',
   whiteSpace: 'nowrap',
   border: 0,
-});
-
-export const inlineStatusSelect = style({
-  width: '100%',
-  height: '32px',
-  padding: `0 ${vars.spacing['2']}`,
-  borderRadius: '0.375rem',
-  border: '1px solid #d1d5db',
-  background: 'white',
-  fontSize: vars.typography.size.sm,
-  color: '#111827',
-  cursor: 'pointer',
 });
 
 export const petContent = style({

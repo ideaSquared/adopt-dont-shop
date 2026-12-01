@@ -569,41 +569,43 @@ const QuestionsBuilder: React.FC<QuestionsBuilderProps> = ({ rescueId }) => {
             </div>
 
             <div className={styles.formGroup}>
-              <label className={styles.label} htmlFor="question-category">
-                Category *
-              </label>
-              <select
-                className={styles.select}
-                id="question-category"
-                data-testid="question-category-select"
-                value={formData.category}
-                onChange={e => handleFieldChange('category', e.target.value as QuestionCategory)}
-              >
-                {(Object.keys(CATEGORY_LABELS) as QuestionCategory[]).map(cat => (
-                  <option key={cat} value={cat}>
-                    {CATEGORY_LABELS[cat]}
-                  </option>
-                ))}
-              </select>
+              <FormField label="Category *" htmlFor="question-category-select">
+                <SelectInput
+                  data-testid="question-category-select"
+                  options={(Object.keys(CATEGORY_LABELS) as QuestionCategory[]).map(value => ({
+                    value,
+                    label: CATEGORY_LABELS[value],
+                  }))}
+                  value={formData.category}
+                  onChange={next =>
+                    handleFieldChange(
+                      'category',
+                      (typeof next === 'string' ? next : '') as QuestionCategory
+                    )
+                  }
+                  fullWidth
+                />
+              </FormField>
             </div>
 
             <div className={styles.formGroup}>
-              <label className={styles.label} htmlFor="question-type">
-                Question type *
-              </label>
-              <select
-                className={styles.select}
-                id="question-type"
-                data-testid="question-type-select"
-                value={formData.questionType}
-                onChange={e => handleFieldChange('questionType', e.target.value as QuestionType)}
-              >
-                {(Object.keys(QUESTION_TYPE_LABELS) as QuestionType[]).map(type => (
-                  <option key={type} value={type}>
-                    {QUESTION_TYPE_LABELS[type]}
-                  </option>
-                ))}
-              </select>
+              <FormField label="Question type *" htmlFor="question-type-select">
+                <SelectInput
+                  data-testid="question-type-select"
+                  options={(Object.keys(QUESTION_TYPE_LABELS) as QuestionType[]).map(value => ({
+                    value,
+                    label: QUESTION_TYPE_LABELS[value],
+                  }))}
+                  value={formData.questionType}
+                  onChange={next =>
+                    handleFieldChange(
+                      'questionType',
+                      (typeof next === 'string' ? next : '') as QuestionType
+                    )
+                  }
+                  fullWidth
+                />
+              </FormField>
             </div>
 
             <div className={styles.formGroup}>

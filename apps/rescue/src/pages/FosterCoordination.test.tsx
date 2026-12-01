@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import FosterCoordination from './FosterCoordination';
@@ -46,6 +47,30 @@ vi.mock('../services/staffService', () => ({
     getMyRescueId: vi.fn(),
   },
 }));
+
+// Radix Select (behind SelectInput) needs these jsdom gaps filled.
+Object.defineProperty(HTMLElement.prototype, 'hasPointerCapture', { value: vi.fn() });
+Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', { value: vi.fn() });
+Object.defineProperty(HTMLElement.prototype, 'releasePointerCapture', { value: vi.fn() });
+Element.prototype.scrollIntoView = vi.fn();
+// Must be a regular function: Radix calls it with `new`.
+globalThis.ResizeObserver = vi.fn().mockImplementation(function () {
+  return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+});
+
+const openNewPlacement = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: 'New Placement' }));
+  return screen.getByRole('dialog');
+};
+
+const openPicker = async (
+  user: ReturnType<typeof userEvent.setup>,
+  dialog: HTMLElement,
+  name: string
+) => {
+  await user.click(within(dialog).getByRole('combobox', { name }));
+  return screen.findByRole('listbox');
+};
 
 const confirmSpy = vi.fn();
 
@@ -123,29 +148,34 @@ describe('FosterCoordination', () => {
   });
 
   it('renders pet and staff pickers populated from the rescue services', async () => {
+    const user = userEvent.setup();
     renderAt('/foster');
-    fireEvent.click(screen.getByRole('button', { name: 'New Placement' }));
+    const dialog = await openNewPlacement(user);
 
-    await waitFor(() => {
-      expect(screen.getByRole('option', { name: /Buddy/ })).toBeInTheDocument();
-    });
-    expect(screen.getByRole('option', { name: /Whiskers/ })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /Ada Lovelace/ })).toBeInTheDocument();
+    const petList = await openPicker(user, dialog, 'Pet');
+    expect(await within(petList).findByRole('option', { name: /Buddy/ })).toBeInTheDocument();
+    expect(within(petList).getByRole('option', { name: /Whiskers/ })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    const staffList = await openPicker(user, dialog, 'Foster user');
+    expect(within(staffList).getByRole('option', { name: /Ada Lovelace/ })).toBeInTheDocument();
   });
 
   it('shows an error with a retry in the picker when the pets fetch fails, distinct from loading', async () => {
+    const user = userEvent.setup();
     mockedPet.getPetsByRescue.mockRejectedValueOnce(new Error('pets down'));
     renderAt('/foster');
-    fireEvent.click(screen.getByRole('button', { name: 'New Placement' }));
+    const dialog = await openNewPlacement(user);
 
-    const dialog = screen.getByRole('dialog');
     expect(await within(dialog).findByText('Unable to load pets')).toBeInTheDocument();
-    expect(within(dialog).queryByText('Loading pets...')).not.toBeInTheDocument();
-    expect(within(dialog).getByRole('option', { name: 'Failed to load pets' })).toBeInTheDocument();
+    const petPicker = within(dialog).getByRole('combobox', { name: 'Pet' });
+    expect(petPicker).toHaveTextContent('Failed to load pets');
+    expect(petPicker).not.toHaveTextContent('Loading pets...');
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Try again' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Try again' }));
 
-    expect(await within(dialog).findByRole('option', { name: /Buddy/ })).toBeInTheDocument();
+    const petList = await openPicker(user, dialog, 'Pet');
+    expect(await within(petList).findByRole('option', { name: /Buddy/ })).toBeInTheDocument();
     expect(within(dialog).queryByText('Unable to load pets')).not.toBeInTheDocument();
   });
 
@@ -161,18 +191,20 @@ describe('FosterCoordination', () => {
   });
 
   it('shows "No pets" rather than loading or an error when the rescue has none', async () => {
+    const user = userEvent.setup();
     mockedPet.getPetsByRescue.mockResolvedValue({
       data: [],
       pagination: { page: 1, limit: 20, total: 0, totalPages: 1, hasNext: false, hasPrev: false },
     });
     renderAt('/foster');
-    fireEvent.click(screen.getByRole('button', { name: 'New Placement' }));
+    const dialog = await openNewPlacement(user);
 
-    expect(
-      await screen.findByRole('option', { name: 'No pets in your rescue' })
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(dialog).getByRole('combobox', { name: 'Pet' })).toHaveTextContent(
+        'No pets in your rescue'
+      );
+    });
     expect(screen.queryByText('Unable to load pets')).not.toBeInTheDocument();
-    expect(screen.queryByText('Loading pets...')).not.toBeInTheDocument();
   });
 
   it('loads every page of pets, beyond 200', async () => {
@@ -188,11 +220,16 @@ describe('FosterCoordination', () => {
         hasPrev: page > 1,
       },
     }));
+    const user = userEvent.setup();
     renderAt('/foster');
-    fireEvent.click(screen.getByRole('button', { name: 'New Placement' }));
+    const dialog = await openNewPlacement(user);
 
-    expect(await screen.findByRole('option', { name: /Pet page 13/ })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /Pet page 1 \(/ })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(mockedPet.getPetsByRescue).toHaveBeenCalledTimes(totalPages);
+    });
+    const petList = await openPicker(user, dialog, 'Pet');
+    expect(await within(petList).findByRole('option', { name: /Pet page 13/ })).toBeInTheDocument();
+    expect(within(petList).getByRole('option', { name: /Pet page 1 \(/ })).toBeInTheDocument();
     expect(mockedPet.getPetsByRescue).toHaveBeenCalledTimes(totalPages);
     // 100 per page, the gateway's maximum, so each request carries five times as many pets.
     expect(mockedPet.getPetsByRescue).toHaveBeenCalledWith('rescue-1', 1, 100);
@@ -221,22 +258,19 @@ describe('FosterCoordination', () => {
   });
 
   it('creates a placement using the picker-selected pet and foster user', async () => {
+    const user = userEvent.setup();
     renderAt('/foster');
-    fireEvent.click(screen.getByRole('button', { name: 'New Placement' }));
+    const dialog = await openNewPlacement(user);
 
-    await waitFor(() => {
-      expect(screen.getByRole('option', { name: /Buddy/ })).toBeInTheDocument();
+    const petList = await openPicker(user, dialog, 'Pet');
+    await user.click(await within(petList).findByRole('option', { name: /Buddy/ }));
+    const staffList = await openPicker(user, dialog, 'Foster user');
+    await user.click(await within(staffList).findByRole('option', { name: /Ada Lovelace/ }));
+    fireEvent.change(dialog.querySelector('input[type="date"]')!, {
+      target: { value: '2026-05-20' },
     });
 
-    const petSelect = screen.getByRole('dialog').querySelectorAll('select')[0];
-    const staffSelect = screen.getByRole('dialog').querySelectorAll('select')[1];
-    const dateInput = screen.getByRole('dialog').querySelector('input[type="date"]');
-
-    fireEvent.change(petSelect!, { target: { value: 'pet-1' } });
-    fireEvent.change(staffSelect!, { target: { value: 'staff-1' } });
-    fireEvent.change(dateInput!, { target: { value: '2026-05-20' } });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create' }));
 
     await waitFor(() => {
       expect(mockedFoster.create).toHaveBeenCalledWith(
