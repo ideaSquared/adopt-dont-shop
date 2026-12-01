@@ -220,6 +220,22 @@ service ApplicationService {
   rpc GetCheckInSettings(GetCheckInSettingsRequest) returns (GetCheckInSettingsResponse);
 
   rpc UpdateCheckInSettings(UpdateCheckInSettingsRequest) returns (UpdateCheckInSettingsResponse);
+
+  // --- Adoption agreement templates (ADS: issue #1951, parent #1758) ----
+  //
+  // One template per rescue; every save inserts a new immutable version.
+  // The per-rescue enabled flag defaults to false. All five RPCs require
+  // RESCUE_SETTINGS_UPDATE scoped to the rescue, checked in the handler.
+
+  rpc SaveAgreementTemplateVersion(SaveAgreementTemplateVersionRequest) returns (SaveAgreementTemplateVersionResponse);
+
+  rpc GetCurrentAgreementTemplate(GetCurrentAgreementTemplateRequest) returns (GetCurrentAgreementTemplateResponse);
+
+  rpc ListAgreementTemplateVersions(ListAgreementTemplateVersionsRequest) returns (ListAgreementTemplateVersionsResponse);
+
+  rpc GetAgreementSettings(GetAgreementSettingsRequest) returns (GetAgreementSettingsResponse);
+
+  rpc UpdateAgreementSettings(UpdateAgreementSettingsRequest) returns (UpdateAgreementSettingsResponse);
 }
 
 // --- ENUMs — value lists mirror the Postgres types verbatim ----------
@@ -817,4 +833,80 @@ message UpdateCheckInSettingsRequest {
 
 message UpdateCheckInSettingsResponse {
   CheckInSettings settings = 1;
+}
+
+// --- Adoption agreement templates ----------------------------------------
+
+// One immutable version of a rescue's agreement template. `body` is plain
+// text (blank-line paragraphs, `#` heading lines, merge fields), never HTML.
+message AgreementTemplateVersion {
+  string version_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  int32 version_number = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string title = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string body = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Lower-case hex SHA-256 of the stored body.
+  string body_sha256 = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string created_by = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string created_at = 8 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+// A version without its body, for history listings.
+message AgreementTemplateVersionSummary {
+  string version_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  int32 version_number = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string title = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string body_sha256 = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string created_by = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string created_at = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message SaveAgreementTemplateVersionRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string title = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string body = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message SaveAgreementTemplateVersionResponse {
+  AgreementTemplateVersion version = 1;
+}
+
+message GetCurrentAgreementTemplateRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetCurrentAgreementTemplateResponse {
+  // Unset when the rescue has not published a template yet.
+  optional AgreementTemplateVersion version = 1;
+}
+
+message ListAgreementTemplateVersionsRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ListAgreementTemplateVersionsResponse {
+  // Newest first.
+  repeated AgreementTemplateVersionSummary versions = 1;
+}
+
+message AgreementSettings {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  bool enabled = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetAgreementSettingsRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetAgreementSettingsResponse {
+  AgreementSettings settings = 1;
+}
+
+message UpdateAgreementSettingsRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  bool enabled = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message UpdateAgreementSettingsResponse {
+  AgreementSettings settings = 1;
 }

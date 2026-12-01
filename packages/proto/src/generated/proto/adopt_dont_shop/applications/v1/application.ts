@@ -786,6 +786,82 @@ export interface UpdateCheckInSettingsResponse {
   settings?: CheckInSettings | undefined;
 }
 
+/**
+ * One immutable version of a rescue's agreement template. `body` is plain
+ * text (blank-line paragraphs, `#` heading lines, merge fields), never HTML.
+ */
+export interface AgreementTemplateVersion {
+  versionId: string;
+  rescueId: string;
+  versionNumber: number;
+  title: string;
+  body: string;
+  /** Lower-case hex SHA-256 of the stored body. */
+  bodySha256: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+/** A version without its body, for history listings. */
+export interface AgreementTemplateVersionSummary {
+  versionId: string;
+  versionNumber: number;
+  title: string;
+  bodySha256: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface SaveAgreementTemplateVersionRequest {
+  rescueId: string;
+  title: string;
+  body: string;
+}
+
+export interface SaveAgreementTemplateVersionResponse {
+  version?: AgreementTemplateVersion | undefined;
+}
+
+export interface GetCurrentAgreementTemplateRequest {
+  rescueId: string;
+}
+
+export interface GetCurrentAgreementTemplateResponse {
+  /** Unset when the rescue has not published a template yet. */
+  version?: AgreementTemplateVersion | undefined;
+}
+
+export interface ListAgreementTemplateVersionsRequest {
+  rescueId: string;
+}
+
+export interface ListAgreementTemplateVersionsResponse {
+  /** Newest first. */
+  versions: AgreementTemplateVersionSummary[];
+}
+
+export interface AgreementSettings {
+  rescueId: string;
+  enabled: boolean;
+}
+
+export interface GetAgreementSettingsRequest {
+  rescueId: string;
+}
+
+export interface GetAgreementSettingsResponse {
+  settings?: AgreementSettings | undefined;
+}
+
+export interface UpdateAgreementSettingsRequest {
+  rescueId: string;
+  enabled: boolean;
+}
+
+export interface UpdateAgreementSettingsResponse {
+  settings?: AgreementSettings | undefined;
+}
+
 function createBaseApplication(): Application {
   return {
     applicationId: "",
@@ -8605,6 +8681,1268 @@ export const UpdateCheckInSettingsResponse: MessageFns<UpdateCheckInSettingsResp
   },
 };
 
+function createBaseAgreementTemplateVersion(): AgreementTemplateVersion {
+  return {
+    versionId: "",
+    rescueId: "",
+    versionNumber: 0,
+    title: "",
+    body: "",
+    bodySha256: "",
+    createdBy: "",
+    createdAt: "",
+  };
+}
+
+export const AgreementTemplateVersion: MessageFns<AgreementTemplateVersion> = {
+  encode(message: AgreementTemplateVersion, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.versionId !== "") {
+      writer.uint32(10).string(message.versionId);
+    }
+    if (message.rescueId !== "") {
+      writer.uint32(18).string(message.rescueId);
+    }
+    if (message.versionNumber !== 0) {
+      writer.uint32(24).int32(message.versionNumber);
+    }
+    if (message.title !== "") {
+      writer.uint32(34).string(message.title);
+    }
+    if (message.body !== "") {
+      writer.uint32(42).string(message.body);
+    }
+    if (message.bodySha256 !== "") {
+      writer.uint32(50).string(message.bodySha256);
+    }
+    if (message.createdBy !== "") {
+      writer.uint32(58).string(message.createdBy);
+    }
+    if (message.createdAt !== "") {
+      writer.uint32(66).string(message.createdAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AgreementTemplateVersion {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAgreementTemplateVersion();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.versionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.versionNumber = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.body = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.bodySha256 = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.createdBy = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.createdAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): AgreementTemplateVersion {
+    return {
+      versionId: isSet(object.versionId)
+        ? globalThis.String(object.versionId)
+        : isSet(object.version_id)
+        ? globalThis.String(object.version_id)
+        : "",
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      versionNumber: isSet(object.versionNumber)
+        ? globalThis.Number(object.versionNumber)
+        : isSet(object.version_number)
+        ? globalThis.Number(object.version_number)
+        : 0,
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      body: isSet(object.body) ? globalThis.String(object.body) : "",
+      bodySha256: isSet(object.bodySha256)
+        ? globalThis.String(object.bodySha256)
+        : isSet(object.body_sha256)
+        ? globalThis.String(object.body_sha256)
+        : "",
+      createdBy: isSet(object.createdBy)
+        ? globalThis.String(object.createdBy)
+        : isSet(object.created_by)
+        ? globalThis.String(object.created_by)
+        : "",
+      createdAt: isSet(object.createdAt)
+        ? globalThis.String(object.createdAt)
+        : isSet(object.created_at)
+        ? globalThis.String(object.created_at)
+        : "",
+    };
+  },
+
+  toJSON(message: AgreementTemplateVersion): unknown {
+    const obj: any = {};
+    if (message.versionId !== "") {
+      obj.versionId = message.versionId;
+    }
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.versionNumber !== 0) {
+      obj.versionNumber = Math.round(message.versionNumber);
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.body !== "") {
+      obj.body = message.body;
+    }
+    if (message.bodySha256 !== "") {
+      obj.bodySha256 = message.bodySha256;
+    }
+    if (message.createdBy !== "") {
+      obj.createdBy = message.createdBy;
+    }
+    if (message.createdAt !== "") {
+      obj.createdAt = message.createdAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<AgreementTemplateVersion>, I>>(base?: I): AgreementTemplateVersion {
+    return AgreementTemplateVersion.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<AgreementTemplateVersion>, I>>(object: I): AgreementTemplateVersion {
+    const message = createBaseAgreementTemplateVersion();
+    message.versionId = object.versionId ?? "";
+    message.rescueId = object.rescueId ?? "";
+    message.versionNumber = object.versionNumber ?? 0;
+    message.title = object.title ?? "";
+    message.body = object.body ?? "";
+    message.bodySha256 = object.bodySha256 ?? "";
+    message.createdBy = object.createdBy ?? "";
+    message.createdAt = object.createdAt ?? "";
+    return message;
+  },
+};
+
+function createBaseAgreementTemplateVersionSummary(): AgreementTemplateVersionSummary {
+  return { versionId: "", versionNumber: 0, title: "", bodySha256: "", createdBy: "", createdAt: "" };
+}
+
+export const AgreementTemplateVersionSummary: MessageFns<AgreementTemplateVersionSummary> = {
+  encode(message: AgreementTemplateVersionSummary, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.versionId !== "") {
+      writer.uint32(10).string(message.versionId);
+    }
+    if (message.versionNumber !== 0) {
+      writer.uint32(16).int32(message.versionNumber);
+    }
+    if (message.title !== "") {
+      writer.uint32(26).string(message.title);
+    }
+    if (message.bodySha256 !== "") {
+      writer.uint32(34).string(message.bodySha256);
+    }
+    if (message.createdBy !== "") {
+      writer.uint32(42).string(message.createdBy);
+    }
+    if (message.createdAt !== "") {
+      writer.uint32(50).string(message.createdAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AgreementTemplateVersionSummary {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAgreementTemplateVersionSummary();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.versionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.versionNumber = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.bodySha256 = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.createdBy = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.createdAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): AgreementTemplateVersionSummary {
+    return {
+      versionId: isSet(object.versionId)
+        ? globalThis.String(object.versionId)
+        : isSet(object.version_id)
+        ? globalThis.String(object.version_id)
+        : "",
+      versionNumber: isSet(object.versionNumber)
+        ? globalThis.Number(object.versionNumber)
+        : isSet(object.version_number)
+        ? globalThis.Number(object.version_number)
+        : 0,
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      bodySha256: isSet(object.bodySha256)
+        ? globalThis.String(object.bodySha256)
+        : isSet(object.body_sha256)
+        ? globalThis.String(object.body_sha256)
+        : "",
+      createdBy: isSet(object.createdBy)
+        ? globalThis.String(object.createdBy)
+        : isSet(object.created_by)
+        ? globalThis.String(object.created_by)
+        : "",
+      createdAt: isSet(object.createdAt)
+        ? globalThis.String(object.createdAt)
+        : isSet(object.created_at)
+        ? globalThis.String(object.created_at)
+        : "",
+    };
+  },
+
+  toJSON(message: AgreementTemplateVersionSummary): unknown {
+    const obj: any = {};
+    if (message.versionId !== "") {
+      obj.versionId = message.versionId;
+    }
+    if (message.versionNumber !== 0) {
+      obj.versionNumber = Math.round(message.versionNumber);
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.bodySha256 !== "") {
+      obj.bodySha256 = message.bodySha256;
+    }
+    if (message.createdBy !== "") {
+      obj.createdBy = message.createdBy;
+    }
+    if (message.createdAt !== "") {
+      obj.createdAt = message.createdAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<AgreementTemplateVersionSummary>, I>>(base?: I): AgreementTemplateVersionSummary {
+    return AgreementTemplateVersionSummary.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<AgreementTemplateVersionSummary>, I>>(
+    object: I,
+  ): AgreementTemplateVersionSummary {
+    const message = createBaseAgreementTemplateVersionSummary();
+    message.versionId = object.versionId ?? "";
+    message.versionNumber = object.versionNumber ?? 0;
+    message.title = object.title ?? "";
+    message.bodySha256 = object.bodySha256 ?? "";
+    message.createdBy = object.createdBy ?? "";
+    message.createdAt = object.createdAt ?? "";
+    return message;
+  },
+};
+
+function createBaseSaveAgreementTemplateVersionRequest(): SaveAgreementTemplateVersionRequest {
+  return { rescueId: "", title: "", body: "" };
+}
+
+export const SaveAgreementTemplateVersionRequest: MessageFns<SaveAgreementTemplateVersionRequest> = {
+  encode(message: SaveAgreementTemplateVersionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    if (message.body !== "") {
+      writer.uint32(26).string(message.body);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveAgreementTemplateVersionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveAgreementTemplateVersionRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.body = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveAgreementTemplateVersionRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      body: isSet(object.body) ? globalThis.String(object.body) : "",
+    };
+  },
+
+  toJSON(message: SaveAgreementTemplateVersionRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.body !== "") {
+      obj.body = message.body;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SaveAgreementTemplateVersionRequest>, I>>(
+    base?: I,
+  ): SaveAgreementTemplateVersionRequest {
+    return SaveAgreementTemplateVersionRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SaveAgreementTemplateVersionRequest>, I>>(
+    object: I,
+  ): SaveAgreementTemplateVersionRequest {
+    const message = createBaseSaveAgreementTemplateVersionRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.title = object.title ?? "";
+    message.body = object.body ?? "";
+    return message;
+  },
+};
+
+function createBaseSaveAgreementTemplateVersionResponse(): SaveAgreementTemplateVersionResponse {
+  return { version: undefined };
+}
+
+export const SaveAgreementTemplateVersionResponse: MessageFns<SaveAgreementTemplateVersionResponse> = {
+  encode(message: SaveAgreementTemplateVersionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.version !== undefined) {
+      AgreementTemplateVersion.encode(message.version, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveAgreementTemplateVersionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveAgreementTemplateVersionResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.version = AgreementTemplateVersion.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveAgreementTemplateVersionResponse {
+    return { version: isSet(object.version) ? AgreementTemplateVersion.fromJSON(object.version) : undefined };
+  },
+
+  toJSON(message: SaveAgreementTemplateVersionResponse): unknown {
+    const obj: any = {};
+    if (message.version !== undefined) {
+      obj.version = AgreementTemplateVersion.toJSON(message.version);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SaveAgreementTemplateVersionResponse>, I>>(
+    base?: I,
+  ): SaveAgreementTemplateVersionResponse {
+    return SaveAgreementTemplateVersionResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SaveAgreementTemplateVersionResponse>, I>>(
+    object: I,
+  ): SaveAgreementTemplateVersionResponse {
+    const message = createBaseSaveAgreementTemplateVersionResponse();
+    message.version = (object.version !== undefined && object.version !== null)
+      ? AgreementTemplateVersion.fromPartial(object.version)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseGetCurrentAgreementTemplateRequest(): GetCurrentAgreementTemplateRequest {
+  return { rescueId: "" };
+}
+
+export const GetCurrentAgreementTemplateRequest: MessageFns<GetCurrentAgreementTemplateRequest> = {
+  encode(message: GetCurrentAgreementTemplateRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCurrentAgreementTemplateRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCurrentAgreementTemplateRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCurrentAgreementTemplateRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetCurrentAgreementTemplateRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCurrentAgreementTemplateRequest>, I>>(
+    base?: I,
+  ): GetCurrentAgreementTemplateRequest {
+    return GetCurrentAgreementTemplateRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCurrentAgreementTemplateRequest>, I>>(
+    object: I,
+  ): GetCurrentAgreementTemplateRequest {
+    const message = createBaseGetCurrentAgreementTemplateRequest();
+    message.rescueId = object.rescueId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetCurrentAgreementTemplateResponse(): GetCurrentAgreementTemplateResponse {
+  return { version: undefined };
+}
+
+export const GetCurrentAgreementTemplateResponse: MessageFns<GetCurrentAgreementTemplateResponse> = {
+  encode(message: GetCurrentAgreementTemplateResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.version !== undefined) {
+      AgreementTemplateVersion.encode(message.version, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCurrentAgreementTemplateResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCurrentAgreementTemplateResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.version = AgreementTemplateVersion.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCurrentAgreementTemplateResponse {
+    return { version: isSet(object.version) ? AgreementTemplateVersion.fromJSON(object.version) : undefined };
+  },
+
+  toJSON(message: GetCurrentAgreementTemplateResponse): unknown {
+    const obj: any = {};
+    if (message.version !== undefined) {
+      obj.version = AgreementTemplateVersion.toJSON(message.version);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCurrentAgreementTemplateResponse>, I>>(
+    base?: I,
+  ): GetCurrentAgreementTemplateResponse {
+    return GetCurrentAgreementTemplateResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCurrentAgreementTemplateResponse>, I>>(
+    object: I,
+  ): GetCurrentAgreementTemplateResponse {
+    const message = createBaseGetCurrentAgreementTemplateResponse();
+    message.version = (object.version !== undefined && object.version !== null)
+      ? AgreementTemplateVersion.fromPartial(object.version)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseListAgreementTemplateVersionsRequest(): ListAgreementTemplateVersionsRequest {
+  return { rescueId: "" };
+}
+
+export const ListAgreementTemplateVersionsRequest: MessageFns<ListAgreementTemplateVersionsRequest> = {
+  encode(message: ListAgreementTemplateVersionsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListAgreementTemplateVersionsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListAgreementTemplateVersionsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListAgreementTemplateVersionsRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ListAgreementTemplateVersionsRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListAgreementTemplateVersionsRequest>, I>>(
+    base?: I,
+  ): ListAgreementTemplateVersionsRequest {
+    return ListAgreementTemplateVersionsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListAgreementTemplateVersionsRequest>, I>>(
+    object: I,
+  ): ListAgreementTemplateVersionsRequest {
+    const message = createBaseListAgreementTemplateVersionsRequest();
+    message.rescueId = object.rescueId ?? "";
+    return message;
+  },
+};
+
+function createBaseListAgreementTemplateVersionsResponse(): ListAgreementTemplateVersionsResponse {
+  return { versions: [] };
+}
+
+export const ListAgreementTemplateVersionsResponse: MessageFns<ListAgreementTemplateVersionsResponse> = {
+  encode(message: ListAgreementTemplateVersionsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.versions) {
+      AgreementTemplateVersionSummary.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListAgreementTemplateVersionsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListAgreementTemplateVersionsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.versions.push(AgreementTemplateVersionSummary.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListAgreementTemplateVersionsResponse {
+    return {
+      versions: globalThis.Array.isArray(object?.versions)
+        ? object.versions.map((e: any) => AgreementTemplateVersionSummary.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListAgreementTemplateVersionsResponse): unknown {
+    const obj: any = {};
+    if (message.versions?.length) {
+      obj.versions = message.versions.map((e) => AgreementTemplateVersionSummary.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListAgreementTemplateVersionsResponse>, I>>(
+    base?: I,
+  ): ListAgreementTemplateVersionsResponse {
+    return ListAgreementTemplateVersionsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListAgreementTemplateVersionsResponse>, I>>(
+    object: I,
+  ): ListAgreementTemplateVersionsResponse {
+    const message = createBaseListAgreementTemplateVersionsResponse();
+    message.versions = object.versions?.map((e) => AgreementTemplateVersionSummary.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseAgreementSettings(): AgreementSettings {
+  return { rescueId: "", enabled: false };
+}
+
+export const AgreementSettings: MessageFns<AgreementSettings> = {
+  encode(message: AgreementSettings, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.enabled !== false) {
+      writer.uint32(16).bool(message.enabled);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AgreementSettings {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAgreementSettings();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.enabled = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): AgreementSettings {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      enabled: isSet(object.enabled) ? globalThis.Boolean(object.enabled) : false,
+    };
+  },
+
+  toJSON(message: AgreementSettings): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.enabled !== false) {
+      obj.enabled = message.enabled;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<AgreementSettings>, I>>(base?: I): AgreementSettings {
+    return AgreementSettings.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<AgreementSettings>, I>>(object: I): AgreementSettings {
+    const message = createBaseAgreementSettings();
+    message.rescueId = object.rescueId ?? "";
+    message.enabled = object.enabled ?? false;
+    return message;
+  },
+};
+
+function createBaseGetAgreementSettingsRequest(): GetAgreementSettingsRequest {
+  return { rescueId: "" };
+}
+
+export const GetAgreementSettingsRequest: MessageFns<GetAgreementSettingsRequest> = {
+  encode(message: GetAgreementSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetAgreementSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetAgreementSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetAgreementSettingsRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetAgreementSettingsRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetAgreementSettingsRequest>, I>>(base?: I): GetAgreementSettingsRequest {
+    return GetAgreementSettingsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetAgreementSettingsRequest>, I>>(object: I): GetAgreementSettingsRequest {
+    const message = createBaseGetAgreementSettingsRequest();
+    message.rescueId = object.rescueId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetAgreementSettingsResponse(): GetAgreementSettingsResponse {
+  return { settings: undefined };
+}
+
+export const GetAgreementSettingsResponse: MessageFns<GetAgreementSettingsResponse> = {
+  encode(message: GetAgreementSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.settings !== undefined) {
+      AgreementSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetAgreementSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetAgreementSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings = AgreementSettings.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetAgreementSettingsResponse {
+    return { settings: isSet(object.settings) ? AgreementSettings.fromJSON(object.settings) : undefined };
+  },
+
+  toJSON(message: GetAgreementSettingsResponse): unknown {
+    const obj: any = {};
+    if (message.settings !== undefined) {
+      obj.settings = AgreementSettings.toJSON(message.settings);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetAgreementSettingsResponse>, I>>(base?: I): GetAgreementSettingsResponse {
+    return GetAgreementSettingsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetAgreementSettingsResponse>, I>>(object: I): GetAgreementSettingsResponse {
+    const message = createBaseGetAgreementSettingsResponse();
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? AgreementSettings.fromPartial(object.settings)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateAgreementSettingsRequest(): UpdateAgreementSettingsRequest {
+  return { rescueId: "", enabled: false };
+}
+
+export const UpdateAgreementSettingsRequest: MessageFns<UpdateAgreementSettingsRequest> = {
+  encode(message: UpdateAgreementSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.enabled !== false) {
+      writer.uint32(16).bool(message.enabled);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateAgreementSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateAgreementSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.enabled = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateAgreementSettingsRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      enabled: isSet(object.enabled) ? globalThis.Boolean(object.enabled) : false,
+    };
+  },
+
+  toJSON(message: UpdateAgreementSettingsRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.enabled !== false) {
+      obj.enabled = message.enabled;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateAgreementSettingsRequest>, I>>(base?: I): UpdateAgreementSettingsRequest {
+    return UpdateAgreementSettingsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateAgreementSettingsRequest>, I>>(
+    object: I,
+  ): UpdateAgreementSettingsRequest {
+    const message = createBaseUpdateAgreementSettingsRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.enabled = object.enabled ?? false;
+    return message;
+  },
+};
+
+function createBaseUpdateAgreementSettingsResponse(): UpdateAgreementSettingsResponse {
+  return { settings: undefined };
+}
+
+export const UpdateAgreementSettingsResponse: MessageFns<UpdateAgreementSettingsResponse> = {
+  encode(message: UpdateAgreementSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.settings !== undefined) {
+      AgreementSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateAgreementSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateAgreementSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings = AgreementSettings.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateAgreementSettingsResponse {
+    return { settings: isSet(object.settings) ? AgreementSettings.fromJSON(object.settings) : undefined };
+  },
+
+  toJSON(message: UpdateAgreementSettingsResponse): unknown {
+    const obj: any = {};
+    if (message.settings !== undefined) {
+      obj.settings = AgreementSettings.toJSON(message.settings);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateAgreementSettingsResponse>, I>>(base?: I): UpdateAgreementSettingsResponse {
+    return UpdateAgreementSettingsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateAgreementSettingsResponse>, I>>(
+    object: I,
+  ): UpdateAgreementSettingsResponse {
+    const message = createBaseUpdateAgreementSettingsResponse();
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? AgreementSettings.fromPartial(object.settings)
+      : undefined;
+    return message;
+  },
+};
+
 /**
  * ApplicationService is the gRPC contract for the applications
  * vertical — the EVENT-SOURCED extraction. Owns the `applications.*`
@@ -9097,6 +10435,68 @@ export const ApplicationServiceService = {
       Buffer.from(UpdateCheckInSettingsResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): UpdateCheckInSettingsResponse => UpdateCheckInSettingsResponse.decode(value),
   },
+  saveAgreementTemplateVersion: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/SaveAgreementTemplateVersion" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: SaveAgreementTemplateVersionRequest): Buffer =>
+      Buffer.from(SaveAgreementTemplateVersionRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SaveAgreementTemplateVersionRequest =>
+      SaveAgreementTemplateVersionRequest.decode(value),
+    responseSerialize: (value: SaveAgreementTemplateVersionResponse): Buffer =>
+      Buffer.from(SaveAgreementTemplateVersionResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SaveAgreementTemplateVersionResponse =>
+      SaveAgreementTemplateVersionResponse.decode(value),
+  },
+  getCurrentAgreementTemplate: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/GetCurrentAgreementTemplate" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetCurrentAgreementTemplateRequest): Buffer =>
+      Buffer.from(GetCurrentAgreementTemplateRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetCurrentAgreementTemplateRequest =>
+      GetCurrentAgreementTemplateRequest.decode(value),
+    responseSerialize: (value: GetCurrentAgreementTemplateResponse): Buffer =>
+      Buffer.from(GetCurrentAgreementTemplateResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetCurrentAgreementTemplateResponse =>
+      GetCurrentAgreementTemplateResponse.decode(value),
+  },
+  listAgreementTemplateVersions: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/ListAgreementTemplateVersions" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListAgreementTemplateVersionsRequest): Buffer =>
+      Buffer.from(ListAgreementTemplateVersionsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListAgreementTemplateVersionsRequest =>
+      ListAgreementTemplateVersionsRequest.decode(value),
+    responseSerialize: (value: ListAgreementTemplateVersionsResponse): Buffer =>
+      Buffer.from(ListAgreementTemplateVersionsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListAgreementTemplateVersionsResponse =>
+      ListAgreementTemplateVersionsResponse.decode(value),
+  },
+  getAgreementSettings: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/GetAgreementSettings" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetAgreementSettingsRequest): Buffer =>
+      Buffer.from(GetAgreementSettingsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetAgreementSettingsRequest => GetAgreementSettingsRequest.decode(value),
+    responseSerialize: (value: GetAgreementSettingsResponse): Buffer =>
+      Buffer.from(GetAgreementSettingsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetAgreementSettingsResponse => GetAgreementSettingsResponse.decode(value),
+  },
+  updateAgreementSettings: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/UpdateAgreementSettings" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: UpdateAgreementSettingsRequest): Buffer =>
+      Buffer.from(UpdateAgreementSettingsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): UpdateAgreementSettingsRequest => UpdateAgreementSettingsRequest.decode(value),
+    responseSerialize: (value: UpdateAgreementSettingsResponse): Buffer =>
+      Buffer.from(UpdateAgreementSettingsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): UpdateAgreementSettingsResponse =>
+      UpdateAgreementSettingsResponse.decode(value),
+  },
 } as const;
 
 export interface ApplicationServiceServer extends UntypedServiceImplementation {
@@ -9272,6 +10672,17 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
   listTimelineNotes: handleUnaryCall<ListTimelineNotesRequest, ListTimelineNotesResponse>;
   getCheckInSettings: handleUnaryCall<GetCheckInSettingsRequest, GetCheckInSettingsResponse>;
   updateCheckInSettings: handleUnaryCall<UpdateCheckInSettingsRequest, UpdateCheckInSettingsResponse>;
+  saveAgreementTemplateVersion: handleUnaryCall<
+    SaveAgreementTemplateVersionRequest,
+    SaveAgreementTemplateVersionResponse
+  >;
+  getCurrentAgreementTemplate: handleUnaryCall<GetCurrentAgreementTemplateRequest, GetCurrentAgreementTemplateResponse>;
+  listAgreementTemplateVersions: handleUnaryCall<
+    ListAgreementTemplateVersionsRequest,
+    ListAgreementTemplateVersionsResponse
+  >;
+  getAgreementSettings: handleUnaryCall<GetAgreementSettingsRequest, GetAgreementSettingsResponse>;
+  updateAgreementSettings: handleUnaryCall<UpdateAgreementSettingsRequest, UpdateAgreementSettingsResponse>;
 }
 
 export interface ApplicationServiceClient extends Client {
@@ -9877,6 +11288,81 @@ export interface ApplicationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: UpdateCheckInSettingsResponse) => void,
+  ): ClientUnaryCall;
+  saveAgreementTemplateVersion(
+    request: SaveAgreementTemplateVersionRequest,
+    callback: (error: ServiceError | null, response: SaveAgreementTemplateVersionResponse) => void,
+  ): ClientUnaryCall;
+  saveAgreementTemplateVersion(
+    request: SaveAgreementTemplateVersionRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SaveAgreementTemplateVersionResponse) => void,
+  ): ClientUnaryCall;
+  saveAgreementTemplateVersion(
+    request: SaveAgreementTemplateVersionRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SaveAgreementTemplateVersionResponse) => void,
+  ): ClientUnaryCall;
+  getCurrentAgreementTemplate(
+    request: GetCurrentAgreementTemplateRequest,
+    callback: (error: ServiceError | null, response: GetCurrentAgreementTemplateResponse) => void,
+  ): ClientUnaryCall;
+  getCurrentAgreementTemplate(
+    request: GetCurrentAgreementTemplateRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetCurrentAgreementTemplateResponse) => void,
+  ): ClientUnaryCall;
+  getCurrentAgreementTemplate(
+    request: GetCurrentAgreementTemplateRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetCurrentAgreementTemplateResponse) => void,
+  ): ClientUnaryCall;
+  listAgreementTemplateVersions(
+    request: ListAgreementTemplateVersionsRequest,
+    callback: (error: ServiceError | null, response: ListAgreementTemplateVersionsResponse) => void,
+  ): ClientUnaryCall;
+  listAgreementTemplateVersions(
+    request: ListAgreementTemplateVersionsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListAgreementTemplateVersionsResponse) => void,
+  ): ClientUnaryCall;
+  listAgreementTemplateVersions(
+    request: ListAgreementTemplateVersionsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListAgreementTemplateVersionsResponse) => void,
+  ): ClientUnaryCall;
+  getAgreementSettings(
+    request: GetAgreementSettingsRequest,
+    callback: (error: ServiceError | null, response: GetAgreementSettingsResponse) => void,
+  ): ClientUnaryCall;
+  getAgreementSettings(
+    request: GetAgreementSettingsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetAgreementSettingsResponse) => void,
+  ): ClientUnaryCall;
+  getAgreementSettings(
+    request: GetAgreementSettingsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetAgreementSettingsResponse) => void,
+  ): ClientUnaryCall;
+  updateAgreementSettings(
+    request: UpdateAgreementSettingsRequest,
+    callback: (error: ServiceError | null, response: UpdateAgreementSettingsResponse) => void,
+  ): ClientUnaryCall;
+  updateAgreementSettings(
+    request: UpdateAgreementSettingsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: UpdateAgreementSettingsResponse) => void,
+  ): ClientUnaryCall;
+  updateAgreementSettings(
+    request: UpdateAgreementSettingsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: UpdateAgreementSettingsResponse) => void,
   ): ClientUnaryCall;
 }
 
