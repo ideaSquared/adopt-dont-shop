@@ -1,12 +1,9 @@
 import React from 'react';
 import { useHasPermission } from '@adopt-dont-shop/lib.auth';
 import { ErrorState, Spinner } from '@adopt-dont-shop/lib.components';
-import { useFeatureGate } from '@adopt-dont-shop/lib.feature-flags';
 import { APPLICATIONS_VIEW } from '@adopt-dont-shop/lib.types';
 import { usePetWaitlist } from '../../hooks/usePetWaitlist';
 import * as styles from './PetApplicationCapacityPanel.css';
-
-const APPLICATION_WAITLIST_GATE = 'application_waitlist';
 
 type Props = {
   petId: string;
@@ -52,14 +49,12 @@ const CapacityStats: React.FC<Props> = ({ petId }) => {
 
 /**
  * Staff-only summary of a pet's application cap, open applications and
- * waitlist. Renders nothing unless the `application_waitlist` gate is on and
- * the user can read applications; the backend enforces the permission too.
+ * waitlist. Renders nothing unless the user can read applications; the backend enforces the permission too.
  */
 export const PetApplicationCapacityPanel: React.FC<Props> = ({ petId }) => {
-  const { value: waitlistEnabled } = useFeatureGate(APPLICATION_WAITLIST_GATE);
   const { allowed: canReadApplications, isLoading } = useHasPermission(APPLICATIONS_VIEW);
 
-  if (!waitlistEnabled || isLoading || !canReadApplications) {
+  if (isLoading || !canReadApplications) {
     return null;
   }
 

@@ -1,7 +1,6 @@
 /**
- * Application caps and waitlist on the pet details page (behind the
- * `application_waitlist` gate): a paused pet swaps the apply button for a
- * waitlist call to action.
+ * Application caps and waitlist on the pet details page: a paused pet swaps
+ * the apply button for a waitlist call to action.
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@/test-utils/render';
@@ -13,7 +12,6 @@ const getPetByIdMock = vi.fn();
 const apiGetMock = vi.fn();
 const apiPostMock = vi.fn();
 const apiDeleteMock = vi.fn();
-const gateState = { enabled: true };
 const authStateMock = { isAuthenticated: true };
 
 vi.mock('@/hooks/useGeolocation', () => ({
@@ -29,10 +27,6 @@ vi.mock('react-router', async () => {
   const actual = await vi.importActual<typeof import('react-router')>('react-router');
   return { ...actual, useParams: () => ({ id: 'pet-1' }), useNavigate: () => vi.fn() };
 });
-
-vi.mock('@adopt-dont-shop/lib.feature-flags', () => ({
-  useFeatureGate: () => ({ value: gateState.enabled }),
-}));
 
 vi.mock('@adopt-dont-shop/lib.auth', async () => {
   const actual = await vi.importActual<typeof import('@adopt-dont-shop/lib.auth')>(
@@ -117,7 +111,6 @@ const serve = (state: {
 describe('PetDetailsPage application waitlist', () => {
   beforeEach(() => {
     authStateMock.isAuthenticated = true;
-    gateState.enabled = true;
     getPetByIdMock.mockReset();
     apiGetMock.mockReset();
     apiPostMock.mockReset();
@@ -244,14 +237,5 @@ describe('PetDetailsPage application waitlist', () => {
 
     expect(await screen.findByRole('link', { name: /apply to adopt/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /join waitlist/i })).not.toBeInTheDocument();
-  });
-
-  it('keeps the normal apply button and never asks for capacity when the gate is off', async () => {
-    gateState.enabled = false;
-    serve({ paused: true, me: { entry: null, position: 0 } });
-    render(<PetDetailsPage />);
-
-    expect(await screen.findByRole('link', { name: /apply to adopt/i })).toBeInTheDocument();
-    expect(apiGetMock).not.toHaveBeenCalled();
   });
 });

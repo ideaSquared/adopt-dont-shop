@@ -1,5 +1,4 @@
 import { useAuth } from '@adopt-dont-shop/lib.auth';
-import { useFeatureGate } from '@adopt-dont-shop/lib.feature-flags';
 import { WaitlistApplyCta } from '@/components/waitlist/WaitlistApplyCta';
 import { useChat } from '@/contexts/ChatContext';
 import { useGeolocation } from '@/hooks/useGeolocation';
@@ -27,9 +26,6 @@ import { useRescue } from './useRescueDetails';
 import { DonateLink } from '@/components/rescue/DonateLink';
 
 interface PetDetailsPageProps {}
-
-// Statsig gate for application caps and the waitlist; remove once the rollout ends.
-const APPLICATION_WAITLIST_GATE = 'application_waitlist';
 
 // ADS-638: signed-out visitors must see auth-aware CTAs that route to
 // `/login?redirect=<returnPath>` so the original action resumes after
@@ -151,7 +147,6 @@ export const PetDetailsPage: React.FC<PetDetailsPageProps> = () => {
   const { isAuthenticated } = useAuth();
   const { startConversation } = useChat();
   const { logEvent } = useStatsig();
-  const { value: waitlistEnabled } = useFeatureGate(APPLICATION_WAITLIST_GATE);
   const { latitude, longitude } = useGeolocation();
   const petQuery = usePetDetails(id, { latitude, longitude });
   const pet = petQuery.data ?? null;
@@ -614,15 +609,13 @@ export const PetDetailsPage: React.FC<PetDetailsPageProps> = () => {
                           petId: pet.pet_id,
                           onApplyClick: handleApplyClick,
                         });
-                        return waitlistEnabled ? (
+                        return (
                           <WaitlistApplyCta
                             petId={pet.pet_id}
                             isAuthenticated={isAuthenticated}
                             isUnverified={isUnverified}
                             applyCta={applyCta}
                           />
-                        ) : (
-                          applyCta
                         );
                       })()}
                     {pet.rescue_id &&
