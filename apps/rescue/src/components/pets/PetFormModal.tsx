@@ -54,12 +54,8 @@ const SIZE_OPTIONS: SelectOption[] = [
 // SelectInput reports string[] for multi-selects; these single selects always get a string.
 const selectedValue = (next: string | string[]): string => (typeof next === 'string' ? next : '');
 
-// The cap rides on the raw pet record from the gateway (`max_open_applications`,
-// null when there is none); the lib.pets Pet type does not declare it.
-const readMaxOpenApplications = (pet: Pet | undefined): number | null => {
-  const value = pet ? new Map(Object.entries(pet)).get('max_open_applications') : null;
-  return typeof value === 'number' ? value : null;
-};
+const readMaxOpenApplications = (pet: Pet | undefined): number | null =>
+  pet?.max_open_applications ?? null;
 
 // Blank clears the cap; otherwise a whole number greater than 0 (mirrors the
 // pets.max_open_applications CHECK and lib.validation's pet schema).
