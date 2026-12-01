@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { WithdrawApplicationModal } from '../components/application';
+import { PetsYouMightLike } from '../components/application/PetsYouMightLike';
 import * as styles from './ApplicationDetailsPage.css';
 
 export const ApplicationDetailsPage: React.FC = () => {
@@ -206,6 +207,8 @@ export const ApplicationDetailsPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {application.status === 'rejected' && <PetsYouMightLike petId={application.petId} />}
 
       <div className={styles.buttonGroup}>
         <Button onClick={() => navigate('/profile')}>Back to Profile</Button>

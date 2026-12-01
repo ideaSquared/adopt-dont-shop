@@ -14,6 +14,7 @@ import userEvent from '@testing-library/user-event';
 const navigateMock = vi.fn();
 const getUserApplicationsMock = vi.fn();
 const getPetByIdMock = vi.fn();
+const getSimilarPetsMock = vi.fn();
 
 type MockConversation = {
   id: string;
@@ -80,6 +81,7 @@ vi.mock('@/services', async () => {
     },
     petService: {
       getPetById: (...args: unknown[]) => getPetByIdMock(...args),
+      getSimilarPets: (...args: unknown[]) => getSimilarPetsMock(...args),
     },
   };
 });
@@ -121,6 +123,8 @@ describe('ApplicationDashboard (ADS-634)', () => {
     navigateMock.mockReset();
     getUserApplicationsMock.mockReset();
     getPetByIdMock.mockReset();
+    getSimilarPetsMock.mockReset();
+    getSimilarPetsMock.mockResolvedValue([]);
     chatStateMock.conversations = [];
     unreadStateMock.unreadByConversationId = {};
   });
@@ -342,5 +346,43 @@ describe('ApplicationDashboard (ADS-634)', () => {
 
     expect(await screen.findByText(/unknown pet/i)).toBeInTheDocument();
     expect(screen.queryByText(/pet name unavailable/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('ApplicationDashboard pets you might like (ADS-1919)', () => {
+  const makeSimilar = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ pet_id: `sim-${i}`, name: `Pet ${i}`, images: [] }));
+
+  beforeEach(() => {
+    getUserApplicationsMock.mockReset();
+    getPetByIdMock.mockReset();
+    getSimilarPetsMock.mockReset();
+    getPetByIdMock.mockResolvedValue(makePet());
+    chatStateMock.conversations = [];
+    unreadStateMock.unreadByConversationId = {};
+  });
+
+  it('shows up to 6 similar pets when an application is rejected', async () => {
+    getUserApplicationsMock.mockResolvedValue([makeApplication({ status: 'rejected' })]);
+    getSimilarPetsMock.mockResolvedValue(makeSimilar(8));
+
+    render(<ApplicationDashboard />);
+
+    expect(
+      await screen.findByRole('heading', { name: /pets you might like/i })
+    ).toBeInTheDocument();
+    expect(getSimilarPetsMock).toHaveBeenCalledWith('pet-1', 6);
+    expect(screen.getAllByRole('link', { name: /^Pet \d$/ })).toHaveLength(6);
+  });
+
+  it('shows nothing when no application is rejected', async () => {
+    getUserApplicationsMock.mockResolvedValue([makeApplication({ status: 'approved' })]);
+    getSimilarPetsMock.mockResolvedValue(makeSimilar(3));
+
+    render(<ApplicationDashboard />);
+
+    await screen.findByText('Luna');
+    expect(screen.queryByRole('heading', { name: /pets you might like/i })).not.toBeInTheDocument();
+    expect(getSimilarPetsMock).not.toHaveBeenCalled();
   });
 });
