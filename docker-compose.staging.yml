@@ -485,12 +485,15 @@ services:
     environment:
       <<: *service-env
       # Staging sends no real email: it would cost money and reach real
-      # inboxes. The console provider marks each queued email sent without
-      # delivering it, and config.ts permits it under NODE_ENV=production only
-      # when DEPLOY_ENV=staging. Testers read an email's links back with
+      # inboxes. Every email goes to the `mailpit` container below, which
+      # captures it and shows it in a web inbox; config.ts permits this
+      # provider under NODE_ENV=production only when DEPLOY_ENV=staging.
+      # Testers can also read an email's links back with
       # `pnpm ops demo latest-email <address> -e staging`. Unset would still
       # crash-loop (ADS-1302). PUSH_PROVIDER=none is allowed.
-      EMAIL_PROVIDER: console
+      EMAIL_PROVIDER: mailpit
+      MAILPIT_SMTP_HOST: mailpit
+      MAILPIT_SMTP_PORT: "1025"
       # From-address written on queued emails.
       DEFAULT_FROM_EMAIL: "${DEFAULT_FROM_EMAIL:?Error: DEFAULT_FROM_EMAIL required}"
       # Client origin for verification / password-reset email links.
@@ -618,9 +621,47 @@ services:
       <<: *hc-service-timing
       test: ['CMD', 'curl', '-fsS', 'http://localhost:5010/health/ready']
 
-  # Developer ops CLI backend (ADR 0016). The ONE service in this file with a
-  # `ports:` mapping, and a deliberate exception to "only the gateway
-  # publishes": it binds the host LOOPBACK only (127.0.0.1:4101), so it is
+  # Mailpit: the capture inbox for every email staging "sends"
+  # (EMAIL_PROVIDER=mailpit on service-notifications). It accepts SMTP on
+  # :1025 from the stack's private network and delivers nothing onward.
+  # The web inbox (:8025) has no login and shows one-time links and recipient
+  # addresses, so like service-ops it is published on the host LOOPBACK only
+  # and reached over an SSH tunnel (docs/runbooks/ops-cli.md, "Read an email
+  # on staging"). Never add it to nginx or the edge gateway. Messages live in
+  # a temporary database under /tmp: they are gone when the container is
+  # recreated, and only the newest 500 are kept.
+  mailpit:
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    container_name: ads_staging_mailpit
+    restart: always
+    environment:
+      MP_MAX_MESSAGES: "500"
+    ports:
+      - "127.0.0.1:8025:8025"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    healthcheck:
+      <<: *hc-infra-timing
+      test: ['CMD', '/mailpit', 'readyz']
+      start_period: 10s
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128m
+        reservations:
+          cpus: '0.05'
+          memory: 32m
+
+  # Developer ops CLI backend (ADR 0016). With mailpit above, one of the two
+  # services in this file with a `ports:` mapping, and a deliberate exception
+  # to "only the gateway publishes": it binds the host LOOPBACK only (127.0.0.1:4101), so it is
   # unreachable from the network and reached by developers over a tunnel-only
   # SSH user (docs/runbooks/ops-cli.md). Never add it to nginx or the edge
   # gateway. It holds the principal-signing key to mint least-privilege

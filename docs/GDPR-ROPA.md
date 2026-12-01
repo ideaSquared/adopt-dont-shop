@@ -170,8 +170,10 @@ section whenever a provider changes, on either side.
 
 - **Email delivery:** Resend (transactional email API). `services/notifications`
   selects the provider via `EMAIL_PROVIDER`; production permits only `resend`
-  (`console` and `ethereal` are dev/test-only sinks and are refused at boot in
-  production — ADS-549). The `resend` provider config
+  (`console`, `ethereal` and `mailpit` are dev/test-only sinks; `console` and
+  `mailpit` are refused at boot in production — ADS-549. Staging uses
+  `mailpit`, a self-hosted capture inbox on the same server, so staging email
+  goes to no third party). The `resend` provider config
   (`services/notifications/src/config.ts`) takes only `RESEND_API_KEY` /
   `DEFAULT_FROM_EMAIL` — there is no region/location parameter, so Resend's
   data-processing location cannot be derived from this codebase.

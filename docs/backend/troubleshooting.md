@@ -213,9 +213,10 @@ docker compose logs -f service-notifications
 psql -c "SELECT id, status, error FROM notifications.email_queue WHERE status = 'failed';"
 ```
 
-Providers are `console` / `ethereal` (dev) and `resend` (prod), selected by `EMAIL_PROVIDER`;
-`resend` requires `RESEND_API_KEY` and `DEFAULT_FROM_EMAIL` or the service refuses to boot.
-There is no SMTP/SendGrid/nodemailer path.
+Providers are `console` / `ethereal` (dev), `mailpit` (staging) and `resend` (prod), selected by
+`EMAIL_PROVIDER`; `resend` requires `RESEND_API_KEY` and `DEFAULT_FROM_EMAIL` or the service
+refuses to boot. The only SMTP paths are the `ethereal` and `mailpit` capture inboxes; there is
+no SendGrid or real-delivery SMTP path.
 
 ## File upload failures
 

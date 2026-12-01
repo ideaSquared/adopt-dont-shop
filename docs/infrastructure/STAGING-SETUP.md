@@ -248,7 +248,7 @@ Staging is done. When you are ready to launch, continue with [PRODUCTION-SETUP.m
 
 - **Redeploy staging:** the `gh workflow run` command from step 5 (or `make staging`, where `make` is installed) deploys the latest `main`.
 - **Test accounts:** staging has no seeded users. Run `pnpm ops demo create-kit -e staging` to get an adopter, a rescue owner, an admin and a moderator login to hand to testers. See [the ops CLI README](../../packages/ops-cli/README.md#test-data-dev-and-staging-only).
-- **Emails:** staging sends no real email (`EMAIL_PROVIDER=console` in `docker-compose.staging.yml`). When a test needs the link from a verification, password-reset or invitation email, run `pnpm ops demo latest-email <address> -e staging`.
+- **Emails:** staging sends no real email (`EMAIL_PROVIDER=mailpit` in `docker-compose.staging.yml`). Every email is captured by the `mailpit` container; open its inbox over an SSH tunnel to see the rendered email, or run `pnpm ops demo latest-email <address> -e staging` for just the links. See [Read an email on staging](../runbooks/ops-cli.md#read-an-email-on-staging).
 - **Change who can see staging:** add people to, or remove them from, the `AdoptDontShop` GitHub team (step 7, "Removing someone").
 - **Gateway config changes** arrive with every deploy and go live within 12 hours, or straight away with the reload above. A change to the gateway's compose file needs step 8 again.
 - **Check which IP nginx sees for you:** `docker logs ads_gateway --tail 20`.

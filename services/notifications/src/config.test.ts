@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { loadConfig } from './config.js';
+import { deliversNoEmail, loadConfig } from './config.js';
 
 const VALID_DB_URL = 'postgres://test:test@localhost:5432/test';
 
@@ -174,6 +174,50 @@ describe('loadConfig', () => {
     });
     expect(() => loadConfig({ ...staging, DEPLOY_ENV: 'production' })).toThrow(/EMAIL_PROVIDER/);
     expect(() => loadConfig(staging)).toThrow(/EMAIL_PROVIDER/);
+  });
+
+  it('lets staging capture email in Mailpit, and refuses that in production', () => {
+    const staging = {
+      NODE_ENV: 'production',
+      FRONTEND_URL: 'https://app.example.com',
+      RESCUE_FRONTEND_URL: 'https://rescue.example.com',
+      DATABASE_URL: VALID_DB_URL,
+      EMAIL_PROVIDER: 'mailpit',
+      MAILPIT_SMTP_HOST: 'mailpit',
+      PUSH_PROVIDER: 'none',
+    };
+    expect(loadConfig({ ...staging, DEPLOY_ENV: 'staging' }).emailProvider).toEqual({
+      kind: 'mailpit',
+      host: 'mailpit',
+      port: 1025,
+    });
+    expect(() => loadConfig({ ...staging, DEPLOY_ENV: 'production' })).toThrow(
+      /not permitted in production/
+    );
+    expect(() => loadConfig(staging)).toThrow(/not permitted in production/);
+  });
+
+  it('reads the Mailpit SMTP port, and needs a host to send to', () => {
+    expect(
+      loadConfig({
+        DATABASE_URL: VALID_DB_URL,
+        EMAIL_PROVIDER: 'mailpit',
+        MAILPIT_SMTP_HOST: 'localhost',
+        MAILPIT_SMTP_PORT: '2525',
+      }).emailProvider
+    ).toEqual({ kind: 'mailpit', host: 'localhost', port: 2525 });
+    expect(() => loadConfig({ DATABASE_URL: VALID_DB_URL, EMAIL_PROVIDER: 'mailpit' })).toThrow(
+      /requires MAILPIT_SMTP_HOST/
+    );
+  });
+
+  it('allows queued emails to be read back only where no real email is delivered', () => {
+    expect(deliversNoEmail({ kind: 'console' })).toBe(true);
+    expect(deliversNoEmail({ kind: 'mailpit', host: 'mailpit', port: 1025 })).toBe(true);
+    expect(deliversNoEmail({ kind: 'ethereal' })).toBe(false);
+    expect(
+      deliversNoEmail({ kind: 'resend', apiKey: 'k', fromEmail: 'a@example.com', fromName: 'A' })
+    ).toBe(false);
   });
 
   it("rejects PUSH_PROVIDER='console' in production", () => {

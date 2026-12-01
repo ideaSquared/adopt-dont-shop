@@ -3,7 +3,15 @@ import { parsePort, readSecret, requireSecret } from '@adopt-dont-shop/config-se
 export type EmailProviderConfig =
   | { kind: 'console' }
   | { kind: 'ethereal' }
+  // Self-hosted capture inbox: emails are handed to Mailpit over SMTP and
+  // shown in its web UI, never delivered. Staging uses it.
+  | { kind: 'mailpit'; host: string; port: number }
   | { kind: 'resend'; apiKey: string; fromEmail: string; fromName: string; replyTo?: string };
+
+// Providers that reach no real mailbox: console drops the email, mailpit
+// captures it. Reading a queued email's links back is only allowed with these.
+export const deliversNoEmail = (provider: EmailProviderConfig): boolean =>
+  provider.kind === 'console' || provider.kind === 'mailpit';
 
 export type PushProviderConfig =
   | { kind: 'console' }
@@ -102,6 +110,7 @@ const DEFAULT_NATS_URL = 'nats://nats:4222';
 const DEFAULT_FRONTEND_URL = 'http://localhost:3000';
 const DEFAULT_RESCUE_FRONTEND_URL = 'http://localhost:3002';
 const DEFAULT_ADMIN_FRONTEND_URL = 'http://localhost:3001';
+const DEFAULT_MAILPIT_SMTP_PORT = 1025;
 
 export const loadConfig = (env: NodeJS.ProcessEnv = process.env): NotificationsConfig => {
   const port = parsePort(env.NOTIFICATIONS_PORT, DEFAULT_PORT, 'NOTIFICATIONS_PORT');
@@ -233,6 +242,25 @@ const loadEmailProviderConfig = (env: NodeJS.ProcessEnv): EmailProviderConfig =>
       return { kind: 'console' };
     case 'ethereal':
       return { kind: 'ethereal' };
+    case 'mailpit': {
+      // Mailpit captures every email and delivers none, so in production it
+      // would swallow real mail just as console does (ADS-549). Staging is
+      // the one production-mode deployment that may use it.
+      if (isProd && env.DEPLOY_ENV?.trim().toLowerCase() !== 'staging') {
+        throw new Error(
+          "EMAIL_PROVIDER='mailpit' is not permitted in production — every transactional email would be captured, not delivered"
+        );
+      }
+      const host = env.MAILPIT_SMTP_HOST?.trim();
+      if (!host) {
+        throw new Error("EMAIL_PROVIDER='mailpit' requires MAILPIT_SMTP_HOST");
+      }
+      return {
+        kind: 'mailpit',
+        host,
+        port: parsePort(env.MAILPIT_SMTP_PORT, DEFAULT_MAILPIT_SMTP_PORT, 'MAILPIT_SMTP_PORT'),
+      };
+    }
     case 'resend': {
       const apiKey = readSecret('RESEND_API_KEY', env)?.trim();
       const fromEmail = env.DEFAULT_FROM_EMAIL?.trim();
@@ -252,7 +280,7 @@ const loadEmailProviderConfig = (env: NodeJS.ProcessEnv): EmailProviderConfig =>
     }
     default:
       throw new Error(
-        `EMAIL_PROVIDER='${requested}' is not recognised (expected 'console' | 'ethereal' | 'resend')`
+        `EMAIL_PROVIDER='${requested}' is not recognised (expected 'console' | 'ethereal' | 'mailpit' | 'resend')`
       );
   }
 };

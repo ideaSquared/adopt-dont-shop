@@ -110,7 +110,7 @@ The secret is optional for the deploy itself: if it is unset the file is written
    sshd -t && systemctl reload ssh
    ```
 
-   Give staging-only developers `PermitOpen 127.0.0.1:4101` alone, so the SSH layer enforces the same boundary as the GitHub team. `ForceCommand /usr/sbin/nologin` stops a shell even if the key allows one, and `AllowTcpForwarding local` allows `ssh -L` but not `-R`.
+   Give staging-only developers `PermitOpen 127.0.0.1:4101` alone, so the SSH layer enforces the same boundary as the GitHub team. Add `127.0.0.1:8025` for anyone who should open the staging email inbox ([Read an email on staging](#read-an-email-on-staging)). `ForceCommand /usr/sbin/nologin` stops a shell even if the key allows one, and `AllowTcpForwarding local` allows `ssh -L` but not `-R`.
 
 4. **Check it from the developer's side**, and check what they cannot do:
 
@@ -213,7 +213,12 @@ A broken chain is a security incident: stop, preserve the table (`pg_dump -t ops
 
 ## Read an email on staging
 
-Staging sends no real email. `pnpm ops demo latest-email <address> -e staging` shows the links from the most recent email queued for that address (verification, password reset, staff or user invitation), so a tester can finish a flow that normally needs an inbox. The links are one-time tokens: pass them only to the person testing that account. The command changes nothing and is refused in prod.
+Staging sends no real email. Every email is captured by the `mailpit` container instead (`EMAIL_PROVIDER=mailpit` in `docker-compose.staging.yml`). There are two ways to read one:
+
+- **The links only:** `pnpm ops demo latest-email <address> -e staging` shows the links from the most recent email queued for that address (verification, password reset, staff or user invitation), so a tester can finish a flow that normally needs an inbox. The command changes nothing and is refused in prod.
+- **The rendered email:** Mailpit's web inbox is published on the VPS loopback only (`127.0.0.1:8025`). Open a tunnel with `ssh -N -L 18025:127.0.0.1:8025 <user>@<host>` and browse to `http://127.0.0.1:18025`. The tunnel user's `PermitOpen` line must include `127.0.0.1:8025` (step 3 of [Onboard a developer](#onboard-a-developer)).
+
+The inbox has no login and shows recipient addresses and one-time links: never put it in `nginx/` or `deploy/gateway/`, and pass a link only to the person testing that account. Mailpit keeps the newest 500 emails and loses them all when its container is recreated.
 
 ## Clean up demo rescues
 
