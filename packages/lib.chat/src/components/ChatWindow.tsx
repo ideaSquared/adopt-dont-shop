@@ -1,5 +1,5 @@
 import { Button, Spinner, getScrollBehavior } from '@adopt-dont-shop/lib.components';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router';
 import { useChat } from '../context/use-chat';
@@ -17,9 +17,11 @@ type ChatWindowProps = {
    * back to `/chat`) do that navigation here.
    */
   onBack?: () => void;
+  /** Actions for the open conversation (e.g. resolve), shown at the right of the header. */
+  headerActions?: ReactNode;
 };
 
-export function ChatWindow({ onBack }: ChatWindowProps) {
+export function ChatWindow({ onBack, headerActions }: ChatWindowProps) {
   const {
     activeConversation,
     messages,
@@ -199,6 +201,8 @@ export function ChatWindow({ onBack }: ChatWindowProps) {
             )}
           </p>
         </div>
+
+        {headerActions ? <div className={styles.headerActions}>{headerActions}</div> : null}
       </div>
 
       <div className={styles.chatBody}>
