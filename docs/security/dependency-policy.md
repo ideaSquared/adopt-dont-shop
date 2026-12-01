@@ -3,7 +3,7 @@
 How CI treats dependency risk vs. staleness, and how Dependabot keeps updates
 moving. Audience: anyone triaging a red dependency check or an update PR.
 
-`Last reviewed: 2026-11-22`
+`Last reviewed: 2026-11-30`
 
 Four CI surfaces watch the dependency graph. Two block merges on real risk
 (one on the npm advisory data, one on the built image), one fails when a
@@ -88,8 +88,9 @@ with no change in this repo. A red scheduled run is the prompt to remove it.
 ## Advisory: `quality.yml` (Dependency Check)
 
 `pnpm outdated -r` never fails the job. Falling behind on non-security
-version bumps is a maintenance cost, not an incident, and Dependabot already
-opens PRs for routine updates (see [CONTRIBUTING.md](../../CONTRIBUTING.md#dependency-updates)).
+version bumps is a maintenance cost, not an incident. Dependabot does not open
+PRs for routine updates (see [CONTRIBUTING.md](../../CONTRIBUTING.md#dependency-updates)),
+so this summary is where staleness shows.
 Its output is written to the run's job summary (`GITHUB_STEP_SUMMARY`) so
 it's visible on the workflow run page without needing to expand a log —
 before ADS-903 this ran with a silent `continue-on-error: true` and nobody
@@ -105,21 +106,22 @@ noisy to trust (blocking on routine minor bumps) or too quiet to act on
 (everything green regardless of a real CVE). Splitting them means:
 
 - A red check always means something a reviewer must act on.
-- Staleness is visible without being a merge gate — Dependabot's grouped
-  weekly PRs (`.github/dependabot.yml`) keep most of it moving.
+- Staleness is visible without being a merge gate. Routine bumps are made by
+  hand when wanted; Dependabot only opens PRs for security advisories.
 
 ## Dependabot
 
-`.github/dependabot.yml` configures the routine-update bot:
+`.github/dependabot.yml` is security-only:
 
-- Runs weekly (Monday 03:00 Europe/London) for npm, GitHub Actions, Docker and
-  docker-compose, with a 3-day `cooldown` (skip a release that was just yanked)
-  and at most 5 open PRs per ecosystem.
-- Groups related updates into single PRs (`react`, `typescript-eslint`,
-  `vitest`, and one `minor-and-patch` group per ecosystem). The `pnpm.overrides`
-  pins for React are bumped by hand alongside the `react` group.
+- `open-pull-requests-limit: 0` on every ecosystem (npm, GitHub Actions, Docker,
+  docker-compose) switches routine version updates off.
+- Dependabot security updates ignore that limit and open a PR per advisory, for
+  npm and GitHub Actions. Image digests have no advisory feed: the Trivy gate
+  above is what flags a stale base image, and its digest is bumped by hand.
+- The weekly schedule, 3-day `cooldown` and groups stay in the file, dormant,
+  and apply again if a limit is raised above 0.
 - Nothing automerges; every PR is reviewed.
 
-Dependabot handles staleness; it does not decide vulnerability policy — a CVE is
-gated by the two blocking surfaces above, not by waiting for a Dependabot PR.
+Dependabot does not decide vulnerability policy — a CVE is gated by the two
+blocking surfaces above, not by waiting for a Dependabot PR.
 See [dependency-updates.md](../operations/dependency-updates.md).
