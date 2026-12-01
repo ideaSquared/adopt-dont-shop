@@ -14,6 +14,7 @@ import {
   buildApplicationRejectedCreate,
   buildApplicationStaffNudgeDueCreate,
   buildApplicationSubmittedCreate,
+  buildApplicationWaitlistInvitedCreate,
   buildAuthAccountDeletionRequestedCreate,
   buildAuthRescueRegistrationAttemptedCreate,
   buildAuthRoleAssignedCreate,
@@ -173,6 +174,46 @@ describe('event → CreateNotificationRequest translation', () => {
       );
       const data = JSON.parse(req.dataJson) as Record<string, string>;
       expect(data).toEqual({ applicationId: 'app-1', petId: 'pet-1', rescueId: 'res-1' });
+    });
+  });
+
+  describe('buildApplicationWaitlistInvitedCreate', () => {
+    const event = {
+      entryId: 'ent-1',
+      petId: 'pet-1',
+      rescueId: 'res-1',
+      userId: 'usr-a' as UserId,
+      inviteExpiresAt: '2026-12-03T14:30:00Z',
+    };
+
+    it('tells the invited adopter a spot opened, until when it is held, and links to the pet page', () => {
+      const req = buildApplicationWaitlistInvitedCreate(event, 'Rex', 'http://localhost:3000/');
+
+      expect(req.userId).toBe('usr-a');
+      expect(req.type).toBe(NotificationsV1.NotificationType.NOTIFICATION_TYPE_APPLICATION_STATUS);
+      expect(req.channel).toBe(NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP);
+      expect(req.title).toBe('A spot opened for Rex');
+      expect(req.message).toContain('held for you until 3 December 2026 at 14:30 GMT');
+      expect(JSON.parse(req.dataJson)).toMatchObject({
+        petId: 'pet-1',
+        actionUrl: 'http://localhost:3000/pets/pet-1',
+      });
+    });
+
+    it('formats the expiry in UK local time across daylight saving', () => {
+      const req = buildApplicationWaitlistInvitedCreate(
+        { ...event, inviteExpiresAt: '2026-07-03T13:30:00Z' },
+        'Rex',
+        'http://localhost:3000'
+      );
+
+      expect(req.message).toContain('3 July 2026 at 14:30 BST');
+    });
+
+    it('falls back to a generic title when the pet name is unknown', () => {
+      const req = buildApplicationWaitlistInvitedCreate(event, null, 'http://localhost:3000');
+
+      expect(req.title).toBe('A spot opened for a pet you are waiting for');
     });
   });
 
@@ -570,7 +611,7 @@ describe('registerSubscribers', () => {
     const subs = registerSubscribers({ nats, deps, logger });
     await flush();
 
-    expect(subs).toHaveLength(20);
+    expect(subs).toHaveLength(21);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toEqual([
       'applications.submitted',
@@ -589,6 +630,7 @@ describe('registerSubscribers', () => {
       'rescue.verified',
       'rescue.rejected',
       'applications.staffNudgeDue',
+      'applications.waitlistInvited',
       'rescue.recruitmentApplicationSubmitted',
       'rescue.recruitmentApplicationDecided',
       'rescue.staffInvitationCancelled',
@@ -613,7 +655,7 @@ describe('registerSubscribers', () => {
     });
     await flush();
 
-    expect(subs).toHaveLength(25);
+    expect(subs).toHaveLength(26);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toContain('auth.userRegistered');
     expect(subjects).toContain('auth.passwordResetRequested');
@@ -802,6 +844,7 @@ describe('registerSubscribers idempotency wiring', () => {
     const petsClient = {
       listFavoriters: vi.fn(async () => ['usr-f1', 'usr-f2']),
       listFavoritesForUser: vi.fn(async () => []),
+      getPetName: vi.fn(async () => null),
       close: vi.fn(),
     };
 
@@ -1057,5 +1100,199 @@ describe('registerSubscribers idempotency wiring', () => {
       'usr-applicant',
       'usr-applicant',
     ]);
+  });
+});
+
+describe('applications.waitlistInvited subscriber', () => {
+  const mockedCreate = vi.mocked(createNotification);
+
+  const deps = {
+    pool: {},
+    nats: {} as NatsConnection,
+  } as unknown as Parameters<typeof registerSubscribers>[0]['deps'];
+
+  const logger = {
+    info: () => undefined,
+    error: () => undefined,
+    warn: () => undefined,
+    debug: () => undefined,
+    silly: () => undefined,
+  } as unknown as Parameters<typeof registerSubscribers>[0]['logger'];
+
+  const flush = async (): Promise<void> => {
+    for (let i = 0; i < 20; i++) {
+      await new Promise(r => setImmediate(r));
+    }
+  };
+
+  const encoder = new TextEncoder();
+
+  // Replays the given envelopes on the waitlistInvited durable only.
+  const makeNats = (envelopes: unknown[]): NatsConnection => {
+    const jsm = { consumers: { add: vi.fn(async (_s: string, cfg: unknown) => cfg) } };
+    const js = {
+      consumers: {
+        get: vi.fn(async (_s: string, durable: string) => ({
+          consume: vi.fn(async () => {
+            const msgs =
+              durable === 'notifications-workers-applications-waitlistInvited' ? envelopes : [];
+            return {
+              async *[Symbol.asyncIterator]() {
+                for (const data of msgs) {
+                  yield {
+                    subject: 'applications.waitlistInvited',
+                    data: encoder.encode(typeof data === 'string' ? data : JSON.stringify(data)),
+                    ack: vi.fn(),
+                    nak: vi.fn(),
+                    term: vi.fn(),
+                  };
+                }
+              },
+              close: vi.fn(),
+            };
+          }),
+        })),
+      },
+    };
+    return {
+      jetstreamManager: vi.fn(async () => jsm),
+      jetstream: vi.fn(() => js),
+    } as unknown as NatsConnection;
+  };
+
+  const envelope = (id: string, payload: Record<string, unknown> = {}) => ({
+    id,
+    occurredAt: '2026-12-01T10:00:00Z',
+    payload: {
+      entryId: 'ent-1',
+      petId: 'pet-1',
+      rescueId: 'res-1',
+      userId: 'usr-a',
+      inviteExpiresAt: '2026-12-03T14:30:00Z',
+      ...payload,
+    },
+  });
+
+  const petsClient = {
+    listFavoriters: vi.fn(async () => []),
+    listFavoritesForUser: vi.fn(async () => []),
+    getPetName: vi.fn(async () => 'Rex'),
+    close: vi.fn(),
+  };
+
+  beforeEach(() => {
+    mockedCreate.mockClear();
+    petsClient.getPetName.mockClear();
+  });
+
+  it('creates one in-app notification for the invited adopter with the pet name, expiry and pet link, deduped on the event id', async () => {
+    registerSubscribers({
+      nats: makeNats([envelope('evt-w')]),
+      deps,
+      logger,
+      petsClient,
+      frontendUrl: 'http://localhost:3000',
+    });
+    await flush();
+
+    expect(petsClient.getPetName).toHaveBeenCalledWith('pet-1');
+    expect(mockedCreate).toHaveBeenCalledTimes(1);
+    const [, , req, opts] = mockedCreate.mock.calls[0];
+    expect(req.userId).toBe('usr-a');
+    expect(req.title).toBe('A spot opened for Rex');
+    expect(req.message).toContain('3 December 2026 at 14:30 GMT');
+    expect(JSON.parse(req.dataJson)).toMatchObject({
+      actionUrl: 'http://localhost:3000/pets/pet-1',
+    });
+    expect(opts?.dedup).toEqual({ consumer: 'applications.waitlistInvited', eventId: 'evt-w' });
+  });
+
+  it('uses the same dedup claim for a redelivered event so it cannot notify twice', async () => {
+    registerSubscribers({
+      nats: makeNats([envelope('evt-w'), envelope('evt-w')]),
+      deps,
+      logger,
+      petsClient,
+      frontendUrl: 'http://localhost:3000',
+    });
+    await flush();
+
+    expect(mockedCreate.mock.calls.map(c => c[3]?.dedup)).toEqual([
+      { consumer: 'applications.waitlistInvited', eventId: 'evt-w' },
+      { consumer: 'applications.waitlistInvited', eventId: 'evt-w' },
+    ]);
+  });
+
+  it('still notifies with a generic title when the pet lookup fails or no pets client is configured', async () => {
+    const failing = {
+      ...petsClient,
+      getPetName: vi.fn(async () => {
+        throw new Error('pets unavailable');
+      }),
+    };
+    registerSubscribers({
+      nats: makeNats([envelope('evt-w')]),
+      deps,
+      logger,
+      petsClient: failing,
+      frontendUrl: 'http://localhost:3000',
+    });
+    registerSubscribers({
+      nats: makeNats([envelope('evt-w2')]),
+      deps,
+      logger,
+      frontendUrl: 'http://localhost:3000',
+    });
+    await flush();
+
+    expect(mockedCreate.mock.calls.map(c => c[2].title)).toEqual([
+      'A spot opened for a pet you are waiting for',
+      'A spot opened for a pet you are waiting for',
+    ]);
+  });
+
+  it('rejects a payload without a user or a valid expiry via onError without notifying', async () => {
+    const error = vi.fn();
+    const errorLogger = { ...logger, error } as typeof logger;
+
+    registerSubscribers({
+      nats: makeNats([
+        envelope('evt-1', { userId: '' }),
+        envelope('evt-2', { inviteExpiresAt: 'not-a-date' }),
+      ]),
+      deps,
+      logger: errorLogger,
+      petsClient,
+      frontendUrl: 'http://localhost:3000',
+    });
+    await flush();
+
+    expect(mockedCreate).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(2);
+    expect(error).toHaveBeenCalledWith(
+      'subscriber handler failed',
+      { subject: 'applications.waitlistInvited' },
+      expect.any(Error)
+    );
+  });
+
+  it('skips a non-JSON message cleanly', async () => {
+    registerSubscribers({
+      nats: makeNats(['{not json']),
+      deps,
+      logger,
+      petsClient,
+      frontendUrl: 'http://localhost:3000',
+    });
+    await flush();
+
+    expect(mockedCreate).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when no FRONTEND_URL is configured', async () => {
+    registerSubscribers({ nats: makeNats([envelope('evt-w')]), deps, logger, petsClient });
+    await flush();
+
+    expect(mockedCreate).not.toHaveBeenCalled();
   });
 });

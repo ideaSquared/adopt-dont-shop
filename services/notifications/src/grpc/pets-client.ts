@@ -7,8 +7,11 @@
 
 import { credentials, status, type CallOptions, Metadata } from '@grpc/grpc-js';
 
+import { PETS_VIEW } from '@adopt-dont-shop/lib.types';
 import {
   PetsV1,
+  type GetPetRequest,
+  type GetPetResponse,
   type ListFavoritesForUserRequest,
   type ListFavoritesForUserResponse,
   type ListPetFavoritersRequest,
@@ -48,6 +51,9 @@ const isRetryableError = (err: unknown): boolean => {
   return typeof code === 'number' && RETRYABLE_CODES.has(code);
 };
 
+const isNotFoundError = (err: unknown): boolean =>
+  err !== null && typeof err === 'object' && (err as { code?: unknown }).code === status.NOT_FOUND;
+
 const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 
 const splitList = (raw: string): string[] =>
@@ -66,6 +72,8 @@ const jitteredBackoff = (attempt: number, baseMs: number): number => {
 export type PetsFavoritersClient = {
   listFavoriters: (petId: string) => Promise<string[]>;
   listFavoritesForUser: (userId: string) => Promise<Pet[]>;
+  // Display name for a pet, or null when the pet no longer exists.
+  getPetName: (petId: string) => Promise<string | null>;
   close(): void;
 };
 
@@ -85,8 +93,10 @@ export function createPetsClient(opts: CreatePetsClientOptions): PetsFavoritersC
     // weekly-digest job's "new matches near you" section reads one user's
     // current shortlist). Same ADS-922 rationale — held by no user-facing
     // role.
+    // pets.read (PETS_VIEW) → Get (the pet's name for the waitlist-invite
+    // notification; the payload carries ids only).
     permissions: splitList(
-      opts.systemPermissions ?? 'pets.favoriters.list:any,pets.favorites.list:any'
+      opts.systemPermissions ?? `pets.favoriters.list:any,pets.favorites.list:any,${PETS_VIEW}`
     ),
   };
 
@@ -151,6 +161,17 @@ export function createPetsClient(opts: CreatePetsClientOptions): PetsFavoritersC
         { userId }
       );
       return res.pets;
+    },
+    getPetName: async (petId: string): Promise<string | null> => {
+      try {
+        const res = await callWithRetry<GetPetRequest, GetPetResponse>(stub.get, { petId });
+        return res.pet?.name ?? null;
+      } catch (err) {
+        if (isNotFoundError(err)) {
+          return null;
+        }
+        throw err;
+      }
     },
     close: () => stub.close(),
   };

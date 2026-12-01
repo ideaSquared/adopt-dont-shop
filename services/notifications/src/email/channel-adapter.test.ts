@@ -32,7 +32,7 @@ const enabledPrefsRow = {
 const makePool = (
   opts: {
     prefs?: Record<string, unknown>;
-    notifRow?: { title: string; message: string } | null;
+    notifRow?: { title: string; message: string; data?: Record<string, unknown> } | null;
     insertError?: unknown;
   } = {}
 ) => {
@@ -146,6 +146,42 @@ describe('email channel adapter', () => {
     expect(params).toContain('adopter@example.com');
     expect(params).toContain('Approved!');
     expect(params).toContain('notif-email:n-1');
+  });
+
+  it('includes the notification actionUrl as a link in the email and honours application preferences', async () => {
+    const row = {
+      title: 'A spot opened for Rex',
+      message: 'Held for you.',
+      data: { actionUrl: 'http://localhost:3000/pets/pet-1' },
+    };
+    const sent = makePool({ notifRow: row });
+    start(
+      sent.asPool,
+      makeNats([{ payload: event({ type: 'application_status' }) }]),
+      resolverTo({ email: 'a@example.com' }).fn
+    );
+    await flush();
+
+    const params = insertParams(sent.query);
+    expect(
+      params.some(p => String(p).includes('<a href="http://localhost:3000/pets/pet-1">'))
+    ).toBe(true);
+    expect(
+      params.some(p => String(p).endsWith('Held for you.\n\nhttp://localhost:3000/pets/pet-1'))
+    ).toBe(true);
+
+    const muted = makePool({
+      notifRow: row,
+      prefs: { ...enabledPrefsRow, application_updates: false },
+    });
+    start(
+      muted.asPool,
+      makeNats([{ payload: event({ type: 'application_status' }) }]),
+      resolverTo({ email: 'a@example.com' }).fn
+    );
+    await flush();
+
+    expect(includesSql(muted.query, 'email_queue')).toBe(false);
   });
 
   it('enqueues for the weekly-digest notification type (reminder, ADS-1270)', async () => {

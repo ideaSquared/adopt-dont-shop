@@ -16,6 +16,8 @@ import {
   PetsV1,
   type ListFavoritesForUserRequest,
   type ListFavoritesForUserResponse,
+  type GetPetRequest,
+  type GetPetResponse,
   type ListPetFavoritersRequest,
   type ListPetFavoritersResponse,
 } from '@adopt-dont-shop/proto';
@@ -35,6 +37,29 @@ const makeServiceError = (code: number, details: string): ServiceError => {
   err.details = details;
   err.metadata = new Metadata();
   return err;
+};
+
+const minimalPet = {
+  petId: 'pet-1',
+  name: 'Rex',
+  type: PetsV1.PetType.PET_TYPE_DOG,
+  status: PetsV1.PetStatus.PET_STATUS_AVAILABLE,
+  gender: PetsV1.PetGender.PET_GENDER_MALE,
+  size: PetsV1.PetSize.PET_SIZE_MEDIUM,
+  ageGroup: PetsV1.PetAgeGroup.PET_AGE_GROUP_ADULT,
+  archived: false,
+  featured: false,
+  priorityListing: false,
+  specialNeeds: false,
+  houseTrained: true,
+  temperamentJson: '',
+  tagsJson: '',
+  extraJson: '',
+  viewCount: 0,
+  favoriteCount: 0,
+  applicationCount: 0,
+  createdAt: '2026-06-01T00:00:00.000Z',
+  updatedAt: '2026-06-01T00:00:00.000Z',
 };
 
 describe('createPetsClient — deadline + retry behaviour', () => {
@@ -145,7 +170,7 @@ describe('createPetsClient — signed system principal (ADS-800)', () => {
     return { port, captured };
   };
 
-  it('stamps a verifiable x-principal-token carrying pets.favoriters.list:any + pets.favorites.list:any', async () => {
+  it('stamps a verifiable x-principal-token carrying pets.favoriters.list:any + pets.favorites.list:any + pets.read', async () => {
     process.env.PRINCIPAL_SIGNING_KEY = SIGNING_KEY;
     resetDefaultPrincipalSigningKeyForTests();
 
@@ -160,6 +185,7 @@ describe('createPetsClient — signed system principal (ADS-800)', () => {
       expect(principal.permissions).toEqual([
         'pets.favoriters.list:any',
         'pets.favorites.list:any',
+        'pets.read',
       ]);
     } finally {
       client.close();
@@ -178,29 +204,6 @@ describe('createPetsClient — listFavoritesForUser (ADS-1270)', () => {
   afterEach(async () => {
     await new Promise<void>(resolve => server.tryShutdown(() => resolve()));
   });
-
-  const minimalPet = {
-    petId: 'pet-1',
-    name: 'Rex',
-    type: PetsV1.PetType.PET_TYPE_DOG,
-    status: PetsV1.PetStatus.PET_STATUS_AVAILABLE,
-    gender: PetsV1.PetGender.PET_GENDER_MALE,
-    size: PetsV1.PetSize.PET_SIZE_MEDIUM,
-    ageGroup: PetsV1.PetAgeGroup.PET_AGE_GROUP_ADULT,
-    archived: false,
-    featured: false,
-    priorityListing: false,
-    specialNeeds: false,
-    houseTrained: true,
-    temperamentJson: '',
-    tagsJson: '',
-    extraJson: '',
-    viewCount: 0,
-    favoriteCount: 0,
-    applicationCount: 0,
-    createdAt: '2026-06-01T00:00:00.000Z',
-    updatedAt: '2026-06-01T00:00:00.000Z',
-  };
 
   it('sends user_id and resolves with the returned pets', async () => {
     let received: ListFavoritesForUserRequest | undefined;
@@ -226,6 +229,56 @@ describe('createPetsClient — listFavoritesForUser (ADS-1270)', () => {
       expect(pets).toHaveLength(1);
       expect(pets[0].petId).toBe('pet-1');
       expect(pets[0].name).toBe('Rex');
+    } finally {
+      client.close();
+    }
+  });
+});
+
+describe('createPetsClient — getPetName', () => {
+  let server: Server;
+
+  beforeEach(() => {
+    server = new Server();
+  });
+
+  afterEach(async () => {
+    await new Promise<void>(resolve => server.tryShutdown(() => resolve()));
+  });
+
+  const startWithGet = async (
+    get: (
+      call: ServerUnaryCall<GetPetRequest, GetPetResponse>,
+      cb: sendUnaryData<GetPetResponse>
+    ) => void
+  ): Promise<number> => {
+    server.addService(PetsV1.PetServiceService, { get });
+    return new Promise<number>((resolve, reject) => {
+      server.bindAsync('127.0.0.1:0', ServerCredentials.createInsecure(), (err, boundPort) =>
+        err ? reject(err) : resolve(boundPort)
+      );
+    });
+  };
+
+  it('returns the pet name', async () => {
+    const port = await startWithGet((_call, cb) =>
+      cb(null, { pet: { ...minimalPet, name: 'Rex' } })
+    );
+    const client = createPetsClient({ address: `127.0.0.1:${port}` });
+    try {
+      expect(await client.getPetName('pet-1')).toBe('Rex');
+    } finally {
+      client.close();
+    }
+  });
+
+  it('returns null when the pet no longer exists', async () => {
+    const port = await startWithGet((_call, cb) =>
+      cb(makeServiceError(status.NOT_FOUND, 'pet not found'), null)
+    );
+    const client = createPetsClient({ address: `127.0.0.1:${port}` });
+    try {
+      expect(await client.getPetName('pet-1')).toBeNull();
     } finally {
       client.close();
     }

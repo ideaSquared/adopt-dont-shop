@@ -62,6 +62,8 @@ type NotificationCreatedEvent = {
 type NotificationRowLite = {
   title: string;
   message: string;
+  // jsonb; an `actionUrl` string is rendered as a link in the email.
+  data?: Record<string, unknown> | null;
 };
 
 export type EmailChannelWorkerOptions = {
@@ -75,8 +77,14 @@ export type EmailChannelWorkerOptions = {
 
 export type RunningEmailChannelWorker = { stop: () => Promise<void> };
 
-const renderHtml = (title: string, message: string): string =>
-  `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>`;
+const actionUrlOf = (data: NotificationRowLite['data']): string | undefined => {
+  const url = data?.actionUrl;
+  return typeof url === 'string' && /^https?:\/\//.test(url) ? url : undefined;
+};
+
+const renderHtml = (title: string, message: string, actionUrl?: string): string =>
+  `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>` +
+  (actionUrl ? `<p><a href="${escapeHtml(actionUrl)}">${escapeHtml(actionUrl)}</a></p>` : '');
 
 export const startEmailChannelWorker = (
   opts: EmailChannelWorkerOptions
@@ -99,7 +107,7 @@ export const startEmailChannelWorker = (
       }
 
       const rows = await opts.pool.query<NotificationRowLite>(
-        `SELECT title, message FROM notifications.notifications WHERE notification_id = $1`,
+        `SELECT title, message, data FROM notifications.notifications WHERE notification_id = $1`,
         [ev.notificationId]
       );
       const row = rows.rows[0];
@@ -116,6 +124,7 @@ export const startEmailChannelWorker = (
         return;
       }
 
+      const actionUrl = actionUrlOf(row.data);
       try {
         await insertEmail(opts.pool, {
           emailId: randomUUID(),
@@ -124,8 +133,8 @@ export const startEmailChannelWorker = (
           toEmail: recipient.email,
           toName: recipient.name ?? null,
           subject: row.title,
-          htmlContent: renderHtml(row.title, row.message),
-          textContent: row.message,
+          htmlContent: renderHtml(row.title, row.message, actionUrl),
+          textContent: actionUrl ? `${row.message}\n\n${actionUrl}` : row.message,
           type: 'notification',
           priority: 'normal',
           userId: ev.userId,
