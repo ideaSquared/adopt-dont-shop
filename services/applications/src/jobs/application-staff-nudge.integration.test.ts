@@ -23,7 +23,7 @@ import {
 import { makeNatsDouble, testPrincipal, withTestDatabase } from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from '../grpc/adapter.js';
-import { makeStartDraft, submitDraft } from '../grpc/handlers.js';
+import { makeStartDraft, makeSubmitDraft } from '../grpc/handlers.js';
 import { updateHomeVisit } from '../grpc/home-visit-handlers.js';
 import type { PetsClient } from '../grpc/pets-client.js';
 import { updateReferenceCheck } from '../grpc/reference-check-handlers.js';
@@ -62,6 +62,7 @@ const rescueStaff = testPrincipal({
 // Only getPet is used by StartDraft; the cast is for the unused gRPC surface.
 const petsClient = { getPet: vi.fn().mockResolvedValue({ pet: { rescueId: RESCUE_ID } }) };
 const startDraft = makeStartDraft(petsClient as unknown as PetsClient);
+const submitDraft = makeSubmitDraft(petsClient as unknown as PetsClient);
 
 const submitApplication = async (deps: HandlerDeps): Promise<string> => {
   const adopter = makeAdopter();

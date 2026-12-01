@@ -163,3 +163,23 @@ export function landlordConsentActionTaken(
     details: audit.details,
   });
 }
+
+// Waitlist join / leave (#1916). One event per change, staged inside the write's transaction.
+// An entry joins once and leaves once (a re-join is a new row), so the entry id plus the action
+// is a deterministic de-dup key. Ids and the status only.
+export type WaitlistAudit = {
+  action: 'create' | 'update';
+  actorUserId: string;
+  details: Record<string, unknown>;
+};
+
+export function waitlistActionTaken(entryId: string, audit: WaitlistAudit): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.waitlist.${audit.action}.${entryId}`,
+    aggregateType: 'application_waitlist_entry',
+    aggregateId: entryId,
+    actorUserId: audit.actorUserId,
+    action: audit.action,
+    details: audit.details,
+  });
+}

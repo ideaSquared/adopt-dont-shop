@@ -60,6 +60,7 @@ describe('applications migrations', () => {
     '019_add_home_visit_type_mode_video_link.ts',
     '020_create_adoption_agreement_templates.ts',
     '021_create_application_landlord_consents.ts',
+    '022_create_application_waitlist_entries.ts',
   ])('%s exports `up` and `down` functions', async filename => {
     const mod = (await import(`./${filename}`)) as {
       up: unknown;

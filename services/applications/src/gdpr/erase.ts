@@ -113,5 +113,13 @@ export async function eraseApplications(
   );
   total += consentRes.rowCount ?? 0;
 
+  // Waitlist entries (#1916) are the adopter's queue place for a pet: nothing to retain once
+  // they ask to be erased, so the rows go outright.
+  const waitlistRes = await client.query(
+    `DELETE FROM applications.application_waitlist_entries WHERE user_id = $1`,
+    [payload.userId]
+  );
+  total += waitlistRes.rowCount ?? 0;
+
   return total;
 }

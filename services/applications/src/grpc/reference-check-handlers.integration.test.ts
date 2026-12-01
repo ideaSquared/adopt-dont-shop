@@ -22,7 +22,7 @@ import {
 import { makeNatsDouble, testPrincipal, withTestDatabase } from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from './adapter.js';
-import { makeStartDraft, submitDraft } from './handlers.js';
+import { makeStartDraft, makeSubmitDraft } from './handlers.js';
 import type { PetsClient } from './pets-client.js';
 import { updateReferenceCheck } from './reference-check-handlers.js';
 
@@ -53,6 +53,7 @@ const rescueStaff = testPrincipal({
 // Only getPet is used by StartDraft; the cast is for the unused gRPC surface.
 const petsClient = { getPet: vi.fn().mockResolvedValue({ pet: { rescueId: RESCUE_ID } }) };
 const startDraft = makeStartDraft(petsClient as unknown as PetsClient);
+const submitDraft = makeSubmitDraft(petsClient as unknown as PetsClient);
 
 describe.skipIf(!process.env.DATABASE_URL)('updateReferenceCheck (real Postgres)', () => {
   it('creates a reference check, then updates its status', async () => {

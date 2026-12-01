@@ -27,7 +27,8 @@ import { ApplicationsV1 } from '@adopt-dont-shop/proto';
 import { makeNatsDouble, testPrincipal } from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from '../../src/grpc/adapter.js';
-import { submitDraft } from '../../src/grpc/handlers.js';
+import { makeSubmitDraft } from '../../src/grpc/handlers.js';
+import type { PetsClient } from '../../src/grpc/pets-client.js';
 import {
   approve,
   completeHomeVisit,
@@ -35,6 +36,12 @@ import {
   reject,
   scheduleHomeVisit,
 } from '../../src/grpc/review-handlers.js';
+
+// The pet has no application cap, so submitting never consults the waitlist tables.
+// Only getPet is used; the cast is for the unused gRPC surface.
+const submitDraft = makeSubmitDraft({
+  getPet: () => Promise.resolve({ pet: { rescueId: 'rescue-1' } }),
+} as unknown as PetsClient);
 
 // Repo-root pacts/ directory: test/contracts/ → test/ → applications/ → services/ → root/ → pacts/
 const PACT_DIR = resolve(__dirname, '../../../../pacts');

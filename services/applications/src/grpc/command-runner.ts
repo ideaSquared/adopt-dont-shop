@@ -197,7 +197,10 @@ export async function runCommand(
   // Extra writes that must commit or roll back with the command (e.g. the
   // adoption check-in rows). Runs on the transaction's client after the read
   // model is projected, and not at all for an idempotent no-op.
-  alsoWrite?: (client: PoolClient, state: ApplicationState) => Promise<void>
+  alsoWrite?: (client: PoolClient, state: ApplicationState) => Promise<void>,
+  // Runs on the transaction's client once the command is known to change state, before
+  // anything is written; throw a HandlerError to refuse (e.g. the pet's application cap).
+  beforeWrite?: (client: PoolClient, state: ApplicationState) => Promise<void>
 ): Promise<ApplicationState> {
   return withTransaction(deps, async ({ client, publish }) => {
     const state = await loadAggregate(client, aggregateId);
@@ -226,6 +229,10 @@ export async function runCommand(
     // a phantom event whose versioned id could differ from the original.
     if (events.length === 0) {
       return state;
+    }
+
+    if (beforeWrite !== undefined) {
+      await beforeWrite(client, state);
     }
 
     try {
