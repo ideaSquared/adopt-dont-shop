@@ -625,10 +625,11 @@ services:
   # (EMAIL_PROVIDER=mailpit on service-notifications). It accepts SMTP on
   # :1025 from the stack's private network and delivers nothing onward.
   # The web inbox (:8025) has no login and shows one-time links and recipient
-  # addresses, so like service-ops it is published on the host LOOPBACK only
-  # and reached over an SSH tunnel (docs/runbooks/ops-cli.md, "Read an email
-  # on staging"). Never add it to nginx or the edge gateway. Messages live in
-  # a temporary database under /tmp: they are gone when the container is
+  # addresses. It publishes no port: the edge gateway serves it at
+  # staging-mail.adoptdontshop.app through the Cloudflare Tunnel, and
+  # Cloudflare Access lets in only the AdoptDontShop GitHub team
+  # (docs/infrastructure/STAGING-SETUP.md, step 7). Messages live in a
+  # temporary database under /tmp: they are gone when the container is
   # recreated, and only the newest 500 are kept.
   mailpit:
     image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
@@ -636,8 +637,8 @@ services:
     restart: always
     environment:
       MP_MAX_MESSAGES: "500"
-    ports:
-      - "127.0.0.1:8025:8025"
+    expose:
+      - "8025"
     read_only: true
     tmpfs:
       - /tmp:size=64m,mode=1777
@@ -659,9 +660,9 @@ services:
           cpus: '0.05'
           memory: 32m
 
-  # Developer ops CLI backend (ADR 0016). With mailpit above, one of the two
-  # services in this file with a `ports:` mapping, and a deliberate exception
-  # to "only the gateway publishes": it binds the host LOOPBACK only (127.0.0.1:4101), so it is
+  # Developer ops CLI backend (ADR 0016). The ONE service in this file with a
+  # `ports:` mapping, and a deliberate exception to "only the gateway
+  # publishes": it binds the host LOOPBACK only (127.0.0.1:4101), so it is
   # unreachable from the network and reached by developers over a tunnel-only
   # SSH user (docs/runbooks/ops-cli.md). Never add it to nginx or the edge
   # gateway. It holds the principal-signing key to mint least-privilege
