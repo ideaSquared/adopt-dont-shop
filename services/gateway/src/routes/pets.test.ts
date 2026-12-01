@@ -13,11 +13,14 @@ import {
   type UpdatePetStatusResponse,
 } from '@adopt-dont-shop/proto';
 
+import type { ApplicationsClient } from '../grpc-clients/applications-client.js';
 import type { PetsClient } from '../grpc-clients/pets-client.js';
 import type { RescueClient } from '../grpc-clients/rescue-client.js';
 
 import { registerPetsRoutes } from './pets.js';
 import { stubClient } from '../../test/helpers/stub-client.js';
+import { makeTestLogger } from '../../test/helpers/test-logger.js';
+import type { ServiceLogger } from '../logger.js';
 
 function makeClient(): {
   client: PetsClient;
@@ -478,6 +481,76 @@ describe('GET /api/v1/pets/:id/similar', () => {
       expect(res.statusCode).toBe(400);
       expect(res.json()).toEqual({ error: 'limit must be <= 100' });
       expect(getSimilarPetsMock).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe('GET /api/v1/pets/:id/similar — capped pets (#1919)', () => {
+  const makeCappedApp = async (
+    client: PetsClient,
+    getPetApplicationCapacity: ApplicationsClient['getPetApplicationCapacity'],
+    logger?: ServiceLogger
+  ) => {
+    const app = Fastify({ logger: false });
+    await registerPetsRoutes(app, {
+      client,
+      applicationsClient: stubClient<ApplicationsClient>({ getPetApplicationCapacity }),
+      logger,
+    });
+    return app;
+  };
+
+  const similar = async (app: FastifyInstance) => {
+    const res = await app.inject({ method: 'GET', url: '/api/v1/pets/pet-1/similar' });
+    return (res.json() as { data: Array<{ pet_id: string }> }).data.map(p => p.pet_id);
+  };
+
+  it('drops pets whose applications are paused and keeps the rest', async () => {
+    const { client, getSimilarPetsMock } = makeClient();
+    getSimilarPetsMock.mockResolvedValueOnce({
+      pets: [
+        { ...PET_FIXTURE, petId: 'open-pet' },
+        { ...PET_FIXTURE, petId: 'full-pet' },
+      ],
+    });
+    const capacity = vi.fn(async (req: { petId: string }) => ({
+      applicationsPaused: req.petId === 'full-pet',
+    }));
+    const app = await makeCappedApp(client, capacity);
+    try {
+      expect(await similar(app)).toEqual(['open-pet']);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('keeps the pet and logs when the capacity lookup fails', async () => {
+    const { client, getSimilarPetsMock } = makeClient();
+    getSimilarPetsMock.mockResolvedValueOnce({ pets: [{ ...PET_FIXTURE, petId: 'flaky-pet' }] });
+    const { logger, events } = makeTestLogger();
+    const app = await makeCappedApp(
+      client,
+      async () => {
+        throw new Error('down');
+      },
+      logger
+    );
+    try {
+      expect(await similar(app)).toEqual(['flaky-pet']);
+      expect(events.map(e => e.message)).toContain('similar pet capacity check failed');
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('returns the list unfiltered when no applications client is wired', async () => {
+    const { client, getSimilarPetsMock } = makeClient();
+    getSimilarPetsMock.mockResolvedValueOnce({ pets: [PET_FIXTURE] });
+    const app = await makeApp(client);
+    try {
+      expect(await similar(app)).toEqual(['pet-1']);
     } finally {
       await app.close();
     }

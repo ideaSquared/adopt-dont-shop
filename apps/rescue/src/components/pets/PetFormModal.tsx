@@ -13,6 +13,7 @@ import { apiService, type ImageUploadResponse } from '@adopt-dont-shop/lib.api';
 import { Pet, PetCreateData, PetUpdateData } from '@adopt-dont-shop/lib.pets';
 import { usePetBreeds } from '../../hooks/usePetBreeds';
 import { resolveFileUrl } from '@adopt-dont-shop/lib.utils';
+import PetApplicationCapacityPanel from './PetApplicationCapacityPanel';
 import * as styles from './PetFormModal.css';
 
 // ADS-574: image uploader configuration.
@@ -52,6 +53,22 @@ const SIZE_OPTIONS: SelectOption[] = [
 
 // SelectInput reports string[] for multi-selects; these single selects always get a string.
 const selectedValue = (next: string | string[]): string => (typeof next === 'string' ? next : '');
+
+const readMaxOpenApplications = (pet: Pet | undefined): number | null =>
+  pet?.max_open_applications ?? null;
+
+// Blank clears the cap; otherwise a whole number greater than 0 (mirrors the
+// pets.max_open_applications CHECK and lib.validation's pet schema).
+const parseMaxOpenApplications = (raw: string): { value: number | null; valid: boolean } => {
+  const trimmed = raw.trim();
+  if (trimmed === '') {
+    return { value: null, valid: true };
+  }
+  const value = Number(trimmed);
+  return Number.isInteger(value) && value >= 1 && /^\d+$/.test(trimmed)
+    ? { value, valid: true }
+    : { value: null, valid: false };
+};
 
 const MAX_IMAGES = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -191,6 +208,7 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
 
   const breedsQuery = usePetBreeds(formData.type);
 
+  const [maxOpenApplicationsInput, setMaxOpenApplicationsInput] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [images, setImages] = useState<UploadedImage[]>([]);
@@ -258,6 +276,8 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
           thumbnailUrl: img.thumbnail_url,
         }));
       setImages(seeded);
+      const cap = readMaxOpenApplications(pet);
+      setMaxOpenApplicationsInput(cap === null ? '' : String(cap));
     } else {
       setFormData({
         name: '',
@@ -282,6 +302,7 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
         temperament: [],
       });
       setImages([]);
+      setMaxOpenApplicationsInput('');
     }
     setErrors({});
     setImageError(null);
@@ -327,6 +348,10 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
     if (adoptionFeeRaw !== '' && !/^\d+(\.\d{1,2})?$/.test(adoptionFeeRaw)) {
       newErrors.adoptionFee =
         'Adoption fee must be a non-negative number with up to 2 decimal places';
+    }
+
+    if (!parseMaxOpenApplications(maxOpenApplicationsInput).valid) {
+      newErrors.maxOpenApplications = 'Enter a whole number greater than 0, or leave blank';
     }
 
     setErrors(newErrors);
@@ -485,9 +510,15 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
       )
       .map(img => img.url);
 
+    // Only send the cap when it differs from what the pet already has, so
+    // saving some other change never touches it. `null` removes the cap.
+    const cap = parseMaxOpenApplications(maxOpenApplicationsInput).value;
+    const capChange = cap === readMaxOpenApplications(pet) ? {} : { max_open_applications: cap };
+
     const payload: PetCreateData = {
       ...formData,
       images: imageUrls,
+      ...capChange,
     };
 
     setIsSubmitting(true);
@@ -520,6 +551,8 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
           or after publishing.
         </p>
       )}
+
+      {pet && <PetApplicationCapacityPanel petId={pet.pet_id} />}
 
       <form onSubmit={handleSubmit}>
         <div className={styles.formGrid}>
@@ -646,6 +679,26 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
                 aria-invalid={!!errors.adoptionFee}
               />
             </div>
+          </FormField>
+
+          <FormField
+            label="Max open applications (leave blank for no limit)"
+            htmlFor="maxOpenApplications"
+            error={errors.maxOpenApplications}
+          >
+            <Input
+              id="maxOpenApplications"
+              type="number"
+              inputMode="numeric"
+              value={maxOpenApplicationsInput}
+              onChange={e => {
+                setMaxOpenApplicationsInput(e.target.value);
+                if (errors.maxOpenApplications) {
+                  setErrors(prev => ({ ...prev, maxOpenApplications: '' }));
+                }
+              }}
+              aria-invalid={!!errors.maxOpenApplications}
+            />
           </FormField>
 
           <div className={styles.formGroup({ fullWidth: true })}>

@@ -91,6 +91,17 @@ export type ApplicationStaffNudgeDueEvent = {
   inactivityDays: number;
 };
 
+// applications.waitlistInvited — service.applications emits when a slot opens
+// on a capped pet and the oldest waiting adopter is invited (slot held for 48
+// hours). Ids only: the adopter's email and the pet's name are resolved here.
+export type ApplicationWaitlistInvitedEvent = {
+  entryId: string;
+  petId: string;
+  rescueId: string;
+  userId: UserId;
+  inviteExpiresAt: string; // RFC 3339
+};
+
 // auth.userLoggedIn — service.auth publishes after every successful
 // login (Phase 2.3b). service.notifications surfaces a security
 // notification so the user can spot unrecognised sign-ins. Mirrors

@@ -28,7 +28,7 @@ import {
 } from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from './adapter.js';
-import { makeStartDraft, submitDraft } from './handlers.js';
+import { makeStartDraft, makeSubmitDraft } from './handlers.js';
 import { listHomeVisits, updateHomeVisit } from './home-visit-handlers.js';
 import type { PetsClient } from './pets-client.js';
 import { scheduleHomeVisit, startReview } from './review-handlers.js';
@@ -59,6 +59,7 @@ const rescueStaff = testPrincipal({
 // Only getPet is used by StartDraft; the cast is for the unused gRPC surface.
 const petsClient = { getPet: vi.fn().mockResolvedValue({ pet: { rescueId: RESCUE_ID } }) };
 const startDraft = makeStartDraft(petsClient as unknown as PetsClient);
+const submitDraft = makeSubmitDraft(petsClient as unknown as PetsClient);
 
 const underReviewApplication = async (deps: HandlerDeps): Promise<string> => {
   const draft = await startDraft(deps, adopter, { adopterId: adopter.userId, petId: randomUUID() });

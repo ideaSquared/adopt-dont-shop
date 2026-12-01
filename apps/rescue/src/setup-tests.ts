@@ -98,6 +98,8 @@ vi.mock('@adopt-dont-shop/lib.auth', () => ({
   },
   AuthService: vi.fn(),
   SanctionBannerHost: () => null,
+  // Default for components that gate on a permission; tests override per case.
+  useHasPermission: () => ({ allowed: false, isLoading: false, error: null }),
 }));
 
 vi.mock('@adopt-dont-shop/lib.pets', async () => {

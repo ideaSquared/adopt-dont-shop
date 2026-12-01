@@ -15,7 +15,7 @@ import { ApplicationsV1 } from '@adopt-dont-shop/proto';
 
 import type { ApplicationsConfig } from '../config.js';
 
-import { adapt } from './adapter.js';
+import { adapt, adaptUnauth } from './adapter.js';
 import {
   getApplicationDefaults,
   updateApplicationDefaults,
@@ -38,7 +38,7 @@ import {
 } from './agreement-template-handlers.js';
 import { countAdoptedAdopters } from './attribution-handlers.js';
 import { getCheckInSettings, updateCheckInSettings } from './check-in-handlers.js';
-import { makeStartDraft, saveDraftAnswers, submitDraft } from './handlers.js';
+import { makeStartDraft, makeSubmitDraft, saveDraftAnswers } from './handlers.js';
 import { listHomeVisits, updateHomeVisit } from './home-visit-handlers.js';
 import { createPetsClient, type PetsClient } from './pets-client.js';
 import { addDocument, listDocuments, removeDocument } from './document-handlers.js';
@@ -46,6 +46,7 @@ import { getLandlordConsent, updateLandlordConsent } from './landlord-consent-ha
 import { updateReferenceCheck } from './reference-check-handlers.js';
 import { getApplication, listApplications } from './read-handlers.js';
 import { getStats } from './stats-handlers.js';
+import { makeWaitlistHandlers } from './waitlist-handlers.js';
 import { addTimelineNote, listTimelineNotes } from './timeline-notes-handlers.js';
 import {
   approve,
@@ -76,20 +77,23 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
   const { config, pool, nats, logger } = opts;
   const deps = { pool, nats };
   const petsClient = opts.petsClient ?? createPetsClient({ address: config.petsGrpcUrl });
+  const waitlist = makeWaitlistHandlers(petsClient, logger);
+  const slotFreed = { petsClient, logger };
   const server = new Server();
 
   server.addService(ApplicationsV1.ApplicationServiceService, {
     // Draft lifecycle (handlers.ts).
     startDraft: adapt(makeStartDraft(petsClient), { deps, logger }),
     saveDraftAnswers: adapt(saveDraftAnswers, { deps, logger }),
-    submitDraft: adapt(submitDraft, { deps, logger }),
+    submitDraft: adapt(makeSubmitDraft(petsClient), { deps, logger }),
     // Review / visit / decision (review-handlers.ts)
     startReview: adapt(startReview, { deps, logger }),
     scheduleHomeVisit: adapt(scheduleHomeVisit, { deps, logger }),
     completeHomeVisit: adapt(completeHomeVisit, { deps, logger }),
-    approve: adapt(approve, { deps, logger }),
-    reject: adapt(reject, { deps, logger }),
-    withdraw: adapt(withdraw, { deps, logger }),
+    // approve / reject / withdraw free a slot, so they invite the next waitlisted adopter.
+    approve: adapt((d, p, r) => approve(d, p, r, slotFreed), { deps, logger }),
+    reject: adapt((d, p, r) => reject(d, p, r, slotFreed), { deps, logger }),
+    withdraw: adapt((d, p, r) => withdraw(d, p, r, slotFreed), { deps, logger }),
     markAdopted: adapt(markAdopted, { deps, logger }),
     // Query side (read-handlers.ts)
     get: adapt(getApplication, { deps, logger }),
@@ -132,9 +136,15 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     // Landlord consent (landlord-consent-handlers.ts)
     getLandlordConsent: adapt(getLandlordConsent, { deps, logger }),
     updateLandlordConsent: adapt(updateLandlordConsent, { deps, logger }),
+    // Application cap waitlist (waitlist-handlers.ts)
+    joinWaitlist: adapt(waitlist.joinWaitlist, { deps, logger }),
+    leaveWaitlist: adapt(waitlist.leaveWaitlist, { deps, logger }),
+    getMyWaitlistPosition: adapt(waitlist.getMyWaitlistPosition, { deps, logger }),
+    listWaitlist: adapt(waitlist.listWaitlist, { deps, logger }),
+    getPetApplicationCapacity: adaptUnauth(waitlist.getPetApplicationCapacity, { deps, logger }),
   });
 
-  logger.info('gRPC ApplicationService registered', { count: 38, grpcPort: config.grpcPort });
+  logger.info('gRPC ApplicationService registered', { count: 43, grpcPort: config.grpcPort });
 
   return server;
 };

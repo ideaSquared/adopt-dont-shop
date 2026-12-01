@@ -17,6 +17,7 @@ const navigateMock = vi.fn();
 const getApplicationByIdMock = vi.fn();
 const startConversationMock = vi.fn();
 const withdrawApplicationMock = vi.fn();
+const getSimilarPetsMock = vi.fn();
 
 type MockConversation = {
   id: string;
@@ -49,6 +50,9 @@ vi.mock('@/services', async () => {
     applicationService: {
       getApplicationById: (...args: unknown[]) => getApplicationByIdMock(...args),
       withdrawApplication: (...args: unknown[]) => withdrawApplicationMock(...args),
+    },
+    petService: {
+      getSimilarPets: (...args: unknown[]) => getSimilarPetsMock(...args),
     },
   };
 });
@@ -231,5 +235,56 @@ describe('ApplicationDetailsPage withdrawing', () => {
     });
     expect(toast.success).not.toHaveBeenCalled();
     expect(screen.queryByText(/this application was withdrawn/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('ApplicationDetailsPage pets you might like (ADS-1919)', () => {
+  const makeSimilar = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ pet_id: `sim-${i}`, name: `Pet ${i}`, images: [] }));
+
+  beforeEach(() => {
+    getApplicationByIdMock.mockReset();
+    getSimilarPetsMock.mockReset();
+    chatStateMock.conversations = [];
+  });
+
+  it('shows at most 6 similar pets for a rejected application', async () => {
+    getApplicationByIdMock.mockResolvedValue({ ...makeApplication(), status: 'rejected' });
+    getSimilarPetsMock.mockResolvedValue(makeSimilar(8));
+
+    render(<ApplicationDetailsPage />);
+
+    expect(
+      await screen.findByRole('heading', { name: /pets you might like/i })
+    ).toBeInTheDocument();
+    expect(getSimilarPetsMock).toHaveBeenCalledWith('pet-1', 6);
+    expect(screen.getByRole('link', { name: 'Pet 0' })).toHaveAttribute('href', '/pets/sim-0');
+    expect(screen.getAllByRole('link', { name: /^Pet \d$/ })).toHaveLength(6);
+  });
+
+  it('shows nothing when the application is not rejected', async () => {
+    getApplicationByIdMock.mockResolvedValue(makeApplication());
+    getSimilarPetsMock.mockResolvedValue(makeSimilar(3));
+
+    render(<ApplicationDetailsPage />);
+
+    await screen.findByRole('button', { name: /message rescue/i });
+    expect(screen.queryByRole('heading', { name: /pets you might like/i })).not.toBeInTheDocument();
+    expect(getSimilarPetsMock).not.toHaveBeenCalled();
+  });
+
+  it('shows nothing when there are no similar pets or the request fails', async () => {
+    getApplicationByIdMock.mockResolvedValue({ ...makeApplication(), status: 'rejected' });
+    getSimilarPetsMock.mockResolvedValue([]);
+
+    const { unmount } = render(<ApplicationDetailsPage />);
+    await waitFor(() => expect(getSimilarPetsMock).toHaveBeenCalled());
+    expect(screen.queryByRole('heading', { name: /pets you might like/i })).not.toBeInTheDocument();
+    unmount();
+
+    getSimilarPetsMock.mockRejectedValue(new Error('boom'));
+    render(<ApplicationDetailsPage />);
+    await waitFor(() => expect(getSimilarPetsMock).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('heading', { name: /pets you might like/i })).not.toBeInTheDocument();
   });
 });

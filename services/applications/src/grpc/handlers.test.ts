@@ -8,7 +8,7 @@ import {
 } from '@adopt-dont-shop/proto';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
-import { makeStartDraft, saveDraftAnswers, submitDraft } from './handlers.js';
+import { makeStartDraft, makeSubmitDraft, saveDraftAnswers } from './handlers.js';
 import type { PetsClient } from './pets-client.js';
 
 function makePrincipal(
@@ -63,6 +63,13 @@ vi.mock('@adopt-dont-shop/events', async () => {
     },
   };
 });
+
+// A pets client whose pet has no application cap — the behaviour before #1915.
+const uncappedPets = {
+  getPet: vi.fn().mockResolvedValue({ pet: { petId: 'pet-1', rescueId: 'rescue-1' } }),
+  close: vi.fn(),
+} as unknown as PetsClient;
+const submitDraft = makeSubmitDraft(uncappedPets);
 
 // A draftCreated event row for an aggregate already in 'draft' state at
 // version 1.
@@ -592,5 +599,278 @@ describe('submitDraft', () => {
     await expect(
       submitDraft(deps, makePrincipal(), { applicationId: 'app-1', expectedVersion: 2 })
     ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+  });
+});
+
+// --- Application cap (#1915) ------------------------------------------
+
+type SlotUsage = { open_applications: number; open_invites: number };
+
+// A scripted pool that answers the event-store load, the slot-usage count, and
+// everything else with an empty result. `calls` records every SQL string in order.
+// `queue` answers the waitlist-queue lookup: whether anyone is waiting for the pet, and whether
+// the caller holds an open invite. Left out, nobody is waiting.
+type Queue = { has_waiting: boolean; holds_invite: boolean };
+
+function makeCapDeps(eventRows: Array<unknown>, usage: SlotUsage, queue?: Queue) {
+  const query = vi.fn((sql: string, _params?: unknown[]) => {
+    if (/FROM application_events/.test(sql)) {
+      return Promise.resolve({ rows: eventRows });
+    }
+    if (/has_waiting/.test(sql)) {
+      return Promise.resolve({ rows: queue === undefined ? [] : [queue] });
+    }
+    if (/open_applications/.test(sql)) {
+      return Promise.resolve({ rows: [usage] });
+    }
+    return Promise.resolve({ rows: [] });
+  });
+  const pool = { query } as unknown as HandlerDeps['pool'];
+  const sqlCalls = () => query.mock.calls.map(([sql]) => sql);
+  return { deps: { pool, nats: {} } as unknown as HandlerDeps, query, sqlCalls };
+}
+
+const cappedPets = (cap: number | undefined) =>
+  ({
+    getPet: vi.fn().mockResolvedValue({
+      pet: { petId: 'pet-1', rescueId: 'rescue-1', maxOpenApplications: cap },
+    }),
+    close: vi.fn(),
+  }) as unknown as PetsClient;
+
+describe('submitDraft with a pet application cap', () => {
+  const request = { applicationId: 'app-1', expectedVersion: 1 } as SubmitDraftRequest;
+
+  it('changes nothing for a pet without a cap: no lock, no counting', async () => {
+    const { deps, sqlCalls } = makeCapDeps([draftCreatedRow('app-1')], {
+      open_applications: 50,
+      open_invites: 0,
+    });
+
+    const res = await makeSubmitDraft(cappedPets(undefined))(deps, makePrincipal(), request);
+
+    expect(res.application?.status).toBe(
+      ApplicationsV1.ApplicationStatus.APPLICATION_STATUS_SUBMITTED
+    );
+    expect(sqlCalls().some(sql => /pg_advisory_xact_lock/.test(sql))).toBe(false);
+    expect(sqlCalls().some(sql => /open_applications/.test(sql))).toBe(false);
+  });
+
+  it('accepts a submission while an open slot remains, counting under a per-pet lock', async () => {
+    const { deps, sqlCalls } = makeCapDeps([draftCreatedRow('app-1')], {
+      open_applications: 1,
+      open_invites: 0,
+    });
+
+    const res = await makeSubmitDraft(cappedPets(2))(deps, makePrincipal(), request);
+
+    expect(res.application?.status).toBe(
+      ApplicationsV1.ApplicationStatus.APPLICATION_STATUS_SUBMITTED
+    );
+    const lockIdx = sqlCalls().findIndex(sql => /pg_advisory_xact_lock/.test(sql));
+    const countIdx = sqlCalls().findIndex(sql => /open_applications/.test(sql));
+    const insertIdx = sqlCalls().findIndex(sql => /INSERT INTO application_events/.test(sql));
+    expect(lockIdx).toBeGreaterThanOrEqual(0);
+    expect(countIdx).toBeGreaterThan(lockIdx);
+    expect(insertIdx).toBeGreaterThan(countIdx);
+  });
+
+  it('refuses the submission that would exceed the cap and leaves the draft untouched', async () => {
+    const { deps, sqlCalls } = makeCapDeps([draftCreatedRow('app-1')], {
+      open_applications: 2,
+      open_invites: 0,
+    });
+
+    await expect(
+      makeSubmitDraft(cappedPets(2))(deps, makePrincipal(), request)
+    ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+
+    expect(sqlCalls().some(sql => /INSERT INTO application_events/.test(sql))).toBe(false);
+  });
+
+  it('counts other adopters’ open invites as taken slots', async () => {
+    const { deps } = makeCapDeps([draftCreatedRow('app-1')], {
+      open_applications: 1,
+      open_invites: 1,
+    });
+
+    await expect(
+      makeSubmitDraft(cappedPets(2))(deps, makePrincipal(), request)
+    ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+  });
+
+  it('refuses a free slot to an adopter without an invite while somebody is waiting', async () => {
+    const { deps, sqlCalls } = makeCapDeps(
+      [draftCreatedRow('app-1')],
+      { open_applications: 1, open_invites: 0 },
+      { has_waiting: true, holds_invite: false }
+    );
+
+    await expect(
+      makeSubmitDraft(cappedPets(2))(deps, makePrincipal(), request)
+    ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+
+    expect(sqlCalls().some(sql => /INSERT INTO application_events/.test(sql))).toBe(false);
+  });
+
+  it('lets the adopter holding an open invite submit while others are waiting', async () => {
+    const { deps } = makeCapDeps(
+      [draftCreatedRow('app-1', 'usr-1')],
+      { open_applications: 1, open_invites: 0 },
+      { has_waiting: true, holds_invite: true }
+    );
+
+    const res = await makeSubmitDraft(cappedPets(2))(
+      deps,
+      makePrincipal({ userId: 'usr-1' }),
+      request
+    );
+
+    expect(res.application?.status).toBe(
+      ApplicationsV1.ApplicationStatus.APPLICATION_STATUS_SUBMITTED
+    );
+  });
+
+  it('lets the adopter holding the invite use their reserved slot', async () => {
+    const { deps, query } = makeCapDeps([draftCreatedRow('app-1', 'usr-1')], {
+      open_applications: 1,
+      open_invites: 0, // the pool's count already excludes the caller's own invite
+    });
+
+    await makeSubmitDraft(cappedPets(2))(deps, makePrincipal({ userId: 'usr-1' }), request);
+
+    const countCall = query.mock.calls.find(([sql]) => /open_applications/.test(sql));
+    // The adopter's id is passed so their own invite is not counted against them.
+    expect(countCall?.[1]).toEqual(['pet-1', 'usr-1']);
+  });
+
+  it('only counts the open statuses: approved, rejected, withdrawn and draft free a slot', async () => {
+    const { deps, query } = makeCapDeps([draftCreatedRow('app-1')], {
+      open_applications: 0,
+      open_invites: 0,
+    });
+
+    await makeSubmitDraft(cappedPets(1))(deps, makePrincipal(), request);
+
+    const countSql = query.mock.calls
+      .map(([sql]) => sql)
+      .find(sql => /open_applications/.test(sql));
+    expect(countSql).toMatch(
+      /status IN \('submitted', 'under_review', 'home_visit_scheduled', 'home_visit_completed'\)/
+    );
+  });
+
+  it('marks the adopter’s active waitlist entry converted once the application is submitted', async () => {
+    const { deps, query } = makeCapDeps([draftCreatedRow('app-1', 'usr-1')], {
+      open_applications: 0,
+      open_invites: 0,
+    });
+
+    await makeSubmitDraft(cappedPets(1))(deps, makePrincipal(), request);
+
+    const convert = query.mock.calls.find(([sql]) =>
+      /UPDATE application_waitlist_entries SET status = 'converted'/.test(sql)
+    );
+    expect(convert?.[1]).toEqual(['pet-1', 'usr-1']);
+  });
+
+  it('does not touch the waitlist when the submission is refused', async () => {
+    const { deps, sqlCalls } = makeCapDeps([draftCreatedRow('app-1')], {
+      open_applications: 1,
+      open_invites: 0,
+    });
+
+    await expect(
+      makeSubmitDraft(cappedPets(1))(deps, makePrincipal(), request)
+    ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+
+    expect(sqlCalls().some(sql => /UPDATE application_waitlist_entries/.test(sql))).toBe(false);
+  });
+
+  it('reads the cap with the service identity, since pets hides it from adopters', async () => {
+    const pets = cappedPets(undefined);
+    const { deps } = makeCapDeps([draftCreatedRow('app-1')], {
+      open_applications: 0,
+      open_invites: 0,
+    });
+
+    await makeSubmitDraft(pets)(deps, makePrincipal(), request);
+
+    const metadata = (pets.getPet as ReturnType<typeof vi.fn>).mock.calls[0][1];
+    expect(metadata.get('x-user-id')).toEqual(['svc.applications']);
+  });
+});
+
+describe('makeStartDraft with a pet application cap', () => {
+  const adopterRequest = { adopterId: 'usr-1', petId: 'pet-1' };
+
+  it('refuses to start a draft when the pet is at its cap', async () => {
+    const { deps, sqlCalls } = makeCapDeps([], { open_applications: 2, open_invites: 0 });
+
+    await expect(
+      makeStartDraft(cappedPets(2))(deps, makePrincipal(), adopterRequest)
+    ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+
+    expect(sqlCalls().some(sql => /INSERT INTO application_events/.test(sql))).toBe(false);
+  });
+
+  it('refuses to start a draft ahead of the queue when a slot is free but somebody is waiting', async () => {
+    const { deps } = makeCapDeps(
+      [],
+      { open_applications: 1, open_invites: 0 },
+      { has_waiting: true, holds_invite: false }
+    );
+
+    await expect(
+      makeStartDraft(cappedPets(2))(deps, makePrincipal(), adopterRequest)
+    ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+  });
+
+  it('starts a draft for the adopter holding an open invite while others are waiting', async () => {
+    const { deps } = makeCapDeps(
+      [],
+      { open_applications: 1, open_invites: 0 },
+      { has_waiting: true, holds_invite: true }
+    );
+
+    const res = await makeStartDraft(cappedPets(2))(deps, makePrincipal(), adopterRequest);
+
+    expect(res.application?.status).toBe(ApplicationsV1.ApplicationStatus.APPLICATION_STATUS_DRAFT);
+  });
+
+  it('starts a draft while a slot is free', async () => {
+    const { deps } = makeCapDeps([], { open_applications: 1, open_invites: 0 });
+
+    const res = await makeStartDraft(cappedPets(2))(deps, makePrincipal(), adopterRequest);
+
+    expect(res.application?.status).toBe(ApplicationsV1.ApplicationStatus.APPLICATION_STATUS_DRAFT);
+  });
+
+  it('does not count or refuse anything for a pet without a cap', async () => {
+    const { deps, sqlCalls } = makeCapDeps([], { open_applications: 99, open_invites: 0 });
+
+    await makeStartDraft(cappedPets(undefined))(deps, makePrincipal(), adopterRequest);
+
+    expect(sqlCalls().some(sql => /open_applications|has_waiting/.test(sql))).toBe(false);
+  });
+
+  it('resumes an existing draft even when the pet is now at its cap', async () => {
+    const query = vi.fn((sql: string) => {
+      if (/status = 'draft'/.test(sql)) {
+        return Promise.resolve({ rows: [{ application_id: 'app-1' }] });
+      }
+      if (/FROM application_events/.test(sql)) {
+        return Promise.resolve({ rows: [draftCreatedRow('app-1')] });
+      }
+      if (/open_applications/.test(sql)) {
+        return Promise.resolve({ rows: [{ open_applications: 5, open_invites: 0 }] });
+      }
+      return Promise.resolve({ rows: [] });
+    });
+    const deps = { pool: { query }, nats: {} } as unknown as HandlerDeps;
+
+    const res = await makeStartDraft(cappedPets(2))(deps, makePrincipal(), adopterRequest);
+
+    expect(res.application?.applicationId).toBe('app-1');
   });
 });

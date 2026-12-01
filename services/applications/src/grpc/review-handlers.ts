@@ -49,21 +49,38 @@ import {
   type WithdrawRequest,
   type WithdrawResponse,
 } from '@adopt-dont-shop/proto';
+import type { PoolClient } from 'pg';
 
 import type { ApplicationCommand, HomeVisitOutcome } from '../domain/index.js';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
 import { createCheckInsForAdoption } from './check-in-handlers.js';
-import { requireOwnerOrRescueScope, requireRescueScope, runCommand } from './command-runner.js';
+import {
+  requireOwnerOrRescueScope,
+  requireRescueScope,
+  runCommand,
+  type PublishEnvelope,
+} from './command-runner.js';
 import { homeVisitOutcomeToDb } from './enum-map.js';
 import { loadAggregate } from './event-store.js';
 import { resolveScheduleFormat, type VisitFormat } from './home-visit-format.js';
 import { stateToProto } from './state-mapper.js';
+import { inviteOnSlotFreed, type SlotFreedDeps } from './waitlist-invites.js';
 
 function ensure(principal: Principal, permission: Permission): void {
   if (!requirePermission(principal, permission)) {
     throw new HandlerError('PERMISSION_DENIED', `'${permission}' required`);
   }
+}
+
+// approve, reject and withdraw all move an application out of the open statuses, which may free
+// a slot on a capped pet (#1918). With `slotFreed` they hand it to the next waitlisted adopter
+// in the same transaction; without it (a bare handler call) the waitlist is left alone.
+function inviteNextOnCommit(slotFreed: SlotFreedDeps | undefined) {
+  return slotFreed === undefined
+    ? undefined
+    : async (client: PoolClient, s: { petId: string }, publish: (evt: PublishEnvelope) => void) =>
+        inviteOnSlotFreed(slotFreed, client, publish, s.petId);
 }
 
 function requireApplicationId(applicationId: string | undefined): string {
@@ -299,7 +316,8 @@ export async function completeHomeVisit(
 export async function approve(
   deps: HandlerDeps,
   principal: Principal,
-  req: ApproveRequest
+  req: ApproveRequest,
+  slotFreed?: SlotFreedDeps
 ): Promise<ApproveResponse> {
   ensure(principal, APPLICATIONS_APPROVE);
   const id = requireApplicationId(req.applicationId);
@@ -332,7 +350,8 @@ export async function approve(
       action: 'approve',
       actorUserId: principal.userId,
       details: { adopterId: s.adopterId, petId: s.petId, rescueId: s.rescueId },
-    })
+    }),
+    inviteNextOnCommit(slotFreed)
   );
 
   return { application: stateToProto(state) };
@@ -343,7 +362,8 @@ export async function approve(
 export async function reject(
   deps: HandlerDeps,
   principal: Principal,
-  req: RejectRequest
+  req: RejectRequest,
+  slotFreed?: SlotFreedDeps
 ): Promise<RejectResponse> {
   ensure(principal, APPLICATIONS_REJECT);
   const id = requireApplicationId(req.applicationId);
@@ -385,7 +405,8 @@ export async function reject(
         rescueId: s.rescueId,
         reason: req.reason,
       },
-    })
+    }),
+    inviteNextOnCommit(slotFreed)
   );
 
   return { application: stateToProto(state) };
@@ -396,7 +417,8 @@ export async function reject(
 export async function withdraw(
   deps: HandlerDeps,
   principal: Principal,
-  req: WithdrawRequest
+  req: WithdrawRequest,
+  slotFreed?: SlotFreedDeps
 ): Promise<WithdrawResponse> {
   // Adopter-or-staff. An adopter withdraws their own application; staff
   // can withdraw on their behalf. The base APPLICATIONS_UPDATE gate is the
@@ -438,7 +460,8 @@ export async function withdraw(
         rescueId: s.rescueId,
         reason: req.reason ?? null,
       },
-    })
+    }),
+    inviteNextOnCommit(slotFreed)
   );
 
   return { application: stateToProto(state) };

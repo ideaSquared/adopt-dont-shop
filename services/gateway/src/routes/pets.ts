@@ -29,6 +29,7 @@ import {
   type UpdatePetStatusRequest,
 } from '@adopt-dont-shop/proto';
 
+import type { ApplicationsClient } from '../grpc-clients/applications-client.js';
 import type { PetsClient } from '../grpc-clients/pets-client.js';
 import type { RescueClient } from '../grpc-clients/rescue-client.js';
 
@@ -36,6 +37,7 @@ import { isSafeImageUrl } from './image-url.js';
 import { readUserLocation, withDistances } from './pets-distance.js';
 import { petToView, viewToCreateRequest, viewToUpdateRequest } from './pets-view.js';
 import { mapWithConcurrency } from './reports.js';
+import type { ServiceLogger } from '../logger.js';
 import { buildMetadata } from '../middleware/metadata.js';
 import { GRPC_TO_HTTP, handleGrpcError } from '../middleware/grpc-error.js';
 import {
@@ -50,7 +52,14 @@ export type PetsRoutesOptions = {
   // rows. When absent (partial boot / test harness) rescue_name is
   // omitted rather than failing the list.
   rescueClient?: RescueClient;
+  // #1919: optional applications client + logger so /similar can drop pets that have stopped
+  // accepting applications. Without the client the list is returned unfiltered.
+  applicationsClient?: ApplicationsClient;
+  logger?: ServiceLogger;
 };
+
+// Capacity lookups for /similar run a few at a time; the service caps the list at 24 pets.
+const CAPACITY_CHECK_CONCURRENCY = 6;
 
 // Shared pet view schema — the shape petToView() returns (snake_case,
 // lowercase enum tokens, optional long-tail fields from extra_json).
@@ -207,7 +216,7 @@ export const registerPetsRoutes = async (
   app: FastifyInstance,
   opts: PetsRoutesOptions
 ): Promise<void> => {
-  const { client, rescueClient } = opts;
+  const { client, rescueClient, applicationsClient, logger } = opts;
 
   await app.register(rateLimit, { global: false });
 
@@ -586,7 +595,35 @@ export const registerPetsRoutes = async (
           { petId: req.params.id, limit },
           buildMetadata(req)
         );
-        return reply.send({ success: true, data: res.pets.map(petToView) });
+        const meta = buildMetadata(req);
+        // The service already returns only available, non-archived pets (so adopted and held pets
+        // never appear). Cap-paused pets are dropped here. The service hides the cap from
+        // non-staff readers, so we cannot tell which pets are capped: ask for every one. The RPC is
+        // cheap and answers false for uncapped pets. A failed lookup keeps the pet (fail open).
+        const settled = await mapWithConcurrency(
+          res.pets,
+          CAPACITY_CHECK_CONCURRENCY,
+          async pet => {
+            if (!applicationsClient) {
+              return false;
+            }
+            try {
+              const cap = await applicationsClient.getPetApplicationCapacity(
+                { petId: pet.petId },
+                meta
+              );
+              return cap.applicationsPaused;
+            } catch (capErr) {
+              logger?.warn('similar pet capacity check failed', { petId: pet.petId }, capErr);
+              return false;
+            }
+          }
+        );
+        const open = res.pets.filter((_, i) => {
+          const outcome = settled[i];
+          return !(outcome.status === 'fulfilled' && outcome.value);
+        });
+        return reply.send({ success: true, data: open.map(petToView) });
       } catch (err) {
         return handleGrpcError(err, reply);
       }

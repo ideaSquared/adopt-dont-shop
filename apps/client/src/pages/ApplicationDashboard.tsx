@@ -15,6 +15,7 @@ import React, { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '@adopt-dont-shop/lib.auth';
 import { type Pet } from '@/services';
+import { PetsYouMightLike } from '@/components/application/PetsYouMightLike';
 import { useUserApplications, type ApplicationWithPet } from '@/hooks/useUserApplications';
 import * as styles from './ApplicationDashboard.css';
 
@@ -124,6 +125,11 @@ export const ApplicationDashboard: React.FC = () => {
       </div>
     );
   }
+
+  // One suggestions section, for the most recently updated rejection.
+  const latestRejected = applications
+    .filter(application => application.status === 'rejected')
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
 
   return (
     <div className={styles.container}>
@@ -238,6 +244,8 @@ export const ApplicationDashboard: React.FC = () => {
           );
         })}
       </div>
+
+      {latestRejected && <PetsYouMightLike petId={latestRejected.petId} />}
     </div>
   );
 };

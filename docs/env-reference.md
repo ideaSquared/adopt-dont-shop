@@ -186,6 +186,14 @@ only nudged once, and publishes one `applications.staffNudgeDue` event per appli
 | `APPLICATION_STAFF_NUDGE_INACTIVITY_DAYS` | `3`       | `services/applications/src/config.ts`. Days with no action before an application is nudged. |
 | `APPLICATION_STAFF_NUDGE_BATCH_SIZE`      | `200`     | `services/applications/src/config.ts`. Max rows nudged per transaction.                     |
 
+## Application waitlist invites (#1918, `services/applications/src/config.ts`)
+
+A scheduled, cross-instance-claimed job in `services/applications/src/jobs/application-waitlist-invites.ts` marks waitlist invites that nobody took within 48 hours as `expired`, then invites the next waiting adopter on every capped pet that has a free slot (this also catches a slot the reject / withdraw / approve handlers missed). Each invite publishes `applications.waitlistInvited`, which `services/notifications` turns into the in-app and email notification. The 48-hour hold is fixed, not configurable.
+
+| Variable                                  | Default  | Notes                                                                                          |
+| ----------------------------------------- | -------- | ---------------------------------------------------------------------------------------------- |
+| `APPLICATION_WAITLIST_INVITE_INTERVAL_MS` | `300000` | `services/applications/src/config.ts`. How often the job expires invites and fills slots (5m). |
+
 ## Weekly digest email (ADS-1270, `services/notifications/src/config.ts`)
 
 A scheduled, cross-instance-claimed job (`services/notifications/src/jobs/weekly-digest.ts`, registered on the shared `@adopt-dont-shop/scheduler` in `index.ts`) emails each consented user a summary of their still-available favourited pets and in-progress applications. Cadence and consent are product decisions, not env knobs — only the on/off switch is configurable:

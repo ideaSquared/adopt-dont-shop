@@ -37,6 +37,7 @@ import type {
 import type { ApplicationCommand, Reference } from '../domain/index.js';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
+import { assertSlotAvailable, lockPetCapacity, readPetCapacity } from './application-capacity.js';
 import { requireDraftScope, runCommand, runCreateCommand } from './command-runner.js';
 import { loadAggregate } from './event-store.js';
 import type { PetsClient } from './pets-client.js';
@@ -94,6 +95,11 @@ export function makeStartDraft(
     if (strandedDraftId !== undefined) {
       return { application: stateToProto(await loadAggregate(deps.pool, strandedDraftId)) };
     }
+
+    // Not authoritative (SubmitDraft is, under a lock): this only stops an adopter investing in a
+    // form for a pet that has no free slot. An existing draft is resumed above and stays saved.
+    const { maxOpenApplications } = await readPetCapacity(petsClient, req.petId);
+    await assertSlotAvailable(deps.pool, req.petId, req.adopterId, maxOpenApplications);
 
     const command: ApplicationCommand = {
       type: 'startDraft',
@@ -209,49 +215,72 @@ export async function saveDraftAnswers(
 
 // --- SubmitDraft -----------------------------------------------------
 
-export async function submitDraft(
+export function makeSubmitDraft(
+  petsClient: PetsClient
+): (
   deps: HandlerDeps,
   principal: Principal,
   req: SubmitDraftRequest
-): Promise<SubmitDraftResponse> {
-  if (!requirePermission(principal, APPLICATIONS_UPDATE)) {
-    throw new HandlerError('PERMISSION_DENIED', `'${APPLICATIONS_UPDATE}' required`);
-  }
-  if (req.applicationId === undefined || req.applicationId === '') {
-    throw new HandlerError('INVALID_ARGUMENT', 'application_id is required');
-  }
+) => Promise<SubmitDraftResponse> {
+  return async function submitDraft(deps, principal, req) {
+    if (!requirePermission(principal, APPLICATIONS_UPDATE)) {
+      throw new HandlerError('PERMISSION_DENIED', `'${APPLICATIONS_UPDATE}' required`);
+    }
+    if (req.applicationId === undefined || req.applicationId === '') {
+      throw new HandlerError('INVALID_ARGUMENT', 'application_id is required');
+    }
 
-  const command: ApplicationCommand = {
-    type: 'submitDraft',
-    expectedVersion: req.expectedVersion,
-    at: new Date().toISOString(),
-  };
+    const command: ApplicationCommand = {
+      type: 'submitDraft',
+      expectedVersion: req.expectedVersion,
+      at: new Date().toISOString(),
+    };
 
-  const state = await runCommand(
-    deps,
-    req.applicationId,
-    command,
-    principal.userId,
-    s => ({
-      type: 'applications.submitted',
-      id: req.applicationId,
-      payload: {
-        applicationId: req.applicationId,
-        adopterId: s.adopterId,
-        petId: s.petId,
-        rescueId: s.rescueId,
-        submittedAt: s.submittedAt,
-        // service.moderation scans this for disallowed content. Only the
-        // why-adopt free text rides the event: it is the open prose answer,
-        // with no contact details, and it keeps PII in the outbox and
-        // JetStream to a minimum.
-        ...whyAdoptOf(s.answers),
+    const state = await runCommand(
+      deps,
+      req.applicationId,
+      command,
+      principal.userId,
+      s => ({
+        type: 'applications.submitted',
+        id: req.applicationId,
+        payload: {
+          applicationId: req.applicationId,
+          adopterId: s.adopterId,
+          petId: s.petId,
+          rescueId: s.rescueId,
+          submittedAt: s.submittedAt,
+          // service.moderation scans this for disallowed content. Only the
+          // why-adopt free text rides the event: it is the open prose answer,
+          // with no contact details, and it keeps PII in the outbox and
+          // JetStream to a minimum.
+          ...whyAdoptOf(s.answers),
+        },
+      }),
+      s => requireDraftScope(principal, APPLICATIONS_UPDATE, s),
+      undefined,
+      // The adopter's active waitlist entry (if any) is spent by submitting.
+      async (client, s) => {
+        await client.query(
+          `UPDATE application_waitlist_entries SET status = 'converted'
+            WHERE pet_id = $1 AND user_id = $2 AND status IN ('waiting', 'invited')`,
+          [s.petId, s.adopterId]
+        );
       },
-    }),
-    s => requireDraftScope(principal, APPLICATIONS_UPDATE, s)
-  );
+      // The authoritative application-cap check (#1915). The pets lookup comes first so the
+      // advisory lock is not held across a network call; with no cap nothing is locked.
+      async (client, s) => {
+        const { maxOpenApplications } = await readPetCapacity(petsClient, s.petId);
+        if (maxOpenApplications === null) {
+          return;
+        }
+        await lockPetCapacity(client, s.petId);
+        await assertSlotAvailable(client, s.petId, s.adopterId, maxOpenApplications);
+      }
+    );
 
-  return { application: stateToProto(state) };
+    return { application: stateToProto(state) };
+  };
 }
 
 // --- Helpers ---------------------------------------------------------

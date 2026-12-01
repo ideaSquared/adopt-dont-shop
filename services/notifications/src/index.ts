@@ -122,6 +122,7 @@ const main = async (): Promise<void> => {
       logger,
       petsClient,
       rescueClient,
+      frontendUrl: config.frontendUrl,
       authEmail: {
         frontendUrl: config.frontendUrl,
         rescueAppUrl: config.rescueAppUrl,

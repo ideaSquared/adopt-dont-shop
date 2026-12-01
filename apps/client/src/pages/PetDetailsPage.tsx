@@ -1,4 +1,5 @@
 import { useAuth } from '@adopt-dont-shop/lib.auth';
+import { WaitlistApplyCta } from '@/components/waitlist/WaitlistApplyCta';
 import { useChat } from '@/contexts/ChatContext';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { useStatsig } from '@/hooks/useStatsig';
@@ -600,13 +601,23 @@ export const PetDetailsPage: React.FC<PetDetailsPageProps> = () => {
                   )}
                   <div className='actions'>
                     {pet.status === 'available' &&
-                      renderApplyCta({
-                        isAuthenticated,
-                        isUnverified,
-                        verificationTooltip,
-                        petId: pet.pet_id,
-                        onApplyClick: handleApplyClick,
-                      })}
+                      (() => {
+                        const applyCta = renderApplyCta({
+                          isAuthenticated,
+                          isUnverified,
+                          verificationTooltip,
+                          petId: pet.pet_id,
+                          onApplyClick: handleApplyClick,
+                        });
+                        return (
+                          <WaitlistApplyCta
+                            petId={pet.pet_id}
+                            isAuthenticated={isAuthenticated}
+                            isUnverified={isUnverified}
+                            applyCta={applyCta}
+                          />
+                        );
+                      })()}
                     {pet.rescue_id &&
                       renderContactCta({
                         isAuthenticated,

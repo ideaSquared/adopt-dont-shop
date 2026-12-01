@@ -7,7 +7,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { AdoptionFeeStringSchema, PetCreateDataSchema, PetSchema } from './schemas';
+import {
+  AdoptionFeeStringSchema,
+  PetCreateDataSchema,
+  PetSchema,
+  PetUpdateDataSchema,
+} from './schemas';
 
 describe('AdoptionFeeStringSchema', () => {
   it.each(['0', '150', '150.0', '150.5', '150.00', '0.99'])('accepts %s', (value) => {
@@ -64,5 +69,26 @@ describe('PetSchema images', () => {
 
   it('accepts images in the shape the gateway returns', () => {
     expect(PetSchema.safeParse(gatewayPet).success).toBe(true);
+  });
+
+  it('keeps the application cap the gateway returns to staff', () => {
+    const parsed = PetSchema.parse({ ...gatewayPet, max_open_applications: 5 });
+    expect(parsed.max_open_applications).toBe(5);
+  });
+
+  it('reads a pet with no cap', () => {
+    const parsed = PetSchema.parse({ ...gatewayPet, max_open_applications: null });
+    expect(parsed.max_open_applications).toBeNull();
+  });
+});
+
+describe('PetUpdateDataSchema application cap', () => {
+  it('accepts a cap and null to remove it', () => {
+    expect(PetUpdateDataSchema.safeParse({ max_open_applications: 3 }).success).toBe(true);
+    expect(PetUpdateDataSchema.safeParse({ max_open_applications: null }).success).toBe(true);
+  });
+
+  it.each([0, -1, 1.5])('rejects %s', (value) => {
+    expect(PetUpdateDataSchema.safeParse({ max_open_applications: value }).success).toBe(false);
   });
 });

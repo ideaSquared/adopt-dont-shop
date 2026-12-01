@@ -1,7 +1,11 @@
 // Thin adapter shim — delegates to @adopt-dont-shop/service-bootstrap
 // with the service name bound.
 
-import { adapt as adaptShared, HandlerError } from '@adopt-dont-shop/service-bootstrap';
+import {
+  adapt as adaptShared,
+  adaptUnauth as adaptUnauthShared,
+  HandlerError,
+} from '@adopt-dont-shop/service-bootstrap';
 
 import type { WithTransactionDeps } from '@adopt-dont-shop/events';
 import type { Principal } from '@adopt-dont-shop/authz';
@@ -19,4 +23,12 @@ export function adapt<Req, Res>(
   opts: { deps: HandlerDeps; logger: ServiceLogger }
 ): (call: ServerUnaryCall<Req, Res>, callback: sendUnaryData<Res>) => void {
   return adaptShared<HandlerDeps, Req, Res>(SERVICE_NAME, handler, opts);
+}
+
+// Public reads: the principal is passed through when present, null when absent.
+export function adaptUnauth<Req, Res>(
+  handler: (deps: HandlerDeps, principal: Principal | null, req: Req) => Promise<Res>,
+  opts: { deps: HandlerDeps; logger: ServiceLogger }
+): (call: ServerUnaryCall<Req, Res>, callback: sendUnaryData<Res>) => void {
+  return adaptUnauthShared<HandlerDeps, Req, Res>(SERVICE_NAME, handler, opts);
 }

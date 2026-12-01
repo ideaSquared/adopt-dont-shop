@@ -126,6 +126,8 @@ export const PetSchema = z.object({
   featured: z.boolean().optional(),
   priority_listing: z.boolean().optional(),
   adoption_fee: z.string().optional(),
+  // Cap on open applications; null or absent means no cap. Staff-only field.
+  max_open_applications: z.number().int().positive().nullable().optional(),
   special_needs: z.boolean().optional(),
   special_needs_description: z.string().optional(),
   house_trained: z.boolean().optional(),
@@ -280,6 +282,8 @@ export const PetCreateDataSchema = z.object({
 
 export const PetUpdateDataSchema = z.object({
   name: z.string().optional(),
+  // null removes the cap.
+  max_open_applications: z.number().int().positive().nullable().optional(),
   type: PetTypeSchema.optional(),
   breed: z.string().optional(),
   secondaryBreed: z.string().optional(),

@@ -59,6 +59,12 @@ export type ApplicationsConfig = {
     // Max rows nudged per transaction.
     batchSize: number;
   };
+  // Waitlist invite expiry + safety net (#1918) — see
+  // src/jobs/application-waitlist-invites.ts. The 48-hour invite hold is a product decision, not
+  // an env knob; only how often the job looks for expired invites and unfilled slots is.
+  applicationWaitlistInvites: {
+    intervalMs: number;
+  };
 };
 
 const DEFAULT_PORT = 5005;
@@ -72,6 +78,7 @@ const DEFAULT_APPLICATION_DRAFT_PURGE_BATCH_SIZE = 500;
 const DEFAULT_APPLICATION_STAFF_NUDGE_INTERVAL_MS = 60 * 60 * 1000;
 const DEFAULT_APPLICATION_STAFF_NUDGE_INACTIVITY_DAYS = 3;
 const DEFAULT_APPLICATION_STAFF_NUDGE_BATCH_SIZE = 200;
+const DEFAULT_APPLICATION_WAITLIST_INVITE_INTERVAL_MS = 5 * 60 * 1000;
 
 export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ApplicationsConfig => {
   const port = parsePort(env.APPLICATIONS_PORT, DEFAULT_PORT, 'APPLICATIONS_PORT');
@@ -110,6 +117,12 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ApplicationsCo
     'APPLICATION_STAFF_NUDGE_BATCH_SIZE'
   );
 
+  const applicationWaitlistInviteIntervalMs = parsePort(
+    env.APPLICATION_WAITLIST_INVITE_INTERVAL_MS,
+    DEFAULT_APPLICATION_WAITLIST_INVITE_INTERVAL_MS,
+    'APPLICATION_WAITLIST_INVITE_INTERVAL_MS'
+  );
+
   return {
     port,
     grpcPort,
@@ -127,6 +140,9 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ApplicationsCo
       intervalMs: applicationStaffNudgeIntervalMs,
       inactivityDays: applicationStaffNudgeInactivityDays,
       batchSize: applicationStaffNudgeBatchSize,
+    },
+    applicationWaitlistInvites: {
+      intervalMs: applicationWaitlistInviteIntervalMs,
     },
   };
 };

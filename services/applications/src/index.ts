@@ -19,6 +19,7 @@ import { startGrpcServer, type RunningGrpcServer } from './grpc/server.js';
 import { purgeExpiredApplicationDrafts } from './jobs/application-draft-retention.js';
 import { backfillApplicationPetSearchFields } from './jobs/application-pet-search-fields.js';
 import { sendApplicationStaffNudges } from './jobs/application-staff-nudge.js';
+import { processWaitlistInvites } from './jobs/application-waitlist-invites.js';
 import { registerApplicantUpdatesSubscriber } from './nats/applicant-updates.js';
 import { registerPetUpdatesSubscriber } from './nats/pet-updates.js';
 
@@ -134,6 +135,19 @@ const main = async (): Promise<void> => {
               batchSize: config.applicationStaffNudge.batchSize,
             });
             logger.info('application-staff-nudge complete', { nudgedCount });
+          },
+        },
+        {
+          name: 'application-waitlist-invites',
+          intervalMs: config.applicationWaitlistInvites.intervalMs,
+          runOnStart: true,
+          run: async () => {
+            const { expiredCount, invitedCount } = await processWaitlistInvites(
+              purgeDeps,
+              petsClient,
+              logger
+            );
+            logger.info('application-waitlist-invites complete', { expiredCount, invitedCount });
           },
         },
       ],

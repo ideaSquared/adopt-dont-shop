@@ -18,7 +18,7 @@ import type { Permission, UserId } from '@adopt-dont-shop/lib.types';
 import { makeNatsDouble, testPrincipal, withTestDatabase } from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from './adapter.js';
-import { makeStartDraft, submitDraft } from './handlers.js';
+import { makeStartDraft, makeSubmitDraft } from './handlers.js';
 import type { PetsClient } from './pets-client.js';
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
@@ -45,6 +45,7 @@ const makeAdopter = () => {
 // Only getPet is used by StartDraft; the cast is for the unused gRPC surface.
 const petsClient = { getPet: vi.fn().mockResolvedValue({ pet: { rescueId: RESCUE_ID } }) };
 const startDraft = makeStartDraft(petsClient as unknown as PetsClient);
+const submitDraft = makeSubmitDraft(petsClient as unknown as PetsClient);
 
 const countRows = async (pool: HandlerDeps['pool'], table: string): Promise<number> => {
   const { rows } = await pool.query<{ n: string }>(`SELECT count(*) AS n FROM ${table}`);

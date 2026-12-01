@@ -42,6 +42,7 @@ import type {
   ApplicationRejectedEvent,
   ApplicationStaffNudgeDueEvent,
   ApplicationSubmittedEvent,
+  ApplicationWaitlistInvitedEvent,
   AuthAccountDeletionRequestedEvent,
   AuthRescueRegistrationAttemptedEvent,
   AuthRoleAssignedEvent,
@@ -70,6 +71,9 @@ export type RegisterSubscribersOptions = {
   // authGrpcUrl. The wire path stays subscribed either way.
   petsClient?: PetsFavoritersClient;
   rescueClient?: RescueStaffClient;
+  // Client app origin (FRONTEND_URL) for links in notifications and their
+  // emails. Required by the applications.waitlistInvited subscriber.
+  frontendUrl?: string;
   // When set, also sends the verification and password-reset emails.
   authEmail?: AuthEmailConfig;
 };
@@ -145,7 +149,7 @@ const defineRoute = <TPayload>(
 // the module is fully initialised, so its forward reference is safe.
 
 export const registerSubscribers = (opts: RegisterSubscribersOptions): SubscriptionHandle[] => {
-  const { nats, deps, logger, petsClient, rescueClient, authEmail } = opts;
+  const { nats, deps, logger, petsClient, rescueClient, frontendUrl, authEmail } = opts;
 
   const onError = (err: unknown, ctx: { subject: string }): void => {
     logger.error('subscriber handler failed', { subject: ctx.subject }, err);
@@ -365,6 +369,41 @@ export const registerSubscribers = (opts: RegisterSubscribersOptions): Subscript
         if (failed > 0) {
           throw new Error('applications.staffNudgeDue: notification create failed for some staff');
         }
+      }
+    )
+  );
+
+  // applications.waitlistInvited — tell the invited adopter a spot opened. The
+  // in-app row is email-worthy (application_status), so the email channel
+  // adapter mails it too, gated by the same preferences. The pet name is
+  // decoration: when the pets client is absent or the lookup fails the
+  // notification still goes out with a generic title. Redelivery is a no-op
+  // via the subject-scoped dedup claim.
+  subscriptions.push(
+    subscribe<ApplicationWaitlistInvitedEvent>(
+      nats,
+      {
+        subject: 'applications.waitlistInvited',
+        durable: durableFor('applications.waitlistInvited'),
+        onError,
+      },
+      async (payload, meta) => {
+        if (!payload.userId || !payload.petId || !formatInviteExpiry(payload.inviteExpiresAt)) {
+          throw new Error('applications.waitlistInvited: malformed payload');
+        }
+        if (!frontendUrl) {
+          logger.warn('applications.waitlistInvited skipped — no FRONTEND_URL configured', {
+            petId: payload.petId,
+          });
+          return;
+        }
+        const petName = await petsClient?.getPetName(payload.petId).catch(() => null);
+        await createNotification(
+          deps,
+          SYSTEM_PRINCIPAL,
+          buildApplicationWaitlistInvitedCreate(payload, petName ?? null, frontendUrl),
+          dedupFor('applications.waitlistInvited', meta)
+        );
       }
     )
   );
@@ -678,6 +717,61 @@ export const buildApplicationStaffNudgeDueCreate = (
     NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_APPLICATION,
   relatedEntityId: event.applicationId,
 });
+
+// "2 December 2026 at 14:30 GMT" — UK local time per the uk-localization
+// skill (DST-aware zone abbreviation), independent of the server's locale.
+// undefined for a missing or unparseable timestamp.
+const formatInviteExpiry = (iso: string | undefined): string | undefined => {
+  const date = new Date(iso ?? '');
+  if (Number.isNaN(date.getTime())) {
+    return undefined;
+  }
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZoneName: 'short',
+  }).formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find(p => p.type === type)?.value ?? '';
+  return `${part('day')} ${part('month')} ${part('year')} at ${part('hour')}:${part('minute')} ${part('timeZoneName')}`;
+};
+
+// applications.waitlistInvited — the adopter's slot is held until the invite
+// expires. `actionUrl` (the pet's page in the client app) rides in data_json:
+// the SPA deep-links from it and the email channel adapter renders it as the
+// link in the email.
+export const buildApplicationWaitlistInvitedCreate = (
+  event: ApplicationWaitlistInvitedEvent,
+  petName: string | null,
+  frontendUrl: string
+): CreateNotificationRequest => {
+  const name = petName ?? 'a pet you are waiting for';
+  const expiry = formatInviteExpiry(event.inviteExpiresAt) ?? event.inviteExpiresAt;
+  return {
+    userId: event.userId,
+    type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_APPLICATION_STATUS,
+    channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+    priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_HIGH,
+    title: `A spot opened for ${name}`,
+    message: `A place for ${name} is being held for you until ${expiry}. Apply before then to secure it.`,
+    dataJson: JSON.stringify({
+      entryId: event.entryId,
+      petId: event.petId,
+      rescueId: event.rescueId,
+      inviteExpiresAt: event.inviteExpiresAt,
+      actionUrl: `${frontendUrl.replace(/\/+$/, '')}/pets/${encodeURIComponent(event.petId)}`,
+    }),
+    templateVariablesJson: '{}',
+    relatedEntityType:
+      NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_PET,
+    relatedEntityId: event.petId,
+  };
+};
 
 // auth.userLoggedIn — security notification. We surface the IP +
 // user agent so the user can spot unrecognised sign-ins; the message
