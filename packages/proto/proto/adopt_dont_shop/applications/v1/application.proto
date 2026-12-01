@@ -249,6 +249,33 @@ service ApplicationService {
   rpc GetAgreementSettings(GetAgreementSettingsRequest) returns (GetAgreementSettingsResponse);
 
   rpc UpdateAgreementSettings(UpdateAgreementSettingsRequest) returns (UpdateAgreementSettingsResponse);
+
+  // --- Application cap waitlist (issue #1916, parent #1760) -------------
+  //
+  // A pet with max_open_applications set stops accepting applications once
+  // that many are open (submitted, under_review, home_visit_scheduled,
+  // home_visit_completed). Adopters can then queue, first come first
+  // served, up to 10 active entries per pet.
+
+  // Caller joins the waitlist for a pet at its cap. Idempotent for an
+  // adopter already waiting or invited. FAILED_PRECONDITION when the pet is
+  // not at its cap, the caller has an open application for it, or the
+  // waitlist is full.
+  rpc JoinWaitlist(JoinWaitlistRequest) returns (JoinWaitlistResponse);
+
+  // Caller leaves the waitlist for a pet. Idempotent.
+  rpc LeaveWaitlist(LeaveWaitlistRequest) returns (LeaveWaitlistResponse);
+
+  // Caller's own active entry and 1-based position for a pet, if any.
+  rpc GetMyWaitlistPosition(GetMyWaitlistPositionRequest) returns (GetMyWaitlistPositionResponse);
+
+  // Active entries for a pet, oldest first, plus the cap and open count.
+  // Requires applications.read scoped to the pet's rescue.
+  rpc ListWaitlist(ListWaitlistRequest) returns (ListWaitlistResponse);
+
+  // Public-safe: only whether the pet has stopped accepting applications.
+  // Never exposes counts or the cap.
+  rpc GetPetApplicationCapacity(GetPetApplicationCapacityRequest) returns (GetPetApplicationCapacityResponse);
 }
 
 // --- ENUMs — value lists mirror the Postgres types verbatim ----------
@@ -959,4 +986,76 @@ message UpdateAgreementSettingsRequest {
 
 message UpdateAgreementSettingsResponse {
   AgreementSettings settings = 1;
+}
+
+// --- Application cap waitlist ------------------------------------------
+
+enum WaitlistEntryStatus {
+  WAITLIST_ENTRY_STATUS_UNSPECIFIED = 0;
+  WAITLIST_ENTRY_STATUS_WAITING = 1;
+  // A slot opened and is reserved for this adopter until invite_expires_at.
+  WAITLIST_ENTRY_STATUS_INVITED = 2;
+  // The adopter submitted an application.
+  WAITLIST_ENTRY_STATUS_CONVERTED = 3;
+  WAITLIST_ENTRY_STATUS_LEFT = 4;
+  // The invite went unanswered and passed to the next adopter.
+  WAITLIST_ENTRY_STATUS_EXPIRED = 5;
+}
+
+message WaitlistEntry {
+  string entry_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string pet_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string user_id = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  WaitlistEntryStatus status = 5;
+  string created_at = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string invited_at = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string invite_expires_at = 8 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message JoinWaitlistRequest {
+  string pet_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message JoinWaitlistResponse {
+  WaitlistEntry entry = 1;
+  // 1-based place among the pet's active (waiting or invited) entries.
+  int32 position = 2;
+}
+
+message LeaveWaitlistRequest {
+  string pet_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message LeaveWaitlistResponse {}
+
+message GetMyWaitlistPositionRequest {
+  string pet_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetMyWaitlistPositionResponse {
+  // Unset when the caller has no active entry for the pet.
+  optional WaitlistEntry entry = 1;
+  // 1-based; 0 when entry is unset.
+  int32 position = 2;
+}
+
+message ListWaitlistRequest {
+  string pet_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ListWaitlistResponse {
+  // Active (waiting or invited) entries, oldest first.
+  repeated WaitlistEntry entries = 1;
+  int32 open_application_count = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Unset when the pet has no cap.
+  optional int32 max_open_applications = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetPetApplicationCapacityRequest {
+  string pet_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetPetApplicationCapacityResponse {
+  bool applications_paused = 1;
 }

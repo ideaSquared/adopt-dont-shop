@@ -149,6 +149,66 @@ export function homeVisitOutcomeToJSON(object: HomeVisitOutcome): string {
   }
 }
 
+export enum WaitlistEntryStatus {
+  WAITLIST_ENTRY_STATUS_UNSPECIFIED = 0,
+  WAITLIST_ENTRY_STATUS_WAITING = 1,
+  /** WAITLIST_ENTRY_STATUS_INVITED - A slot opened and is reserved for this adopter until invite_expires_at. */
+  WAITLIST_ENTRY_STATUS_INVITED = 2,
+  /** WAITLIST_ENTRY_STATUS_CONVERTED - The adopter submitted an application. */
+  WAITLIST_ENTRY_STATUS_CONVERTED = 3,
+  WAITLIST_ENTRY_STATUS_LEFT = 4,
+  /** WAITLIST_ENTRY_STATUS_EXPIRED - The invite went unanswered and passed to the next adopter. */
+  WAITLIST_ENTRY_STATUS_EXPIRED = 5,
+  UNRECOGNIZED = -1,
+}
+
+export function waitlistEntryStatusFromJSON(object: any): WaitlistEntryStatus {
+  switch (object) {
+    case 0:
+    case "WAITLIST_ENTRY_STATUS_UNSPECIFIED":
+      return WaitlistEntryStatus.WAITLIST_ENTRY_STATUS_UNSPECIFIED;
+    case 1:
+    case "WAITLIST_ENTRY_STATUS_WAITING":
+      return WaitlistEntryStatus.WAITLIST_ENTRY_STATUS_WAITING;
+    case 2:
+    case "WAITLIST_ENTRY_STATUS_INVITED":
+      return WaitlistEntryStatus.WAITLIST_ENTRY_STATUS_INVITED;
+    case 3:
+    case "WAITLIST_ENTRY_STATUS_CONVERTED":
+      return WaitlistEntryStatus.WAITLIST_ENTRY_STATUS_CONVERTED;
+    case 4:
+    case "WAITLIST_ENTRY_STATUS_LEFT":
+      return WaitlistEntryStatus.WAITLIST_ENTRY_STATUS_LEFT;
+    case 5:
+    case "WAITLIST_ENTRY_STATUS_EXPIRED":
+      return WaitlistEntryStatus.WAITLIST_ENTRY_STATUS_EXPIRED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return WaitlistEntryStatus.UNRECOGNIZED;
+  }
+}
+
+export function waitlistEntryStatusToJSON(object: WaitlistEntryStatus): string {
+  switch (object) {
+    case WaitlistEntryStatus.WAITLIST_ENTRY_STATUS_UNSPECIFIED:
+      return "WAITLIST_ENTRY_STATUS_UNSPECIFIED";
+    case WaitlistEntryStatus.WAITLIST_ENTRY_STATUS_WAITING:
+      return "WAITLIST_ENTRY_STATUS_WAITING";
+    case WaitlistEntryStatus.WAITLIST_ENTRY_STATUS_INVITED:
+      return "WAITLIST_ENTRY_STATUS_INVITED";
+    case WaitlistEntryStatus.WAITLIST_ENTRY_STATUS_CONVERTED:
+      return "WAITLIST_ENTRY_STATUS_CONVERTED";
+    case WaitlistEntryStatus.WAITLIST_ENTRY_STATUS_LEFT:
+      return "WAITLIST_ENTRY_STATUS_LEFT";
+    case WaitlistEntryStatus.WAITLIST_ENTRY_STATUS_EXPIRED:
+      return "WAITLIST_ENTRY_STATUS_EXPIRED";
+    case WaitlistEntryStatus.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export interface Application {
   applicationId: string;
   adopterId: string;
@@ -901,6 +961,69 @@ export interface UpdateAgreementSettingsRequest {
 
 export interface UpdateAgreementSettingsResponse {
   settings?: AgreementSettings | undefined;
+}
+
+export interface WaitlistEntry {
+  entryId: string;
+  petId: string;
+  rescueId: string;
+  userId: string;
+  status: WaitlistEntryStatus;
+  createdAt: string;
+  invitedAt?: string | undefined;
+  inviteExpiresAt?: string | undefined;
+}
+
+export interface JoinWaitlistRequest {
+  petId: string;
+}
+
+export interface JoinWaitlistResponse {
+  entry?:
+    | WaitlistEntry
+    | undefined;
+  /** 1-based place among the pet's active (waiting or invited) entries. */
+  position: number;
+}
+
+export interface LeaveWaitlistRequest {
+  petId: string;
+}
+
+export interface LeaveWaitlistResponse {
+}
+
+export interface GetMyWaitlistPositionRequest {
+  petId: string;
+}
+
+export interface GetMyWaitlistPositionResponse {
+  /** Unset when the caller has no active entry for the pet. */
+  entry?:
+    | WaitlistEntry
+    | undefined;
+  /** 1-based; 0 when entry is unset. */
+  position: number;
+}
+
+export interface ListWaitlistRequest {
+  petId: string;
+}
+
+export interface ListWaitlistResponse {
+  /** Active (waiting or invited) entries, oldest first. */
+  entries: WaitlistEntry[];
+  openApplicationCount: number;
+  /** Unset when the pet has no cap. */
+  maxOpenApplications?: number | undefined;
+}
+
+export interface GetPetApplicationCapacityRequest {
+  petId: string;
+}
+
+export interface GetPetApplicationCapacityResponse {
+  applicationsPaused: boolean;
 }
 
 function createBaseApplication(): Application {
@@ -10482,6 +10605,1009 @@ export const UpdateAgreementSettingsResponse: MessageFns<UpdateAgreementSettings
   },
 };
 
+function createBaseWaitlistEntry(): WaitlistEntry {
+  return {
+    entryId: "",
+    petId: "",
+    rescueId: "",
+    userId: "",
+    status: 0,
+    createdAt: "",
+    invitedAt: undefined,
+    inviteExpiresAt: undefined,
+  };
+}
+
+export const WaitlistEntry: MessageFns<WaitlistEntry> = {
+  encode(message: WaitlistEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.entryId !== "") {
+      writer.uint32(10).string(message.entryId);
+    }
+    if (message.petId !== "") {
+      writer.uint32(18).string(message.petId);
+    }
+    if (message.rescueId !== "") {
+      writer.uint32(26).string(message.rescueId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(34).string(message.userId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(40).int32(message.status);
+    }
+    if (message.createdAt !== "") {
+      writer.uint32(50).string(message.createdAt);
+    }
+    if (message.invitedAt !== undefined) {
+      writer.uint32(58).string(message.invitedAt);
+    }
+    if (message.inviteExpiresAt !== undefined) {
+      writer.uint32(66).string(message.inviteExpiresAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WaitlistEntry {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWaitlistEntry();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.entryId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.petId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.createdAt = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.invitedAt = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.inviteExpiresAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WaitlistEntry {
+    return {
+      entryId: isSet(object.entryId)
+        ? globalThis.String(object.entryId)
+        : isSet(object.entry_id)
+        ? globalThis.String(object.entry_id)
+        : "",
+      petId: isSet(object.petId)
+        ? globalThis.String(object.petId)
+        : isSet(object.pet_id)
+        ? globalThis.String(object.pet_id)
+        : "",
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      status: isSet(object.status) ? waitlistEntryStatusFromJSON(object.status) : 0,
+      createdAt: isSet(object.createdAt)
+        ? globalThis.String(object.createdAt)
+        : isSet(object.created_at)
+        ? globalThis.String(object.created_at)
+        : "",
+      invitedAt: isSet(object.invitedAt)
+        ? globalThis.String(object.invitedAt)
+        : isSet(object.invited_at)
+        ? globalThis.String(object.invited_at)
+        : undefined,
+      inviteExpiresAt: isSet(object.inviteExpiresAt)
+        ? globalThis.String(object.inviteExpiresAt)
+        : isSet(object.invite_expires_at)
+        ? globalThis.String(object.invite_expires_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: WaitlistEntry): unknown {
+    const obj: any = {};
+    if (message.entryId !== "") {
+      obj.entryId = message.entryId;
+    }
+    if (message.petId !== "") {
+      obj.petId = message.petId;
+    }
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.status !== 0) {
+      obj.status = waitlistEntryStatusToJSON(message.status);
+    }
+    if (message.createdAt !== "") {
+      obj.createdAt = message.createdAt;
+    }
+    if (message.invitedAt !== undefined) {
+      obj.invitedAt = message.invitedAt;
+    }
+    if (message.inviteExpiresAt !== undefined) {
+      obj.inviteExpiresAt = message.inviteExpiresAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<WaitlistEntry>, I>>(base?: I): WaitlistEntry {
+    return WaitlistEntry.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<WaitlistEntry>, I>>(object: I): WaitlistEntry {
+    const message = createBaseWaitlistEntry();
+    message.entryId = object.entryId ?? "";
+    message.petId = object.petId ?? "";
+    message.rescueId = object.rescueId ?? "";
+    message.userId = object.userId ?? "";
+    message.status = object.status ?? 0;
+    message.createdAt = object.createdAt ?? "";
+    message.invitedAt = object.invitedAt ?? undefined;
+    message.inviteExpiresAt = object.inviteExpiresAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseJoinWaitlistRequest(): JoinWaitlistRequest {
+  return { petId: "" };
+}
+
+export const JoinWaitlistRequest: MessageFns<JoinWaitlistRequest> = {
+  encode(message: JoinWaitlistRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.petId !== "") {
+      writer.uint32(10).string(message.petId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): JoinWaitlistRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseJoinWaitlistRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.petId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): JoinWaitlistRequest {
+    return {
+      petId: isSet(object.petId)
+        ? globalThis.String(object.petId)
+        : isSet(object.pet_id)
+        ? globalThis.String(object.pet_id)
+        : "",
+    };
+  },
+
+  toJSON(message: JoinWaitlistRequest): unknown {
+    const obj: any = {};
+    if (message.petId !== "") {
+      obj.petId = message.petId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<JoinWaitlistRequest>, I>>(base?: I): JoinWaitlistRequest {
+    return JoinWaitlistRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<JoinWaitlistRequest>, I>>(object: I): JoinWaitlistRequest {
+    const message = createBaseJoinWaitlistRequest();
+    message.petId = object.petId ?? "";
+    return message;
+  },
+};
+
+function createBaseJoinWaitlistResponse(): JoinWaitlistResponse {
+  return { entry: undefined, position: 0 };
+}
+
+export const JoinWaitlistResponse: MessageFns<JoinWaitlistResponse> = {
+  encode(message: JoinWaitlistResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.entry !== undefined) {
+      WaitlistEntry.encode(message.entry, writer.uint32(10).fork()).join();
+    }
+    if (message.position !== 0) {
+      writer.uint32(16).int32(message.position);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): JoinWaitlistResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseJoinWaitlistResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.entry = WaitlistEntry.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.position = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): JoinWaitlistResponse {
+    return {
+      entry: isSet(object.entry) ? WaitlistEntry.fromJSON(object.entry) : undefined,
+      position: isSet(object.position) ? globalThis.Number(object.position) : 0,
+    };
+  },
+
+  toJSON(message: JoinWaitlistResponse): unknown {
+    const obj: any = {};
+    if (message.entry !== undefined) {
+      obj.entry = WaitlistEntry.toJSON(message.entry);
+    }
+    if (message.position !== 0) {
+      obj.position = Math.round(message.position);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<JoinWaitlistResponse>, I>>(base?: I): JoinWaitlistResponse {
+    return JoinWaitlistResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<JoinWaitlistResponse>, I>>(object: I): JoinWaitlistResponse {
+    const message = createBaseJoinWaitlistResponse();
+    message.entry = (object.entry !== undefined && object.entry !== null)
+      ? WaitlistEntry.fromPartial(object.entry)
+      : undefined;
+    message.position = object.position ?? 0;
+    return message;
+  },
+};
+
+function createBaseLeaveWaitlistRequest(): LeaveWaitlistRequest {
+  return { petId: "" };
+}
+
+export const LeaveWaitlistRequest: MessageFns<LeaveWaitlistRequest> = {
+  encode(message: LeaveWaitlistRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.petId !== "") {
+      writer.uint32(10).string(message.petId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LeaveWaitlistRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLeaveWaitlistRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.petId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LeaveWaitlistRequest {
+    return {
+      petId: isSet(object.petId)
+        ? globalThis.String(object.petId)
+        : isSet(object.pet_id)
+        ? globalThis.String(object.pet_id)
+        : "",
+    };
+  },
+
+  toJSON(message: LeaveWaitlistRequest): unknown {
+    const obj: any = {};
+    if (message.petId !== "") {
+      obj.petId = message.petId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<LeaveWaitlistRequest>, I>>(base?: I): LeaveWaitlistRequest {
+    return LeaveWaitlistRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<LeaveWaitlistRequest>, I>>(object: I): LeaveWaitlistRequest {
+    const message = createBaseLeaveWaitlistRequest();
+    message.petId = object.petId ?? "";
+    return message;
+  },
+};
+
+function createBaseLeaveWaitlistResponse(): LeaveWaitlistResponse {
+  return {};
+}
+
+export const LeaveWaitlistResponse: MessageFns<LeaveWaitlistResponse> = {
+  encode(_: LeaveWaitlistResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LeaveWaitlistResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLeaveWaitlistResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): LeaveWaitlistResponse {
+    return {};
+  },
+
+  toJSON(_: LeaveWaitlistResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<LeaveWaitlistResponse>, I>>(base?: I): LeaveWaitlistResponse {
+    return LeaveWaitlistResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<LeaveWaitlistResponse>, I>>(_: I): LeaveWaitlistResponse {
+    const message = createBaseLeaveWaitlistResponse();
+    return message;
+  },
+};
+
+function createBaseGetMyWaitlistPositionRequest(): GetMyWaitlistPositionRequest {
+  return { petId: "" };
+}
+
+export const GetMyWaitlistPositionRequest: MessageFns<GetMyWaitlistPositionRequest> = {
+  encode(message: GetMyWaitlistPositionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.petId !== "") {
+      writer.uint32(10).string(message.petId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetMyWaitlistPositionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetMyWaitlistPositionRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.petId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetMyWaitlistPositionRequest {
+    return {
+      petId: isSet(object.petId)
+        ? globalThis.String(object.petId)
+        : isSet(object.pet_id)
+        ? globalThis.String(object.pet_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetMyWaitlistPositionRequest): unknown {
+    const obj: any = {};
+    if (message.petId !== "") {
+      obj.petId = message.petId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetMyWaitlistPositionRequest>, I>>(base?: I): GetMyWaitlistPositionRequest {
+    return GetMyWaitlistPositionRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetMyWaitlistPositionRequest>, I>>(object: I): GetMyWaitlistPositionRequest {
+    const message = createBaseGetMyWaitlistPositionRequest();
+    message.petId = object.petId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetMyWaitlistPositionResponse(): GetMyWaitlistPositionResponse {
+  return { entry: undefined, position: 0 };
+}
+
+export const GetMyWaitlistPositionResponse: MessageFns<GetMyWaitlistPositionResponse> = {
+  encode(message: GetMyWaitlistPositionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.entry !== undefined) {
+      WaitlistEntry.encode(message.entry, writer.uint32(10).fork()).join();
+    }
+    if (message.position !== 0) {
+      writer.uint32(16).int32(message.position);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetMyWaitlistPositionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetMyWaitlistPositionResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.entry = WaitlistEntry.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.position = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetMyWaitlistPositionResponse {
+    return {
+      entry: isSet(object.entry) ? WaitlistEntry.fromJSON(object.entry) : undefined,
+      position: isSet(object.position) ? globalThis.Number(object.position) : 0,
+    };
+  },
+
+  toJSON(message: GetMyWaitlistPositionResponse): unknown {
+    const obj: any = {};
+    if (message.entry !== undefined) {
+      obj.entry = WaitlistEntry.toJSON(message.entry);
+    }
+    if (message.position !== 0) {
+      obj.position = Math.round(message.position);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetMyWaitlistPositionResponse>, I>>(base?: I): GetMyWaitlistPositionResponse {
+    return GetMyWaitlistPositionResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetMyWaitlistPositionResponse>, I>>(
+    object: I,
+  ): GetMyWaitlistPositionResponse {
+    const message = createBaseGetMyWaitlistPositionResponse();
+    message.entry = (object.entry !== undefined && object.entry !== null)
+      ? WaitlistEntry.fromPartial(object.entry)
+      : undefined;
+    message.position = object.position ?? 0;
+    return message;
+  },
+};
+
+function createBaseListWaitlistRequest(): ListWaitlistRequest {
+  return { petId: "" };
+}
+
+export const ListWaitlistRequest: MessageFns<ListWaitlistRequest> = {
+  encode(message: ListWaitlistRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.petId !== "") {
+      writer.uint32(10).string(message.petId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListWaitlistRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListWaitlistRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.petId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListWaitlistRequest {
+    return {
+      petId: isSet(object.petId)
+        ? globalThis.String(object.petId)
+        : isSet(object.pet_id)
+        ? globalThis.String(object.pet_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ListWaitlistRequest): unknown {
+    const obj: any = {};
+    if (message.petId !== "") {
+      obj.petId = message.petId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListWaitlistRequest>, I>>(base?: I): ListWaitlistRequest {
+    return ListWaitlistRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListWaitlistRequest>, I>>(object: I): ListWaitlistRequest {
+    const message = createBaseListWaitlistRequest();
+    message.petId = object.petId ?? "";
+    return message;
+  },
+};
+
+function createBaseListWaitlistResponse(): ListWaitlistResponse {
+  return { entries: [], openApplicationCount: 0, maxOpenApplications: undefined };
+}
+
+export const ListWaitlistResponse: MessageFns<ListWaitlistResponse> = {
+  encode(message: ListWaitlistResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.entries) {
+      WaitlistEntry.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.openApplicationCount !== 0) {
+      writer.uint32(16).int32(message.openApplicationCount);
+    }
+    if (message.maxOpenApplications !== undefined) {
+      writer.uint32(24).int32(message.maxOpenApplications);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListWaitlistResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListWaitlistResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.entries.push(WaitlistEntry.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.openApplicationCount = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.maxOpenApplications = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListWaitlistResponse {
+    return {
+      entries: globalThis.Array.isArray(object?.entries)
+        ? object.entries.map((e: any) => WaitlistEntry.fromJSON(e))
+        : [],
+      openApplicationCount: isSet(object.openApplicationCount)
+        ? globalThis.Number(object.openApplicationCount)
+        : isSet(object.open_application_count)
+        ? globalThis.Number(object.open_application_count)
+        : 0,
+      maxOpenApplications: isSet(object.maxOpenApplications)
+        ? globalThis.Number(object.maxOpenApplications)
+        : isSet(object.max_open_applications)
+        ? globalThis.Number(object.max_open_applications)
+        : undefined,
+    };
+  },
+
+  toJSON(message: ListWaitlistResponse): unknown {
+    const obj: any = {};
+    if (message.entries?.length) {
+      obj.entries = message.entries.map((e) => WaitlistEntry.toJSON(e));
+    }
+    if (message.openApplicationCount !== 0) {
+      obj.openApplicationCount = Math.round(message.openApplicationCount);
+    }
+    if (message.maxOpenApplications !== undefined) {
+      obj.maxOpenApplications = Math.round(message.maxOpenApplications);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListWaitlistResponse>, I>>(base?: I): ListWaitlistResponse {
+    return ListWaitlistResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListWaitlistResponse>, I>>(object: I): ListWaitlistResponse {
+    const message = createBaseListWaitlistResponse();
+    message.entries = object.entries?.map((e) => WaitlistEntry.fromPartial(e)) || [];
+    message.openApplicationCount = object.openApplicationCount ?? 0;
+    message.maxOpenApplications = object.maxOpenApplications ?? undefined;
+    return message;
+  },
+};
+
+function createBaseGetPetApplicationCapacityRequest(): GetPetApplicationCapacityRequest {
+  return { petId: "" };
+}
+
+export const GetPetApplicationCapacityRequest: MessageFns<GetPetApplicationCapacityRequest> = {
+  encode(message: GetPetApplicationCapacityRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.petId !== "") {
+      writer.uint32(10).string(message.petId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPetApplicationCapacityRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPetApplicationCapacityRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.petId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetPetApplicationCapacityRequest {
+    return {
+      petId: isSet(object.petId)
+        ? globalThis.String(object.petId)
+        : isSet(object.pet_id)
+        ? globalThis.String(object.pet_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetPetApplicationCapacityRequest): unknown {
+    const obj: any = {};
+    if (message.petId !== "") {
+      obj.petId = message.petId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetPetApplicationCapacityRequest>, I>>(
+    base?: I,
+  ): GetPetApplicationCapacityRequest {
+    return GetPetApplicationCapacityRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetPetApplicationCapacityRequest>, I>>(
+    object: I,
+  ): GetPetApplicationCapacityRequest {
+    const message = createBaseGetPetApplicationCapacityRequest();
+    message.petId = object.petId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetPetApplicationCapacityResponse(): GetPetApplicationCapacityResponse {
+  return { applicationsPaused: false };
+}
+
+export const GetPetApplicationCapacityResponse: MessageFns<GetPetApplicationCapacityResponse> = {
+  encode(message: GetPetApplicationCapacityResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationsPaused !== false) {
+      writer.uint32(8).bool(message.applicationsPaused);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPetApplicationCapacityResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPetApplicationCapacityResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.applicationsPaused = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetPetApplicationCapacityResponse {
+    return {
+      applicationsPaused: isSet(object.applicationsPaused)
+        ? globalThis.Boolean(object.applicationsPaused)
+        : isSet(object.applications_paused)
+        ? globalThis.Boolean(object.applications_paused)
+        : false,
+    };
+  },
+
+  toJSON(message: GetPetApplicationCapacityResponse): unknown {
+    const obj: any = {};
+    if (message.applicationsPaused !== false) {
+      obj.applicationsPaused = message.applicationsPaused;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetPetApplicationCapacityResponse>, I>>(
+    base?: I,
+  ): GetPetApplicationCapacityResponse {
+    return GetPetApplicationCapacityResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetPetApplicationCapacityResponse>, I>>(
+    object: I,
+  ): GetPetApplicationCapacityResponse {
+    const message = createBaseGetPetApplicationCapacityResponse();
+    message.applicationsPaused = object.applicationsPaused ?? false;
+    return message;
+  },
+};
+
 /**
  * ApplicationService is the gRPC contract for the applications
  * vertical — the EVENT-SOURCED extraction. Owns the `applications.*`
@@ -11069,6 +12195,76 @@ export const ApplicationServiceService = {
     responseDeserialize: (value: Buffer): UpdateAgreementSettingsResponse =>
       UpdateAgreementSettingsResponse.decode(value),
   },
+  /**
+   * Caller joins the waitlist for a pet at its cap. Idempotent for an
+   * adopter already waiting or invited. FAILED_PRECONDITION when the pet is
+   * not at its cap, the caller has an open application for it, or the
+   * waitlist is full.
+   */
+  joinWaitlist: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/JoinWaitlist" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: JoinWaitlistRequest): Buffer => Buffer.from(JoinWaitlistRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): JoinWaitlistRequest => JoinWaitlistRequest.decode(value),
+    responseSerialize: (value: JoinWaitlistResponse): Buffer =>
+      Buffer.from(JoinWaitlistResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): JoinWaitlistResponse => JoinWaitlistResponse.decode(value),
+  },
+  /** Caller leaves the waitlist for a pet. Idempotent. */
+  leaveWaitlist: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/LeaveWaitlist" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: LeaveWaitlistRequest): Buffer => Buffer.from(LeaveWaitlistRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): LeaveWaitlistRequest => LeaveWaitlistRequest.decode(value),
+    responseSerialize: (value: LeaveWaitlistResponse): Buffer =>
+      Buffer.from(LeaveWaitlistResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): LeaveWaitlistResponse => LeaveWaitlistResponse.decode(value),
+  },
+  /** Caller's own active entry and 1-based position for a pet, if any. */
+  getMyWaitlistPosition: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/GetMyWaitlistPosition" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetMyWaitlistPositionRequest): Buffer =>
+      Buffer.from(GetMyWaitlistPositionRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetMyWaitlistPositionRequest => GetMyWaitlistPositionRequest.decode(value),
+    responseSerialize: (value: GetMyWaitlistPositionResponse): Buffer =>
+      Buffer.from(GetMyWaitlistPositionResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetMyWaitlistPositionResponse => GetMyWaitlistPositionResponse.decode(value),
+  },
+  /**
+   * Active entries for a pet, oldest first, plus the cap and open count.
+   * Requires applications.read scoped to the pet's rescue.
+   */
+  listWaitlist: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/ListWaitlist" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListWaitlistRequest): Buffer => Buffer.from(ListWaitlistRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListWaitlistRequest => ListWaitlistRequest.decode(value),
+    responseSerialize: (value: ListWaitlistResponse): Buffer =>
+      Buffer.from(ListWaitlistResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListWaitlistResponse => ListWaitlistResponse.decode(value),
+  },
+  /**
+   * Public-safe: only whether the pet has stopped accepting applications.
+   * Never exposes counts or the cap.
+   */
+  getPetApplicationCapacity: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/GetPetApplicationCapacity" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetPetApplicationCapacityRequest): Buffer =>
+      Buffer.from(GetPetApplicationCapacityRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetPetApplicationCapacityRequest =>
+      GetPetApplicationCapacityRequest.decode(value),
+    responseSerialize: (value: GetPetApplicationCapacityResponse): Buffer =>
+      Buffer.from(GetPetApplicationCapacityResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetPetApplicationCapacityResponse =>
+      GetPetApplicationCapacityResponse.decode(value),
+  },
 } as const;
 
 export interface ApplicationServiceServer extends UntypedServiceImplementation {
@@ -11268,6 +12464,27 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
   >;
   getAgreementSettings: handleUnaryCall<GetAgreementSettingsRequest, GetAgreementSettingsResponse>;
   updateAgreementSettings: handleUnaryCall<UpdateAgreementSettingsRequest, UpdateAgreementSettingsResponse>;
+  /**
+   * Caller joins the waitlist for a pet at its cap. Idempotent for an
+   * adopter already waiting or invited. FAILED_PRECONDITION when the pet is
+   * not at its cap, the caller has an open application for it, or the
+   * waitlist is full.
+   */
+  joinWaitlist: handleUnaryCall<JoinWaitlistRequest, JoinWaitlistResponse>;
+  /** Caller leaves the waitlist for a pet. Idempotent. */
+  leaveWaitlist: handleUnaryCall<LeaveWaitlistRequest, LeaveWaitlistResponse>;
+  /** Caller's own active entry and 1-based position for a pet, if any. */
+  getMyWaitlistPosition: handleUnaryCall<GetMyWaitlistPositionRequest, GetMyWaitlistPositionResponse>;
+  /**
+   * Active entries for a pet, oldest first, plus the cap and open count.
+   * Requires applications.read scoped to the pet's rescue.
+   */
+  listWaitlist: handleUnaryCall<ListWaitlistRequest, ListWaitlistResponse>;
+  /**
+   * Public-safe: only whether the pet has stopped accepting applications.
+   * Never exposes counts or the cap.
+   */
+  getPetApplicationCapacity: handleUnaryCall<GetPetApplicationCapacityRequest, GetPetApplicationCapacityResponse>;
 }
 
 export interface ApplicationServiceClient extends Client {
@@ -11989,6 +13206,97 @@ export interface ApplicationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: UpdateAgreementSettingsResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Caller joins the waitlist for a pet at its cap. Idempotent for an
+   * adopter already waiting or invited. FAILED_PRECONDITION when the pet is
+   * not at its cap, the caller has an open application for it, or the
+   * waitlist is full.
+   */
+  joinWaitlist(
+    request: JoinWaitlistRequest,
+    callback: (error: ServiceError | null, response: JoinWaitlistResponse) => void,
+  ): ClientUnaryCall;
+  joinWaitlist(
+    request: JoinWaitlistRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: JoinWaitlistResponse) => void,
+  ): ClientUnaryCall;
+  joinWaitlist(
+    request: JoinWaitlistRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: JoinWaitlistResponse) => void,
+  ): ClientUnaryCall;
+  /** Caller leaves the waitlist for a pet. Idempotent. */
+  leaveWaitlist(
+    request: LeaveWaitlistRequest,
+    callback: (error: ServiceError | null, response: LeaveWaitlistResponse) => void,
+  ): ClientUnaryCall;
+  leaveWaitlist(
+    request: LeaveWaitlistRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: LeaveWaitlistResponse) => void,
+  ): ClientUnaryCall;
+  leaveWaitlist(
+    request: LeaveWaitlistRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: LeaveWaitlistResponse) => void,
+  ): ClientUnaryCall;
+  /** Caller's own active entry and 1-based position for a pet, if any. */
+  getMyWaitlistPosition(
+    request: GetMyWaitlistPositionRequest,
+    callback: (error: ServiceError | null, response: GetMyWaitlistPositionResponse) => void,
+  ): ClientUnaryCall;
+  getMyWaitlistPosition(
+    request: GetMyWaitlistPositionRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetMyWaitlistPositionResponse) => void,
+  ): ClientUnaryCall;
+  getMyWaitlistPosition(
+    request: GetMyWaitlistPositionRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetMyWaitlistPositionResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Active entries for a pet, oldest first, plus the cap and open count.
+   * Requires applications.read scoped to the pet's rescue.
+   */
+  listWaitlist(
+    request: ListWaitlistRequest,
+    callback: (error: ServiceError | null, response: ListWaitlistResponse) => void,
+  ): ClientUnaryCall;
+  listWaitlist(
+    request: ListWaitlistRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListWaitlistResponse) => void,
+  ): ClientUnaryCall;
+  listWaitlist(
+    request: ListWaitlistRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListWaitlistResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Public-safe: only whether the pet has stopped accepting applications.
+   * Never exposes counts or the cap.
+   */
+  getPetApplicationCapacity(
+    request: GetPetApplicationCapacityRequest,
+    callback: (error: ServiceError | null, response: GetPetApplicationCapacityResponse) => void,
+  ): ClientUnaryCall;
+  getPetApplicationCapacity(
+    request: GetPetApplicationCapacityRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetPetApplicationCapacityResponse) => void,
+  ): ClientUnaryCall;
+  getPetApplicationCapacity(
+    request: GetPetApplicationCapacityRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetPetApplicationCapacityResponse) => void,
   ): ClientUnaryCall;
 }
 
