@@ -156,13 +156,13 @@ globalStyle(`${filterGroup} input`, {
 
 globalStyle(`${filterGroup} select:focus-visible`, {
   outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-  outlineOffset: vars.border.width.base,
+  outlineOffset: vars.border.focusOffset,
   borderColor: vars.colors.primary,
 });
 
 globalStyle(`${filterGroup} input:focus-visible`, {
   outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-  outlineOffset: vars.border.width.base,
+  outlineOffset: vars.border.focusOffset,
   borderColor: vars.colors.primary,
 });
 
@@ -215,7 +215,7 @@ export const spinner = style({
   borderTop: `${vars.border.width.base} solid ${vars.colors.primary}`,
   borderRadius: vars.border.radius.pill,
   animationName: 'spin',
-  animationDuration: '1s',
+  animationDuration: vars.animations.duration.loopFast,
   animationTimingFunction: 'linear',
   animationIterationCount: 'infinite',
   marginBottom: vars.spacing['3'],

@@ -25,7 +25,7 @@ export const backLink = style({
     '&:hover': { color: vars.text.primary },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-      outlineOffset: '2px',
+      outlineOffset: vars.border.focusOffset,
       borderRadius: vars.border.radius.sm,
     },
   },

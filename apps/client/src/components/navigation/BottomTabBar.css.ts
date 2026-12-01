@@ -45,10 +45,10 @@ export const tabLinkBase = style({
   fontSize: vars.typography.size.xs,
   textDecoration: 'none',
   position: 'relative',
-  minHeight: '56px',
+  minHeight: vars.size.bottomNav,
   ':focus-visible': {
     outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-    outlineOffset: '-2px',
+    outlineOffset: `calc(-1 * ${vars.border.focusOffset})`,
   },
 });
 

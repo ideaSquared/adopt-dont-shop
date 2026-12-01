@@ -164,7 +164,7 @@ export const ageInput = style({
   },
   ':focus-visible': {
     outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
-    outlineOffset: '2px',
+    outlineOffset: vars.border.focusOffset,
   },
 });
 
@@ -182,7 +182,7 @@ export const ageInputNarrow = style({
   },
   ':focus-visible': {
     outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
-    outlineOffset: '2px',
+    outlineOffset: vars.border.focusOffset,
   },
 });
 

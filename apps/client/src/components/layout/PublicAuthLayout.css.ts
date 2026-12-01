@@ -23,7 +23,7 @@ export const logo = style({
   textDecoration: 'none',
   ':focus-visible': {
     outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-    outlineOffset: vars.border.width.base,
+    outlineOffset: vars.border.focusOffset,
     borderRadius: vars.border.radius.sm,
   },
 });
@@ -42,7 +42,7 @@ export const switchLink = style({
   },
   ':focus-visible': {
     outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-    outlineOffset: vars.border.width.base,
+    outlineOffset: vars.border.focusOffset,
     borderRadius: vars.border.radius.sm,
   },
 });

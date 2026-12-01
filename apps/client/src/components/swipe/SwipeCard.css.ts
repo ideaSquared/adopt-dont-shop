@@ -63,7 +63,7 @@ export const placeholderImage = style({
   alignItems: 'center',
   justifyContent: 'center',
   position: 'relative',
-  color: 'white',
+  color: vars.onMedia.text,
   textAlign: 'center',
 });
 
@@ -77,7 +77,7 @@ export const placeholderIconSpin = style({
   fontSize: vars.typography.size['7xl'],
   marginBottom: vars.spacing['3'],
   animationName: spinAnimation,
-  animationDuration: '2s',
+  animationDuration: vars.animations.duration.loop,
   animationTimingFunction: vars.animations.easing.linear,
   animationIterationCount: 'infinite',
   '@media': {
@@ -136,7 +136,7 @@ export const imageDot = recipe({
     flex: 1,
     height: '3px',
     borderRadius: vars.border.radius.sm,
-    background: 'rgba(255, 255, 255, 0.4)',
+    background: vars.onMedia.surface,
     transition: `background-color ${vars.transitions.fast}`,
     '@media': {
       '(prefers-reduced-motion: reduce)': { transition: 'none' },
@@ -144,7 +144,7 @@ export const imageDot = recipe({
   },
   variants: {
     active: {
-      true: { background: 'rgba(255, 255, 255, 0.95)' },
+      true: { background: vars.onMedia.textMuted },
       false: {},
     },
   },
@@ -154,8 +154,7 @@ export const imageDot = recipe({
 export const gradientScrim = style({
   position: 'absolute',
   inset: 0,
-  background:
-    'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.35) 65%, rgba(0,0,0,0.85) 100%)',
+  background: `linear-gradient(180deg, transparent 0%, transparent 45%, ${vars.onMedia.scrimSubtle} 65%, ${vars.onMedia.scrimStrong} 100%)`,
   pointerEvents: 'none',
   zIndex: 1,
 });
@@ -243,17 +242,17 @@ export const topBadge = recipe({
       },
       match: {
         background: vars.colors.successActive,
-        color: 'white',
+        color: vars.onMedia.text,
       },
       pawfect: {
         background: `linear-gradient(135deg, ${vars.colors.warningActive} 0%, ${vars.colors.warningHover} 100%)`,
-        color: 'white',
+        color: vars.onMedia.text,
         boxShadow: vars.shadows.lg,
         textShadow: `0 1px 2px ${vars.background.overlay}`,
       },
       locked: {
         background: vars.colors.gradientPrimary,
-        color: 'white',
+        color: vars.onMedia.text,
         border: 'none',
         cursor: 'pointer',
         pointerEvents: 'auto',
@@ -268,8 +267,8 @@ export const topBadge = recipe({
           boxShadow: vars.shadows.xl,
         },
         ':focus-visible': {
-          outline: `${vars.border.width.base} solid white`,
-          outlineOffset: vars.border.width.base,
+          outline: `${vars.border.width.base} solid ${vars.onMedia.text}`,
+          outlineOffset: vars.border.focusOffset,
         },
         '@media': {
           '(prefers-reduced-motion: reduce)': { transition: 'none' },
@@ -289,7 +288,7 @@ export const cardContent = style({
   flexDirection: 'column',
   gap: vars.spacing['2'],
   padding: vars.spacing['4'],
-  color: 'white',
+  color: vars.onMedia.text,
   zIndex: 2,
   pointerEvents: 'none',
 });
@@ -305,7 +304,7 @@ export const petName = style({
   fontSize: vars.typography.size['3xl'],
   fontWeight: vars.typography.weight.bold,
   margin: 0,
-  color: 'white',
+  color: vars.onMedia.text,
   letterSpacing: vars.typography.letterSpacing.tight,
   textShadow: `0 2px 8px ${vars.background.overlay}`,
   lineHeight: vars.typography.lineHeight.tight,
@@ -314,7 +313,7 @@ export const petName = style({
 export const petAge = style({
   fontSize: vars.typography.size.xl,
   fontWeight: vars.typography.weight.medium,
-  color: 'rgba(255, 255, 255, 0.92)',
+  color: vars.onMedia.textMuted,
   textShadow: `0 2px 8px ${vars.background.overlay}`,
 });
 
@@ -324,7 +323,7 @@ export const metaRow = style({
   alignItems: 'center',
   gap: `${vars.spacing['2']} ${vars.spacing['3']}`,
   fontSize: vars.typography.size.sm,
-  color: 'rgba(255, 255, 255, 0.95)',
+  color: vars.onMedia.textMuted,
   textShadow: `0 1px 4px ${vars.background.overlay}`,
 });
 
@@ -338,13 +337,13 @@ export const metaDot = style({
   width: '3px',
   height: '3px',
   borderRadius: vars.border.radius.pill,
-  background: 'rgba(255, 255, 255, 0.6)',
+  background: vars.onMedia.textMuted,
 });
 
 export const description = style({
   fontSize: vars.typography.size.sm,
   lineHeight: vars.typography.lineHeight.snug,
-  color: 'rgba(255, 255, 255, 0.92)',
+  color: vars.onMedia.textMuted,
   textShadow: `0 1px 4px ${vars.background.overlay}`,
   display: '-webkit-box',
   WebkitLineClamp: 2,
@@ -360,9 +359,9 @@ export const infoButton = style({
   width: '40px',
   height: '40px',
   borderRadius: vars.border.radius.pill,
-  background: 'rgba(255, 255, 255, 0.18)',
-  border: `${vars.border.width.thin} solid rgba(255, 255, 255, 0.3)`,
-  color: 'white',
+  background: vars.onMedia.surface,
+  border: `${vars.border.width.thin} solid ${vars.onMedia.surface}`,
+  color: vars.onMedia.text,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -373,7 +372,7 @@ export const infoButton = style({
   zIndex: 5,
   transition: `background-color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
   ':hover': {
-    background: 'rgba(255, 255, 255, 0.28)',
+    background: vars.onMedia.surface,
     transform: 'translateY(-2px)',
   },
   '@media': {
@@ -411,14 +410,14 @@ export const promptIcon = style({
 });
 
 export const promptTitle = style({
-  color: 'white',
+  color: vars.onMedia.text,
   fontSize: vars.typography.size.xl,
   marginBottom: vars.spacing['2'],
   fontWeight: vars.typography.weight.bold,
 });
 
 export const promptText = style({
-  color: 'rgba(255, 255, 255, 0.85)',
+  color: vars.onMedia.textMuted,
   fontSize: vars.typography.size.sm,
   lineHeight: vars.typography.lineHeight.normal,
   marginBottom: vars.spacing['4'],
@@ -427,7 +426,7 @@ export const promptText = style({
 
 export const promptButton = style({
   background: `linear-gradient(135deg, ${vars.colors.secondaryHover}, ${vars.colors.secondaryActive})`,
-  color: 'white',
+  color: vars.onMedia.text,
   border: 'none',
   padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
   borderRadius: vars.border.radius.pill,
@@ -454,7 +453,7 @@ export const activityLabel = style({
   gap: vars.spacing['1'],
   padding: `${vars.spacing['1']} ${vars.spacing['2']}`,
   background: vars.background.overlay,
-  color: 'white',
+  color: vars.onMedia.text,
   borderRadius: vars.border.radius.pill,
   fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.semibold,

@@ -151,7 +151,7 @@ export const floatingButton = style({
   boxShadow: vars.shadows.lg,
   transition: `transform ${vars.transitions.base}, box-shadow ${vars.transitions.base}`,
   animationName: `${pulse}, ${bounce}`,
-  animationDuration: '2s, 3s',
+  animationDuration: `${vars.animations.duration.loop}, ${vars.animations.duration.loopSlow}`,
   animationTimingFunction: vars.animations.easing.easeInOut,
   animationIterationCount: 'infinite',
   animationDelay: '0s, 1s',

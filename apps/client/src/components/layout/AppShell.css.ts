@@ -25,7 +25,7 @@ export const main = style({
 export const shellWithBottomNav = style({
   '@media': {
     [media.down('md')]: {
-      paddingBottom: 'calc(56px + env(safe-area-inset-bottom, 0px))',
+      paddingBottom: `calc(${vars.size.bottomNav} + env(safe-area-inset-bottom, 0px))`,
     },
   },
 });

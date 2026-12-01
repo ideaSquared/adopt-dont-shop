@@ -29,7 +29,7 @@ export const heroContainer = style({
   position: 'relative',
   overflow: 'hidden',
   padding: `${vars.spacing['7']} 0`,
-  color: 'white',
+  color: vars.onMedia.text,
   '::before': {
     content: '""',
     position: 'absolute',
@@ -131,7 +131,7 @@ export const primaryButton = style({
   // against white text at either stop — axe-core's smoke gate caught it
   // failing 4.5:1 AA. This darker pink pair clears ~5.8-9.4:1 at both ends.
   background: 'linear-gradient(45deg, #c2185b, #880e4f)',
-  color: 'white',
+  color: vars.onMedia.text,
   padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
   borderRadius: vars.border.radius.pill,
   textDecoration: 'none',
@@ -142,7 +142,7 @@ export const primaryButton = style({
   position: 'relative',
   overflow: 'hidden',
   animationName: pulse,
-  animationDuration: '3s',
+  animationDuration: vars.animations.duration.loopSlow,
   animationTimingFunction: vars.animations.easing.easeInOut,
   animationIterationCount: 'infinite',
   '::before': {
@@ -152,9 +152,9 @@ export const primaryButton = style({
     left: '-200px',
     width: '200px',
     height: '100%',
-    background: 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent)',
+    background: `linear-gradient(90deg, transparent, ${vars.onMedia.surface}, transparent)`,
     animationName: shimmer,
-    animationDuration: '3s',
+    animationDuration: vars.animations.duration.loopSlow,
     animationIterationCount: 'infinite',
   },
   ':hover': {
@@ -183,7 +183,7 @@ globalStyle(`${primaryButton}::before`, {
 export const primaryButtonIcon = style({
   fontSize: vars.typography.size['2xl'],
   animationName: floatIcon,
-  animationDuration: '2s',
+  animationDuration: vars.animations.duration.loop,
   animationTimingFunction: vars.animations.easing.easeInOut,
   animationIterationCount: 'infinite',
   '@media': {
@@ -200,18 +200,18 @@ export const secondaryButton = style({
   // position — axe-core's smoke gate caught it failing 4.5:1 AA. A dark
   // overlay instead reliably darkens either gradient stop enough for white
   // text to clear 4.5:1 (~7.3-10.7:1 measured).
-  background: 'rgba(0, 0, 0, 0.35)',
+  background: vars.onMedia.scrimSubtle,
   backdropFilter: 'blur(10px)',
-  color: 'white',
+  color: vars.onMedia.text,
   padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
   borderRadius: vars.border.radius.pill,
   textDecoration: 'none',
   fontWeight: vars.typography.weight.medium,
   fontSize: vars.typography.size.base,
-  border: `${vars.border.width.thin} solid rgba(255, 255, 255, 0.2)`,
+  border: `${vars.border.width.thin} solid ${vars.onMedia.surface}`,
   transition: `background-color ${vars.transitions.base}, transform ${vars.transitions.base}`,
   ':hover': {
-    background: 'rgba(0, 0, 0, 0.45)',
+    background: vars.onMedia.scrim,
     transform: 'translateY(-2px)',
   },
   '@media': {
@@ -239,9 +239,9 @@ export const featureCards = style({
 });
 
 export const featureCard = style({
-  background: 'rgba(255, 255, 255, 0.1)',
+  background: vars.onMedia.surfaceSubtle,
   backdropFilter: 'blur(10px)',
-  border: `${vars.border.width.thin} solid rgba(255, 255, 255, 0.2)`,
+  border: `${vars.border.width.thin} solid ${vars.onMedia.surface}`,
   borderRadius: vars.border.radius.xl,
   padding: vars.spacing['5'],
   textAlign: 'center',
@@ -282,9 +282,9 @@ export const swipeBadge = style({
   // gradient measured ~1.9-2.9:1 against the gold (#ffd700) text — axe-core's
   // smoke gate caught it failing 4.5:1 AA badly. A dark overlay darkens
   // either gradient stop enough for gold text to clear 4.5:1 (~5.2-7.7:1).
-  background: 'rgba(0, 0, 0, 0.35)',
+  background: vars.onMedia.scrimSubtle,
   backdropFilter: 'blur(10px)',
-  border: `${vars.border.width.thin} solid rgba(255, 255, 255, 0.3)`,
+  border: `${vars.border.width.thin} solid ${vars.onMedia.surface}`,
   padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   borderRadius: vars.border.radius.pill,
   fontSize: vars.typography.size.sm,
@@ -295,7 +295,7 @@ export const swipeBadge = style({
 
 export const sparkle = style({
   animationName: floatIcon,
-  animationDuration: '1.5s',
+  animationDuration: vars.animations.duration.loop,
   animationTimingFunction: vars.animations.easing.easeInOut,
   animationIterationCount: 'infinite',
   '@media': {

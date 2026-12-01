@@ -104,8 +104,8 @@ export const accessibleControls = style({
 
 export const accessibleControlButton = style({
   padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
-  minHeight: '44px',
-  minWidth: '44px',
+  minHeight: vars.size.touchTarget,
+  minWidth: vars.size.touchTarget,
   borderRadius: vars.border.radius.base,
   border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   background: vars.background.body,
@@ -116,7 +116,7 @@ export const accessibleControlButton = style({
   selectors: {
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
-      outlineOffset: vars.border.width.base,
+      outlineOffset: vars.border.focusOffset,
     },
     '&:disabled': {
       opacity: 0.5,
@@ -134,7 +134,7 @@ export const skeletonCard = style({
   background: `linear-gradient(90deg, ${vars.background.muted} 0%, ${vars.border.color.muted} 40%, ${vars.background.muted} 80%)`,
   backgroundSize: '800px 100%',
   animationName: shimmer,
-  animationDuration: '1.4s',
+  animationDuration: vars.animations.duration.loopFast,
   animationIterationCount: 'infinite',
   animationTimingFunction: vars.animations.easing.linear,
   boxShadow: vars.shadows.xl,

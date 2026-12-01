@@ -30,7 +30,7 @@ export const logo = style({
   gap: vars.spacing['2'],
   fontSize: vars.typography.size.lg,
   fontWeight: vars.typography.weight.bold,
-  color: '#fff',
+  color: vars.onMedia.text,
   textDecoration: 'none',
   whiteSpace: 'nowrap',
   // The logo gives way before the right slot does: when the wordmark renders
@@ -40,8 +40,8 @@ export const logo = style({
   flexShrink: 1,
   overflow: 'hidden',
   ':focus-visible': {
-    outline: `${vars.border.width.base} solid rgba(255, 255, 255, 0.8)`,
-    outlineOffset: vars.border.width.base,
+    outline: `${vars.border.width.base} solid ${vars.onMedia.textMuted}`,
+    outlineOffset: vars.border.focusOffset,
     borderRadius: vars.border.radius.sm,
   },
 });
@@ -83,15 +83,15 @@ export const iconLinkAnchorBase = style({
   width: '40px',
   height: '40px',
   borderRadius: vars.border.radius.base,
-  color: '#fff',
+  color: vars.onMedia.text,
   textDecoration: 'none',
   transition: `background ${vars.transitions.fast}`,
   ':hover': {
-    background: 'rgba(255, 255, 255, 0.12)',
+    background: vars.onMedia.surfaceSubtle,
   },
   ':focus-visible': {
-    outline: `${vars.border.width.base} solid rgba(255, 255, 255, 0.8)`,
-    outlineOffset: vars.border.width.base,
+    outline: `${vars.border.width.base} solid ${vars.onMedia.textMuted}`,
+    outlineOffset: vars.border.focusOffset,
   },
   '@media': {
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
@@ -107,7 +107,7 @@ export const iconLinkAnchor = recipe({
   variants: {
     active: {
       true: {
-        background: 'rgba(255, 255, 255, 0.18)',
+        background: vars.onMedia.surface,
       },
       false: {
         background: 'transparent',

@@ -17,6 +17,6 @@ globalStyle(`${legalContent} a:hover`, {
 
 globalStyle(`${legalContent} a:focus-visible`, {
   outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
-  outlineOffset: '2px',
+  outlineOffset: vars.border.focusOffset,
   borderRadius: vars.border.radius.sm,
 });

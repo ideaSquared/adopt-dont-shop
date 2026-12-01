@@ -22,7 +22,7 @@ export const swipeIcon = style({
   fontSize: vars.typography.size['7xl'],
   color: vars.colors.primary,
   animationName: swipeDemo,
-  animationDuration: '3s',
+  animationDuration: vars.animations.duration.loopSlow,
   animationTimingFunction: vars.animations.easing.easeInOut,
   animationIterationCount: 'infinite',
   '@media': {

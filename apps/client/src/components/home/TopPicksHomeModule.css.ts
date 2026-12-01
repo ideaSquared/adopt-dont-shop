@@ -53,7 +53,7 @@ export const card = style({
     },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
-      outlineOffset: vars.border.width.base,
+      outlineOffset: vars.border.focusOffset,
     },
   },
 });

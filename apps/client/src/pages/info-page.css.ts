@@ -85,7 +85,7 @@ export const link = style({
     '&:hover': { color: vars.text.linkHover },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-      outlineOffset: '2px',
+      outlineOffset: vars.border.focusOffset,
       borderRadius: vars.border.radius.sm,
     },
   },
@@ -136,7 +136,7 @@ const linkButtonBase = style({
   selectors: {
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-      outlineOffset: '2px',
+      outlineOffset: vars.border.focusOffset,
     },
   },
   '@media': {

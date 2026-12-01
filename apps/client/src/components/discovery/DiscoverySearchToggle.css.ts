@@ -17,7 +17,7 @@ export const option = recipe({
     alignItems: 'center',
     gap: vars.spacing['1'],
     // Meets the 44px minimum touch target (ADS-C4).
-    minHeight: '44px',
+    minHeight: vars.size.touchTarget,
     padding: `0 ${vars.spacing['3']}`,
     borderRadius: vars.border.radius.pill,
     fontSize: vars.typography.size.sm,
@@ -28,7 +28,7 @@ export const option = recipe({
     selectors: {
       '&:focus-visible': {
         outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
-        outlineOffset: vars.border.width.base,
+        outlineOffset: vars.border.focusOffset,
       },
     },
   },

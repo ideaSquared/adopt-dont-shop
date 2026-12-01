@@ -1,12 +1,12 @@
 import { style, styleVariants } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const group = style({
   display: 'grid',
   gridTemplateColumns: '1fr 1fr',
   gap: vars.spacing['3'],
   '@media': {
-    'screen and (max-width: 380px)': {
+    [media.down('xs')]: {
       gridTemplateColumns: '1fr',
     },
   },
@@ -30,7 +30,7 @@ export const tile = style({
   },
   ':focus-within': {
     outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
-    outlineOffset: '2px',
+    outlineOffset: vars.border.focusOffset,
   },
   '@media': {
     '(prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },

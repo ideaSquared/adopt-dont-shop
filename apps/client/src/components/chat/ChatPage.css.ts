@@ -14,7 +14,7 @@ export const chatContainer = style({
       // Subtract the 56px sticky navbar and the 56px space the shell reserves
       // for the fixed BottomTabBar so the message composer stays on-screen and
       // isn't hidden behind the bottom nav.
-      height: 'calc(100vh - 112px)',
+      height: `calc(100vh - 56px - ${vars.size.bottomNav})`,
     },
   },
 });

@@ -57,7 +57,7 @@ export const photoFrame = style({
   boxShadow: vars.shadows.xl,
   marginBottom: vars.spacing['4'],
   animationName: pulse,
-  animationDuration: '2s',
+  animationDuration: vars.animations.duration.loop,
   animationIterationCount: 'infinite',
   animationTimingFunction: vars.animations.easing.easeInOut,
   '@media': {

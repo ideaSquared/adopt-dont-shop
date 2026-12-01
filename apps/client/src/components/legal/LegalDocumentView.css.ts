@@ -45,7 +45,7 @@ export const documentNavLink = style({
     },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-      outlineOffset: vars.border.width.base,
+      outlineOffset: vars.border.focusOffset,
     },
   },
 });
@@ -86,7 +86,7 @@ export const tocSummary = style({
   selectors: {
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-      outlineOffset: vars.border.width.base,
+      outlineOffset: vars.border.focusOffset,
     },
   },
 });
@@ -115,7 +115,7 @@ export const tocLink = style({
     },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-      outlineOffset: vars.border.width.base,
+      outlineOffset: vars.border.focusOffset,
     },
   },
 });

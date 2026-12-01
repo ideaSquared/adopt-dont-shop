@@ -8,18 +8,18 @@ export const styledLink = recipe({
     alignItems: 'center',
     gap: vars.spacing['2'],
     borderRadius: vars.border.radius.base,
-    color: '#fff',
+    color: vars.onMedia.text,
     textDecoration: 'none',
     fontWeight: vars.typography.weight.medium,
     fontSize: vars.typography.size.sm,
     transition: `background ${vars.transitions.fast}`,
     position: 'relative',
     ':hover': {
-      background: 'rgba(255, 255, 255, 0.12)',
+      background: vars.onMedia.surfaceSubtle,
     },
     ':focus-visible': {
-      outline: `${vars.border.width.base} solid rgba(255, 255, 255, 0.8)`,
-      outlineOffset: vars.border.width.base,
+      outline: `${vars.border.width.base} solid ${vars.onMedia.textMuted}`,
+      outlineOffset: vars.border.focusOffset,
     },
     '@media': {
       '(prefers-reduced-motion: reduce)': { transition: 'none' },
@@ -28,13 +28,13 @@ export const styledLink = recipe({
   variants: {
     active: {
       true: {
-        background: 'rgba(255, 255, 255, 0.18)',
+        background: vars.onMedia.surface,
       },
       false: {},
     },
     primary: {
       true: {
-        background: 'rgba(255, 255, 255, 0.15)',
+        background: vars.onMedia.surfaceSubtle,
         fontWeight: vars.typography.weight.semibold,
       },
       false: {},

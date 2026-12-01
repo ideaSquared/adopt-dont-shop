@@ -34,7 +34,7 @@ export const actionButton = recipe({
     },
     ':focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-      outlineOffset: vars.border.width.base,
+      outlineOffset: vars.border.focusOffset,
     },
     selectors: {
       '&:not(:disabled):hover': {
