@@ -14,13 +14,15 @@ interface ConversionFunnelChartProps {
   loading?: boolean;
 }
 
+const darken = (color: string): string => `color-mix(in srgb, ${color} 75%, ${vars.gray['900']})`;
+
 const BAR_COLORS = [
-  [vars.chart['1'], '#1D4ED8'],
-  [vars.chart['2'], '#6D28D9'],
-  [vars.chart['3'], '#059669'],
-  [vars.chart['4'], '#D97706'],
-  [vars.chart['5'], '#0891B2'],
-  [vars.chart['6'], '#DC2626'],
+  [vars.chart['1'], darken(vars.chart['1'])],
+  [vars.chart['2'], darken(vars.chart['2'])],
+  [vars.chart['3'], darken(vars.chart['3'])],
+  [vars.chart['4'], darken(vars.chart['4'])],
+  [vars.chart['5'], darken(vars.chart['5'])],
+  [vars.chart['6'], darken(vars.chart['6'])],
 ];
 
 const getConversionRateColor = (rate: number): string => {
