@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const layoutContainer = style({
   display: 'flex',
@@ -28,7 +28,7 @@ export const contentWrapper = style({
   maxWidth: '1920px',
   margin: '0 auto',
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       padding: vars.spacing['3'],
     },
   },
@@ -39,8 +39,8 @@ export const contentWrapper = style({
 // smallest surface that keeps the cookies-policy promise of an on-page
 // withdrawal control.
 export const layoutFooter = style({
-  borderTop: `1px solid ${vars.border.color.muted}`,
-  padding: '0.75rem 2rem',
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
+  padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
   display: 'flex',
   justifyContent: 'flex-end',
   gap: vars.spacing['3'],

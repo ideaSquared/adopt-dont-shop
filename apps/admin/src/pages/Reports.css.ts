@@ -11,8 +11,8 @@ export const reportList = style({
 export const reportRow = style({
   display: 'flex',
   justifyContent: 'space-between',
-  padding: '12px',
-  border: `1px solid ${vars.border.color.default}`,
+  padding: vars.spacing['3'],
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   textDecoration: 'none',
   color: 'inherit',
@@ -20,7 +20,7 @@ export const reportRow = style({
 
 export const subtleSmall = style({
   color: vars.text.tertiary,
-  fontSize: '13px',
+  fontSize: vars.typography.size.sm,
 });
 
 export const subtleScope = style({
@@ -31,13 +31,13 @@ export const subtleScope = style({
 export const templatesGrid = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-  gap: '12px',
+  gap: vars.spacing['2'],
 });
 
 export const templateCard = style({
   display: 'block',
-  padding: '14px',
-  border: `1px solid ${vars.border.color.default}`,
+  padding: vars.spacing['3'],
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   textDecoration: 'none',
   color: 'inherit',

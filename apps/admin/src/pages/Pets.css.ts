@@ -5,7 +5,7 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 export const petInfo = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.125rem',
+  gap: vars.spacing['1'],
 });
 
 export const petName = style({
@@ -14,7 +14,7 @@ export const petName = style({
 });
 
 export const petDetail = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
   display: 'flex',
   alignItems: 'center',

@@ -191,11 +191,8 @@ const Analytics: React.FC = () => {
                   {adoptionTrends.map(d => (
                     <div
                       key={d.date}
-                      className={styles.bar}
-                      style={{
-                        height: `${Math.max((d.value / maxAdoptionValue) * 100, 2)}%`,
-                        background: '#10b981',
-                      }}
+                      className={clsx(styles.bar, styles.barSuccess)}
+                      style={{ height: `${Math.max((d.value / maxAdoptionValue) * 100, 2)}%` }}
                     >
                       <div className={styles.barValue}>{d.value}</div>
                       <div className={styles.barLabel}>{formatCustomDate(d.date, 'dd MMM')}</div>

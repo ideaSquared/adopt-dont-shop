@@ -10,13 +10,13 @@ export const confirmationContent = style({
 export const confirmationMessage = style({
   margin: '0',
   color: vars.text.secondary,
-  lineHeight: '1.5',
+  lineHeight: vars.typography.lineHeight.normal,
 });
 
 export const userInfoBox = style({
   padding: vars.spacing['3'],
   background: vars.background.muted,
-  border: `1px solid ${vars.border.color.muted}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.base,
   fontWeight: vars.typography.weight.medium,
   color: vars.text.primary,
@@ -24,18 +24,18 @@ export const userInfoBox = style({
 
 export const buttonGroup = style({
   display: 'flex',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   justifyContent: 'flex-end',
   paddingTop: vars.spacing['3'],
-  borderTop: `1px solid ${vars.border.color.muted}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
 });
 
 export const dangerBox = style({
-  padding: '0.75rem 1rem',
-  background: '#fee2e2',
-  border: '1px solid #fecaca',
+  padding: `${vars.spacing['3']} ${vars.spacing['3']}`,
+  background: vars.background.danger,
+  border: `${vars.border.width.thin} solid ${vars.border.color.danger}`,
   borderRadius: vars.border.radius.base,
-  color: '#991b1b',
+  color: vars.text.danger,
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.medium,
 });

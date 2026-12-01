@@ -32,7 +32,7 @@ export const unauthorizedCard = style({
 });
 
 export const unauthorizedIcon = style({
-  fontSize: '4rem',
+  fontSize: vars.typography.size['6xl'],
   marginBottom: vars.spacing['4'],
   color: vars.text.tertiary,
 });
@@ -40,5 +40,5 @@ export const unauthorizedIcon = style({
 export const unauthorizedMessage = style({
   display: 'block',
   margin: `0 0 ${vars.spacing['5']} 0`,
-  lineHeight: '1.6',
+  lineHeight: vars.typography.lineHeight.relaxed,
 });

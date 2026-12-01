@@ -9,15 +9,15 @@ export const iconWrap = recipe({
     justifyContent: 'center',
     width: '40px',
     height: '40px',
-    borderRadius: '10px',
+    borderRadius: vars.border.radius.base,
     background: vars.background.surface,
     flexShrink: 0,
   },
   variants: {
     variant: {
-      danger: { color: '#ef4444' },
-      warning: { color: '#f59e0b' },
-      info: { color: '#3b82f6' },
+      danger: { color: vars.colors.danger },
+      warning: { color: vars.colors.warning },
+      info: { color: vars.colors.info },
     },
   },
 });
@@ -35,74 +35,82 @@ export const descriptionRow = style({
 
 export const description = style({
   margin: '0',
-  fontSize: '0.9375rem',
+  fontSize: vars.typography.size.base,
   color: vars.text.secondary,
-  lineHeight: '1.5',
+  lineHeight: vars.typography.lineHeight.normal,
 });
 
 export const countBadge = style({
   display: 'inline-flex',
   alignItems: 'center',
-  gap: '0.375rem',
+  gap: vars.spacing['1'],
   background: vars.background.muted,
-  border: `1px solid ${vars.border.color.muted}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.base,
-  padding: '0.5rem 0.875rem',
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.semibold,
   color: vars.text.secondary,
-  marginBottom: '1.25rem',
+  marginBottom: vars.spacing['4'],
 });
 
 export const formGroup = style({
-  marginTop: '1.25rem',
+  marginTop: vars.spacing['4'],
 });
 
 export const resultBanner = recipe({
   base: {
     borderRadius: vars.border.radius.base,
-    padding: '0.875rem 1rem',
+    padding: `${vars.spacing['3']} ${vars.spacing['3']}`,
     fontSize: vars.typography.size.sm,
     marginBottom: vars.spacing['3'],
   },
   variants: {
     hasFailures: {
-      true: { background: '#fef3c7', border: '1px solid #fcd34d', color: '#92400e' },
-      false: { background: '#d1fae5', border: '1px solid #6ee7b7', color: '#065f46' },
+      true: {
+        background: vars.background.warning,
+        border: `${vars.border.width.thin} solid ${vars.border.color.warning}`,
+        color: vars.text.primary,
+      },
+      false: {
+        background: vars.background.success,
+        border: `${vars.border.width.thin} solid ${vars.border.color.success}`,
+        color: vars.text.primary,
+      },
     },
   },
 });
 
 export const resultIcon = style({
-  marginRight: '0.375rem',
+  marginRight: vars.spacing['1'],
   verticalAlign: 'middle',
 });
 
 export const failureGuidance = style({
   margin: '0',
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
-  lineHeight: '1.5',
+  lineHeight: vars.typography.lineHeight.normal,
 });
 
 export const failedIdsSection = style({
-  marginTop: '0.75rem',
+  marginTop: vars.spacing['3'],
 });
 
 export const failedIdsList = style({
   listStyle: 'none',
   margin: `${vars.spacing['2']} 0 0`,
-  padding: '0.5rem 0.75rem',
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   background: vars.background.muted,
-  border: `1px solid ${vars.border.color.muted}`,
-  borderRadius: '6px',
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
+  borderRadius: vars.border.radius.base,
   maxHeight: '120px',
   overflowY: 'auto',
-  fontSize: '0.8125rem',
-  fontFamily: 'monospace',
+  fontSize: vars.typography.size.sm,
+  fontFamily: vars.typography.family.mono,
   color: vars.text.secondary,
 });
 
 export const failedIdItem = style({
-  padding: '0.125rem 0',
+  padding: `${vars.spacing['1']} 0`,
 });

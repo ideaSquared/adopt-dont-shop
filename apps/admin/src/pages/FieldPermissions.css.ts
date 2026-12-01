@@ -9,18 +9,18 @@ export const roleSelector = style({
 });
 
 export const fieldName = style({
-  fontFamily: "'Fira Code', 'Consolas', monospace",
-  fontSize: '0.8rem',
-  padding: '0.125rem 0.375rem',
+  fontFamily: vars.typography.family.mono,
+  fontSize: vars.typography.size.sm,
+  padding: `${vars.spacing['1']} ${vars.spacing['1']}`,
   background: vars.background.muted,
   borderRadius: vars.border.radius.sm,
 });
 
 const accessSelect = style({
-  padding: '0.375rem 0.75rem',
-  borderRadius: '6px',
-  border: `1px solid ${vars.border.color.muted}`,
-  fontSize: '0.8rem',
+  padding: `${vars.spacing['1']} ${vars.spacing['3']}`,
+  borderRadius: vars.border.radius.base,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
+  fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.medium,
   cursor: 'pointer',
 });

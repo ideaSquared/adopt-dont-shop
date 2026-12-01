@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const modalContent = style({
   display: 'flex',
@@ -23,7 +23,7 @@ export const chatTitle = style({
 export const chatId = style({
   fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
-  fontFamily: "'Courier New', monospace",
+  fontFamily: vars.typography.family.mono,
 });
 
 export const messageTimeline = style({
@@ -35,7 +35,7 @@ export const messageTimeline = style({
 export const messageBubble = recipe({
   base: {
     display: 'flex',
-    gap: '0.75rem',
+    gap: vars.spacing['2'],
     maxWidth: '70%',
   },
   variants: {
@@ -73,10 +73,10 @@ export const messageTime = style({
 
 export const messageBody = recipe({
   base: {
-    padding: '0.75rem 1rem',
+    padding: `${vars.spacing['3']} ${vars.spacing['3']}`,
     borderRadius: vars.border.radius.lg,
     fontSize: vars.typography.size.sm,
-    lineHeight: '1.5',
+    lineHeight: vars.typography.lineHeight.normal,
     whiteSpace: 'pre-wrap',
     wordWrap: 'break-word',
     position: 'relative',
@@ -84,8 +84,8 @@ export const messageBody = recipe({
   variants: {
     deleted: {
       true: {
-        background: '#fef2f2',
-        color: '#991b1b',
+        background: vars.background.danger,
+        color: vars.text.danger,
       },
       false: {
         background: vars.background.muted,
@@ -110,16 +110,21 @@ export const actionButton = style({
   justifyContent: 'center',
   width: '28px',
   height: '28px',
-  border: `1px solid ${vars.border.color.muted}`,
-  borderRadius: '6px',
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
+  borderRadius: vars.border.radius.base,
   background: vars.background.surface,
   color: vars.text.tertiary,
   cursor: 'pointer',
-  transition: 'all 0.2s ease',
+  transition: `background-color ${vars.transitions.fast}, color ${vars.transitions.fast}, border-color ${vars.transitions.fast}`,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': {
+      transition: 'none',
+    },
+  },
   ':hover': {
     background: vars.background.muted,
-    color: '#ef4444',
-    borderColor: '#fecaca',
+    color: vars.colors.danger,
+    borderColor: vars.border.color.danger,
   },
 });
 
@@ -130,7 +135,7 @@ globalStyle(`${actionButton} svg`, {
 export const participantList = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const participantCard = style({
@@ -138,7 +143,7 @@ export const participantCard = style({
   alignItems: 'center',
   gap: vars.spacing['3'],
   padding: vars.spacing['3'],
-  border: `1px solid ${vars.border.color.muted}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.base,
   background: vars.background.surface,
 });
@@ -146,7 +151,7 @@ export const participantCard = style({
 export const participantAvatar = style({
   width: '40px',
   height: '40px',
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   background: vars.background.muted,
   display: 'flex',
   alignItems: 'center',
@@ -180,7 +185,7 @@ export const detailGrid = style({
   gridTemplateColumns: 'repeat(2, 1fr)',
   gap: vars.spacing['4'],
   '@media': {
-    '(max-width: 640px)': {
+    [media.down('sm')]: {
       gridTemplateColumns: '1fr',
     },
   },
@@ -199,7 +204,7 @@ export const detailLabel = style({
   fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.semibold,
   textTransform: 'uppercase',
-  letterSpacing: '0.05em',
+  letterSpacing: vars.typography.letterSpacing.wider,
   color: vars.text.tertiary,
 });
 
@@ -215,9 +220,9 @@ export const detailValue = style({
 
 export const actionBar = style({
   display: 'flex',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   paddingTop: vars.spacing['4'],
-  borderTop: `1px solid ${vars.border.color.muted}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   flexWrap: 'wrap',
 });
 
@@ -233,7 +238,7 @@ export const emptyState = style({
 });
 
 globalStyle(`${emptyState} svg`, {
-  fontSize: vars.typography.size['5xl'],
+  fontSize: vars.typography.size['6xl'],
 });
 
 export const loadingState = style({
@@ -277,11 +282,11 @@ export const reportList = style({
 });
 
 export const reportCard = style({
-  padding: '0.75rem',
+  padding: vars.spacing['3'],
   marginBottom: vars.spacing['2'],
   backgroundColor: vars.background.muted,
-  borderRadius: '0.375rem',
-  border: `1px solid ${vars.border.color.muted}`,
+  borderRadius: vars.border.radius.base,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
 });
 
 export const reportCardHeader = style({
@@ -312,7 +317,7 @@ export const noReportsMessage = style({
 });
 
 export const moderationLink = style({
-  color: '#2563eb',
+  color: vars.text.link,
   textDecoration: 'none',
   fontWeight: vars.typography.weight.medium,
   ':hover': {
@@ -343,11 +348,11 @@ export const participantRow = style({
 
 export const participantViewLink = style({
   fontSize: vars.typography.size.sm,
-  color: '#2563eb',
+  color: vars.text.link,
 });
 
 export const entityLink = style({
-  color: '#2563eb',
+  color: vars.text.link,
   textDecoration: 'none',
   fontWeight: 'inherit',
   ':hover': {

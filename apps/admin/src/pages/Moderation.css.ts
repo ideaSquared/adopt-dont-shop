@@ -11,7 +11,7 @@ export const statsBar = style({
 export const priorityIndicatorCritical = style({
   width: '8px',
   height: '8px',
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   background: vars.colors.dangerHover,
   flexShrink: 0,
 });
@@ -19,23 +19,23 @@ export const priorityIndicatorCritical = style({
 export const priorityIndicatorHigh = style({
   width: '8px',
   height: '8px',
-  borderRadius: '50%',
-  background: '#ea580c',
+  borderRadius: vars.border.radius.pill,
+  background: vars.colors.warningHover,
   flexShrink: 0,
 });
 
 export const priorityIndicatorMedium = style({
   width: '8px',
   height: '8px',
-  borderRadius: '50%',
-  background: '#ca8a04',
+  borderRadius: vars.border.radius.pill,
+  background: vars.colors.warning,
   flexShrink: 0,
 });
 
 export const priorityIndicatorLow = style({
   width: '8px',
   height: '8px',
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   background: vars.colors.infoHover,
   flexShrink: 0,
 });
@@ -43,7 +43,7 @@ export const priorityIndicatorLow = style({
 export const priorityIndicatorDefault = style({
   width: '8px',
   height: '8px',
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   background: vars.text.muted,
   flexShrink: 0,
 });

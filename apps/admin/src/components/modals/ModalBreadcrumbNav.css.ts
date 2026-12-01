@@ -7,16 +7,16 @@ export const wrapper = style({
   justifyContent: 'space-between',
   gap: vars.spacing['3'],
   padding: `${vars.spacing['2']} 0 ${vars.spacing['3']} 0`,
-  borderBottom: `1px solid ${vars.border.color.muted}`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   marginBottom: vars.spacing['3'],
 });
 
 export const breadcrumb = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.375rem',
+  gap: vars.spacing['1'],
   flexWrap: 'wrap',
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
   minWidth: 0,
 });
@@ -25,14 +25,14 @@ export const segmentLink = style({
   color: vars.text.secondary,
   textDecoration: 'none',
   borderRadius: vars.border.radius.sm,
-  padding: '0.125rem 0.25rem',
+  padding: `${vars.spacing['1']} ${vars.spacing['1']}`,
   ':hover': {
     color: vars.text.primary,
     textDecoration: 'underline',
   },
   ':focus-visible': {
-    outline: '2px solid #667eea',
-    outlineOffset: '2px',
+    outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
+    outlineOffset: vars.spacing['1'],
   },
 });
 

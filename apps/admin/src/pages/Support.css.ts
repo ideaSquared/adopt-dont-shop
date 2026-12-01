@@ -21,7 +21,7 @@ export const ticketSubject = style({
 });
 
 export const ticketMeta = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
 });
 

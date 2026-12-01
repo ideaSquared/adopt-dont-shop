@@ -2,7 +2,7 @@ import { style } from '@vanilla-extract/css';
 import { vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const formGroup = style({
-  marginBottom: '1.25rem',
+  marginBottom: vars.spacing['4'],
   selectors: {
     '&:last-child': {
       marginBottom: 0,
@@ -12,10 +12,10 @@ export const formGroup = style({
 
 export const infoBox = style({
   background: vars.background.muted,
-  border: `1px solid ${vars.border.color.muted}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.base,
   padding: vars.spacing['3'],
-  marginBottom: '1.25rem',
+  marginBottom: vars.spacing['4'],
 });
 
 export const infoLabel = style({
@@ -23,27 +23,27 @@ export const infoLabel = style({
   fontWeight: vars.typography.weight.semibold,
   color: vars.text.tertiary,
   textTransform: 'uppercase',
-  letterSpacing: '0.05em',
-  marginBottom: '0.375rem',
+  letterSpacing: vars.typography.letterSpacing.wider,
+  marginBottom: vars.spacing['1'],
 });
 
 export const infoValue = style({
-  fontSize: '0.9375rem',
+  fontSize: vars.typography.size.base,
   color: vars.text.primary,
   fontWeight: vars.typography.weight.medium,
 });
 
 export const helpText = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
-  marginTop: '0.375rem',
+  marginTop: vars.spacing['1'],
 });
 
 export const templateGrid = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-  gap: '0.75rem',
-  marginBottom: '1.25rem',
+  gap: vars.spacing['2'],
+  marginBottom: vars.spacing['4'],
 });
 
 export const templateCard = style({
@@ -51,15 +51,20 @@ export const templateCard = style({
   flexDirection: 'column',
   alignItems: 'flex-start',
   padding: vars.spacing['3'],
-  border: `2px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.base} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   background: vars.background.surface,
   cursor: 'pointer',
-  transition: 'all 0.2s ease',
+  transition: `background-color ${vars.transitions.fast}, border-color ${vars.transitions.fast}`,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': {
+      transition: 'none',
+    },
+  },
   textAlign: 'left',
   ':hover': {
-    borderColor: '#667eea',
-    background: '#f5f3ff',
+    borderColor: vars.colors.primary,
+    background: vars.colors.primaryBgSubtle,
   },
   ':disabled': {
     cursor: 'not-allowed',
@@ -68,8 +73,8 @@ export const templateCard = style({
 });
 
 export const templateCardSelected = style({
-  borderColor: '#667eea',
-  background: '#f5f3ff',
+  borderColor: vars.colors.primary,
+  background: vars.colors.primaryBgSubtle,
 });
 
 export const templateIcon = style({
@@ -81,12 +86,12 @@ export const templateIcon = style({
   borderRadius: vars.border.radius.base,
   background: vars.background.muted,
   color: vars.text.tertiary,
-  marginBottom: '0.75rem',
+  marginBottom: vars.spacing['3'],
 });
 
 export const templateIconSelected = style({
-  background: '#ede9fe',
-  color: '#667eea',
+  background: vars.colors.primaryBgSubtle,
+  color: vars.colors.primary,
 });
 
 export const templateName = style({
@@ -99,15 +104,15 @@ export const templateName = style({
 export const templateDescription = style({
   fontSize: vars.typography.size.xs,
   color: vars.text.tertiary,
-  lineHeight: 1.4,
+  lineHeight: vars.typography.lineHeight.snug,
 });
 
 export const templatePreview = style({
   background: vars.background.muted,
-  border: `1px solid ${vars.border.color.muted}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.base,
   padding: vars.spacing['3'],
-  marginBottom: '1.25rem',
+  marginBottom: vars.spacing['4'],
 });
 
 export const previewLabel = style({
@@ -115,12 +120,12 @@ export const previewLabel = style({
   fontWeight: vars.typography.weight.semibold,
   color: vars.text.tertiary,
   textTransform: 'uppercase',
-  letterSpacing: '0.05em',
+  letterSpacing: vars.typography.letterSpacing.wider,
   marginBottom: vars.spacing['2'],
 });
 
 export const previewSubject = style({
-  fontSize: '0.9375rem',
+  fontSize: vars.typography.size.base,
   color: vars.text.primary,
   fontWeight: vars.typography.weight.semibold,
   marginBottom: vars.spacing['2'],
@@ -129,19 +134,19 @@ export const previewSubject = style({
 export const previewDescription = style({
   fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
-  lineHeight: 1.5,
+  lineHeight: vars.typography.lineHeight.normal,
 });
 
 export const footerButtons = style({
   display: 'flex',
   justifyContent: 'flex-end',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const modalHeader = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const modalHeaderTitle = style({
@@ -152,7 +157,7 @@ export const modalHeaderTitle = style({
 export const modalHeaderSubtitle = style({
   fontSize: vars.typography.size.sm,
   opacity: 0.8,
-  marginTop: '0.125rem',
+  marginTop: vars.spacing['1'],
 });
 
 export const label = style({

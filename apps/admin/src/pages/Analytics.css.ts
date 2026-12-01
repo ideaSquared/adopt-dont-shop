@@ -7,7 +7,7 @@ import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 export const headerActions = style({
   display: 'flex',
   alignItems: 'flex-end',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const statsGrid = style({
@@ -44,24 +44,33 @@ export const barChart = style({
   display: 'flex',
   alignItems: 'flex-end',
   height: '100%',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   padding: `${vars.spacing['3']} 0`,
 });
 
 export const bar = style({
   flex: 1,
-  borderRadius: '6px 6px 0 0',
+  borderRadius: `${vars.border.radius.base} ${vars.border.radius.base} 0 0`,
   position: 'relative',
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'flex-end',
   alignItems: 'center',
-  transition: 'all 0.3s ease',
+  transition: `opacity ${vars.transitions.base}, transform ${vars.transitions.base}`,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': {
+      transition: 'none',
+    },
+  },
   cursor: 'pointer',
   ':hover': {
     opacity: 0.8,
     transform: 'translateY(-4px)',
   },
+});
+
+export const barSuccess = style({
+  background: vars.colors.success,
 });
 
 export const barLabel = style({
@@ -97,13 +106,13 @@ export const pieChart = style({
 export const pieLegend = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const legendItem = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const legendColor = style({
@@ -128,7 +137,7 @@ export const legendValue = style({
 export const topItemsList = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   marginTop: vars.spacing['3'],
 });
 
@@ -136,10 +145,15 @@ export const topItem = style({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
-  padding: '0.875rem',
-  border: `1px solid ${vars.border.color.default}`,
+  padding: vars.spacing['3'],
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
-  transition: 'all 0.2s ease',
+  transition: `background-color ${vars.transitions.fast}, border-color ${vars.transitions.fast}`,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': {
+      transition: 'none',
+    },
+  },
   ':hover': {
     background: vars.background.body,
     borderColor: vars.border.color.muted,
@@ -174,7 +188,7 @@ export const topItemName = style({
 export const topItemMeta = style({
   fontSize: vars.typography.size.xs,
   color: vars.text.tertiary,
-  marginTop: '0.125rem',
+  marginTop: vars.spacing['1'],
 });
 
 export const topItemValue = style({
