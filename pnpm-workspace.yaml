@@ -47,3 +47,4 @@ allowBuilds:
 
 overrides:
   'eslint-plugin-react>eslint': '$eslint'
+  'ws': '^8.23.0'
