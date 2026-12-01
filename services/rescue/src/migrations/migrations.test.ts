@@ -53,6 +53,7 @@ describe('rescue migrations', () => {
     '017_create_donation_click_counts.ts',
     '018_drop_events.ts',
     '019_add_rescue_embed_settings.ts',
+    '020_create_recruitment_applications.ts',
   ])('%s exports `up` and `down` functions', async filename => {
     const mod = (await import(`./${filename}`)) as {
       up: unknown;

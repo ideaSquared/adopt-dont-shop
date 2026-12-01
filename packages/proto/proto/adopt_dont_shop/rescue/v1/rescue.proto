@@ -244,6 +244,34 @@ service RescueService {
   rpc CancelRescueInvitation(CancelRescueInvitationRequest)
       returns (CancelRescueInvitationResponse);
 
+  // --- Foster and volunteer recruitment applications --------------------
+
+  // Apply to foster or volunteer for a rescue. Self-scoped: any signed-in
+  // user, no permission needed. FAILED_PRECONDITION when the rescue is not
+  // accepting that kind (the default); ALREADY_EXISTS when the caller already
+  // has a submitted or approved application of that kind for the rescue.
+  // Publishes `rescue.recruitmentApplicationSubmitted` and `rescue.actionTaken`.
+  rpc SubmitRecruitmentApplication(SubmitRecruitmentApplicationRequest)
+      returns (SubmitRecruitmentApplicationResponse);
+
+  // List a rescue's recruitment applications, newest first. Caller MUST have
+  // `foster.read` scoped to the rescue.
+  rpc ListRecruitmentApplications(ListRecruitmentApplicationsRequest)
+      returns (ListRecruitmentApplicationsResponse);
+
+  // Approve or decline a submitted application. Caller MUST have
+  // `foster.update` scoped to the application's rescue. An approved volunteer
+  // gets a recorded status only; no role or membership is granted. Publishes
+  // `rescue.recruitmentApplicationDecided` and `rescue.actionTaken`.
+  rpc DecideRecruitmentApplication(DecideRecruitmentApplicationRequest)
+      returns (DecideRecruitmentApplicationResponse);
+
+  // Turn a rescue's foster and/or volunteer applications on or off. Caller
+  // MUST have `rescues.update` scoped to the rescue. Only supplied switches
+  // are written. Publishes `rescue.actionTaken`.
+  rpc SetRecruitmentAcceptance(SetRecruitmentAcceptanceRequest)
+      returns (SetRecruitmentAcceptanceResponse);
+
   // --- Donate link click counts ---------------------------------------
 
   // Count one visitor click on a rescue's donate link. Public and
@@ -710,6 +738,82 @@ message EndFosterPlacementRequest {
 
 message EndFosterPlacementResponse {
   FosterPlacement placement = 1;
+}
+
+// --- Recruitment applications ----------------------------------------
+
+enum RecruitmentKind {
+  RECRUITMENT_KIND_UNSPECIFIED = 0;
+  RECRUITMENT_KIND_FOSTER = 1;
+  RECRUITMENT_KIND_VOLUNTEER = 2;
+}
+
+enum RecruitmentStatus {
+  RECRUITMENT_STATUS_UNSPECIFIED = 0;
+  RECRUITMENT_STATUS_SUBMITTED = 1;
+  RECRUITMENT_STATUS_APPROVED = 2;
+  RECRUITMENT_STATUS_DECLINED = 3;
+  RECRUITMENT_STATUS_WITHDRAWN = 4;
+}
+
+message RecruitmentApplication {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string user_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  RecruitmentKind kind = 4;
+  RecruitmentStatus status = 5;
+  // The applicant's validated answers as a JSON object: reason, experience,
+  // hasOtherPets, hasChildren, speciesComfort, availability.
+  string answers_json = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string decided_by = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string decided_at = 8 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string decision_note = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  string created_at = 10 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string updated_at = 11 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message SubmitRecruitmentApplicationRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  RecruitmentKind kind = 2;
+  string answers_json = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+}
+
+message SubmitRecruitmentApplicationResponse {
+  RecruitmentApplication application = 1;
+}
+
+message ListRecruitmentApplicationsRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // UNSPECIFIED = no filter.
+  RecruitmentKind kind_filter = 2;
+  RecruitmentStatus status_filter = 3;
+}
+
+message ListRecruitmentApplicationsResponse {
+  repeated RecruitmentApplication applications = 1;
+}
+
+message DecideRecruitmentApplicationRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Only APPROVED or DECLINED are accepted.
+  RecruitmentStatus decision = 2;
+  optional string decision_note = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+}
+
+message DecideRecruitmentApplicationResponse {
+  RecruitmentApplication application = 1;
+}
+
+message SetRecruitmentAcceptanceRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional bool accepts_foster_applications = 2;
+  optional bool accepts_volunteer_applications = 3;
+}
+
+// The switches after the update.
+message SetRecruitmentAcceptanceResponse {
+  bool accepts_foster_applications = 1;
+  bool accepts_volunteer_applications = 2;
 }
 
 // --- GetInvitationByToken --------------------------------------------

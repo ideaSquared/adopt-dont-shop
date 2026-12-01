@@ -87,6 +87,10 @@ bypass scope.
 | `CreateFosterPlacement`                                                                                                 | `foster.create` (scoped; validates pet via pets gRPC)                                                   |
 | `ListFosterPlacements` / `GetFosterPlacement` / `CountFosterPlacements`                                                 | `foster.read` (scoped)                                                                                  |
 | `EndFosterPlacement`                                                                                                    | `foster.update` (scoped; idempotent)                                                                    |
+| `SubmitRecruitmentApplication`                                                                                          | authenticated (self-scoped); the rescue must have opted in, else `FAILED_PRECONDITION`                  |
+| `ListRecruitmentApplications`                                                                                           | `foster.read` (scoped)                                                                                  |
+| `DecideRecruitmentApplication`                                                                                          | `foster.update` (scoped); approved volunteers get a recorded status only                                |
+| `SetRecruitmentAcceptance`                                                                                              | `rescues.update` (scoped); both switches default off                                                    |
 | `GetInvitationByToken` / `AcceptInvitation`                                                                             | none (the token is the credential)                                                                      |
 | `RecordDonationClick`                                                                                                   | none (public, anonymous; increments a daily aggregate counter only when the rescue has a donation link) |
 | `GetDonationClickCounts`                                                                                                | `reports.read.rescue` (scoped to the caller's own rescue)                                               |
@@ -95,7 +99,9 @@ bypass scope.
 
 Schema (`rescue`): `rescues`, `rescue_settings`, `donation_click_counts` (per-rescue, per-day, per-source click counts, no visitor data), `staff_members` (user↔rescue
 join, no cross-schema FK), `invitations` (one-time token), `foster_placements`,
-`application_questions`, and `event_outbox` (the
+`application_questions`, `recruitment_applications` (foster / volunteer
+applications; migration 020, which also adds the per-rescue
+`accepts_foster_applications` / `accepts_volunteer_applications` switches), and `event_outbox` (the
 transactional publish-after-commit outbox — see
 [`packages/events`](../../packages/events/README.md)). Migrations:
 `src/migrations/001`–`013` (013 seeds the core application-question set). The
@@ -104,7 +110,11 @@ after rescue-hosted events were removed.
 
 **NATS** — emits (publish-after-commit): `rescue.created`, `rescue.updated`,
 `rescue.verified` / `rescue.rejected`, `rescue.staffInvited`,
-`rescue.fosterPlacementCreated`, `rescue.fosterPlacementEnded`; participates in
+`rescue.fosterPlacementCreated`, `rescue.fosterPlacementEnded`,
+`rescue.recruitmentApplicationSubmitted` / `rescue.recruitmentApplicationDecided`
+(consumed by `service.notifications`; each state change also publishes
+`rescue.actionTaken`). A daily job deletes declined recruitment applications 12
+months after the decision. Participates in
 the `gdpr.erasureCompleted` saga. Consumes `gdpr.erasureRequested` (durable
 `gdpr-rescue`), with a reserved subscriber slot for `auth.userCreated` staff
 denormalisation.

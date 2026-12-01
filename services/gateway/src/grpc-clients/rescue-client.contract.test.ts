@@ -22,6 +22,8 @@ import {
   RescueV1,
   type RescueCheckSelfErasureRequest,
   type RescueCheckSelfErasureResponse,
+  type SubmitRecruitmentApplicationRequest,
+  type SubmitRecruitmentApplicationResponse,
   type CountFosterPlacementsRequest,
   type CountFosterPlacementsResponse,
   type CreateRescueRequest,
@@ -173,6 +175,57 @@ describe('rescue-client — gRPC contract', () => {
         endDate: '2026-03-31',
       });
       expect(result.count).toBe(7);
+    } finally {
+      client.close();
+    }
+  });
+
+  it('submitRecruitmentApplication — rescue, kind and answers arrive and the application round-trips', async () => {
+    let received: SubmitRecruitmentApplicationRequest | undefined;
+    const want: SubmitRecruitmentApplicationResponse = {
+      application: {
+        applicationId: 'app-1',
+        rescueId: 'rescue-001',
+        userId: 'usr-1',
+        kind: RescueV1.RecruitmentKind.RECRUITMENT_KIND_VOLUNTEER,
+        status: RescueV1.RecruitmentStatus.RECRUITMENT_STATUS_SUBMITTED,
+        answersJson: '{"reason":"help"}',
+        createdAt: '2026-06-01T10:00:00Z',
+        updatedAt: '2026-06-01T10:00:00Z',
+      },
+    };
+
+    port = await startServer(
+      makeHandlers({
+        submitRecruitmentApplication: (
+          call: ServerUnaryCall<
+            SubmitRecruitmentApplicationRequest,
+            SubmitRecruitmentApplicationResponse
+          >,
+          cb: sendUnaryData<SubmitRecruitmentApplicationResponse>
+        ) => {
+          received = call.request;
+          cb(null, want);
+        },
+      })
+    );
+
+    const client = createRescueClient({ address: `127.0.0.1:${port}` });
+    try {
+      const result = await client.submitRecruitmentApplication(
+        {
+          rescueId: 'rescue-001',
+          kind: RescueV1.RecruitmentKind.RECRUITMENT_KIND_VOLUNTEER,
+          answersJson: '{"reason":"help"}',
+        },
+        new Metadata()
+      );
+      expect(received).toMatchObject({
+        rescueId: 'rescue-001',
+        kind: RescueV1.RecruitmentKind.RECRUITMENT_KIND_VOLUNTEER,
+        answersJson: '{"reason":"help"}',
+      });
+      expect(result).toEqual(want);
     } finally {
       client.close();
     }

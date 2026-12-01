@@ -8,9 +8,15 @@ import {
   runServiceShutdown,
 } from '@adopt-dont-shop/service-bootstrap';
 
+import { startScheduler, type RunningScheduler } from '@adopt-dont-shop/scheduler';
+
 import { loadConfig } from './config.js';
 import { startGrpcServer, type RunningGrpcServer } from './grpc/server.js';
+import { purgeDeclinedRecruitmentApplications } from './jobs/recruitment-retention.js';
 import { createServer } from './server.js';
+
+const RECRUITMENT_PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const RECRUITMENT_PURGE_BATCH_SIZE = 500;
 
 const main = async (): Promise<void> => {
   const logger = createLogger({ serviceName: 'service.rescue', fields: BASE_LOG_FIELDS });
@@ -19,6 +25,7 @@ const main = async (): Promise<void> => {
   let pool: ReturnType<typeof createDbClient> | undefined;
   let grpc: RunningGrpcServer | undefined;
   let grpcReady = false;
+  let scheduler: RunningScheduler | undefined;
 
   try {
     const config = loadConfig();
@@ -57,6 +64,28 @@ const main = async (): Promise<void> => {
       onError: (err, subject) => logger.error('gdpr erasure subscriber error', { subject }, err),
     });
 
+    // Declined foster / volunteer applications are deleted 12 months after the
+    // decision (see jobs/recruitment-retention.ts). No claimRun: the delete is
+    // idempotent, so replicas running it together are harmless, and it needs no
+    // scheduled_job_runs table.
+    const purgeDeps = { pool, nats };
+    scheduler = startScheduler(
+      [
+        {
+          name: 'recruitment-declined-retention-purge',
+          intervalMs: RECRUITMENT_PURGE_INTERVAL_MS,
+          runOnStart: true,
+          run: async () => {
+            const { deletedCount } = await purgeDeclinedRecruitmentApplications(purgeDeps, {
+              batchSize: RECRUITMENT_PURGE_BATCH_SIZE,
+            });
+            logger.info('recruitment-declined-retention-purge complete', { deletedCount });
+          },
+        },
+      ],
+      { logger }
+    );
+
     const httpServer = createServer({
       config,
       logger,
@@ -73,8 +102,9 @@ const main = async (): Promise<void> => {
       environment: config.environment,
     });
 
-    const teardown = (): Promise<void> => {
+    const teardown = async (): Promise<void> => {
       outboxRelay.stop();
+      await scheduler?.stop();
       return runServiceShutdown({ httpServer, grpc, nats, pool, logger });
     };
 

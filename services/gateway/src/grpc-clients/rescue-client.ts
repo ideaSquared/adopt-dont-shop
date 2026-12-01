@@ -37,6 +37,8 @@ import {
   type CreateFosterPlacementResponse,
   type DeleteApplicationQuestionRequest,
   type DeleteApplicationQuestionResponse,
+  type DecideRecruitmentApplicationRequest,
+  type DecideRecruitmentApplicationResponse,
   type DeleteRescueRequest,
   type DeleteRescueResponse,
   type CreateRescueRequest,
@@ -65,6 +67,8 @@ import {
   type UpdateApplicationQuestionResponse,
   type ListFosterPlacementsRequest,
   type ListFosterPlacementsResponse,
+  type ListRecruitmentApplicationsRequest,
+  type ListRecruitmentApplicationsResponse,
   type ListRescueInvitationsRequest,
   type ListRescueInvitationsResponse,
   type ListRescuesRequest,
@@ -85,6 +89,10 @@ import {
   type UpdateRescuePlanResponse,
   type GetRescueStatisticsRequest,
   type GetRescueStatisticsResponse,
+  type SetRecruitmentAcceptanceRequest,
+  type SetRecruitmentAcceptanceResponse,
+  type SubmitRecruitmentApplicationRequest,
+  type SubmitRecruitmentApplicationResponse,
   type SendRescueEmailRequest,
   type SendRescueEmailResponse,
   type VerifyRescueRequest,
@@ -231,6 +239,22 @@ export type RescueClient = {
     req: DeleteApplicationQuestionRequest,
     metadata: Metadata
   ): Promise<DeleteApplicationQuestionResponse>;
+  submitRecruitmentApplication(
+    req: SubmitRecruitmentApplicationRequest,
+    metadata: Metadata
+  ): Promise<SubmitRecruitmentApplicationResponse>;
+  listRecruitmentApplications(
+    req: ListRecruitmentApplicationsRequest,
+    metadata: Metadata
+  ): Promise<ListRecruitmentApplicationsResponse>;
+  decideRecruitmentApplication(
+    req: DecideRecruitmentApplicationRequest,
+    metadata: Metadata
+  ): Promise<DecideRecruitmentApplicationResponse>;
+  setRecruitmentAcceptance(
+    req: SetRecruitmentAcceptanceRequest,
+    metadata: Metadata
+  ): Promise<SetRecruitmentAcceptanceResponse>;
   close(): void;
 };
 
@@ -324,6 +348,12 @@ export const createRescueClient = (opts: CreateRescueClientOptions): RescueClien
     deleteApplicationQuestion: (req, metadata) =>
       callUnary(stub.deleteApplicationQuestion, req, metadata, false),
     acceptInvitation: (req, metadata) => callUnary(stub.acceptInvitation, req, metadata, false),
+    submitRecruitmentApplication: (req, metadata) =>
+      callUnary(stub.submitRecruitmentApplication, req, metadata, false),
+    decideRecruitmentApplication: (req, metadata) =>
+      callUnary(stub.decideRecruitmentApplication, req, metadata, false),
+    setRecruitmentAcceptance: (req, metadata) =>
+      callUnary(stub.setRecruitmentAcceptance, req, metadata, false),
     // Not idempotent: a retry would count the same click twice.
     recordDonationClick: (req, metadata) =>
       callUnary(stub.recordDonationClick, req, metadata, false),
@@ -354,6 +384,8 @@ export const createRescueClient = (opts: CreateRescueClientOptions): RescueClien
       callUnary(stub.getInvitationByToken, req, metadata, true),
     listApplicationQuestions: (req, metadata) =>
       callUnary(stub.listApplicationQuestions, req, metadata, true),
+    listRecruitmentApplications: (req, metadata) =>
+      callUnary(stub.listRecruitmentApplications, req, metadata, true),
     close: () => stub.close(),
   };
 };

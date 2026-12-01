@@ -44,6 +44,16 @@ export const STAFF_LIST = 'staff.list' satisfies Permission;
 export const STAFF_SUSPEND = 'staff.suspend' satisfies Permission;
 
 /**
+ * Foster Management Permissions
+ *
+ * Seeded to rescue_staff by auth migration 034. Also gate the rescue's foster
+ * and volunteer recruitment applications (rescue.recruitment_applications).
+ */
+export const FOSTER_CREATE = 'foster.create' satisfies Permission;
+export const FOSTER_READ = 'foster.read' satisfies Permission;
+export const FOSTER_UPDATE = 'foster.update' satisfies Permission;
+
+/**
  * Rescue Management Permissions
  */
 export const RESCUE_SETTINGS_VIEW = 'rescues.read' satisfies Permission;
@@ -235,6 +245,11 @@ export const RescuePermissions = {
   STAFF_DELETE,
   STAFF_LIST,
   STAFF_SUSPEND,
+
+  // Foster Management
+  FOSTER_CREATE,
+  FOSTER_READ,
+  FOSTER_UPDATE,
 
   // Rescue Management
   RESCUE_SETTINGS_VIEW,

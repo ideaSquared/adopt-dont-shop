@@ -98,6 +98,7 @@ import { registerRescueEmbedRoutes } from './routes/rescue-embed.js';
 import { registerSearchRoutes } from './routes/search.js';
 import { registerSecurityRoutes } from './routes/security.js';
 import { registerSessionsRoutes } from './routes/sessions.js';
+import { registerRecruitmentRoutes } from './routes/recruitment.js';
 import { registerStaffFosterRoutes } from './routes/staff-foster.js';
 import { registerTestTokenPeekRoutes } from './routes/test-token-peek.js';
 import { registerUploadsRoutes } from './routes/uploads.js';
@@ -710,6 +711,8 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
       client: opts.rescueClient,
       authClient: opts.authClient,
     });
+    // Foster / volunteer recruitment applications.
+    await registerRecruitmentRoutes(server, { client: opts.rescueClient });
     // Admin rescue detail surface — plan / analytics / send-email /
     // bulk-update + plural verify/reject + StaffTab (staff + invitations).
     // authClient enriches staff members with name/email from auth.users.
