@@ -1,7 +1,13 @@
 import type { Pool } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
 
-import { REPORTS_READ_RESCUE, type Permission, type RescueId } from '@adopt-dont-shop/lib.types';
+import {
+  APPLICATIONS_VIEW,
+  FOSTER_READ,
+  RESCUE_SETTINGS_VIEW,
+  type Permission,
+  type RescueId,
+} from '@adopt-dont-shop/lib.types';
 import { RescueV1 } from '@adopt-dont-shop/proto';
 import { makeNatsDouble, testPrincipal } from '@adopt-dont-shop/test-utils';
 
@@ -22,10 +28,20 @@ const makeDeps = (rows: unknown[] = []) => {
   return { deps, query, nats };
 };
 
+// What the gateway stamps for a rescue manager: the rescue_staff role's seeded
+// grants (auth migrations 016 and 034, none of which grants 'reports.read.rescue')
+// plus the rescueId it resolves from the staff membership.
+const SEEDED_RESCUE_STAFF_PERMISSIONS: Permission[] = [
+  'pets.read',
+  APPLICATIONS_VIEW,
+  RESCUE_SETTINGS_VIEW,
+  FOSTER_READ,
+];
+
 const staff = (overrides: { permissions?: Permission[]; rescueId?: RescueId | undefined } = {}) =>
   testPrincipal({
     roles: ['rescue_staff'],
-    permissions: overrides.permissions ?? [REPORTS_READ_RESCUE],
+    permissions: overrides.permissions ?? SEEDED_RESCUE_STAFF_PERMISSIONS,
     rescueId: 'rescueId' in overrides ? overrides.rescueId : RESCUE_ID,
   });
 
@@ -130,7 +146,27 @@ describe('getDonationClickCounts', () => {
     });
   });
 
-  it('rejects a caller without the reports permission', async () => {
+  it('lets a rescue manager carrying only the seeded rescue_staff permissions read their rescue', async () => {
+    const { deps } = makeDeps([COUNT_ROW]);
+
+    await expect(getDonationClickCounts(deps, staff(), RANGE)).resolves.toMatchObject({
+      total: 13,
+    });
+  });
+
+  it('reads the rescue of the principal, never one named by the caller', async () => {
+    const { deps, query } = makeDeps([COUNT_ROW]);
+
+    await getDonationClickCounts(deps, staff({ rescueId: OTHER_RESCUE_ID }), RANGE);
+
+    expect((query.mock.calls[0] as [string, unknown[]])[1]).toEqual([
+      OTHER_RESCUE_ID,
+      '2026-11-01',
+      '2026-11-30',
+    ]);
+  });
+
+  it('rejects a caller without the applications read permission', async () => {
     const { deps, query } = makeDeps([COUNT_ROW]);
 
     await expect(

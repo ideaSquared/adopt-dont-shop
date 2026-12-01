@@ -26371,7 +26371,7 @@ export const PROTO_SCHEMA: ProtoSchema = {
           inputType: 'adopt_dont_shop.rescue.v1.GetDonationClickCountsRequest',
           outputType: 'adopt_dont_shop.rescue.v1.GetDonationClickCountsResponse',
           comment:
-            "Donate-link click totals for the caller's own rescue over an inclusive\ndate range, split by where the click happened. Caller MUST have\n`reports.read.rescue` for the rescue (the permission the rescue\nAnalytics page requires). The rescue comes from the principal.",
+            "Donate-link click totals for the caller's own rescue over an inclusive\ndate range, split by where the click happened. Caller MUST have\n`applications.read` for the rescue (the permission the Analytics page's\nother data is read with). The rescue comes from the principal.",
         },
         {
           name: 'GetEmbedSettings',

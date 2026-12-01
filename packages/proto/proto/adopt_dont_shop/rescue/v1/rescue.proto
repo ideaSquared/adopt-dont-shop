@@ -286,8 +286,8 @@ service RescueService {
 
   // Donate-link click totals for the caller's own rescue over an inclusive
   // date range, split by where the click happened. Caller MUST have
-  // `reports.read.rescue` for the rescue (the permission the rescue
-  // Analytics page requires). The rescue comes from the principal.
+  // `applications.read` for the rescue (the permission the Analytics page's
+  // other data is read with). The rescue comes from the principal.
   rpc GetDonationClickCounts(GetDonationClickCountsRequest)
       returns (GetDonationClickCountsResponse);
 
