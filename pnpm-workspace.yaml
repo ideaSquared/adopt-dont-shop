@@ -50,3 +50,4 @@ overrides:
   '@types/express': '^5.0.0'
   '@types/express-serve-static-core': '^5.0.0'
   'eslint-plugin-react>eslint': '$eslint'
+  'ws': '^8.23.0'
