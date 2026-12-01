@@ -6,6 +6,7 @@ import type { OpsEnv } from '@adopt-dont-shop/ops-contract';
 import { buildCatalog } from './catalog.js';
 import { unlockCreatedEvent } from './events.js';
 import { buildSharedCommands } from './shared-ops.js';
+import type { GrpcCall } from './proto-methods.js';
 import { jsonResponse, makeFakeFetch, makeHarness, type HarnessOptions } from './test-support.js';
 
 const USER = 'https://api.github.com/user';
@@ -225,19 +226,19 @@ describe('catalog derivation', () => {
     expect(fields('auth.search-users').map(f => f.name)).not.toContain('search');
   });
 
-  it('leaves out nested requests and demo flows, and offers the same writes in prod as elsewhere', async () => {
+  it('leaves out nested requests, and offers the same non-demo writes in prod as elsewhere', async () => {
     const dev = (await idsFor('dev')).map(c => c.id);
     expect(dev).not.toContain('notifications.broadcast');
-    expect(dev.filter(id => id.startsWith('demo.'))).toEqual([]);
     const writes = async (env: OpsEnv) =>
-      (await idsFor(env)).filter(c => c.kind === 'write').map(c => c.id);
+      (await idsFor(env))
+        .filter(c => c.kind === 'write' && !c.id.startsWith('demo.'))
+        .map(c => c.id);
     expect(await writes('prod')).toContain('pets.update-status');
     expect(await writes('prod')).toEqual(await writes('staging'));
   });
 
-  it('answers an excluded or unknown command with 404', async () => {
+  it('answers an unknown command with 404', async () => {
     const h = setup();
-    expect((await h.invoke('demo.create-rescue', {}, 'run')).statusCode).toBe(404);
     expect((await h.invoke('pets.nope', {}, 'run')).statusCode).toBe(404);
     expect(h.grpc.calls).toHaveLength(0);
   });
@@ -259,6 +260,102 @@ describe('catalog derivation', () => {
       expect(built.excluded.every(e => e.reason.length > 0)).toBe(true);
       expect(h.app).toBeDefined();
     });
+  });
+});
+
+// The demo recipes make test logins for dev and staging. They are served here so a tool that holds only a GitHub
+// token (the dev app, `eng ops ads`) can run them without the SSH tunnel `pnpm ops` needs.
+describe('demo recipes', () => {
+  const DEMO_USER_ID = '66666666-6666-4666-8666-666666666666';
+  const RESCUE_ID = '44444444-4444-4444-8444-444444444444';
+
+  const demoIds = async (env: OpsEnv) => {
+    const res = await setup({ env }).ops('GET', '/catalog', 'good');
+    return res
+      .json<CatalogBody>()
+      .commands.map(c => c.id)
+      .filter(id => id.startsWith('demo.'));
+  };
+
+  // auth as create-adopter sees it: the search answers with whatever address was registered.
+  const adopterScript = () => {
+    const registered: { email?: string } = {};
+    return (call: GrpcCall): unknown => {
+      switch (call.method.rpc) {
+        case 'auth.Register':
+          registered.email = String((call.request as { email?: string }).email);
+          return AuthV1.RegisterResponse.fromPartial({});
+        case 'auth.SearchUsers':
+          return AuthV1.SearchUsersResponse.fromPartial({
+            users: [{ userId: DEMO_USER_ID, email: registered.email }],
+          });
+        case 'auth.AdminUpdateUser':
+          return AuthV1.AdminUpdateUserResponse.fromPartial({ user: { userId: DEMO_USER_ID } });
+        default:
+          throw new Error(`unexpected ${call.method.rpc}`);
+      }
+    };
+  };
+
+  it('offers the recipes in dev and staging', async () => {
+    const staging = await demoIds('staging');
+    expect(staging).toEqual(
+      expect.arrayContaining([
+        'demo.create-kit',
+        'demo.delete-kit',
+        'demo.create-rescue',
+        'demo.create-adopter',
+        'demo.create-pets',
+        'demo.create-application',
+      ])
+    );
+    expect(await demoIds('dev')).toEqual(staging);
+  });
+
+  it('offers none of them in prod', async () => {
+    expect(await demoIds('prod')).toEqual([]);
+    const h = setup({ env: 'prod', grpc: adopterScript() });
+    expect((await h.invoke('demo.create-adopter', {}, 'run')).statusCode).toBe(404);
+    expect(h.grpc.calls).toHaveLength(0);
+  });
+
+  it('returns the generated login, so the caller can sign in as the new account', async () => {
+    const h = setup({ env: 'staging', grpc: adopterScript() });
+    const res = await h.invoke('demo.create-adopter', {}, 'run');
+    expect(res.statusCode).toBe(200);
+    const { result } = res.json<{ result: Record<string, string> }>();
+    expect(result.userId).toBe(DEMO_USER_ID);
+    expect(result.email).toMatch(/^demo-[a-z0-9]{10}@example\.com$/);
+    expect(result.password.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('takes a list of ids as one comma-separated value', async () => {
+    const h = setup({ env: 'staging' });
+    const other = '77777777-7777-4777-8777-777777777777';
+    const res = await h.invoke(
+      'demo.delete-kit',
+      { rescueId: RESCUE_ID, userIds: `${DEMO_USER_ID}, ${other}` },
+      'preview'
+    );
+    expect(res.statusCode).toBe(200);
+    const { result } = res.json<{ result: { request: { userIds: string[] } } }>();
+    expect(result.request.userIds).toEqual([DEMO_USER_ID, other]);
+  });
+
+  // latest-email looks an inbox up by address. An address is personal data, which this API never takes.
+  it('leaves out the recipe that needs an email address, and says why', () => {
+    const built = buildSharedCommands(
+      {
+        env: 'staging',
+        schema: PROTO_SCHEMA,
+        invoke: { invoke: async () => Promise.reject(new Error('x')) },
+      },
+      () => {
+        throw new Error('unused');
+      }
+    );
+    expect(built.commands.map(c => c.id)).not.toContain('demo.latest-email');
+    expect(built.excluded.find(e => e.rpc === 'demo.LatestEmail')?.reason).toMatch(/toEmail/);
   });
 });
 

@@ -33,6 +33,8 @@ import type { OperatorRecord, OpsStore } from './store.js';
 // `pnpm ops` CLI uses, so the minted principal, masking, dry run and audit trail are the existing ones. Differences
 // from /v1: unlocks are never applied (masked stays masked) and PII lookup fields are not offered, both on the safe
 // side; and a prod write is confirmed by eng (typing the product name) rather than by /v1's --confirm prod.
+// The demo recipes (dev and staging only) are served too, and return the logins they generate: those are fresh
+// example.com accounts, not stored personal data (ADR 0017, amended 2026-12-01).
 
 export const SHARED_OPS_BASE_PATH = '/ops/v1';
 
@@ -59,9 +61,11 @@ const NATIVE_DRY_RUN_FIELD = 'dryRun';
 
 export type SharedExclusion = { rpc: string; reason: string };
 
+// `list`: a repeated string, offered as one comma-separated string because the contract has no list type.
+// `needed`: the request cannot be made without the omitted field.
 type FieldVerdict =
-  | { verdict: 'field'; field: Field }
-  | { verdict: 'omit' }
+  | { verdict: 'field'; field: Field; list?: true }
+  | { verdict: 'omit'; name: string; needed: boolean }
   | { verdict: 'unsupported'; reason: string };
 
 const describe = (field: CatalogField, note?: string): string =>
@@ -103,7 +107,20 @@ const mapField = (
     method.piiRequestFields.includes(field.jsonName) ||
     isPersonalOrUndetermined(field)
   ) {
-    return { verdict: 'omit' };
+    const needed = field.scalarType === 'string' && !field.optional && !field.repeated;
+    return { verdict: 'omit', name: field.jsonName, needed };
+  }
+  if (field.repeated && field.kind === 'scalar' && field.scalarType === 'string') {
+    return {
+      verdict: 'field',
+      list: true,
+      field: {
+        name: field.jsonName,
+        type: 'string',
+        required: false,
+        description: describe(field, '(comma-separated)'),
+      },
+    };
   }
   if (field.repeated || field.kind === 'map' || field.kind === 'message') {
     return { verdict: 'unsupported', reason: `field ${field.jsonName} is nested or repeated` };
@@ -139,16 +156,20 @@ const exclusionFor = (
   method: CatalogMethod,
   verdicts: readonly FieldVerdict[]
 ): string | undefined => {
+  // An in-process recipe validates its whole request, so one that needs a field this API never offers cannot run.
+  const missing = verdicts.find(
+    (v): v is Extract<FieldVerdict, { verdict: 'omit' }> => v.verdict === 'omit' && v.needed
+  );
   const entry = getRegistryEntry(method.rpc);
-  if (entry?.kind === 'write' && entry.local !== undefined) {
-    return 'chains several RPCs as generated demo users; stays in `pnpm ops demo`';
+  if (entry?.kind === 'write' && entry.local !== undefined && missing !== undefined) {
+    return `needs ${missing.name}, personal data this API never takes; stays in \`pnpm ops demo\``;
   }
   return verdicts.find(
     (v): v is Extract<FieldVerdict, { verdict: 'unsupported' }> => v.verdict === 'unsupported'
   )?.reason;
 };
 
-type Planned = { method: CatalogMethod; fields: Field[] };
+type Planned = { method: CatalogMethod; fields: Field[]; listFields: string[] };
 
 const plan = (catalog: CatalogResponse): { planned: Planned[]; excluded: SharedExclusion[] } => {
   const methods = catalog.services.flatMap(service => service.methods);
@@ -163,11 +184,14 @@ const plan = (catalog: CatalogResponse): { planned: Planned[]; excluded: SharedE
       method,
       reason,
       fields: verdicts.flatMap(v => (v.verdict === 'field' ? [v.field] : [])),
+      listFields: verdicts.flatMap(v => (v.verdict === 'field' && v.list ? [v.field.name] : [])),
     };
   });
   return {
     planned: results.flatMap(r =>
-      r.reason === undefined ? [{ method: r.method, fields: r.fields }] : []
+      r.reason === undefined
+        ? [{ method: r.method, fields: r.fields, listFields: r.listFields }]
+        : []
     ),
     excluded: results.flatMap(r =>
       r.reason === undefined ? [] : [{ rpc: r.method.rpc, reason: r.reason }]
@@ -199,6 +223,22 @@ const translate = (err: unknown): unknown =>
   err instanceof OpsError
     ? new SharedOpsError(SHARED_CODE[err.code], `${err.message}. ${err.hint}`)
     : err;
+
+const splitLists = (
+  args: Record<string, unknown>,
+  listFields: readonly string[]
+): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(args).map(([name, value]) => [
+      name,
+      listFields.includes(name) && typeof value === 'string'
+        ? value
+            .split(',')
+            .map(item => item.trim())
+            .filter(item => item !== '')
+        : value,
+    ])
+  );
 
 const hiddenSummary = (hidden: readonly string[]): string | undefined =>
   hidden.length === 0
@@ -242,7 +282,7 @@ export const buildSharedCommands = (
   callerFor: (login: string) => Caller
 ): { commands: OpsCommand[]; excluded: SharedExclusion[] } => {
   const { planned, excluded } = plan(buildCatalog(deps.env, deps.schema));
-  const commands = planned.map(({ method, fields }): OpsCommand => {
+  const commands = planned.map(({ method, fields, listFields }): OpsCommand => {
     const { service } = splitRpc(method.rpc);
     const write = method.kind === 'write';
     const invoke = (
@@ -256,7 +296,7 @@ export const buildSharedCommands = (
           callerFor(login),
           {
             rpc: method.rpc,
-            request,
+            request: splitLists(request, listFields),
             mode,
             ...(planId === undefined ? {} : { planId }),
             // eng makes the operator type the product name before a prod write (and --yes never skips it), so a

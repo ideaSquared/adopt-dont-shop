@@ -40,3 +40,12 @@ Worker, gated only by GitHub team membership. Agent Idea's logs work the same wa
 - `/ops/v1` is reachable from the internet, so it is rate limited at the edge (the `api` zone) like the rest of the API.
 - An attacker reaches the team check first. A bug in `@ideasquared/ops`'s token check or in `shared-ops.ts` would now be exposed. Both have tests, and the PII rules there fail closed.
 - Engineers need SSH only for `pnpm ops` (unlocks and history).
+
+## Amendment 2026-12-01: demo recipes over `/ops/v1`
+
+`/ops/v1` now serves the `demo.*` recipes in dev and staging (they stay refused in prod by the registry's `envs`). They were left out at first because they chain several RPCs; that is not a reason to keep them behind SSH, and it meant creating a test login on staging needed a Unix user on the VPS.
+
+- The result includes the generated logins (the entry's `revealOnExecute` fields). These are fresh `demo-…@example.com` accounts made by the call, not stored personal data. Unlocks are still never applied, so every other masked field stays masked.
+- `demo.latest-email` stays out: its only input is an email address, and this API takes no personal data in a request.
+- A repeated string field is offered as one comma-separated string, because the contract has no list type. Today that is only `demo.delete-kit`'s `userIds`.
+- New exposure: a GitHub token in the team can create staging accounts, including a demo admin and moderator, without SSH. The same token could already run every other staging write, and the team check, audit trail and rate limit are unchanged.

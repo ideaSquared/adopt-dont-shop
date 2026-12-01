@@ -307,7 +307,8 @@ responses.
 
 `pnpm ops` is the full tool. The same `service.ops` also serves the shared `@ideasquared/ops` contract at `/ops/v1`
 so `eng ops ads` can use it with just `gh auth token`: reads, previews and (outside prod) writes of the registry's
-commands. Unlocks, history, `demo.*` and prod writes are not available there, and masked output stays masked. Details:
+commands, including the `demo` recipes in dev and staging (all but `latest-email`). Unlocks, history and prod writes
+are not available there, and masked output stays masked. Details:
 `docs/runbooks/ops-cli.md`.
 
 ## Troubleshooting
