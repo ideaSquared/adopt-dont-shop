@@ -15,12 +15,12 @@ interface ConversionFunnelChartProps {
 }
 
 const BAR_COLORS = [
-  ['#3B82F6', '#1D4ED8'],
-  ['#8B5CF6', '#6D28D9'],
-  ['#10B981', '#059669'],
-  ['#F59E0B', '#D97706'],
-  ['#06B6D4', '#0891B2'],
-  ['#EF4444', '#DC2626'],
+  [vars.chart['1'], '#1D4ED8'],
+  [vars.chart['2'], '#6D28D9'],
+  [vars.chart['3'], '#059669'],
+  [vars.chart['4'], '#D97706'],
+  [vars.chart['5'], '#0891B2'],
+  [vars.chart['6'], '#DC2626'],
 ];
 
 const getConversionRateColor = (rate: number): string => {

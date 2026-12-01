@@ -150,7 +150,7 @@ export const actionLink = style({
     },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-      outlineOffset: vars.spacing['1'],
+      outlineOffset: vars.border.focusOffset,
     },
   },
 });

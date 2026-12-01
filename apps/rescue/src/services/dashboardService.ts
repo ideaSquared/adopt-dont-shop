@@ -2,6 +2,7 @@
  * Dashboard Service for fetching rescue organization dashboard data
  */
 
+import { vars } from '@adopt-dont-shop/lib.components/theme';
 import { apiService, notificationsService } from './libraryServices';
 import { RescueDashboardData, RecentActivity, DashboardNotification } from '../types/dashboard';
 
@@ -104,14 +105,14 @@ export class DashboardService {
         monthlyAdoptions:
           backendData.monthlyAdoptions || this.generateMonthlyAdoptionsEstimate(recentAdoptions),
         petStatusDistribution: backendData.petStatusDistribution || [
-          { name: 'Available', value: availableForAdoption, color: '#10B981' },
-          { name: 'Pending', value: backendData.pendingApplications || 0, color: '#F59E0B' },
+          { name: 'Available', value: availableForAdoption, color: vars.chart['3'] },
+          { name: 'Pending', value: backendData.pendingApplications || 0, color: vars.chart['4'] },
           {
             name: 'Medical Care',
             value: Math.max(0, totalAnimals - availableForAdoption - adoptedPets - 1),
-            color: '#EF4444',
+            color: vars.chart['6'],
           },
-          { name: 'Foster', value: 1, color: '#8B5CF6' }, // Placeholder
+          { name: 'Foster', value: 1, color: vars.chart['2'] }, // Placeholder
         ],
         petTypeDistribution:
           backendData.petTypeDistribution || this.generatePetTypeEstimate(totalAnimals),

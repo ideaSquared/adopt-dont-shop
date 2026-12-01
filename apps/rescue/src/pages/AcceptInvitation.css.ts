@@ -22,7 +22,7 @@ export const card = style({
 
 export const cardHeader = style({
   background: vars.colors.gradientPrimary,
-  color: vars.text.inverse,
+  color: vars.onMedia.text,
   padding: vars.spacing['5'],
   textAlign: 'center',
 });
@@ -35,7 +35,7 @@ globalStyle(`${cardHeader} h1`, {
 
 globalStyle(`${cardHeader} p`, {
   margin: 0,
-  opacity: 0.9,
+  color: vars.onMedia.textMuted,
   fontSize: vars.typography.size.sm,
 });
 

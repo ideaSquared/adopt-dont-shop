@@ -27,8 +27,8 @@ export const mobileBar = style({
 });
 
 export const mobileMenuButton = style({
-  width: '44px',
-  height: '44px',
+  width: vars.size.touchTarget,
+  height: vars.size.touchTarget,
   color: vars.gray['100'],
   ':hover': {
     background: vars.gray['800'],

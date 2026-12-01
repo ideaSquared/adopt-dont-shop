@@ -90,15 +90,14 @@ export const barFill = style({
     transform: 'translateY(-50%)',
     width: 0,
     height: 0,
-    opacity: 0.3,
-    borderLeft: `8px solid ${vars.text.inverse}`,
+    borderLeft: `8px solid ${vars.onMedia.surface}`,
     borderTop: '8px solid transparent',
     borderBottom: '8px solid transparent',
   },
 });
 
 export const barLabel = style({
-  color: vars.text.inverse,
+  color: vars.onMedia.text,
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.semibold,
   whiteSpace: 'nowrap',
