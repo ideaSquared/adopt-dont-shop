@@ -49,10 +49,10 @@
     "@vanilla-extract/recipes": "^0.5.7",
     "clsx": "^2.1.1",
     "date-fns": "^4.3.0",
-    "lucide-react": "^1.79.0",
+    "lucide-react": "^1.82.0",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "react-router": "^8.5.2"
+    "react-router": "^8.5.3"
   },
   "devDependencies": {
     "@adopt-dont-shop/eslint-config-react": "workspace:*",
@@ -74,11 +74,11 @@
     "eslint-plugin-react-hooks": "catalog:",
     "eslint-plugin-react-refresh": "catalog:",
     "jsdom": "^31.0.1",
-    "msw": "^3.0.7",
+    "msw": "^3.0.8",
     "prettier": "^3.10.1",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "catalog:"
   }
