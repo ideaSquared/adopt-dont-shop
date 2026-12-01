@@ -158,7 +158,7 @@ Keep `adoptdontshop.app` as the first `-d`: the gateway looks for the certificat
 
 ## Step 7. Who can see staging
 
-Staging is not reachable from the internet directly. The edge nginx serves the four staging hostnames only on port 8080, which the server does not publish. A Cloudflare Tunnel (`cloudflared`, on the staging Docker network) is the only way in, and Cloudflare Access lets through only members of the `ideaSquared` / `AdoptDontShop` GitHub team. The tunnel (`ads-staging`), the `cloudflared-agent-idea` container and the GitHub login method are set up in agent-idea [`docs/ads-tunnel.md`](https://github.com/ideaSquared/agent-idea/blob/main/docs/ads-tunnel.md) (steps 1, 3 and 7.1); do those first.
+Staging is not reachable from the internet directly. The edge nginx serves the five staging hostnames only on port 8080, which the server does not publish. A Cloudflare Tunnel (`cloudflared`, on the staging Docker network) is the only way in, and Cloudflare Access lets through only members of the `ideaSquared` / `AdoptDontShop` GitHub team. The tunnel (`ads-staging`), the `cloudflared-agent-idea` container and the GitHub login method are set up in agent-idea [`docs/ads-tunnel.md`](https://github.com/ideaSquared/agent-idea/blob/main/docs/ads-tunnel.md) (steps 1, 3 and 7.1); do those first.
 
 Do 7a before 7b: a hostname with a tunnel route and no Access application is public.
 
@@ -166,10 +166,10 @@ Do 7a before 7b: a hostname with a tunnel route and no Access application is pub
 
 **Where: website — Cloudflare, Zero Trust → Access controls → Applications.** For each, **Add an application** → **Self-hosted and private** → **Public DNS**.
 
-| Application       | Public hostnames (domain `adoptdontshop.app`)                                    | Policy                                                                                           |
-| ----------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `ads-staging-ops` | subdomain `staging-api`, path `ops/v1`                                           | Action **Bypass**, Include → selector **Everyone**                                               |
-| `ads-staging`     | `staging`, `staging-api`, `staging-admin`, `staging-rescue`, path empty for each | Action **Allow**, Include → selector **GitHub organization** `ideaSquared`, team `AdoptDontShop` |
+| Application       | Public hostnames (domain `adoptdontshop.app`)                                                    | Policy                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `ads-staging-ops` | subdomain `staging-api`, path `ops/v1`                                                           | Action **Bypass**, Include → selector **Everyone**                                               |
+| `ads-staging`     | `staging`, `staging-api`, `staging-admin`, `staging-rescue`, `staging-mail`, path empty for each | Action **Allow**, Include → selector **GitHub organization** `ideaSquared`, team `AdoptDontShop` |
 
 - `ads-staging`: session duration 24 hours. Login methods: untick "Accept all available identity providers", tick **GitHub** only, turn on **Instant Auth**.
 - On every hostname, check the **Domain** dropdown reads `adoptdontshop.app` and the full hostname is right before you save. The dropdown starts on another domain of the account; a hostname saved on the wrong domain protects nothing, and nothing warns you.
@@ -178,7 +178,7 @@ Do 7a before 7b: a hostname with a tunnel route and no Access application is pub
 
 ### 7b. Tunnel routes
 
-**Where: website — Cloudflare, Networking → Tunnels → `ads-staging` → Routes.** **Add route** → **Published application**, once per hostname: subdomain `staging`, `staging-api`, `staging-admin`, `staging-rescue`; domain `adoptdontshop.app`; path empty; Service URL `http://ads_gateway:8080`.
+**Where: website — Cloudflare, Networking → Tunnels → `ads-staging` → Routes.** **Add route** → **Published application**, once per hostname: subdomain `staging`, `staging-api`, `staging-admin`, `staging-rescue`, `staging-mail`; domain `adoptdontshop.app`; path empty; Service URL `http://ads_gateway:8080`.
 
 Saving creates the DNS record. If the form says the record already exists, delete that hostname's A record first (Cloudflare → `adoptdontshop.app` → DNS → Records).
 
@@ -187,14 +187,14 @@ Saving creates the DNS record. If the form says the record already exists, delet
 Two checks make a mistake in 7a fail closed (refused) instead of open (public):
 
 - **nginx, already on:** the edge refuses with `403` any staging request that lacks the header Access adds (`Cf-Access-Jwt-Assertion`), except the ops path. It checks that the header is there, not its signature (`deploy/gateway/snippets/staging-tunnel.conf`).
-- **cloudflared, set per route:** it verifies the signature. **Where: website — Cloudflare.** First copy the tag: Zero Trust → Access controls → Applications → `ads-staging` → Edit → Additional settings → **Application Audience (AUD) Tag**. Then Networking → Tunnels → `ads-staging` → Routes → **Edit route** on `staging`, `staging-admin` and `staging-rescue` → **Additional application settings** → turn on **Protect with Access** and give it the team name `ideasquared` and that tag. Do not turn it on for `staging-api`: its ops path goes through Access without a signature, so `eng ops ads` and the uptime probe would be refused.
+- **cloudflared, set per route:** it verifies the signature. **Where: website — Cloudflare.** First copy the tag: Zero Trust → Access controls → Applications → `ads-staging` → Edit → Additional settings → **Application Audience (AUD) Tag**. Then Networking → Tunnels → `ads-staging` → Routes → **Edit route** on `staging`, `staging-admin`, `staging-rescue` and `staging-mail` → **Additional application settings** → turn on **Protect with Access** and give it the team name `ideasquared` and that tag. Do not turn it on for `staging-api`: its ops path goes through Access without a signature, so `eng ops ads` and the uptime probe would be refused.
 
 After 7a–7c, check from a machine that is not signed in (on Windows use `curl.exe … | findstr /i "HTTP location"`):
 
 ```bash
 # Every staging hostname, and a path under staging-api, must answer 302 to ideasquared.cloudflareaccess.com.
 # 200 or 401 means that hostname is public; 403 means it has a tunnel route but no Access application. Fix 7a.
-for u in staging staging-api staging-admin staging-rescue; do
+for u in staging staging-api staging-admin staging-rescue staging-mail; do
   curl -sI "https://$u.adoptdontshop.app/health" | grep -iE '^(HTTP|location)'
 done
 # The ops path is the one exception: 401.
@@ -248,7 +248,7 @@ Staging is done. When you are ready to launch, continue with [PRODUCTION-SETUP.m
 
 - **Redeploy staging:** the `gh workflow run` command from step 5 (or `make staging`, where `make` is installed) deploys the latest `main`.
 - **Test accounts:** staging has no seeded users. Run `pnpm ops demo create-kit -e staging` to get an adopter, a rescue owner, an admin and a moderator login to hand to testers. See [the ops CLI README](../../packages/ops-cli/README.md#test-data-dev-and-staging-only).
-- **Emails:** staging sends no real email (`EMAIL_PROVIDER=mailpit` in `docker-compose.staging.yml`). Every email is captured by the `mailpit` container; open its inbox over an SSH tunnel to see the rendered email, or run `pnpm ops demo latest-email <address> -e staging` for just the links. See [Read an email on staging](../runbooks/ops-cli.md#read-an-email-on-staging).
+- **Emails:** staging sends no real email (`EMAIL_PROVIDER=mailpit` in `docker-compose.staging.yml`). Every email is captured by the `mailpit` container; open its inbox at `https://staging-mail.adoptdontshop.app` (the same GitHub sign-in as the rest of staging) to see the rendered email, or run `pnpm ops demo latest-email <address> -e staging` for just the links. See [Read an email on staging](../runbooks/ops-cli.md#read-an-email-on-staging).
 - **Change who can see staging:** add people to, or remove them from, the `AdoptDontShop` GitHub team (step 7, "Removing someone").
 - **Gateway config changes** arrive with every deploy and go live within 12 hours, or straight away with the reload above. A change to the gateway's compose file needs step 8 again.
 - **Check which IP nginx sees for you:** `docker logs ads_gateway --tail 20`.

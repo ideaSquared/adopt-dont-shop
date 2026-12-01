@@ -8,11 +8,11 @@ Step-by-step guide to launch production on the server that already runs staging 
 
 Read it top to bottom and do each step in order. Part 1 changes nothing visitors can see, so you can spread it over several days. Part 2 is the launch itself: the landing page is down from step 9 until step 12, so do Part 2 in one sitting (allow an hour). When you finish, the server runs:
 
-| Address                                                         | What it shows                                     |
-| --------------------------------------------------------------- | ------------------------------------------------- |
-| `adoptdontshop.app`, `www.`                                     | The production client (replaces the landing page) |
-| `api.`, `admin.`, `rescue.`                                     | The production API, admin app and rescue app      |
-| `staging.`, `staging-api.`, `staging-admin.`, `staging-rescue.` | Staging, unchanged                                |
+| Address                                                                          | What it shows                                     |
+| -------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `adoptdontshop.app`, `www.`                                                      | The production client (replaces the landing page) |
+| `api.`, `admin.`, `rescue.`                                                      | The production API, admin app and rescue app      |
+| `staging.`, `staging-api.`, `staging-admin.`, `staging-rescue.`, `staging-mail.` | Staging, unchanged                                |
 
 Every command block starts with a **Where:** line:
 
