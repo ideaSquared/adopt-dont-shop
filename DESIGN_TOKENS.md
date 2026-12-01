@@ -77,6 +77,17 @@ vars.onMedia.surfaceSubtle | surface; // white at 12% / 20% — hover tints, chi
 vars.onMedia.scrimSubtle | scrim | scrimStrong; // black at 35% / 55% / 85%
 ```
 
+### Fixed brand roses
+
+```ts
+vars.brandFixed.primary | primaryHover | primaryActive | primaryDeep; // rose 600 / 700 / 800 / 900
+vars.brandFixed.accentGold; // #FFD700 — accent text on a deep rose band
+```
+
+Same in every theme, like `colors.gradientPrimary`. Use them for fixed-colour bands (the
+client navbar and hero) and for content on those bands; use `vars.colors.primary*` for
+everything that should follow the theme.
+
 ### Chart series
 
 ```ts
@@ -154,6 +165,7 @@ vars.typography.letterSpacing.tighter | tight | normal | wide | wider | widest
 ```ts
 vars.animations.duration.instant | fast | normal | slow | slower;
 vars.animations.duration.loopFast | loop | loopSlow; // 1s / 2s / 3s — spinners, pulses
+vars.animations.duration.drift; // 20s — slow decorative background drift
 vars.animations.easing.linear | easeIn | easeOut | easeInOut | bounce | elastic | smooth;
 ```
 
@@ -170,6 +182,7 @@ vars.zIndex.base | docked | dropdown | sticky | overlay | modal | popover | toas
 
 ```ts
 vars.size.touchTarget; // 2.75rem (44px) — minimum interactive target
+vars.size.topNav; // 3.5rem (56px) — client top navbar height
 vars.size.bottomNav; // 3.5rem (56px) — client bottom tab bar height
 ```
 

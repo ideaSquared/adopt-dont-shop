@@ -12,6 +12,19 @@ describe('fixed tokens that do not change with the theme', () => {
     expect(lightTheme.onMedia.text).toBe('#FFFFFF');
   });
 
+  it('keeps the fixed brand roses and gold identical in every theme', () => {
+    THEMES.forEach(theme => {
+      expect(theme.brandFixed).toEqual(lightTheme.brandFixed);
+    });
+    expect(lightTheme.brandFixed).toMatchObject({
+      primary: '#E11D48',
+      primaryHover: '#BE123C',
+      primaryActive: '#9F1239',
+      primaryDeep: '#881337',
+      accentGold: '#FFD700',
+    });
+  });
+
   it('offers eight distinct categorical chart colours, the same in every theme', () => {
     const series = Object.values(lightTheme.chart);
     expect(series).toHaveLength(8);
@@ -25,6 +38,11 @@ describe('fixed tokens that do not change with the theme', () => {
     expect(lightTheme.size.touchTarget).toBe('2.75rem');
   });
 
+  it('gives the top navbar and the bottom tab bar the same 56px height', () => {
+    expect(lightTheme.size.topNav).toBe('3.5rem');
+    expect(lightTheme.size.bottomNav).toBe('3.5rem');
+  });
+
   it('offsets focus outlines by 2px', () => {
     expect(lightTheme.border.focusOffset).toBe('2px');
   });
@@ -34,6 +52,7 @@ describe('fixed tokens that do not change with the theme', () => {
       loopFast: '1s',
       loop: '2s',
       loopSlow: '3s',
+      drift: '20s',
     });
   });
 });

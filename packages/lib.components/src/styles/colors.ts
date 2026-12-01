@@ -188,6 +188,8 @@ export const animations = {
     loopFast: '1s',
     loop: '2s',
     loopSlow: '3s',
+    // Slow decorative drift (background patterns).
+    drift: '20s',
   },
   easing: {
     linear: 'linear',

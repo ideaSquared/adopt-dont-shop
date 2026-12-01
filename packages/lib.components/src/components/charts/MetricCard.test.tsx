@@ -55,6 +55,14 @@ describe('MetricCard', () => {
     expect(screen.getByTestId('the-icon')).toBeInTheDocument();
   });
 
+  it('tints the icon with a theme variable as well as a hex colour', () => {
+    render(<MetricCard label='Total users' value={5} icon='★' iconColor='var(--brand-primary)' />);
+
+    const style = screen.getByTestId('metric-card-icon').getAttribute('style') ?? '';
+    expect(style).toContain('color: var(--brand-primary)');
+    expect(style).toContain('color-mix(in srgb, var(--brand-primary)');
+  });
+
   it('renders no icon when none is provided', () => {
     render(<MetricCard label='Total users' value={5} />);
 

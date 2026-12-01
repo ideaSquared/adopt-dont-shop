@@ -74,6 +74,16 @@ export type Theme = {
     scrim: string;
     scrimStrong: string;
   };
+  // Brand roses that do not flip in dark mode, for fixed-colour bands (the
+  // client navbar and hero) where the band itself never changes with the
+  // theme. Matches colors.gradientPrimary, which is also fixed.
+  brandFixed: {
+    primary: string;
+    primaryHover: string;
+    primaryActive: string;
+    primaryDeep: string;
+    accentGold: string;
+  };
   // Categorical data-series colours for charts. Identical in every theme.
   chart: {
     1: string;
@@ -87,6 +97,7 @@ export type Theme = {
   };
   size: {
     touchTarget: string;
+    topNav: string;
     bottomNav: string;
   };
   gray: {
@@ -257,6 +268,13 @@ const baseTheme = {
     scrim: 'rgb(0 0 0 / 0.55)',
     scrimStrong: 'rgb(0 0 0 / 0.85)',
   },
+  brandFixed: {
+    primary: brand.primary,
+    primaryHover: brand.primaryHover,
+    primaryActive: brand.primaryActive,
+    primaryDeep: brand.primaryTextEmphasis,
+    accentGold: '#FFD700',
+  },
   chart: {
     1: '#3B82F6',
     2: '#8B5CF6',
@@ -269,6 +287,7 @@ const baseTheme = {
   },
   size: {
     touchTarget: '2.75rem',
+    topNav: '3.5rem',
     bottomNav: '3.5rem',
   },
   border: {

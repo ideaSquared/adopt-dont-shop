@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { MetricCard } from './MetricCard';
+import { vars } from '../../styles/theme.css';
 
 const meta: Meta<typeof MetricCard> = {
   title: 'Charts/MetricCard',
@@ -38,5 +39,5 @@ export const WithHelperText: Story = {
 };
 
 export const WithIcon: Story = {
-  args: { label: 'Total users', value: 12543, icon: '👥', iconColor: '#667eea' },
+  args: { label: 'Total users', value: 12543, icon: '👥', iconColor: vars.colors.primary },
 };

@@ -61,6 +61,14 @@ export const vars = createThemeContract({
     scrimStrong: null,
   },
 
+  brandFixed: {
+    primary: null,
+    primaryHover: null,
+    primaryActive: null,
+    primaryDeep: null,
+    accentGold: null,
+  },
+
   chart: {
     '1': null,
     '2': null,
@@ -74,6 +82,7 @@ export const vars = createThemeContract({
 
   size: {
     touchTarget: null,
+    topNav: null,
     bottomNav: null,
   },
 
@@ -222,6 +231,7 @@ export const vars = createThemeContract({
       loopFast: null,
       loop: null,
       loopSlow: null,
+      drift: null,
     },
     easing: {
       linear: null,
@@ -267,6 +277,7 @@ const tokensFor = (theme: typeof lightTheme) => ({
   mode: theme.mode,
   colors: theme.colors,
   onMedia: theme.onMedia,
+  brandFixed: theme.brandFixed,
   chart: {
     '1': theme.chart[1],
     '2': theme.chart[2],
