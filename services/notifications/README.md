@@ -4,7 +4,7 @@
 
 Owns in-app, email, and push notifications: creating + listing + dismissing
 notifications, per-user preferences (channels, DND, category toggles), the
-email queue + templates (Resend / console / Ethereal), push device tokens (FCM
+email queue + templates (Resend / console / Ethereal / Mailpit), push device tokens (FCM
 / web-push), and digest scheduling. Subscribes to domain events from other
 services to auto-fan notifications, and exposes `Broadcast` for admin cohort
 announcements. Owns the `notifications.*` schema. The first stateful extraction
@@ -78,7 +78,7 @@ admin surfaces require an explicit permission. `super_admin` bypasses.
 | `Get/Update/ResetNotificationPreferences`                                                                     | self; `notification-prefs:*:any` for others        |
 | `CleanupExpiredNotifications`                                                                                 | `notifications.cleanup`                            |
 | `SendEmail`                                                                                                   | `notifications.email.send` (or service-to-service) |
-| `GetLatestQueuedEmail`                                                                                        | `emails.queue.manage`; console provider only       |
+| `GetLatestQueuedEmail`                                                                                        | `emails.queue.manage`; console or mailpit provider |
 | `Get/UpdateEmailPreferences`                                                                                  | self; `email-prefs:*:any` for others               |
 | `List/Get/PreviewEmailTemplate`                                                                               | `email.templates.read`                             |
 | `Create/Update/DeleteEmailTemplate`                                                                           | `email.templates.{create,update,delete}`           |
@@ -107,7 +107,7 @@ into notifications, plus `gdpr.erasureRequested` (durable
 `DATABASE_URL` is **required** (boot fails fast without it). `NOTIFICATIONS_PORT`
 (5001), `NOTIFICATIONS_GRPC_PORT` (6001), `NOTIFICATIONS_HOST`,
 `NOTIFICATIONS_SCHEMA` (`notifications`), and `NATS_URL` have dev defaults. The
-email + push channels add `EMAIL_PROVIDER`, `EMAIL_CHANNEL_ENABLED`,
+email + push channels add `EMAIL_PROVIDER`, `MAILPIT_SMTP_HOST` / `MAILPIT_SMTP_PORT`, `EMAIL_CHANNEL_ENABLED`,
 `EMAIL_WORKER_ENABLED`, `DEFAULT_FROM_EMAIL` / `DEFAULT_FROM_NAME` /
 `DEFAULT_REPLY_TO_EMAIL`, `PUSH_PROVIDER` (`console` | `fcm` | `none`; `none` turns push off), and `FCM_PROJECT_ID` / `FCM_SERVICE_ACCOUNT_JSON`,
 plus the standard `@adopt-dont-shop/observability` vars. See

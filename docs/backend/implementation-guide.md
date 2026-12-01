@@ -79,7 +79,7 @@ secrets. The provider-selection variables you will reach for most (`EMAIL_PROVID
 
 ## Email Service Setup
 
-The notifications service picks its provider from `EMAIL_PROVIDER` — one of `console` | `ethereal` | `resend`. `console` is dev-only (refused in production); `ethereal` is the default for local work; `resend` is the production transport.
+The notifications service picks its provider from `EMAIL_PROVIDER` — one of `console` | `ethereal` | `mailpit` | `resend`. `console` is dev-only (refused in production); `ethereal` is the default for local work; `mailpit` hands each email to a self-hosted Mailpit capture inbox (`MAILPIT_SMTP_HOST`, used on staging, refused in production); `resend` is the production transport.
 
 ### Console (default, dev)
 

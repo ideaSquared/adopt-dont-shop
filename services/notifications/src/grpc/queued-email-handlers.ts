@@ -1,7 +1,7 @@
 // Read back a queued email, for environments that send none.
 //
-// With EMAIL_PROVIDER=console nothing leaves the service, so a tester has no
-// inbox to open a verification, reset or invitation link from. The rendered
+// With EMAIL_PROVIDER=console or mailpit no email reaches a real inbox, so a
+// tester has none to open a verification, reset or invitation link from. The rendered
 // email is still in email_queue; this returns its links. Logging them is not
 // an option: one-time tokens never go to the logs (ADS-1257).
 

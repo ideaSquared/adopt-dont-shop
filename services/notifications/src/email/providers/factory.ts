@@ -10,11 +10,15 @@ import type { EmailProvider } from '../types.js';
 
 import { createConsoleProvider } from './console.js';
 import { createEtherealProvider } from './ethereal.js';
+import { createMailpitProvider, type MailpitProviderConfig } from './mailpit.js';
 import { createResendProvider, type ResendProviderConfig } from './resend.js';
 import { type ServiceLogger } from '../../logger.js';
 
 export type EmailProviderConfig =
-  { kind: 'console' } | { kind: 'ethereal' } | { kind: 'resend'; resend: ResendProviderConfig };
+  | { kind: 'console' }
+  | { kind: 'ethereal' }
+  | ({ kind: 'mailpit' } & MailpitProviderConfig)
+  | { kind: 'resend'; resend: ResendProviderConfig };
 
 export type ProviderFactoryDeps = {
   config: EmailProviderConfig;
@@ -27,6 +31,8 @@ export const createProvider = (deps: ProviderFactoryDeps): EmailProvider => {
       return createConsoleProvider({ logger: deps.logger });
     case 'ethereal':
       return createEtherealProvider({ logger: deps.logger });
+    case 'mailpit':
+      return createMailpitProvider({ config: deps.config, logger: deps.logger });
     case 'resend':
       return createResendProvider({ config: deps.config.resend, logger: deps.logger });
   }

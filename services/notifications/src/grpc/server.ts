@@ -13,7 +13,7 @@ import {
 
 import { NotificationsV1 } from '@adopt-dont-shop/proto';
 
-import type { NotificationsConfig } from '../config.js';
+import { deliversNoEmail, type NotificationsConfig } from '../config.js';
 
 import { adapt } from './adapter.js';
 import { broadcast } from './broadcast-handlers.js';
@@ -100,7 +100,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     }),
     sendEmail: adapt(sendEmail, { deps: { pool, nats, authClient }, logger }),
     getLatestQueuedEmail: adapt(getLatestQueuedEmail, {
-      deps: { pool, nats, emailDeliveryOff: config.emailProvider.kind === 'console' },
+      deps: { pool, nats, emailDeliveryOff: deliversNoEmail(config.emailProvider) },
       logger,
     }),
     getEmailPreferences: adapt(getEmailPreferences, { deps: { pool, nats }, logger }),

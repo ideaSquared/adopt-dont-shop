@@ -928,7 +928,7 @@ jobs:
             # secrets deploy-secrets.sh writes, so — like POSTGRES_USER/
             # REDIS_PASSWORD there — they're read straight from the host
             # .env rather than threaded through as GitHub Action secrets.
-            # Staging sends no email (EMAIL_PROVIDER=console in its compose
+            # Staging sends no email (EMAIL_PROVIDER=mailpit in its compose
             # file), so only production needs the Resend key.
             if [ "$ENV" = "production" ]; then
               RESEND_KEY="$(read_env RESEND_API_KEY)"
