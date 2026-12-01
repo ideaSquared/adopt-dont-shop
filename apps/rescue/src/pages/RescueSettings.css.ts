@@ -10,7 +10,7 @@ export const pageContainer = style({
 
 export const placeholderSection = style({
   background: vars.background.body,
-  border: `2px dashed ${vars.border.color.muted}`,
+  border: `${vars.border.width.base} dashed ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.lg,
   padding: vars.spacing['6'],
   textAlign: 'center',

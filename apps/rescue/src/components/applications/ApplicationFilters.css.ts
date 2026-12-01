@@ -1,11 +1,11 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const filtersContainer = style({
-  padding: '0.75rem',
+  padding: vars.spacing['3'],
   marginBottom: 0,
-  background: 'white',
-  border: '1px solid #e5e7eb',
+  background: vars.background.surface,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
 });
 
@@ -13,12 +13,12 @@ export const filtersHeader = style({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
-  marginBottom: '0.75rem',
+  marginBottom: vars.spacing['3'],
 });
 
 globalStyle(`${filtersHeader} h3`, {
   margin: 0,
-  color: '#111827',
+  color: vars.text.primary,
   fontSize: vars.typography.size.xl,
   fontWeight: vars.typography.weight.semibold,
 });
@@ -28,9 +28,9 @@ export const filtersGrid = style({
   gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
   gap: vars.spacing['3'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       gridTemplateColumns: '1fr',
-      gap: '0.75rem',
+      gap: vars.spacing['2'],
     },
   },
 });
@@ -39,12 +39,12 @@ export const filterGroup = style({});
 
 export const filterActions = style({
   display: 'flex',
-  gap: '0.75rem',
-  marginTop: '0.75rem',
-  paddingTop: '0.75rem',
-  borderTop: '1px solid #e5e7eb',
+  gap: vars.spacing['2'],
+  marginTop: vars.spacing['3'],
+  paddingTop: vars.spacing['3'],
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       flexDirection: 'column',
       gap: vars.spacing['2'],
     },

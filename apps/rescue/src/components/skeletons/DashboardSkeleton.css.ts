@@ -10,7 +10,7 @@ export const metricsGrid = style({
 
 export const metricCard = style({
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   padding: vars.spacing[3],
   display: 'flex',
@@ -27,7 +27,7 @@ export const analyticsGrid = style({
 
 export const chartCard = style({
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   padding: vars.spacing[3],
   display: 'flex',

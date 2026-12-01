@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const pageContainer = style({
   maxWidth: '100%',
@@ -11,9 +11,9 @@ export const pageContainer = style({
 export const headerActions = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   '@media': {
-    'screen and (max-width: 768px)': {
+    [media.down('md')]: {
       width: '100%',
       flexDirection: 'column',
     },
@@ -23,7 +23,7 @@ export const headerActions = style({
 export const filterBar = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   flexWrap: 'wrap',
 });
 
@@ -46,7 +46,7 @@ export const twoColumnGrid = style({
   gridTemplateColumns: '2fr 1fr',
   gap: vars.spacing['4'],
   '@media': {
-    'screen and (max-width: 1024px)': {
+    [media.down('lg')]: {
       gridTemplateColumns: '1fr',
     },
   },
@@ -54,7 +54,7 @@ export const twoColumnGrid = style({
 
 export const cardHeader = style({
   padding: `${vars.spacing['4']} ${vars.spacing['4']} ${vars.spacing['3']} ${vars.spacing['4']}`,
-  borderBottom: `1px solid ${vars.border.color.default}`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
@@ -92,7 +92,7 @@ export const breedRow = style({
   alignItems: 'center',
   justifyContent: 'space-between',
   padding: vars.spacing['3'],
-  background: '#F9FAFB',
+  background: vars.background.muted,
   borderRadius: vars.border.radius.base,
 });
 
@@ -103,13 +103,13 @@ export const breedTitle = style({
 
 export const breedSubtitle = style({
   fontSize: vars.typography.size.sm,
-  color: '#6B7280',
+  color: vars.text.secondary,
 });
 
 export const breedCount = style({
   fontSize: vars.typography.size['2xl'],
   fontWeight: vars.typography.weight.bold,
-  color: '#3B82F6',
+  color: vars.colors.info,
 });
 
 // Email report modal styles (matches InviteStaffModal pattern)
@@ -123,5 +123,5 @@ export const emailModalActions = style({
   gap: vars.spacing['3'],
   justifyContent: 'flex-end',
   paddingTop: vars.spacing['3'],
-  borderTop: '1px solid #e9ecef',
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });

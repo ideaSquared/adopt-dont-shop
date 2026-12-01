@@ -3,12 +3,12 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const container = style({
   display: 'flex',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   alignItems: 'center',
-  padding: '0.75rem 1rem',
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   background: vars.background.muted,
   borderRadius: vars.border.radius.sm,
-  marginBottom: '0.75rem',
+  marginBottom: vars.spacing['2'],
   flexWrap: 'wrap',
 });
 

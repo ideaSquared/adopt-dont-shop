@@ -41,8 +41,8 @@ export const mainContent = style({
 // smallest surface that keeps the cookies-policy promise of an on-page
 // withdrawal control.
 export const layoutFooter = style({
-  borderTop: `1px solid ${vars.border.color.default}`,
-  padding: '0.75rem 2rem',
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
+  padding: `${vars.spacing['2']} ${vars.spacing['5']}`,
   display: 'flex',
   justifyContent: 'flex-end',
   gap: vars.spacing['3'],

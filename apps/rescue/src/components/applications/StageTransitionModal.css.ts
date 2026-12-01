@@ -4,7 +4,7 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const subtitle = style({
   fontSize: vars.typography.size.sm,
-  color: '#6b7280',
+  color: vars.text.secondary,
   margin: `0 0 ${vars.spacing['3']} 0`,
 });
 
@@ -14,15 +14,15 @@ export const stageDisplay = style({
   gap: vars.spacing['3'],
   margin: `${vars.spacing['4']} 0`,
   padding: vars.spacing['3'],
-  background: '#f9fafb',
+  background: vars.background.muted,
   borderRadius: vars.border.radius.base,
 });
 
 export const stageBox = style({
   flex: 1,
-  padding: '0.75rem',
-  color: 'white',
-  borderRadius: '0.375rem',
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
+  color: vars.text.inverse,
+  borderRadius: vars.border.radius.sm,
   textAlign: 'center',
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.semibold,
@@ -30,7 +30,7 @@ export const stageBox = style({
 
 export const arrow = style({
   fontSize: vars.typography.size.xl,
-  color: '#9ca3af',
+  color: vars.text.muted,
 });
 
 export const formField = style({
@@ -41,7 +41,7 @@ export const label = style({
   display: 'block',
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.medium,
-  color: '#374151',
+  color: vars.text.primary,
   marginBottom: vars.spacing['2'],
 });
 
@@ -54,25 +54,28 @@ export const actionList = style({
 
 export const actionOption = recipe({
   base: {
-    padding: '0.75rem',
-    borderRadius: '0.375rem',
+    padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
+    borderRadius: vars.border.radius.sm,
     textAlign: 'left',
     cursor: 'pointer',
-    transition: 'all 0.2s',
+    transition: `border-color ${vars.transitions.fast}, background-color ${vars.transitions.fast}`,
     ':hover': {
-      borderColor: '#3b82f6',
-      background: '#eff6ff',
+      borderColor: vars.colors.primary,
+      background: vars.colors.primaryBgSubtle,
+    },
+    '@media': {
+      '(prefers-reduced-motion: reduce)': { transition: 'none' },
     },
   },
   variants: {
     selected: {
       true: {
-        border: '2px solid #3b82f6',
-        background: '#eff6ff',
+        border: `${vars.border.width.base} solid ${vars.colors.primary}`,
+        background: vars.colors.primaryBgSubtle,
       },
       false: {
-        border: '2px solid #e5e7eb',
-        background: 'white',
+        border: `${vars.border.width.base} solid ${vars.border.color.default}`,
+        background: vars.background.surface,
       },
     },
   },
@@ -84,25 +87,25 @@ export const actionOption = recipe({
 export const actionLabel = style({
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.semibold,
-  color: '#111827',
+  color: vars.text.primary,
   marginBottom: vars.spacing['1'],
 });
 
 export const actionDescription = style({
   fontSize: vars.typography.size.xs,
-  color: '#6b7280',
+  color: vars.text.secondary,
 });
 
 export const buttonGroup = style({
   display: 'flex',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   justifyContent: 'flex-end',
   marginTop: vars.spacing['4'],
 });
 
 export const noActionsMessage = style({
   fontSize: vars.typography.size.sm,
-  color: '#6b7280',
+  color: vars.text.secondary,
   textAlign: 'center',
   padding: vars.spacing['3'],
 });

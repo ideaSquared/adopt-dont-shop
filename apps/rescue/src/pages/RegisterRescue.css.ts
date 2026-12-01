@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const pageContainer = style({
   maxWidth: '720px',
@@ -42,7 +42,7 @@ export const fieldRow = style({
   gridTemplateColumns: '1fr 1fr',
   gap: vars.spacing['3'],
   '@media': {
-    'screen and (max-width: 600px)': {
+    [media.down('sm')]: {
       gridTemplateColumns: '1fr',
     },
   },

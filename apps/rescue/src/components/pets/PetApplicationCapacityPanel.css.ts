@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const panel = style({
   border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
@@ -23,7 +23,7 @@ export const stats = style({
   gap: vars.spacing['3'],
   margin: 0,
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       gridTemplateColumns: '1fr',
     },
   },

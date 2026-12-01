@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { EmptyState, Skeleton } from '@adopt-dont-shop/lib.components';
+import { vars } from '@adopt-dont-shop/lib.components/theme';
 import * as styles from './ConversionFunnelChart.css';
 
 interface FunnelStage {
@@ -24,12 +25,12 @@ const BAR_COLORS = [
 
 const getConversionRateColor = (rate: number): string => {
   if (rate >= 80) {
-    return '#059669';
+    return vars.colors.success;
   }
   if (rate >= 60) {
-    return '#D97706';
+    return vars.colors.warning;
   }
-  return '#DC2626';
+  return vars.colors.danger;
 };
 
 const ConversionFunnelChart: React.FC<ConversionFunnelChartProps> = ({ data, loading = false }) => {
@@ -65,7 +66,8 @@ const ConversionFunnelChart: React.FC<ConversionFunnelChartProps> = ({ data, loa
 
         const isActive = activeIndex === index;
         const [colorStart, colorEnd] = BAR_COLORS[index % BAR_COLORS.length];
-        const borderRadius = stage.conversionRate === 100 ? '8px' : '8px 0 0 8px';
+        const radius = vars.border.radius.base;
+        const borderRadius = stage.conversionRate === 100 ? radius : `${radius} 0 0 ${radius}`;
 
         return (
           <div
@@ -96,7 +98,7 @@ const ConversionFunnelChart: React.FC<ConversionFunnelChartProps> = ({ data, loa
                   width: `${stage.conversionRate}%`,
                   background: `linear-gradient(135deg, ${colorStart}, ${colorEnd})`,
                   borderRadius,
-                  boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.15)' : 'none',
+                  boxShadow: isActive ? vars.shadows.lg : vars.shadows.none,
                   transform: isActive ? 'scaleY(1.05)' : 'scaleY(1)',
                 }}
               >

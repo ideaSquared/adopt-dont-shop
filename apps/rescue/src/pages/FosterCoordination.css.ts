@@ -9,7 +9,7 @@ export const filtersContainer = style({
   margin: `${vars.spacing['3']} 0`,
   padding: vars.spacing['3'],
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
 });
 

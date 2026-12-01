@@ -1,5 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const gridContainer = style({
   display: 'grid',
@@ -8,13 +8,13 @@ export const gridContainer = style({
   marginBottom: 0,
   marginTop: 0,
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       gridTemplateColumns: '1fr',
-      gap: '0.75rem',
+      gap: vars.spacing['2'],
     },
-    '(min-width: 1024px)': {
+    [media.up('lg')]: {
       gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-      gap: '1.25rem',
+      gap: vars.spacing['4'],
     },
   },
 });
@@ -31,18 +31,18 @@ export const emptyState = style({
 export const emptyStateActions = style({
   display: 'flex',
   justifyContent: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   flexWrap: 'wrap',
 });
 
 export const emptyStateCsvHint = style({
   marginTop: vars.spacing['3'],
   fontSize: vars.typography.size.sm,
-  color: '#6b7280',
+  color: vars.text.secondary,
 });
 
 export const emptyStateCsvLink = style({
-  color: '#2563eb',
+  color: vars.text.link,
   textDecoration: 'underline',
 });
 
@@ -53,11 +53,11 @@ globalStyle(`${emptyState} .empty-icon`, {
 
 globalStyle(`${emptyState} h3`, {
   marginBottom: vars.spacing['2'],
-  color: '#111827',
+  color: vars.text.primary,
 });
 
 globalStyle(`${emptyState} p`, {
-  color: '#6b7280',
+  color: vars.text.secondary,
   marginBottom: vars.spacing['4'],
 });
 
@@ -67,7 +67,7 @@ export const loadingGrid = style({
   gap: vars.spacing['3'],
   marginBottom: 0,
   '@media': {
-    '(min-width: 1024px)': {
+    [media.up('lg')]: {
       gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
       gap: vars.spacing['4'],
     },
@@ -82,7 +82,7 @@ export const paginationContainer = style({
   marginTop: vars.spacing['5'],
   padding: vars.spacing['3'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       flexWrap: 'wrap',
       gap: vars.spacing['2'],
     },
@@ -96,12 +96,12 @@ export const pageButton = style({
 });
 
 export const pageButtonCurrent = style({
-  backgroundColor: '#2563eb',
-  color: 'white',
+  backgroundColor: vars.colors.primary,
+  color: vars.text.inverse,
 });
 
 export const pageCounter = style({
   fontSize: vars.typography.size.sm,
-  color: '#6b7280',
+  color: vars.text.secondary,
   whiteSpace: 'nowrap',
 });

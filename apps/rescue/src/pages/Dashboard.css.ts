@@ -14,7 +14,7 @@ export const onboardingBanner = style({
   alignItems: 'flex-start',
   gap: vars.spacing['3'],
   background: `linear-gradient(135deg, ${vars.colors.successBgSubtle} 0%, ${vars.colors.infoBgSubtle} 100%)`,
-  border: `1px solid ${vars.colors.successBorderSubtle}`,
+  border: `${vars.border.width.thin} solid ${vars.colors.successBorderSubtle}`,
   borderRadius: vars.border.radius.lg,
   padding: vars.spacing['4'],
   marginBottom: vars.spacing['5'],
@@ -26,7 +26,7 @@ export const onboardingContent = style({
 
 export const onboardingTitle = style({
   margin: `0 0 ${vars.spacing['2']} 0`,
-  fontSize: '1.1rem',
+  fontSize: vars.typography.size.lg,
   fontWeight: vars.typography.weight.semibold,
   color: vars.text.primary,
 });
@@ -34,7 +34,7 @@ export const onboardingTitle = style({
 export const onboardingText = style({
   margin: `0 0 ${vars.spacing['3']} 0`,
   color: vars.text.secondary,
-  fontSize: '0.95rem',
+  fontSize: vars.typography.size.base,
 });
 
 export const onboardingActions = style({
@@ -46,12 +46,15 @@ export const onboardingActions = style({
 export const onboardingLink = style({
   padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   background: vars.colors.info,
-  color: 'white',
+  color: vars.text.inverse,
   borderRadius: vars.border.radius.base,
   textDecoration: 'none',
   fontWeight: vars.typography.weight.medium,
   fontSize: vars.typography.size.sm,
-  transition: 'background 0.2s ease',
+  transition: `background-color ${vars.transitions.fast}`,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+  },
   selectors: {
     '&:hover': {
       background: vars.colors.infoHover,
@@ -66,9 +69,12 @@ export const onboardingDismiss = style({
   color: vars.text.tertiary,
   cursor: 'pointer',
   padding: vars.spacing['1'],
-  lineHeight: 1,
+  lineHeight: vars.typography.lineHeight.none,
   borderRadius: vars.border.radius.sm,
-  transition: 'color 0.2s ease',
+  transition: `color ${vars.transitions.fast}`,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+  },
   ':hover': {
     color: vars.text.primary,
   },
@@ -106,7 +112,7 @@ export const attentionItem = style({
   gap: vars.spacing['3'],
   padding: vars.spacing['4'],
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
 });
 
@@ -120,7 +126,7 @@ export const allClear = style({
   margin: `0 0 ${vars.spacing['5']} 0`,
   padding: vars.spacing['4'],
   background: vars.colors.successBgSubtle,
-  border: `1px solid ${vars.colors.successBorderSubtle}`,
+  border: `${vars.border.width.thin} solid ${vars.colors.successBorderSubtle}`,
   borderRadius: vars.border.radius.lg,
   fontSize: vars.typography.size.xl,
   color: vars.colors.successTextEmphasis,
@@ -143,8 +149,8 @@ export const actionLink = style({
       background: vars.colors.primaryHover,
     },
     '&:focus-visible': {
-      outline: `3px solid ${vars.border.color.focus}`,
-      outlineOffset: '2px',
+      outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
+      outlineOffset: vars.spacing['1'],
     },
   },
 });

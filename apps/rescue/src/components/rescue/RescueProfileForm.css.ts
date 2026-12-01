@@ -18,10 +18,10 @@ export const formSection = style({
 export const sectionTitle = style({
   fontSize: vars.typography.size.lg,
   fontWeight: vars.typography.weight.semibold,
-  color: '#1f2937',
+  color: vars.text.primary,
   margin: `0 0 ${vars.spacing['3']} 0`,
   paddingBottom: vars.spacing['2'],
-  borderBottom: '2px solid #e5e7eb',
+  borderBottom: `${vars.border.width.base} solid ${vars.border.color.default}`,
 });
 
 export const formRow = style({
@@ -43,7 +43,7 @@ export const buttonGroup = style({
   justifyContent: 'flex-end',
   marginTop: vars.spacing['5'],
   paddingTop: vars.spacing['4'],
-  borderTop: '1px solid #e5e7eb',
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 export const formGroupFullWidth = style({

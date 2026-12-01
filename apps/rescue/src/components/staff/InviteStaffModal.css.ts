@@ -9,14 +9,14 @@ export const form = style({
 
 export const formInfo = style({
   background: vars.colors.infoBgSubtle,
-  border: `1px solid ${vars.colors.infoBorderSubtle}`,
+  border: `${vars.border.width.thin} solid ${vars.colors.infoBorderSubtle}`,
   borderRadius: vars.border.radius.lg,
   padding: vars.spacing['4'],
 });
 
 export const submitError = style({
   background: vars.colors.dangerBgSubtle,
-  border: `1px solid ${vars.colors.dangerBorderSubtle}`,
+  border: `${vars.border.width.thin} solid ${vars.colors.dangerBorderSubtle}`,
   borderRadius: vars.border.radius.lg,
   padding: vars.spacing['3'],
   color: vars.colors.dangerTextEmphasis,

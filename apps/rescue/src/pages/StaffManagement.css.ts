@@ -1,5 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const pageContainer = style({
   padding: vars.spacing['5'],
@@ -14,7 +14,7 @@ export const headerActions = style({
   '@media': {
     // The header stacks vertically on mobile; let the action buttons stack and
     // fill the width too rather than crowding onto one cramped row.
-    'screen and (max-width: 768px)': {
+    [media.down('md')]: {
       flexDirection: 'column',
       alignItems: 'stretch',
     },

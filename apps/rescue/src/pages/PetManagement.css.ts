@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const pageContainer = style({
   maxWidth: '1200px',
@@ -7,7 +7,7 @@ export const pageContainer = style({
   width: '100%',
   padding: vars.spacing['3'],
   '@media': {
-    'screen and (min-width: 768px)': {
+    [media.up('md')]: {
       padding: vars.spacing['4'],
     },
   },
@@ -18,8 +18,8 @@ export const contentWrapper = style({
   flexDirection: 'column',
   gap: vars.spacing['3'],
   '@media': {
-    'screen and (min-width: 768px)': {
-      gap: '1.25rem',
+    [media.up('md')]: {
+      gap: vars.spacing['4'],
     },
   },
 });
@@ -29,7 +29,7 @@ export const headerActions = style({
   gap: vars.spacing['3'],
   alignItems: 'center',
   '@media': {
-    'screen and (max-width: 768px)': {
+    [media.down('md')]: {
       width: '100%',
       justifyContent: 'stretch',
     },
