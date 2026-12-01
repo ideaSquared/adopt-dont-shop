@@ -12,6 +12,7 @@
     "dev": "turbo run dev --parallel",
     "dev:apps": "turbo run dev --filter=@adopt-dont-shop/app.* --parallel",
     "dev:services": "node scripts/write-redis-secret.mjs && docker compose up -d database redis nats",
+    "dev:web:staging": "node scripts/dev-web-staging.mjs",
     "docker:dev": "node scripts/docker-dev.mjs",
     "docker:dev:detach": "node scripts/docker-dev.mjs --detach",
     "docker:dev:build": "node scripts/docker-dev.mjs --build",

@@ -79,6 +79,9 @@ pnpm dev:services            # Postgres + Redis in Docker, detached
 pnpm dev                     # everything via Turbo (apps + gateway + services)
 pnpm dev:apps                # frontend apps only
 
+# Frontend against staging (no Docker, no local backend; needs cloudflared)
+pnpm dev:web:staging         # all three apps; or name one: client | admin | rescue
+
 # Quality
 pnpm ci:local:quick          # format:check + lint + type-check (what the pre-push hook runs)
 pnpm ci:local                # the full local CI mirror, incl. coverage and every check:* script
@@ -139,6 +142,8 @@ Commits
   commitlint (`config-conventional`) checks only the type and format, so a ticket-less subject
   still passes the hook and CI.
 - Every commit is a complete, working change with its tests. One feature or fix per PR.
+- A feature that needs backend and frontend ships as two PRs, backend first. The frontend is
+  built against staging once the backend is deployed there. See the `staging-web-dev` skill.
 
 ## 5. Architecture in one screen
 
@@ -190,6 +195,7 @@ as `ApiError`.
 | Task                                        | Skill                      | Canonical source                                                        |
 | ------------------------------------------- | -------------------------- | ----------------------------------------------------------------------- |
 | First day / running the stack               | —                          | `docs/GETTING-STARTED.md`, `docs/DOCKER.md`                             |
+| Frontend against staging, backend-first PRs | `staging-web-dev`          | `scripts/dev-web-staging.mjs`, `vite.shared.config.ts`                  |
 | Commit messages, PR titles                  | `commit-conventions`       | `CONTRIBUTING.md`                                                       |
 | After opening a PR: CI, review comments     | `pr-followup`              | `.github/workflows/README.md`                                           |
 | New REST endpoint (proto → handler → route) | `backend-endpoint`         | `docs/backend/implementation-guide.md`, `docs/backend/api-endpoints.md` |

@@ -33,6 +33,19 @@ pnpm docker:dev
 
 First boot takes a few minutes (image build + `pnpm install` inside containers). Subsequent boots are fast. If anything looks stuck, jump to [step 10](#10-debugging) rather than guessing.
 
+### Frontend only, against staging
+
+For frontend work you can skip the stack entirely and run the apps against the staging backend:
+
+```bash
+pnpm dev:web:staging            # all three apps
+pnpm dev:web:staging client     # one app: client, admin or rescue
+```
+
+This needs no Docker. It needs [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) installed and membership of the `AdoptDontShop` GitHub team: the first run opens a GitHub login in your browser, and the session lasts 24 hours. The apps are on the same URLs as in step 4; there is no local gateway on port 4000.
+
+Staging data is shared, and staging has no seed personas, so log in with an account that exists there. A backend change must be merged and deployed to staging before the frontend that uses it can run this way; until then use `pnpm docker:dev`.
+
 ## 4. Verify it's running
 
 | App                             | URL                                 |

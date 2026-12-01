@@ -51,6 +51,8 @@ Beyond `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` (in `.env.example`):
 - `CORS_ORIGIN` is read by `services/gateway/src/config.ts` (comma-separated list for `@fastify/cors`). It must include every SPA origin that calls the gateway directly.
 - `TRUST_PROXY` (`services/gateway/src/config.ts`, ADS-1021, ADS-1365): `true`/`1` or `false`/`0`. Gates whether `X-Forwarded-For` is believed, for both the HTTP server (`req.ip`, which feeds the per-IP rate limiters) and the WebSocket handshake. When on, exactly one proxy hop is trusted; when off, the raw socket address is used. Unset defaults to on in `production`/`staging` (behind nginx) and off everywhere else. `docker-compose.prod.yml` and `docker-compose.staging.yml` set it to `true` explicitly.
 
+`DEV_PROXY_TARGET` and `DEV_PROXY_ACCESS_TOKEN` (`vite.shared.config.ts`) point the Vite dev proxy at a deployed environment instead of the local gateway. `pnpm dev:web:staging` (`scripts/dev-web-staging.mjs`) sets both, along with empty `VITE_API_BASE_URL` / `VITE_WS_BASE_URL`; do not put them in `.env`. The token is a Cloudflare Access session token and must never get a `VITE_` prefix, which would ship it to the browser.
+
 Alternative nginx-proxied dev URLs (only when the stack runs with `--profile full`):
 
 ```env

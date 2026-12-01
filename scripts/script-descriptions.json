@@ -4,6 +4,7 @@
   "dev": "Run every workspace package's dev script via Turbo, in parallel (apps + gateway + services).",
   "dev:apps": "Run only the three frontend apps' dev servers (no backend, Docker, or DB).",
   "dev:services": "Start Postgres + Redis in Docker (detached) for native (non-Docker) backend dev.",
+  "dev:web:staging": "Run the frontend apps locally against the staging backend (no Docker or local backend). Name one of client, admin, rescue to start only that app. Needs cloudflared.",
   "docker:dev": "Preflight-checked Docker dev stack (foreground). The primary dev workflow. Defaults to the lean `dev` profile — all apps + all services + infra, but NOT the observability stack or nginx (add those with `--profile full`). See docs/DOCKER.md.",
   "docker:dev:detach": "Same as docker:dev, but starts the stack in the background.",
   "docker:dev:build": "Force-rebuild the shared dev image, then start the stack. Use after editing Dockerfile.dev or pulling a lockfile change the auto-detection missed.",
