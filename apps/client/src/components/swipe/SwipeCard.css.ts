@@ -2,6 +2,21 @@ import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
+/**
+ * Layers inside a swipe card. The card root is its own stacking context
+ * (`isolation: isolate`), so these values only order siblings within one card
+ * and never compete with the app-wide `vars.zIndex` scale. Low to high:
+ * scrim under the text, text over the scrim, tap zones over the text, chrome
+ * (dots, badges, info button) over the tap zones, drag stamps on top.
+ */
+const CARD_LAYER = {
+  scrim: 1,
+  content: 2,
+  tapZone: 4,
+  chrome: 5,
+  stamp: 6,
+} as const;
+
 export const spinAnimation = keyframes({
   from: { transform: 'rotate(0deg)' },
   to: { transform: 'rotate(360deg)' },
@@ -18,6 +33,7 @@ export const cardContainer = recipe({
     boxShadow: vars.shadows.xl,
     userSelect: 'none',
     overflow: 'hidden',
+    isolation: 'isolate',
     willChange: 'transform',
     touchAction: 'none',
     '@media': {
@@ -105,7 +121,7 @@ export const tapZone = recipe({
     top: 0,
     bottom: '35%',
     width: '40%',
-    zIndex: 4,
+    zIndex: CARD_LAYER.tapZone,
     background: 'transparent',
     border: 'none',
     cursor: 'pointer',
@@ -127,7 +143,7 @@ export const imageDots = style({
   right: vars.spacing['2'],
   display: 'flex',
   gap: vars.spacing['1'],
-  zIndex: 5,
+  zIndex: CARD_LAYER.chrome,
   pointerEvents: 'none',
 });
 
@@ -156,7 +172,7 @@ export const gradientScrim = style({
   inset: 0,
   background: `linear-gradient(180deg, transparent 0%, transparent 45%, ${vars.onMedia.scrimSubtle} 65%, ${vars.onMedia.scrimStrong} 100%)`,
   pointerEvents: 'none',
-  zIndex: 1,
+  zIndex: CARD_LAYER.scrim,
 });
 
 /* Corner stamps shown while dragging */
@@ -172,7 +188,7 @@ export const stamp = recipe({
     letterSpacing: vars.typography.letterSpacing.widest,
     textTransform: 'uppercase',
     pointerEvents: 'none',
-    zIndex: 6,
+    zIndex: CARD_LAYER.stamp,
     fontFamily: vars.typography.family.sans,
   },
   variants: {
@@ -192,15 +208,14 @@ export const stamp = recipe({
       super_like: {
         top: '40%',
         left: '50%',
-        marginLeft: '-90px',
         color: vars.colors.accentSky,
         borderColor: vars.colors.accentSky,
-        transform: 'rotate(-8deg)',
+        transform: 'translateX(-50%) rotate(-8deg)',
       },
       info: {
         bottom: '40%',
         left: '50%',
-        marginLeft: '-60px',
+        transform: 'translateX(-50%)',
         color: vars.colors.warning,
         borderColor: vars.colors.warning,
       },
@@ -217,8 +232,8 @@ export const topBadges = style({
   flexDirection: 'column',
   gap: vars.spacing['1'],
   alignItems: 'flex-end',
-  maxWidth: 'calc(100% - 24px)',
-  zIndex: 5,
+  maxWidth: `calc(100% - ${vars.spacing['4']})`,
+  zIndex: CARD_LAYER.chrome,
   pointerEvents: 'none',
 });
 
@@ -289,7 +304,7 @@ export const cardContent = style({
   gap: vars.spacing['2'],
   padding: vars.spacing['4'],
   color: vars.onMedia.text,
-  zIndex: 2,
+  zIndex: CARD_LAYER.content,
   pointerEvents: 'none',
 });
 
@@ -369,7 +384,7 @@ export const infoButton = style({
   backdropFilter: 'blur(8px)',
   fontSize: vars.typography.size.xl,
   pointerEvents: 'auto',
-  zIndex: 5,
+  zIndex: CARD_LAYER.chrome,
   transition: `background-color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
   ':hover': {
     background: vars.onMedia.surface,

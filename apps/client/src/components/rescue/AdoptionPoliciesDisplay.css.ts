@@ -42,7 +42,6 @@ globalStyle(`${requirementItem} .icon`, {
   height: '20px',
   color: vars.colors.successHover,
   flexShrink: 0,
-  marginTop: '2px',
 });
 
 globalStyle(`${requirementItem} .text`, {
