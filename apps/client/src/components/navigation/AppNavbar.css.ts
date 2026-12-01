@@ -17,7 +17,7 @@ export const navContent = style({
   height: '64px',
   '@media': {
     [media.down('md')]: {
-      height: '56px',
+      height: vars.size.topNav,
       padding: `0 ${vars.spacing['2']}`,
       gap: vars.spacing['2'],
     },
@@ -136,8 +136,8 @@ globalStyle(`${badgeOverlay} span[role='status']`, {
   // white), so the badge uses fixed colours too: dark red on white is 7:1+ and
   // stands out from the bar, where the theme-aware inverse text was dark-on-red
   // in dark mode.
-  background: '#ffffff',
-  color: '#9f1239',
-  border: `${vars.border.width.base} solid #be123c`,
+  background: vars.onMedia.text,
+  color: vars.brandFixed.primaryActive,
+  border: `${vars.border.width.base} solid ${vars.brandFixed.primaryHover}`,
   boxShadow: vars.shadows.sm,
 });

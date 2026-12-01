@@ -127,8 +127,8 @@ export const closeButton = style({
   padding: 0,
   // WCAG 2.5.5 AA: 44x44 minimum touch target. Visible icon stays small;
   // tap area is enlarged via min dimensions on a transparent background.
-  minWidth: '44px',
-  minHeight: '44px',
+  minWidth: vars.size.touchTarget,
+  minHeight: vars.size.touchTarget,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',

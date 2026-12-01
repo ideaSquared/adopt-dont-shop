@@ -1,97 +1,149 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
+// lightTheme is not exported from the `/theme` entry (and the package root is
+// mocked in setup-tests), so read the raw token values from source.
+import { lightTheme } from '@adopt-dont-shop/lib.components/theme';
 
 /**
  * ADS-1326: axe-core's Playwright smoke gate (e2e/tests/a11y/axe-smoke.spec.ts)
- * caught three text elements in SwipeHero (the client home page's hero)
- * failing WCAG AA (4.5:1):
- * swipeBadge's gold text, secondaryButton's white text, and primaryButton's
- * white text, all against `heroContainer`'s `#667eea -> #764ba2` gradient
- * background (with a translucent overlay for the first two).
- *
- * These are plain WCAG 2.x relative-luminance / contrast-ratio calculations
- * (https://www.w3.org/TR/WCAG21/#dfn-relative-luminance), checked against
- * BOTH gradient stops since the exact pixel a screen reader user's text
- * sits over depends on layout — small and self-contained here rather than a
- * new shared export, since nothing else in the codebase needs a
- * general-purpose contrast checker yet.
+ * caught text elements in SwipeHero failing WCAG AA (4.5:1). The hero is now
+ * rose (brandFixed.primaryHover -> brandFixed.primaryDeep). Contrast is
+ * computed from the token VALUES (lightTheme.brandFixed / onMedia, which never
+ * flip by theme), and the stylesheet is checked to reference those tokens.
+ * Ratios are WCAG 2.x relative-luminance calculations, checked against BOTH
+ * gradient stops.
  */
-const hexToRgb = (hex: string): [number, number, number] => {
+type Rgb = [number, number, number];
+
+const hexToRgb = (hex: string): Rgb => {
   const clean = hex.replace('#', '');
-  return [0, 2, 4].map(i => parseInt(clean.slice(i, i + 2), 16)) as [number, number, number];
+  return [0, 2, 4].map(i => parseInt(clean.slice(i, i + 2), 16)) as Rgb;
 };
 
-const relativeLuminance = ([r, g, b]: [number, number, number]): number => {
+/** Parses '#rrggbb' or 'rgb(r g b / a)' into an rgb triple and alpha. */
+const parseColor = (value: string): { rgb: Rgb; alpha: number } => {
+  if (value.startsWith('#')) {
+    return { rgb: hexToRgb(value), alpha: 1 };
+  }
+  const match = value.match(/rgb\(\s*(\d+)\s+(\d+)\s+(\d+)\s*(?:\/\s*([\d.]+))?\s*\)/);
+  if (!match) {
+    throw new Error(`Unparseable colour token: ${value}`);
+  }
+  return {
+    rgb: [Number(match[1]), Number(match[2]), Number(match[3])],
+    alpha: match[4] === undefined ? 1 : Number(match[4]),
+  };
+};
+
+const relativeLuminance = ([r, g, b]: Rgb): number => {
   const [rs, gs, bs] = [r, g, b]
     .map(c => c / 255)
     .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
 };
 
-const contrastRatio = (hexA: string, hexB: string): number => {
-  const lA = relativeLuminance(hexToRgb(hexA));
-  const lB = relativeLuminance(hexToRgb(hexB));
-  const lighter = Math.max(lA, lB);
-  const darker = Math.min(lA, lB);
-  return (lighter + 0.05) / (darker + 0.05);
+const contrastRatio = (a: Rgb, b: Rgb): number => {
+  const [lA, lB] = [relativeLuminance(a), relativeLuminance(b)];
+  return (Math.max(lA, lB) + 0.05) / (Math.min(lA, lB) + 0.05);
 };
 
-/** Alpha-blends a translucent foreground color over an opaque background. */
-const blendOverSolid = (fgHex: string, alpha: number, bgHex: string): string => {
-  const [fr, fg, fb] = hexToRgb(fgHex);
-  const [br, bg, bb] = hexToRgb(bgHex);
-  const blend = (f: number, b: number) => Math.round(alpha * f + (1 - alpha) * b);
-  const toHex = (n: number) => n.toString(16).padStart(2, '0');
-  return `#${toHex(blend(fr, br))}${toHex(blend(fg, bg))}${toHex(blend(fb, bb))}`;
+/** Alpha-blends a translucent token colour over an opaque background. */
+const blendOver = (token: string, bg: Rgb): Rgb => {
+  const { rgb, alpha } = parseColor(token);
+  return rgb.map((c, i) => Math.round(alpha * c + (1 - alpha) * bg[i])) as Rgb;
 };
 
+const { brandFixed, onMedia } = lightTheme;
 const AA_NORMAL_TEXT = 4.5;
-// Read from the stylesheet so a change to the hero background is checked here.
-// vitest stubs vanilla-extract, so computed styles are not available.
+const GRADIENT_STOPS = [
+  ['primaryHover', brandFixed.primaryHover],
+  ['primaryDeep', brandFixed.primaryDeep],
+] as const;
+const white = parseColor(onMedia.text).rgb;
+
+// vitest stubs vanilla-extract, so computed styles are not available: the
+// stylesheet is read as text to check it references the tokens.
 const source = readFileSync(path.resolve(__dirname, './SwipeHero.css.ts'), 'utf8');
 
 const styleBlock = (selector: string): string =>
   source.match(new RegExp(`${selector}[\\s\\S]*?\\n\\}\\);`))?.[0] ?? '';
 
-const HERO_CONTAINER_GRADIENT_STOPS =
-  styleBlock('export const heroContainer = style\\(\\{')
-    .match(/linear-gradient\(135deg, (#[0-9a-f]{6}) 0%, (#[0-9a-f]{6}) 100%\)/i)
-    ?.slice(1) ?? [];
-const PRIMARY_BUTTON_GRADIENT_STOPS = ['#c2185b', '#880e4f'] as const;
+const BLOCKS = {
+  heroContainer: 'export const heroContainer = style\\(\\{',
+  subtitle: 'export const subtitle = style\\(\\{',
+  primaryButton: 'export const primaryButton = style\\(\\{',
+  featureCardH3: 'globalStyle\\(`\\$\\{featureCard\\} h3`',
+  featureCardP: 'globalStyle\\(`\\$\\{featureCard\\} p`',
+} as const;
 
-describe('SwipeHero text contrast against heroContainer gradient (ADS-1326)', () => {
-  it.each(HERO_CONTAINER_GRADIENT_STOPS)('swipeBadge gold text clears AA over %s', stop => {
-    const bg = blendOverSolid('#000000', 0.35, stop);
-    expect(contrastRatio('#ffd700', bg)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
+describe('SwipeHero text contrast against the rose heroContainer gradient (ADS-1326)', () => {
+  it.each(GRADIENT_STOPS)('swipeBadge gold text clears AA over scrimSubtle on %s', (_n, stop) => {
+    const bg = blendOver(onMedia.scrimSubtle, hexToRgb(stop));
+    expect(contrastRatio(parseColor(brandFixed.accentGold).rgb, bg)).toBeGreaterThanOrEqual(
+      AA_NORMAL_TEXT
+    );
   });
 
-  it.each(HERO_CONTAINER_GRADIENT_STOPS)('secondaryButton white text clears AA over %s', stop => {
-    const bg = blendOverSolid('#000000', 0.35, stop);
-    expect(contrastRatio('#ffffff', bg)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
-  });
+  it.each(GRADIENT_STOPS)(
+    'secondaryButton white text clears AA over scrimSubtle on %s',
+    (_n, stop) => {
+      const bg = blendOver(onMedia.scrimSubtle, hexToRgb(stop));
+      expect(contrastRatio(white, bg)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
+    }
+  );
 
   // The subtitle and feature-card text are rendered at full opacity: any
   // opacity below 1 blends the white text toward the background and drops
   // it under AA over the lighter stop.
-  it.each(HERO_CONTAINER_GRADIENT_STOPS)('subtitle white text clears AA over %s', stop => {
-    expect(contrastRatio('#ffffff', stop)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
+  it.each(GRADIENT_STOPS)('subtitle white text clears AA over %s', (_n, stop) => {
+    expect(contrastRatio(white, hexToRgb(stop))).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
   });
 
-  it.each(HERO_CONTAINER_GRADIENT_STOPS)('featureCard white text clears AA over %s', stop => {
-    const bg = blendOverSolid('#ffffff', 0.1, stop);
-    expect(contrastRatio('#ffffff', bg)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
+  it.each(GRADIENT_STOPS)(
+    'featureCard white text clears AA over surfaceSubtle on %s',
+    (_n, stop) => {
+      const bg = blendOver(onMedia.surfaceSubtle, hexToRgb(stop));
+      expect(contrastRatio(white, bg)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
+    }
+  );
+
+  it('primaryButton primaryActive text clears AA on its white background', () => {
+    expect(contrastRatio(parseColor(brandFixed.primaryActive).rgb, white)).toBeGreaterThanOrEqual(
+      AA_NORMAL_TEXT
+    );
+  });
+
+  it('primaryButton primaryActive text clears AA on the hover (textMuted) background', () => {
+    const hoverBg = blendOver(onMedia.textMuted, hexToRgb(brandFixed.primaryHover));
+    expect(contrastRatio(parseColor(brandFixed.primaryActive).rgb, hoverBg)).toBeGreaterThanOrEqual(
+      AA_NORMAL_TEXT
+    );
   });
 });
 
-describe('SwipeHero subtitle and featureCard text keep full opacity', () => {
-  it('reads both heroContainer gradient stops from the stylesheet', () => {
-    expect(HERO_CONTAINER_GRADIENT_STOPS).toHaveLength(2);
+describe('SwipeHero stylesheet references the tokens the contrast checks use', () => {
+  it('heroContainer gradient runs from brandFixed.primaryHover to brandFixed.primaryDeep', () => {
+    const block = styleBlock(BLOCKS.heroContainer);
+    expect(block).toContain('vars.brandFixed.primaryHover');
+    expect(block).toContain('vars.brandFixed.primaryDeep');
+  });
+
+  it('primaryButton uses a white background with primaryActive text', () => {
+    const block = styleBlock(BLOCKS.primaryButton);
+    expect(block).toMatch(/background: vars\.onMedia\.text/);
+    expect(block).toMatch(/color: vars\.brandFixed\.primaryActive/);
+  });
+
+  it('swipeBadge uses the accentGold token', () => {
+    expect(styleBlock('export const swipeBadge = style\\(\\{')).toMatch(
+      /color: vars\.brandFixed\.accentGold/
+    );
   });
 
   it.each([
-    ['subtitle', 'export const subtitle = style\\(\\{'],
-    ['featureCard p', 'globalStyle\\(`\\$\\{featureCard\\} p`'],
+    ['subtitle', BLOCKS.subtitle],
+    ['featureCard p', BLOCKS.featureCardP],
   ])('%s sets no opacity', (_name, selector) => {
     const block = styleBlock(selector);
     expect(block).not.toBe('');
@@ -101,19 +153,13 @@ describe('SwipeHero subtitle and featureCard text keep full opacity', () => {
 
 // GlobalStyles in lib.components colours every `p` and `h3` slate. Element
 // rules beat the white inherited from heroContainer, so each text style must
-// set white itself, or it renders dark-on-purple (~1.3:1).
-describe('SwipeHero text sets its own white colour over the global p/h3 colours', () => {
+// set the onMedia.text colour itself, or it renders dark-on-rose.
+describe('SwipeHero text sets its own onMedia.text colour over the global p/h3 colours', () => {
   it.each([
-    ['subtitle', 'export const subtitle = style\\(\\{'],
-    ['featureCard h3', 'globalStyle\\(`\\$\\{featureCard\\} h3`'],
-    ['featureCard p', 'globalStyle\\(`\\$\\{featureCard\\} p`'],
-  ])('%s sets color white', (_name, selector) => {
-    expect(styleBlock(selector)).toMatch(/color: 'white'/);
-  });
-});
-
-describe("SwipeHero's primaryButton text contrast against its own gradient (ADS-1326)", () => {
-  it.each(PRIMARY_BUTTON_GRADIENT_STOPS)('white text clears AA over %s', stop => {
-    expect(contrastRatio('#ffffff', stop)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
+    ['subtitle', BLOCKS.subtitle],
+    ['featureCard h3', BLOCKS.featureCardH3],
+    ['featureCard p', BLOCKS.featureCardP],
+  ])('%s sets color vars.onMedia.text', (_name, selector) => {
+    expect(styleBlock(selector)).toMatch(/color: vars\.onMedia\.text/);
   });
 });

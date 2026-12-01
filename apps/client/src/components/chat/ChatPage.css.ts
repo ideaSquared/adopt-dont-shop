@@ -11,10 +11,10 @@ export const chatContainer = style({
   overflow: 'hidden',
   '@media': {
     [media.down('md')]: {
-      // Subtract the 56px sticky navbar and the 56px space the shell reserves
+      // Subtract the sticky navbar (size.topNav) and the space (size.bottomNav) the shell reserves
       // for the fixed BottomTabBar so the message composer stays on-screen and
       // isn't hidden behind the bottom nav.
-      height: `calc(100vh - 56px - ${vars.size.bottomNav})`,
+      height: `calc(100vh - ${vars.size.topNav} - ${vars.size.bottomNav})`,
     },
   },
 });

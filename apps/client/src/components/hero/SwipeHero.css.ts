@@ -22,10 +22,10 @@ const floatIcon = keyframes({
 });
 
 export const heroContainer = style({
-  // The original #667eea start stop measured 3.7:1 against white text, below
-  // AA (4.5:1) for the subtitle and feature cards. #4a5acf keeps the hue and
-  // measures 5.8:1 (4.7:1 under the featureCard overlay).
-  background: 'linear-gradient(135deg, #4a5acf 0%, #764ba2 100%)',
+  // Rose hero: brandFixed.primaryHover (rose-700) to brandFixed.primaryDeep
+  // (rose-900). White text passes AA (4.5:1) on both stops, and still does
+  // under the 12% white featureCard overlay (5.36:1 at the lighter stop).
+  background: `linear-gradient(135deg, ${vars.brandFixed.primaryHover} 0%, ${vars.brandFixed.primaryDeep} 100%)`,
   position: 'relative',
   overflow: 'hidden',
   padding: `${vars.spacing['7']} 0`,
@@ -37,11 +37,13 @@ export const heroContainer = style({
     left: 0,
     right: 0,
     bottom: 0,
-    background:
-      'url(\'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="20" cy="20" r="2" fill="rgba(255,255,255,0.1)"/><circle cx="80" cy="40" r="1.5" fill="rgba(255,255,255,0.1)"/><circle cx="40" cy="80" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="90" cy="10" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="10" cy="90" r="2.5" fill="rgba(255,255,255,0.1)"/><circle cx="60" cy="30" r="1.2" fill="rgba(255,255,255,0.1)"/></svg>\')',
+    // Dot pattern drawn with a radial-gradient so it can use the onMedia token
+    // (an SVG data-URI cannot hold var()).
+    background: `radial-gradient(circle, ${vars.onMedia.surfaceSubtle} 2px, transparent 2px)`,
+    backgroundSize: '50px 50px',
     opacity: 0.6,
     animationName: float,
-    animationDuration: '20s',
+    animationDuration: vars.animations.duration.drift,
     animationTimingFunction: vars.animations.easing.easeInOut,
     animationIterationCount: 'infinite',
   },
@@ -77,7 +79,7 @@ export const mainHeading = style({
   fontWeight: vars.typography.weight.bold,
   marginBottom: vars.spacing['4'],
   lineHeight: vars.typography.lineHeight.tight,
-  background: 'linear-gradient(45deg, #ffffff, #f8f9fa)',
+  background: `linear-gradient(45deg, ${vars.onMedia.text}, ${vars.onMedia.textMuted})`,
   WebkitBackgroundClip: 'text',
   WebkitTextFillColor: 'transparent',
   backgroundClip: 'text',
@@ -94,7 +96,7 @@ export const mainHeading = style({
 
 export const subtitle = style({
   // Set here, not inherited: GlobalStyles colours every `p` slate.
-  color: 'white',
+  color: vars.onMedia.text,
   fontSize: vars.typography.size.xl,
   marginBottom: vars.spacing['6'],
   maxWidth: '600px',
@@ -127,11 +129,10 @@ export const primaryButton = style({
   display: 'inline-flex',
   alignItems: 'center',
   gap: vars.spacing['2'],
-  // ADS-1326: the original #ff4081 -> #ff6ec7 gradient measured ~2.5-3.3:1
-  // against white text at either stop — axe-core's smoke gate caught it
-  // failing 4.5:1 AA. This darker pink pair clears ~5.8-9.4:1 at both ends.
-  background: 'linear-gradient(45deg, #c2185b, #880e4f)',
-  color: vars.onMedia.text,
+  // ADS-1326: white button on the rose hero, so it stands out from the band.
+  // brandFixed.primaryActive text on white measures ~8:1, clearing AA (4.5:1).
+  background: vars.onMedia.text,
+  color: vars.brandFixed.primaryActive,
   padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
   borderRadius: vars.border.radius.pill,
   textDecoration: 'none',
@@ -159,6 +160,7 @@ export const primaryButton = style({
   },
   ':hover': {
     transform: 'translateY(-3px)',
+    background: vars.onMedia.textMuted,
     boxShadow: vars.shadows.xl,
     animationName: 'none',
   },
@@ -195,11 +197,10 @@ export const secondaryButton = style({
   display: 'inline-flex',
   alignItems: 'center',
   gap: vars.spacing['2'],
-  // ADS-1326: a rgba(255,255,255,0.15) overlay on the purple heroContainer
-  // gradient measured ~2.9-4.5:1 against white text depending on gradient
-  // position — axe-core's smoke gate caught it failing 4.5:1 AA. A dark
-  // overlay instead reliably darkens either gradient stop enough for white
-  // text to clear 4.5:1 (~7.3-10.7:1 measured).
+  // ADS-1326: a translucent white overlay on the rose heroContainer gradient
+  // lightens the stop under white text and risks failing 4.5:1 AA (axe-core's
+  // smoke gate caught the equivalent on the old purple hero). The dark
+  // scrimSubtle overlay darkens either gradient stop, so white text clears AA.
   background: vars.onMedia.scrimSubtle,
   backdropFilter: 'blur(10px)',
   color: vars.onMedia.text,
@@ -263,14 +264,14 @@ globalStyle(`${featureCard} .icon`, {
 });
 
 globalStyle(`${featureCard} h3`, {
-  color: 'white',
+  color: vars.onMedia.text,
   fontSize: vars.typography.size.xl,
   fontWeight: vars.typography.weight.semibold,
   marginBottom: vars.spacing['2'],
 });
 
 globalStyle(`${featureCard} p`, {
-  color: 'white',
+  color: vars.onMedia.text,
   lineHeight: vars.typography.lineHeight.normal,
 });
 
@@ -278,10 +279,11 @@ export const swipeBadge = style({
   display: 'inline-flex',
   alignItems: 'center',
   gap: vars.spacing['2'],
-  // ADS-1326: a rgba(255,255,255,0.2) overlay on the purple heroContainer
-  // gradient measured ~1.9-2.9:1 against the gold (#ffd700) text — axe-core's
-  // smoke gate caught it failing 4.5:1 AA badly. A dark overlay darkens
-  // either gradient stop enough for gold text to clear 4.5:1 (~5.2-7.7:1).
+  // ADS-1326: a translucent white overlay on the heroContainer gradient
+  // measured ~1.9-2.9:1 against the gold text on the old purple hero —
+  // axe-core's smoke gate caught it failing 4.5:1 AA badly. The dark
+  // scrimSubtle overlay darkens either rose gradient stop enough for
+  // brandFixed.accentGold text to clear 4.5:1 (7.7:1 or better).
   background: vars.onMedia.scrimSubtle,
   backdropFilter: 'blur(10px)',
   border: `${vars.border.width.thin} solid ${vars.onMedia.surface}`,
@@ -290,7 +292,7 @@ export const swipeBadge = style({
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.medium,
   marginBottom: vars.spacing['3'],
-  color: '#ffd700',
+  color: vars.brandFixed.accentGold,
 });
 
 export const sparkle = style({
