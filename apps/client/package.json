@@ -53,11 +53,11 @@
     "@use-gesture/react": "^10.3.1",
     "clsx": "^2.1.1",
     "dompurify": "^3.4.18",
-    "lucide-react": "^1.79.0",
+    "lucide-react": "^1.83.0",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-hook-form": "^7.92.0",
-    "react-router": "^8.5.2",
+    "react-router": "^8.5.3",
     "zod": "^4.6.6"
   },
   "devDependencies": {
@@ -82,11 +82,11 @@
     "eslint-plugin-react-hooks": "catalog:",
     "eslint-plugin-react-refresh": "catalog:",
     "jsdom": "^31.0.1",
-    "msw": "^3.0.7",
+    "msw": "^3.0.8",
     "prettier": "^3.10.1",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "catalog:"
   }
