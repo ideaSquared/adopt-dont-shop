@@ -77,7 +77,7 @@ export const userInfo = style({
   textAlign: 'left',
   // The name/role labels are dropped on phones; the avatar alone is enough.
   '@media': {
-    [media.down('sm')]: {
+    [media.down('xs')]: {
       display: 'none',
     },
   },

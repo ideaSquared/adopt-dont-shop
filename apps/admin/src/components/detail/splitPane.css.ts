@@ -82,7 +82,7 @@ export const backToList = style({
       fontSize: vars.typography.size.sm,
       fontWeight: vars.typography.weight.medium,
       // WCAG 2.5.5 AA touch target on small screens.
-      minHeight: '44px',
+      minHeight: vars.size.touchTarget,
     },
   },
 });

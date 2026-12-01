@@ -14,12 +14,19 @@ import {
   Skeleton,
   Stack,
 } from '@adopt-dont-shop/lib.components';
+import { vars } from '@adopt-dont-shop/lib.components/theme';
 import { formatCustomDate } from '@adopt-dont-shop/lib.utils';
 import { CircleCheck, Download, Heart, MessageSquare, Users } from 'lucide-react';
 import { usePlatformMetrics, useDashboardAnalytics } from '../hooks';
 import * as styles from './Analytics.css';
 
-const PIE_COLORS = ['#667eea', '#f59e0b', '#ec4899', '#14b8a6', '#8b5cf6'];
+const PIE_COLORS = [
+  vars.chart['1'],
+  vars.chart['4'],
+  vars.chart['7'],
+  vars.chart['5'],
+  vars.chart['2'],
+];
 
 const timeRangeToDates = (range: string): { startDate: Date; endDate: Date } => {
   const endDate = new Date();
@@ -222,7 +229,13 @@ const Analytics: React.FC = () => {
                     ([status, count], i) => ({
                       status,
                       count: count as number,
-                      color: ['#10b981', '#f59e0b', '#ef4444', '#667eea', '#8b5cf6'][i % 5],
+                      color: [
+                        vars.chart['3'],
+                        vars.chart['4'],
+                        vars.chart['6'],
+                        vars.chart['1'],
+                        vars.chart['2'],
+                      ][i % 5],
                     })
                   );
                   const maxCount = Math.max(...statusData.map(s => s.count), 1);
@@ -270,8 +283,8 @@ const Analytics: React.FC = () => {
                       <path
                         key={i}
                         d={describePieArc(100, 100, 80, slice.startAngle, slice.endAngle)}
-                        fill={slice.color}
-                        stroke='#ffffff'
+                        style={{ fill: slice.color }}
+                        stroke={vars.background.surface}
                         strokeWidth='2'
                       />
                     ))}

@@ -35,7 +35,7 @@ export const infoGrid = style({
   gridTemplateColumns: 'repeat(2, 1fr)',
   gap: vars.spacing['3'],
   '@media': {
-    [media.down('sm')]: {
+    [media.down('xs')]: {
       gridTemplateColumns: '1fr',
     },
   },
