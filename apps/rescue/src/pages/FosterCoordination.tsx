@@ -23,6 +23,8 @@ import {
   type DataTableColumn,
 } from '@adopt-dont-shop/lib.components';
 import { formatDate } from '@adopt-dont-shop/lib.utils';
+import { pageHeaderCard, pageStack } from '../components/shared/page.css';
+import PageSection from '../components/shared/PageSection';
 import * as styles from './FosterCoordination.css';
 
 type StatusFilter = 'all' | 'active' | 'completed';
@@ -260,8 +262,9 @@ const FosterCoordination: React.FC = () => {
   }));
 
   return (
-    <div className={styles.pageContainer}>
+    <div className={pageStack}>
       <PageHeader
+        className={pageHeaderCard}
         title="Foster Coordination"
         description="Manage active and historical foster placements for your rescue."
         actions={<Button onClick={() => setShowCreate(true)}>New Placement</Button>}
@@ -277,10 +280,7 @@ const FosterCoordination: React.FC = () => {
         />
       )}
 
-      <div className={styles.filtersContainer}>
-        <div className={styles.filtersHeader}>
-          <h3>Filter Placements</h3>
-        </div>
+      <PageSection title="Filter placements" description="Choose which placements to show.">
         <div className={styles.filtersGrid}>
           <SelectInput
             label="Status"
@@ -292,7 +292,7 @@ const FosterCoordination: React.FC = () => {
             fullWidth
           />
         </div>
-      </div>
+      </PageSection>
 
       {loading ? (
         <div className={styles.skeletonStack}>

@@ -173,9 +173,14 @@ vi.mock('@adopt-dont-shop/lib.chat', async () => {
       </ul>
     );
   };
-  const ChatWindow = () => {
+  const ChatWindow = ({ headerActions }: { headerActions?: React.ReactNode }) => {
     const ctx = mockedUseChat();
-    return <div data-testid="chat-window">{ctx.activeConversation?.id ?? 'none'}</div>;
+    return (
+      <div data-testid="chat-window">
+        {ctx.activeConversation?.id ?? 'none'}
+        {headerActions}
+      </div>
+    );
   };
   const ConnectionStatusBanner = () => {
     const { connectionStatus } = mockedUseChat();

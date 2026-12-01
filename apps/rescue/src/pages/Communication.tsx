@@ -21,6 +21,7 @@ import { CHAT_UPDATE } from '@adopt-dont-shop/lib.permissions';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import * as styles from './Communication.css';
 
 // ADS-583: "resolved" maps to the backend's `archived` status. The backend's
@@ -167,6 +168,39 @@ function Communication() {
 
   const conversationListFilter: ConversationListFilter = filter;
 
+  const chatHeaderActions =
+    activeConversation && canManageChat ? (
+      isResolved ? (
+        <Button variant="secondary" size="sm" onClick={handleReopen} disabled={isUpdating}>
+          Reopen
+        </Button>
+      ) : (
+        <Button variant="warning" size="sm" onClick={handleMarkResolved} disabled={isUpdating}>
+          Mark resolved
+        </Button>
+      )
+    ) : undefined;
+
+  // The Active/Resolved filter belongs to the conversation list, so it sits at
+  // the top of that column. Both tabs show the same list, filtered by `filter`;
+  // only the active panel carries content so the list is mounted once.
+  const conversationList = <ConversationList filter={conversationListFilter} />;
+  const filterTabs = [
+    { id: 'active', label: 'Active', content: filter === 'active' ? conversationList : null },
+    { id: 'resolved', label: 'Resolved', content: filter === 'resolved' ? conversationList : null },
+  ];
+  const listColumn = (
+    <div className={styles.listColumn}>
+      <Tabs
+        className={styles.listTabs}
+        aria-label="Conversation filter"
+        tabs={filterTabs}
+        value={filter}
+        onChange={id => isFilterValue(id) && handleFilterChange(id)}
+      />
+    </div>
+  );
+
   const conversationView = error ? (
     <Alert variant="error">Error loading chat: {error}</Alert>
   ) : isLoading && conversations.length === 0 ? (
@@ -182,58 +216,29 @@ function Communication() {
             showChat ? styles.mobileViewShowChat : styles.mobileViewHideChat
           )}
         >
-          <ConversationList filter={conversationListFilter} />
-          <ChatWindow />
+          {listColumn}
+          <ChatWindow headerActions={chatHeaderActions} />
         </div>
       ) : (
         <>
-          <ConversationList filter={conversationListFilter} />
-          <ChatWindow />
+          {listColumn}
+          <ChatWindow headerActions={chatHeaderActions} />
         </>
       )}
     </div>
   );
 
-  // Both tabs show the same view, filtered by `filter`; only the active panel
-  // carries content so the chat UI is mounted once.
-  const filterTabs = [
-    { id: 'active', label: 'Active', content: filter === 'active' ? conversationView : null },
-    { id: 'resolved', label: 'Resolved', content: filter === 'resolved' ? conversationView : null },
-  ];
-
   return (
-    <div className={styles.pageContainer}>
+    <div className={pageStack}>
       <PageHeader
+        className={pageHeaderCard}
         title="Communication"
         description="Manage conversations with potential adopters"
-        actions={
-          activeConversation && canManageChat ? (
-            isResolved ? (
-              <Button variant="secondary" size="sm" onClick={handleReopen} disabled={isUpdating}>
-                Reopen
-              </Button>
-            ) : (
-              <Button
-                variant="warning"
-                size="sm"
-                onClick={handleMarkResolved}
-                disabled={isUpdating}
-              >
-                Mark resolved
-              </Button>
-            )
-          ) : undefined
-        }
       />
 
       <ConnectionStatusBanner />
 
-      <Tabs
-        aria-label="Conversation filter"
-        tabs={filterTabs}
-        value={filter}
-        onChange={id => isFilterValue(id) && handleFilterChange(id)}
-      />
+      {conversationView}
 
       <ConfirmDialog {...confirmProps} data-testid="mark-resolved-confirm" />
     </div>

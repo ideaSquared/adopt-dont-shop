@@ -15,6 +15,8 @@ import { useUnreadConversations } from '@adopt-dont-shop/lib.chat';
 import { useDashboardData } from '../hooks';
 import { DashboardSkeleton } from '../components/skeletons';
 import { apiService } from '../services/libraryServices';
+import { pageHeaderCard, pageStack } from '../components/shared/page.css';
+import PageSection from '../components/shared/PageSection';
 import * as styles from './Dashboard.css';
 
 type AttentionItem = { key: string; text: string; actionLabel: string; to: string };
@@ -51,8 +53,8 @@ const Dashboard: React.FC = () => {
 
   if (loading) {
     return (
-      <Container className={styles.dashboardContainer}>
-        <PageHeader title="Rescue Dashboard" />
+      <Container className={pageStack}>
+        <PageHeader className={pageHeaderCard} title="Rescue Dashboard" />
         <DashboardSkeleton />
       </Container>
     );
@@ -60,8 +62,9 @@ const Dashboard: React.FC = () => {
 
   if (error) {
     return (
-      <Container className={styles.dashboardContainer}>
+      <Container className={pageStack}>
         <PageHeader
+          className={pageHeaderCard}
           title="Rescue Dashboard"
           description="Welcome back! Here's what's happening with your rescue today."
         />
@@ -101,8 +104,12 @@ const Dashboard: React.FC = () => {
 
   if (!dashboardData) {
     return (
-      <Container className={styles.dashboardContainer}>
-        <PageHeader title="Rescue Dashboard" description="No dashboard data available." />
+      <Container className={pageStack}>
+        <PageHeader
+          className={pageHeaderCard}
+          title="Rescue Dashboard"
+          description="No dashboard data available."
+        />
       </Container>
     );
   }
@@ -111,8 +118,9 @@ const Dashboard: React.FC = () => {
   const attentionItems = buildAttentionItems(pendingApplications, totalUnread);
 
   return (
-    <Container className={styles.dashboardContainer}>
+    <Container className={pageStack}>
       <PageHeader
+        className={pageHeaderCard}
         title="Rescue Dashboard"
         description={`Welcome back, ${user?.firstName || 'Team Member'}. Here is what needs you today.`}
       />
@@ -148,10 +156,10 @@ const Dashboard: React.FC = () => {
         </div>
       )}
 
-      <section aria-labelledby="attention-heading">
-        <h2 id="attention-heading" className={styles.sectionHeading}>
-          What needs your attention
-        </h2>
+      <PageSection
+        title="What needs your attention"
+        description="Jobs waiting for you, most important first."
+      >
         {attentionItems.length === 0 ? (
           <p className={styles.allClear} data-testid="all-clear">
             You are all caught up. Nothing is waiting for you right now.
@@ -168,12 +176,9 @@ const Dashboard: React.FC = () => {
             ))}
           </ul>
         )}
-      </section>
+      </PageSection>
 
-      <section aria-labelledby="quick-actions-heading">
-        <h2 id="quick-actions-heading" className={styles.sectionHeading}>
-          Common jobs
-        </h2>
+      <PageSection title="Common jobs" description="Shortcuts to the things you do most.">
         <div className={styles.quickActions}>
           <Link to="/pets" className={styles.actionLink}>
             Add or update a pet
@@ -182,12 +187,12 @@ const Dashboard: React.FC = () => {
             Invite a volunteer
           </Link>
         </div>
-      </section>
+      </PageSection>
 
-      <section aria-labelledby="numbers-heading">
-        <h2 id="numbers-heading" className={styles.sectionHeading}>
-          Your rescue at a glance
-        </h2>
+      <PageSection
+        title="Your rescue at a glance"
+        description="A quick count of your pets and applications."
+      >
         <div className={styles.metricsGrid}>
           <MetricCard icon={<PawPrint size="1em" />} label="Pets listed" value={totalPets} />
           <MetricCard
@@ -201,7 +206,7 @@ const Dashboard: React.FC = () => {
             value={successfulAdoptions}
           />
         </div>
-      </section>
+      </PageSection>
     </Container>
   );
 };

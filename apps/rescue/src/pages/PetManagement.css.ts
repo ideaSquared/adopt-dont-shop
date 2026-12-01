@@ -1,29 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { vars } from '@adopt-dont-shop/lib.components/theme';
 
-export const pageContainer = style({
-  maxWidth: '1200px',
-  margin: '0 auto',
-  width: '100%',
-  padding: vars.spacing['3'],
-  '@media': {
-    'screen and (min-width: 768px)': {
-      padding: vars.spacing['4'],
-    },
-  },
-});
-
-export const contentWrapper = style({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: vars.spacing['3'],
-  '@media': {
-    'screen and (min-width: 768px)': {
-      gap: '1.25rem',
-    },
-  },
-});
-
 export const headerActions = style({
   display: 'flex',
   gap: vars.spacing['3'],

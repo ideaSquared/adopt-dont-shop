@@ -2,12 +2,6 @@ import { globalStyle, style } from '@vanilla-extract/css';
 
 import { vars } from '@adopt-dont-shop/lib.components/theme';
 
-export const pageContainer = style({
-  padding: vars.spacing['5'],
-  maxWidth: '1200px',
-  margin: '0 auto',
-});
-
 export const placeholderSection = style({
   background: vars.background.body,
   border: `2px dashed ${vars.border.color.muted}`,
