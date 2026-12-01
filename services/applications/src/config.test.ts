@@ -26,6 +26,7 @@ describe('loadConfig', () => {
       inactivityDays: 3,
       batchSize: 200,
     });
+    expect(config.applicationWaitlistInvites).toEqual({ intervalMs: 5 * 60 * 1000 });
   });
 
   it('honours all env overrides when set', () => {
@@ -81,5 +82,15 @@ describe('loadConfig', () => {
 
   it('rejects an unset DATABASE_URL', () => {
     expect(() => loadConfig({})).toThrow(/DATABASE_URL is required/);
+  });
+
+  it('reads the waitlist invite interval and rejects a non-positive one', () => {
+    expect(
+      loadConfig({ ...REQUIRED, APPLICATION_WAITLIST_INVITE_INTERVAL_MS: '60000' })
+        .applicationWaitlistInvites.intervalMs
+    ).toBe(60000);
+    expect(() => loadConfig({ ...REQUIRED, APPLICATION_WAITLIST_INVITE_INTERVAL_MS: '0' })).toThrow(
+      /APPLICATION_WAITLIST_INVITE_INTERVAL_MS/
+    );
   });
 });

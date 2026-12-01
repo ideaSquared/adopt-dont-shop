@@ -78,6 +78,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
   const deps = { pool, nats };
   const petsClient = opts.petsClient ?? createPetsClient({ address: config.petsGrpcUrl });
   const waitlist = makeWaitlistHandlers(petsClient);
+  const slotFreed = { petsClient, logger };
   const server = new Server();
 
   server.addService(ApplicationsV1.ApplicationServiceService, {
@@ -89,9 +90,10 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     startReview: adapt(startReview, { deps, logger }),
     scheduleHomeVisit: adapt(scheduleHomeVisit, { deps, logger }),
     completeHomeVisit: adapt(completeHomeVisit, { deps, logger }),
-    approve: adapt(approve, { deps, logger }),
-    reject: adapt(reject, { deps, logger }),
-    withdraw: adapt(withdraw, { deps, logger }),
+    // approve / reject / withdraw free a slot, so they invite the next waitlisted adopter.
+    approve: adapt((d, p, r) => approve(d, p, r, slotFreed), { deps, logger }),
+    reject: adapt((d, p, r) => reject(d, p, r, slotFreed), { deps, logger }),
+    withdraw: adapt((d, p, r) => withdraw(d, p, r, slotFreed), { deps, logger }),
     markAdopted: adapt(markAdopted, { deps, logger }),
     // Query side (read-handlers.ts)
     get: adapt(getApplication, { deps, logger }),

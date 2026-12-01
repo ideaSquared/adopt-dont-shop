@@ -196,8 +196,13 @@ export async function runCommand(
   auditFor?: (state: ApplicationState) => ApplicationAudit,
   // Extra writes that must commit or roll back with the command (e.g. the
   // adoption check-in rows). Runs on the transaction's client after the read
-  // model is projected, and not at all for an idempotent no-op.
-  alsoWrite?: (client: PoolClient, state: ApplicationState) => Promise<void>,
+  // model is projected, and not at all for an idempotent no-op. `publish` stages an event
+  // that fires only on commit, like the command's own.
+  alsoWrite?: (
+    client: PoolClient,
+    state: ApplicationState,
+    publish: (evt: PublishEnvelope) => void
+  ) => Promise<void>,
   // Runs on the transaction's client once the command is known to change state, before
   // anything is written; throw a HandlerError to refuse (e.g. the pet's application cap).
   beforeWrite?: (client: PoolClient, state: ApplicationState) => Promise<void>
@@ -253,7 +258,7 @@ export async function runCommand(
     await projectReadModel(client, nextState);
 
     if (alsoWrite !== undefined) {
-      await alsoWrite(client, nextState);
+      await alsoWrite(client, nextState, publish);
     }
 
     publishWithVersionedId(publish, publishFor, nextState);

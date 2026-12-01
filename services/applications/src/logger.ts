@@ -6,6 +6,9 @@ export const LOG_FIELDS = [
   'applicationId',
   'applicationsProcessed',
   'eventsInserted',
+  'expiredCount',
+  'invitedCount',
+  'petId',
   'skipped',
 ] as const;
 

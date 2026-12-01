@@ -167,9 +167,13 @@ export function landlordConsentActionTaken(
 // Waitlist join / leave (#1916). One event per change, staged inside the write's transaction.
 // An entry joins once and leaves once (a re-join is a new row), so the entry id plus the action
 // is a deterministic de-dup key. Ids and the status only.
+//
+// `invite` and `expire` (#1918) are system actions with no actor: an invite is staged inside the
+// decision (or job run) that freed the slot, and each happens at most once per entry, so the
+// same entry-id-plus-action key stays deterministic and never collides with `update` (leave).
 export type WaitlistAudit = {
-  action: 'create' | 'update';
-  actorUserId: string;
+  action: 'create' | 'update' | 'invite' | 'expire';
+  actorUserId?: string;
   details: Record<string, unknown>;
 };
 
