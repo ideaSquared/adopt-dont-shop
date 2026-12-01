@@ -698,6 +698,9 @@ export const registerApplicationsRoutes = async (
           properties: {
             scheduledAt: BODY_BOUNDS.token,
             note: BODY_BOUNDS.longText,
+            visitType: BODY_BOUNDS.token,
+            mode: BODY_BOUNDS.token,
+            videoLink: BODY_BOUNDS.url,
           },
           required: ['scheduledAt'],
         },
@@ -721,6 +724,9 @@ export const registerApplicationsRoutes = async (
         applicationId: req.params.id,
         scheduledAt: (b.scheduledAt as string) ?? '',
         note: b.note as string | undefined,
+        visitType: b.visitType as string | undefined,
+        mode: b.mode as string | undefined,
+        videoLink: b.videoLink as string | undefined,
       };
       try {
         const res = await client.scheduleHomeVisit(grpcReq, buildMetadata(req));
@@ -1494,6 +1500,8 @@ export const registerApplicationsRoutes = async (
             cancelled_reason: BODY_BOUNDS.longText,
             cancelled_at: BODY_BOUNDS.token,
             completed_at: BODY_BOUNDS.token,
+            mode: BODY_BOUNDS.token,
+            video_link: BODY_BOUNDS.url,
           },
         },
       },
@@ -1516,6 +1524,8 @@ export const registerApplicationsRoutes = async (
         rescheduleReason: b.reschedule_reason as string | undefined,
         cancelledReason: b.cancelled_reason as string | undefined,
         completedAt: b.completed_at as string | undefined,
+        mode: b.mode as string | undefined,
+        videoLink: b.video_link as string | undefined,
       };
       try {
         const res = await client.updateHomeVisit(grpcReq, buildMetadata(req));

@@ -82,6 +82,8 @@ bypass scope.
 | `UpdateStaffMember`                                                                                                     | `staff.update` (scoped)                                                                                 |
 | `RemoveStaffMember`                                                                                                     | `staff.delete` (scoped) or `admin.security.manage`                                                      |
 | `ListRescueInvitations` / `CancelRescueInvitation`                                                                      | `admin.security.manage`                                                                                 |
+| `GetEmbedSettings`                                                                                                      | `rescues.read` (scoped)                                                                                 |
+| `UpdateEmbedSettings` (enable needs a VERIFIED rescue; colours `#RRGGBB`)                                               | `rescues.update` (scoped)                                                                               |
 | `CreateFosterPlacement`                                                                                                 | `foster.create` (scoped; validates pet via pets gRPC)                                                   |
 | `ListFosterPlacements` / `GetFosterPlacement` / `CountFosterPlacements`                                                 | `foster.read` (scoped)                                                                                  |
 | `EndFosterPlacement`                                                                                                    | `foster.update` (scoped; idempotent)                                                                    |
@@ -98,7 +100,7 @@ bypass scope.
 Schema (`rescue`): `rescues`, `rescue_settings`, `donation_click_counts` (per-rescue, per-day, per-source click counts, no visitor data), `staff_members` (user↔rescue
 join, no cross-schema FK), `invitations` (one-time token), `foster_placements`,
 `application_questions`, `recruitment_applications` (foster / volunteer
-applications; migration 019, which also adds the per-rescue
+applications; migration 020, which also adds the per-rescue
 `accepts_foster_applications` / `accepts_volunteer_applications` switches), and `event_outbox` (the
 transactional publish-after-commit outbox — see
 [`packages/events`](../../packages/events/README.md)). Migrations:

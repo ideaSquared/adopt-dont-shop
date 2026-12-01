@@ -369,3 +369,134 @@ describe('updateHomeVisit', () => {
     expect(query).toHaveBeenCalledTimes(1);
   });
 });
+
+// #1928: visit type, mode and video link.
+describe('home visit type, mode and video link', () => {
+  const staff = () =>
+    makePrincipal({
+      userId: 'staff-1',
+      roles: ['rescue_staff'],
+      rescueId: 'rsc-1',
+      permissions: ['applications.review'],
+    });
+  const scheduledAt = new Date('2026-06-10T13:00:00.000Z');
+  const videoRow = {
+    ...visitRow,
+    visit_type: 'meet_and_greet',
+    mode: 'video',
+    video_link: 'https://meet.example.org/room/abc',
+    scheduled_at: scheduledAt,
+  };
+
+  const updateCall = (query: ReturnType<typeof vi.fn>) =>
+    query.mock.calls.find(([sql]) => (sql as string).includes('UPDATE home_visits')) as [
+      string,
+      unknown[],
+    ];
+
+  it('lists the type, mode, link and scheduled instant of each visit', async () => {
+    const { deps, query } = makeDeps();
+    query.mockResolvedValueOnce({ rows: [ownerRow()] }).mockResolvedValueOnce({ rows: [videoRow] });
+
+    const res = await listHomeVisits(deps, makePrincipal(), { applicationId: 'app-1' });
+
+    expect(res.visits[0]).toMatchObject({
+      visitType: 'meet_and_greet',
+      mode: 'video',
+      videoLink: 'https://meet.example.org/room/abc',
+      scheduledAt: '2026-06-10T13:00:00.000Z',
+    });
+  });
+
+  it('omits the link and scheduled instant when a visit has none', async () => {
+    const { deps, query } = makeDeps();
+    query.mockResolvedValueOnce({ rows: [ownerRow()] }).mockResolvedValueOnce({
+      rows: [
+        {
+          ...visitRow,
+          visit_type: 'home_check',
+          mode: 'in_person',
+          video_link: null,
+          scheduled_at: null,
+        },
+      ],
+    });
+
+    const res = await listHomeVisits(deps, makePrincipal(), { applicationId: 'app-1' });
+
+    expect(res.visits[0]).toMatchObject({ visitType: 'home_check', mode: 'in_person' });
+    expect(res.visits[0]).not.toHaveProperty('videoLink');
+    expect(res.visits[0]).not.toHaveProperty('scheduledAt');
+  });
+
+  it('switches a visit to video with a link', async () => {
+    const { deps, query } = makeDeps();
+    query
+      .mockResolvedValueOnce({ rows: [ownerRow()] })
+      .mockResolvedValueOnce({
+        rows: [{ ...visitRow, visit_type: 'home_check', mode: 'in_person', video_link: null }],
+      })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [videoRow] });
+
+    await updateHomeVisit(deps, staff(), {
+      applicationId: 'app-1',
+      visitId: 'visit-1',
+      mode: 'video',
+      videoLink: 'https://meet.example.org/room/abc',
+    });
+
+    const params = updateCall(query)[1];
+    expect(params.slice(11)).toEqual(['video', true, 'https://meet.example.org/room/abc']);
+  });
+
+  it('clears the link when a video visit goes in person', async () => {
+    const { deps, query } = makeDeps();
+    query
+      .mockResolvedValueOnce({ rows: [ownerRow()] })
+      .mockResolvedValueOnce({ rows: [videoRow] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ ...videoRow, mode: 'in_person', video_link: null }] });
+
+    await updateHomeVisit(deps, staff(), {
+      applicationId: 'app-1',
+      visitId: 'visit-1',
+      mode: 'in_person',
+    });
+
+    expect(updateCall(query)[1].slice(11)).toEqual(['in_person', true, null]);
+  });
+
+  it('leaves mode and link alone when the update does not mention them', async () => {
+    const { deps, query } = makeDeps();
+    query
+      .mockResolvedValueOnce({ rows: [ownerRow()] })
+      .mockResolvedValueOnce({ rows: [videoRow] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [videoRow] });
+
+    await updateHomeVisit(deps, staff(), {
+      applicationId: 'app-1',
+      visitId: 'visit-1',
+      notes: 'running late',
+    });
+
+    expect(updateCall(query)[1].slice(11)).toEqual([null, false, null]);
+  });
+
+  it.each([
+    ['video without a link', { mode: 'video' }],
+    ['an http link', { videoLink: 'http://meet.example.org/a' }],
+    ['an unrecognised mode', { mode: 'hologram' }],
+  ])('rejects %s with INVALID_ARGUMENT and writes nothing', async (_label, extra) => {
+    const { deps, query } = makeDeps();
+    query.mockResolvedValueOnce({ rows: [ownerRow()] }).mockResolvedValueOnce({
+      rows: [{ ...visitRow, visit_type: 'home_check', mode: 'in_person', video_link: null }],
+    });
+
+    await expect(
+      updateHomeVisit(deps, staff(), { applicationId: 'app-1', visitId: 'visit-1', ...extra })
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+    expect(updateCall(query)).toBeUndefined();
+  });
+});

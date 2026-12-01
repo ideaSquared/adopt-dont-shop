@@ -571,3 +571,142 @@ describe('markAdopted', () => {
     expect(actionedAtParam(query)).toBe(res.application?.adoptedAt);
   });
 });
+
+// #1928: visit type, mode and video link on ScheduleHomeVisit.
+describe('scheduleHomeVisit visit type, mode and video link', () => {
+  const scheduledAt = '2026-06-10T14:00:00.000Z';
+
+  const formatWrite = (query: ReturnType<typeof vi.fn>) =>
+    query.mock.calls.find(([sql]) => (sql as string).includes('SET visit_type = $1'));
+
+  it('never changes the application status for a meet_and_greet', async () => {
+    const { deps, query } = makeDeps(underReviewStream());
+    const res = await scheduleHomeVisit(deps, makePrincipal({ userId: 'staff-1' }), {
+      applicationId: 'app-1',
+      scheduledAt,
+      visitType: 'meet_and_greet',
+    });
+
+    expect(res.application?.status).toBe(
+      ApplicationsV1.ApplicationStatus.APPLICATION_STATUS_UNDER_REVIEW
+    );
+    // No aggregate transaction ran: nothing published, no event appended.
+    expect(publishOf(deps)).toBeUndefined();
+    expect(
+      query.mock.calls.some(([sql]) => (sql as string).includes('INSERT INTO application_events'))
+    ).toBe(false);
+    expect(
+      query.mock.calls.some(([sql]) => (sql as string).includes('INSERT INTO home_visits'))
+    ).toBe(true);
+    expect(formatWrite(query)?.[1]).toEqual([
+      'meet_and_greet',
+      'in_person',
+      null,
+      expect.any(String),
+    ]);
+  });
+
+  it('allows a meet_and_greet on an application that is already approved', async () => {
+    const { deps } = makeDeps([
+      ...underReviewStream(),
+      ev('approved', 4, { actorUserId: 'staff-1', reason: null }),
+    ]);
+    const res = await scheduleHomeVisit(deps, makePrincipal(), {
+      applicationId: 'app-1',
+      scheduledAt,
+      visitType: 'meet_and_greet',
+    });
+    expect(res.application?.status).toBe(
+      ApplicationsV1.ApplicationStatus.APPLICATION_STATUS_APPROVED
+    );
+  });
+
+  it('looks for an open visit of the same type, so a meet_and_greet never reschedules a home_check', async () => {
+    const { deps, query } = makeDeps(underReviewStream());
+    await scheduleHomeVisit(deps, makePrincipal(), {
+      applicationId: 'app-1',
+      scheduledAt,
+      visitType: 'meet_and_greet',
+    });
+    const select = query.mock.calls.find(([sql]) =>
+      (sql as string).includes('SELECT visit_id FROM home_visits')
+    );
+    expect(select?.[1]).toEqual(['app-1', 'meet_and_greet']);
+  });
+
+  it('denies a meet_and_greet to staff of another rescue', async () => {
+    const { deps } = makeDeps(underReviewStream());
+    const principal = { ...makePrincipal(), rescueId: 'rsc-other' } as ReturnType<
+      typeof makePrincipal
+    >;
+    await expect(
+      scheduleHomeVisit(deps, principal, {
+        applicationId: 'app-1',
+        scheduledAt,
+        visitType: 'meet_and_greet',
+      })
+    ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+  });
+
+  it('answers NOT_FOUND for a meet_and_greet on an unknown application', async () => {
+    const { deps } = makeDeps([]);
+    await expect(
+      scheduleHomeVisit(deps, makePrincipal(), {
+        applicationId: 'missing',
+        scheduledAt,
+        visitType: 'meet_and_greet',
+      })
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('still transitions the application for an explicit home_check', async () => {
+    const { deps } = makeDeps(underReviewStream());
+    const res = await scheduleHomeVisit(deps, makePrincipal(), {
+      applicationId: 'app-1',
+      scheduledAt,
+      visitType: 'home_check',
+    });
+    expect(res.application?.status).toBe(
+      ApplicationsV1.ApplicationStatus.APPLICATION_STATUS_HOME_VISIT_SCHEDULED
+    );
+  });
+
+  it('stores a video visit with its https link', async () => {
+    const { deps, query } = makeDeps(underReviewStream());
+    await scheduleHomeVisit(deps, makePrincipal(), {
+      applicationId: 'app-1',
+      scheduledAt,
+      mode: 'video',
+      videoLink: 'https://meet.example.org/room/abc',
+    });
+    expect(formatWrite(query)?.[1]).toEqual([
+      'home_check',
+      'video',
+      'https://meet.example.org/room/abc',
+      expect.any(String),
+    ]);
+  });
+
+  it('leaves the visit format untouched when no type, mode or link is supplied', async () => {
+    const { deps, query } = makeDeps(underReviewStream());
+    await scheduleHomeVisit(deps, makePrincipal(), { applicationId: 'app-1', scheduledAt });
+    expect(formatWrite(query)).toBeUndefined();
+  });
+
+  it.each([
+    ['a video visit without a link', { mode: 'video' }],
+    ['a link on an in-person visit', { videoLink: 'https://meet.example.org/a' }],
+    ['an http link', { mode: 'video', videoLink: 'http://meet.example.org/a' }],
+    ['a link with credentials', { mode: 'video', videoLink: 'https://u:pw@meet.example.org/a' }],
+    ['a relative link', { mode: 'video', videoLink: '/rooms/a' }],
+    ['an unrecognised mode', { mode: 'hologram' }],
+    ['an unrecognised visit type', { visitType: 'interview' }],
+  ])('rejects %s with INVALID_ARGUMENT before writing anything', async (_label, extra) => {
+    const { deps, query } = makeDeps(underReviewStream());
+    await expect(
+      scheduleHomeVisit(deps, makePrincipal(), { applicationId: 'app-1', scheduledAt, ...extra })
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+    // Not even the event-stream load: validation runs first.
+    expect(query).not.toHaveBeenCalled();
+  });
+});
