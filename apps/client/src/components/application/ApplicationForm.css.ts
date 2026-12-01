@@ -1,5 +1,5 @@
 import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const formContainer = style({
   minHeight: '400px',
@@ -22,7 +22,7 @@ export const reviewDescription = style({
 
 export const reviewCategory = style({
   marginBottom: vars.spacing['4'],
-  padding: '1.25rem 1.5rem',
+  padding: vars.spacing['4'],
   background: vars.background.surface,
   borderRadius: vars.border.radius.base,
 });
@@ -33,28 +33,37 @@ export const reviewCategoryTitle = style({
   color: vars.text.primary,
   margin: `0 0 ${vars.spacing['3']} 0`,
   paddingBottom: vars.spacing['2'],
-  borderBottom: `1px solid ${vars.border.color.default}`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 export const reviewItem = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.125rem',
+  gap: vars.spacing['1'],
   padding: `${vars.spacing['2']} 0`,
   selectors: {
     '& + &': {
-      borderTop: `1px solid ${vars.border.color.default}`,
+      borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
     },
   },
 });
 
+// Checkbox row: label text wraps beside the box instead of stacking under it.
+export const consentRow = style([
+  reviewItem,
+  {
+    alignItems: 'flex-start',
+    gap: vars.spacing['2'],
+  },
+]);
+
 export const reviewLabel = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.secondary,
 });
 
 export const reviewValue = style({
-  fontSize: '0.9375rem',
+  fontSize: vars.typography.size.base,
   color: vars.text.primary,
 });
 
@@ -64,9 +73,9 @@ export const navigationButtons = style({
   alignItems: 'center',
   marginTop: vars.spacing['5'],
   paddingTop: vars.spacing['5'],
-  borderTop: `1px solid ${vars.border.color.default}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   '@media': {
-    'screen and (max-width: 768px)': {
+    [media.down('md')]: {
       flexDirection: 'column',
       gap: vars.spacing['3'],
       // C4: on mobile the question steps run long, so pin the step
@@ -86,7 +95,7 @@ export const buttonGroup = style({
   display: 'flex',
   gap: vars.spacing['3'],
   '@media': {
-    'screen and (max-width: 768px)': {
+    [media.down('md')]: {
       width: '100%',
     },
   },
@@ -94,7 +103,7 @@ export const buttonGroup = style({
 
 globalStyle(`${buttonGroup} button`, {
   '@media': {
-    'screen and (max-width: 768px)': {
+    [media.down('md')]: {
       flex: '1',
     },
   },
@@ -103,9 +112,9 @@ globalStyle(`${buttonGroup} button`, {
 export const saveIndicator = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['3'],
   '@media': {
-    'screen and (max-width: 768px)': {
+    [media.down('md')]: {
       width: '100%',
       justifyContent: 'space-between',
     },
@@ -113,7 +122,7 @@ export const saveIndicator = style({
 });
 
 export const saveStatusText = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.xs,
 });
 
 export const saveStatusVariants = styleVariants({

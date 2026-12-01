@@ -23,7 +23,7 @@ export const locationRow = style({
 });
 
 export const title = style({
-  fontSize: '2rem',
+  fontSize: vars.typography.size['3xl'],
   fontWeight: vars.typography.weight.bold,
   color: vars.text.primary,
   margin: 0,
@@ -39,14 +39,17 @@ export const filterButton = recipe({
   base: {
     padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
     borderRadius: vars.border.radius.base,
-    border: `1px solid ${vars.border.color.default}`,
+    border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
     background: vars.background.surface,
     color: vars.text.primary,
     fontWeight: vars.typography.weight.medium,
     cursor: 'pointer',
-    transition: 'all 0.2s ease',
+    transition: `background-color ${vars.transitions.fast}, color ${vars.transitions.fast}, border-color ${vars.transitions.fast}`,
     ':hover': {
       background: vars.background.muted,
+    },
+    '@media': {
+      '(prefers-reduced-motion: reduce)': { transition: 'none' },
     },
   },
   variants: {
@@ -67,11 +70,14 @@ export const actionLinkPrimary = style({
   borderRadius: vars.border.radius.base,
   textDecoration: 'none',
   fontWeight: vars.typography.weight.medium,
-  transition: 'all 0.2s ease',
+  transition: `background-color ${vars.transitions.fast}`,
   background: vars.colors.primary,
   color: vars.text.inverse,
   ':hover': {
     background: vars.colors.primaryHover,
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 
@@ -90,9 +96,12 @@ export const filtersPanel = recipe({
     overflow: 'hidden',
     background: vars.background.muted,
     borderRadius: vars.border.radius.base,
-    transition: 'all 0.3s ease',
+    transition: `max-height ${vars.transitions.base}, padding ${vars.transitions.base}`,
     width: '100%',
     maxWidth: '600px',
+    '@media': {
+      '(prefers-reduced-motion: reduce)': { transition: 'none' },
+    },
   },
   variants: {
     isOpen: {
@@ -124,34 +133,36 @@ export const filterGroup = style({
 globalStyle(`${filterGroup} label`, {
   fontWeight: vars.typography.weight.medium,
   color: vars.text.primary,
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
 });
 
 globalStyle(`${filterGroup} select`, {
   background: vars.background.surface,
   color: vars.text.primary,
   padding: vars.spacing['2'],
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.sm,
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
 });
 
 globalStyle(`${filterGroup} input`, {
   background: vars.background.surface,
   color: vars.text.primary,
   padding: vars.spacing['2'],
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.sm,
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
 });
 
 globalStyle(`${filterGroup} select:focus-visible`, {
-  outline: 'none',
+  outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
+  outlineOffset: vars.border.width.base,
   borderColor: vars.colors.primary,
 });
 
 globalStyle(`${filterGroup} input:focus-visible`, {
-  outline: 'none',
+  outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
+  outlineOffset: vars.border.width.base,
   borderColor: vars.colors.primary,
 });
 
@@ -161,9 +172,9 @@ export const sessionStats = style({
   background: vars.background.surface,
   borderRadius: vars.border.radius.lg,
   textAlign: 'center',
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   color: vars.text.secondary,
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
 });
 
 export const statsGrid = style({
@@ -178,13 +189,13 @@ export const statItem = style({
 });
 
 export const statNumber = style({
-  fontSize: '1.2rem',
+  fontSize: vars.typography.size.xl,
   fontWeight: vars.typography.weight.bold,
   color: vars.text.primary,
 });
 
 export const statLabel = style({
-  fontSize: '0.8rem',
+  fontSize: vars.typography.size.xs,
   marginTop: vars.spacing['1'],
 });
 
@@ -200,9 +211,9 @@ export const loadingState = style({
 export const spinner = style({
   width: '40px',
   height: '40px',
-  border: `3px solid ${vars.border.color.muted}`,
-  borderTop: `3px solid ${vars.colors.primary}`,
-  borderRadius: '50%',
+  border: `${vars.border.width.base} solid ${vars.border.color.muted}`,
+  borderTop: `${vars.border.width.base} solid ${vars.colors.primary}`,
+  borderRadius: vars.border.radius.pill,
   animationName: 'spin',
   animationDuration: '1s',
   animationTimingFunction: 'linear',
@@ -257,7 +268,7 @@ export const emptyQueueState = style({
   padding: `${vars.spacing['6']} ${vars.spacing['5']}`,
   textAlign: 'center',
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   margin: `0 ${vars.spacing['3']}`,
 });
@@ -284,12 +295,12 @@ export const emptyQueueSubtitle = style({
 export const emptyQueueActions = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   alignItems: 'center',
 });
 
 export const emptyQueueNotifyButton = style({
-  padding: '0.75rem 1.5rem',
+  padding: `${vars.spacing['2']} ${vars.spacing['4']}`,
   background: vars.colors.primary,
   color: vars.text.inverse,
   border: 'none',
@@ -302,7 +313,7 @@ export const emptyQueueNotifyButton = style({
 });
 
 export const emptyQueueOptedIn = style({
-  padding: '0.75rem 1.5rem',
+  padding: `${vars.spacing['2']} ${vars.spacing['4']}`,
   background: vars.colors.primaryBgSubtle,
   color: vars.colors.primaryTextEmphasis,
   borderRadius: vars.border.radius.base,

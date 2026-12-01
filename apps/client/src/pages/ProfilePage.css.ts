@@ -1,12 +1,12 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const container = style({
   maxWidth: '1000px',
   margin: '0 auto',
   padding: vars.spacing['5'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       padding: vars.spacing['3'],
     },
   },
@@ -14,12 +14,12 @@ export const container = style({
 
 export const section = style({
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   padding: vars.spacing['5'],
   marginBottom: vars.spacing['5'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       padding: vars.spacing['4'],
       marginBottom: vars.spacing['4'],
     },
@@ -43,7 +43,7 @@ export const infoItem = style({
   alignItems: 'baseline',
   gap: vars.spacing['4'],
   padding: `${vars.spacing['3']} 0`,
-  borderBottom: `1px solid ${vars.border.color.default}`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   selectors: {
     '&:last-child': {
       borderBottom: 'none',
@@ -69,7 +69,7 @@ export const applicationsGrid = style({
 
 export const applicationCard = style({
   background: vars.background.body,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   padding: vars.spacing['4'],
   display: 'flex',
@@ -77,7 +77,7 @@ export const applicationCard = style({
   alignItems: 'center',
   gap: vars.spacing['3'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       flexDirection: 'column',
       alignItems: 'stretch',
     },

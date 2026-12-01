@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const navbarContainer = style({
   background: vars.colors.gradientPrimary,
@@ -16,7 +16,7 @@ export const navContent = style({
   gap: vars.spacing['3'],
   height: '64px',
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       height: '56px',
       padding: `0 ${vars.spacing['2']}`,
       gap: vars.spacing['2'],
@@ -40,8 +40,8 @@ export const logo = style({
   flexShrink: 1,
   overflow: 'hidden',
   ':focus-visible': {
-    outline: '2px solid rgba(255, 255, 255, 0.8)',
-    outlineOffset: '2px',
+    outline: `${vars.border.width.base} solid rgba(255, 255, 255, 0.8)`,
+    outlineOffset: vars.border.width.base,
     borderRadius: vars.border.radius.sm,
   },
 });
@@ -61,7 +61,7 @@ export const primaryLinks = style({
   alignItems: 'center',
   gap: vars.spacing['1'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       display: 'none',
     },
   },
@@ -90,13 +90,16 @@ export const iconLinkAnchorBase = style({
     background: 'rgba(255, 255, 255, 0.12)',
   },
   ':focus-visible': {
-    outline: '2px solid rgba(255, 255, 255, 0.8)',
-    outlineOffset: '2px',
+    outline: `${vars.border.width.base} solid rgba(255, 255, 255, 0.8)`,
+    outlineOffset: vars.border.width.base,
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 
 globalStyle(`${iconLinkAnchorBase} svg`, {
-  fontSize: '1.375rem',
+  fontSize: vars.typography.size.xl,
 });
 
 export const iconLinkAnchor = recipe({
@@ -124,17 +127,17 @@ export const badgeOverlay = style({
 globalStyle(`${badgeOverlay} span[role='status']`, {
   minWidth: '18px',
   minHeight: '18px',
-  padding: '0 5px',
-  fontSize: '11px',
-  fontWeight: 800,
-  lineHeight: 1,
-  letterSpacing: '0.02em',
+  padding: `0 ${vars.spacing['1']}`,
+  fontSize: vars.typography.size.xs,
+  fontWeight: vars.typography.weight.bold,
+  lineHeight: vars.typography.lineHeight.none,
+  letterSpacing: vars.typography.letterSpacing.wide,
   // The navbar gradient is the same rose in every theme (its icons are a fixed
   // white), so the badge uses fixed colours too: dark red on white is 7:1+ and
   // stands out from the bar, where the theme-aware inverse text was dark-on-red
   // in dark mode.
   background: '#ffffff',
   color: '#9f1239',
-  border: '2px solid #be123c',
-  boxShadow: '0 1px 2px rgba(0, 0, 0, 0.25)',
+  border: `${vars.border.width.base} solid #be123c`,
+  boxShadow: vars.shadows.sm,
 });

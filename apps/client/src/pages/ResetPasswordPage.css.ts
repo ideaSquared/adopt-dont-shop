@@ -16,14 +16,14 @@ export const formGroup = style({
 
 export const passwordRequirements = style({
   background: vars.background.body,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   padding: vars.spacing['3'],
   marginTop: vars.spacing['2'],
 });
 
 globalStyle(`${passwordRequirements} h4`, {
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.primary,
   margin: `0 0 ${vars.spacing['2']} 0`,
 });
@@ -35,13 +35,13 @@ globalStyle(`${passwordRequirements} ul`, {
 });
 
 globalStyle(`${passwordRequirements} li`, {
-  fontSize: '0.85rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
-  lineHeight: '1.5',
+  lineHeight: vars.typography.lineHeight.normal,
 });
 
 export const backToLoginLink = style({
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   color: vars.colors.primary,
   textDecoration: 'none',
   textAlign: 'center',
@@ -62,12 +62,12 @@ export const successContainer = style({
 
 globalStyle(`${successContainer} p`, {
   color: vars.text.tertiary,
-  lineHeight: '1.6',
+  lineHeight: vars.typography.lineHeight.relaxed,
   marginBottom: vars.spacing['4'],
 });
 
 globalStyle(`${successContainer} .redirect-message`, {
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.muted,
   fontStyle: 'italic',
 });

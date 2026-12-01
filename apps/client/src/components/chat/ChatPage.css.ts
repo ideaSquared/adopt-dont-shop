@@ -1,5 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const chatContainer = style({
   display: 'flex',
@@ -10,7 +10,7 @@ export const chatContainer = style({
   background: vars.background.body,
   overflow: 'hidden',
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       // Subtract the 56px sticky navbar and the 56px space the shell reserves
       // for the fixed BottomTabBar so the message composer stays on-screen and
       // isn't hidden behind the bottom nav.
@@ -26,10 +26,10 @@ export const chatLayout = style({
   background: vars.background.surface,
   borderRadius: vars.border.radius.lg,
   overflow: 'hidden',
-  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
-  border: `1px solid ${vars.border.color.muted}`,
+  boxShadow: vars.shadows.sm,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       flexDirection: 'column',
       borderRadius: 0,
       border: 'none',
@@ -39,11 +39,11 @@ export const chatLayout = style({
 });
 
 export const divider = style({
-  width: '1px',
+  width: vars.border.width.thin,
   background: vars.border.color.muted,
   opacity: 0.5,
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       display: 'none',
     },
   },
@@ -52,7 +52,7 @@ export const divider = style({
 export const mobileConversationView = style({
   display: 'none',
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       display: 'block',
       height: '100%',
       width: '100vw',
@@ -66,7 +66,7 @@ export const desktopView = style({
   flex: '1 1 0%',
   minWidth: 0,
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       display: 'none',
     },
   },
@@ -78,48 +78,48 @@ export const conversationPanel = style({
   maxWidth: '380px',
   flexShrink: 0,
   background: vars.background.body,
-  borderRight: `1px solid ${vars.border.color.muted}`,
+  borderRight: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   height: '100%',
   overflowY: 'auto',
-  zIndex: 1,
+  zIndex: vars.zIndex.base,
   '@media': {
-    '(max-width: 1024px)': {
+    [media.down('lg')]: {
       width: '240px',
       minWidth: '180px',
     },
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       width: '100vw',
       minWidth: 0,
       borderRight: 'none',
-      borderBottom: `1px solid ${vars.border.color.muted}`,
+      borderBottom: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
     },
   },
 });
 
 export const header = style({
-  padding: `${vars.spacing['4']} ${vars.spacing['5']} ${vars.spacing['3']} ${vars.spacing['5']}`,
+  padding: `${vars.spacing['4']} ${vars.spacing['5']} ${vars.spacing['3']}`,
   background: vars.background.body,
-  borderBottom: `1px solid ${vars.border.color.muted}`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   '@media': {
-    '(max-width: 768px)': {
-      padding: '1.25rem 1rem 0.875rem 1rem',
+    [media.down('md')]: {
+      padding: `${vars.spacing['4']} ${vars.spacing['3']} ${vars.spacing['3']}`,
     },
   },
 });
 
 globalStyle(`${header} h1`, {
   margin: `0 0 ${vars.spacing['1']} 0`,
-  fontSize: '1.75rem',
-  fontWeight: 800,
+  fontSize: vars.typography.size['3xl'],
+  fontWeight: vars.typography.weight.bold,
   color: vars.text.primary,
-  letterSpacing: '-0.025em',
+  letterSpacing: vars.typography.letterSpacing.tight,
 });
 
 globalStyle(`${header} p`, {
   margin: 0,
   fontSize: vars.typography.size.base,
   color: vars.text.secondary,
-  lineHeight: 1.4,
+  lineHeight: vars.typography.lineHeight.normal,
 });
 
 export const loadingContainer = style({
@@ -133,13 +133,13 @@ export const loadingContainer = style({
 export const errorMessage = style({
   background: vars.colors.dangerBgSubtle,
   color: vars.colors.dangerTextEmphasis,
-  border: `1px solid ${vars.colors.dangerBorderSubtle}`,
+  border: `${vars.border.width.thin} solid ${vars.colors.dangerBorderSubtle}`,
   padding: vars.spacing['4'],
   borderRadius: vars.border.radius.base,
   margin: `${vars.spacing['5']} auto`,
   textAlign: 'center',
   maxWidth: '400px',
-  fontSize: '1.1rem',
+  fontSize: vars.typography.size.lg,
 });
 
 export const loginPrompt = style({
@@ -151,32 +151,35 @@ export const loginPrompt = style({
 });
 
 globalStyle(`${loginPrompt} h2`, {
-  fontSize: '1.8rem',
+  fontSize: vars.typography.size['3xl'],
   color: vars.text.primary,
   marginBottom: vars.spacing['3'],
 });
 
 globalStyle(`${loginPrompt} p`, {
-  fontSize: '1.1rem',
+  fontSize: vars.typography.size.lg,
   color: vars.text.secondary,
   marginBottom: vars.spacing['5'],
-  lineHeight: 1.6,
+  lineHeight: vars.typography.lineHeight.relaxed,
 });
 
 export const ctaButton = style({
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
-  padding: '0.875rem 2rem',
+  padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
   background: vars.colors.primaryHover,
-  color: 'white',
+  color: vars.text.inverse,
   textDecoration: 'none',
   borderRadius: vars.border.radius.base,
   fontWeight: vars.typography.weight.semibold,
   fontSize: vars.typography.size.base,
-  transition: 'all 0.2s ease',
+  transition: `background-color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
   ':hover': {
     background: vars.colors.primaryActive,
     transform: 'translateY(-1px)',
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });

@@ -1,4 +1,4 @@
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 import { globalStyle, style } from '@vanilla-extract/css';
 
 export const container = style({
@@ -6,7 +6,7 @@ export const container = style({
   margin: '0 auto',
   padding: `0 ${vars.spacing['5']}`,
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       padding: `0 ${vars.spacing['3']}`,
     },
   },
@@ -15,7 +15,7 @@ export const container = style({
 export const section = style({
   padding: `${vars.spacing['7']} 0`,
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       padding: `${vars.spacing['6']} 0`,
     },
   },
@@ -34,7 +34,7 @@ export const petGrid = style({
   gap: vars.spacing['5'],
   marginBottom: vars.spacing['6'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
       gap: vars.spacing['4'],
     },
@@ -68,15 +68,15 @@ globalStyle(`${statsSection} .stat-item p`, {
 
 globalStyle(`${statsSection} .stat-item h3`, {
   '@media': {
-    '(max-width: 768px)': {
-      fontSize: '2rem',
+    [media.down('md')]: {
+      fontSize: vars.typography.size['3xl'],
     },
   },
 });
 
 globalStyle(`${statsSection} .stat-item p`, {
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       fontSize: vars.typography.size.base,
     },
   },
@@ -90,7 +90,7 @@ export const ctaSection = style({
 });
 
 globalStyle(`${ctaSection} h2`, {
-  color: 'white',
+  color: vars.text.inverse,
   marginBottom: vars.spacing['3'],
 });
 
@@ -100,12 +100,12 @@ globalStyle(`${ctaSection} p`, {
   maxWidth: '500px',
   marginLeft: 'auto',
   marginRight: 'auto',
-  color: 'rgba(255,255,255,0.92)',
+  color: vars.text.inverse,
 });
 
 export const ctaSecondaryButton = style({
-  color: 'white',
-  borderColor: 'rgba(255,255,255,0.6)',
+  color: vars.text.inverse,
+  borderColor: vars.text.inverse,
   background: 'transparent',
 });
 

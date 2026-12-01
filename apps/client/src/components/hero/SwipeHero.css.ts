@@ -1,5 +1,5 @@
 import { globalStyle, keyframes, style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 const float = keyframes({
   '0%, 100%': { transform: 'translateY(0px)' },
@@ -28,7 +28,7 @@ export const heroContainer = style({
   background: 'linear-gradient(135deg, #4a5acf 0%, #764ba2 100%)',
   position: 'relative',
   overflow: 'hidden',
-  padding: '4rem 0 5rem',
+  padding: `${vars.spacing['7']} 0`,
   color: 'white',
   '::before': {
     content: '""',
@@ -42,11 +42,11 @@ export const heroContainer = style({
     opacity: 0.6,
     animationName: float,
     animationDuration: '20s',
-    animationTimingFunction: 'ease-in-out',
+    animationTimingFunction: vars.animations.easing.easeInOut,
     animationIterationCount: 'infinite',
   },
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       padding: `${vars.spacing['6']} 0 ${vars.spacing['7']}`,
     },
   },
@@ -64,30 +64,30 @@ export const heroContent = style({
   padding: `0 ${vars.spacing['5']}`,
   textAlign: 'center',
   position: 'relative',
-  zIndex: 1,
+  zIndex: vars.zIndex.docked,
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       padding: `0 ${vars.spacing['3']}`,
     },
   },
 });
 
 export const mainHeading = style({
-  fontSize: '3.5rem',
-  fontWeight: 800,
+  fontSize: vars.typography.size['6xl'],
+  fontWeight: vars.typography.weight.bold,
   marginBottom: vars.spacing['4'],
-  lineHeight: 1.2,
+  lineHeight: vars.typography.lineHeight.tight,
   background: 'linear-gradient(45deg, #ffffff, #f8f9fa)',
   WebkitBackgroundClip: 'text',
   WebkitTextFillColor: 'transparent',
   backgroundClip: 'text',
   '@media': {
-    '(max-width: 768px)': {
-      fontSize: '2.5rem',
+    [media.down('md')]: {
+      fontSize: vars.typography.size['4xl'],
       marginBottom: vars.spacing['3'],
     },
-    '(max-width: 480px)': {
-      fontSize: '2rem',
+    [media.down('sm')]: {
+      fontSize: vars.typography.size['3xl'],
     },
   },
 });
@@ -100,10 +100,10 @@ export const subtitle = style({
   maxWidth: '600px',
   marginLeft: 'auto',
   marginRight: 'auto',
-  lineHeight: 1.6,
+  lineHeight: vars.typography.lineHeight.relaxed,
   '@media': {
-    '(max-width: 768px)': {
-      fontSize: '1.1rem',
+    [media.down('md')]: {
+      fontSize: vars.typography.size.lg,
       marginBottom: vars.spacing['5'],
     },
   },
@@ -116,9 +116,9 @@ export const ctaContainer = style({
   alignItems: 'center',
   marginBottom: vars.spacing['6'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       flexDirection: 'column',
-      gap: '0.75rem',
+      gap: vars.spacing['2'],
     },
   },
 });
@@ -126,24 +126,24 @@ export const ctaContainer = style({
 export const primaryButton = style({
   display: 'inline-flex',
   alignItems: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   // ADS-1326: the original #ff4081 -> #ff6ec7 gradient measured ~2.5-3.3:1
   // against white text at either stop — axe-core's smoke gate caught it
   // failing 4.5:1 AA. This darker pink pair clears ~5.8-9.4:1 at both ends.
   background: 'linear-gradient(45deg, #c2185b, #880e4f)',
   color: 'white',
   padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
-  borderRadius: '50px',
+  borderRadius: vars.border.radius.pill,
   textDecoration: 'none',
   fontWeight: vars.typography.weight.semibold,
-  fontSize: '1.1rem',
-  boxShadow: '0 8px 30px rgba(255, 64, 129, 0.3)',
-  transition: 'all 0.3s ease',
+  fontSize: vars.typography.size.lg,
+  boxShadow: vars.shadows.lg,
+  transition: `transform ${vars.transitions.base}, box-shadow ${vars.transitions.base}`,
   position: 'relative',
   overflow: 'hidden',
   animationName: pulse,
   animationDuration: '3s',
-  animationTimingFunction: 'ease-in-out',
+  animationTimingFunction: vars.animations.easing.easeInOut,
   animationIterationCount: 'infinite',
   '::before': {
     content: '""',
@@ -159,18 +159,18 @@ export const primaryButton = style({
   },
   ':hover': {
     transform: 'translateY(-3px)',
-    boxShadow: '0 12px 40px rgba(255, 64, 129, 0.4)',
+    boxShadow: vars.shadows.xl,
     animationName: 'none',
   },
   '@media': {
-    '(max-width: 768px)': {
-      padding: '0.875rem 1.75rem',
+    [media.down('md')]: {
+      padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
       fontSize: vars.typography.size.base,
       width: '100%',
       maxWidth: '280px',
       justifyContent: 'center',
     },
-    '(prefers-reduced-motion: reduce)': { animation: 'none' },
+    '(prefers-reduced-motion: reduce)': { animation: 'none', transition: 'none' },
   },
 });
 
@@ -184,7 +184,7 @@ export const primaryButtonIcon = style({
   fontSize: vars.typography.size['2xl'],
   animationName: floatIcon,
   animationDuration: '2s',
-  animationTimingFunction: 'ease-in-out',
+  animationTimingFunction: vars.animations.easing.easeInOut,
   animationIterationCount: 'infinite',
   '@media': {
     '(prefers-reduced-motion: reduce)': { animation: 'none' },
@@ -204,23 +204,24 @@ export const secondaryButton = style({
   backdropFilter: 'blur(10px)',
   color: 'white',
   padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
-  borderRadius: '50px',
+  borderRadius: vars.border.radius.pill,
   textDecoration: 'none',
   fontWeight: vars.typography.weight.medium,
   fontSize: vars.typography.size.base,
-  border: '1px solid rgba(255, 255, 255, 0.2)',
-  transition: 'all 0.3s ease',
+  border: `${vars.border.width.thin} solid rgba(255, 255, 255, 0.2)`,
+  transition: `background-color ${vars.transitions.base}, transform ${vars.transitions.base}`,
   ':hover': {
     background: 'rgba(0, 0, 0, 0.45)',
     transform: 'translateY(-2px)',
   },
   '@media': {
-    '(max-width: 768px)': {
-      padding: '0.875rem 1.75rem',
+    [media.down('md')]: {
+      padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
       width: '100%',
       maxWidth: '280px',
       justifyContent: 'center',
     },
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 
@@ -230,7 +231,7 @@ export const featureCards = style({
   gap: vars.spacing['5'],
   marginTop: vars.spacing['5'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       gridTemplateColumns: '1fr',
       gap: vars.spacing['4'],
     },
@@ -240,21 +241,24 @@ export const featureCards = style({
 export const featureCard = style({
   background: 'rgba(255, 255, 255, 0.1)',
   backdropFilter: 'blur(10px)',
-  border: '1px solid rgba(255, 255, 255, 0.2)',
-  borderRadius: '20px',
+  border: `${vars.border.width.thin} solid rgba(255, 255, 255, 0.2)`,
+  borderRadius: vars.border.radius.xl,
   padding: vars.spacing['5'],
   textAlign: 'center',
-  transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+  transition: `transform ${vars.transitions.base}, box-shadow ${vars.transitions.base}`,
   ':hover': {
     transform: 'translateY(-5px)',
-    boxShadow: '0 20px 40px rgba(0, 0, 0, 0.1)',
+    boxShadow: vars.shadows.xl,
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 
 globalStyle(`${featureCard} .icon`, {
   fontSize: vars.typography.size['5xl'],
   marginBottom: vars.spacing['3'],
-  color: '#ff4081',
+  color: vars.colors.accentPaw,
   display: 'block',
 });
 
@@ -262,12 +266,12 @@ globalStyle(`${featureCard} h3`, {
   color: 'white',
   fontSize: vars.typography.size.xl,
   fontWeight: vars.typography.weight.semibold,
-  marginBottom: '0.75rem',
+  marginBottom: vars.spacing['2'],
 });
 
 globalStyle(`${featureCard} p`, {
   color: 'white',
-  lineHeight: 1.5,
+  lineHeight: vars.typography.lineHeight.normal,
 });
 
 export const swipeBadge = style({
@@ -280,9 +284,9 @@ export const swipeBadge = style({
   // either gradient stop enough for gold text to clear 4.5:1 (~5.2-7.7:1).
   background: 'rgba(0, 0, 0, 0.35)',
   backdropFilter: 'blur(10px)',
-  border: '1px solid rgba(255, 255, 255, 0.3)',
+  border: `${vars.border.width.thin} solid rgba(255, 255, 255, 0.3)`,
   padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
-  borderRadius: '50px',
+  borderRadius: vars.border.radius.pill,
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.medium,
   marginBottom: vars.spacing['3'],
@@ -292,7 +296,7 @@ export const swipeBadge = style({
 export const sparkle = style({
   animationName: floatIcon,
   animationDuration: '1.5s',
-  animationTimingFunction: 'ease-in-out',
+  animationTimingFunction: vars.animations.easing.easeInOut,
   animationIterationCount: 'infinite',
   '@media': {
     '(prefers-reduced-motion: reduce)': { animation: 'none' },

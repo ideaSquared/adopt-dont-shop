@@ -1,5 +1,5 @@
 import { keyframes, style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 const shimmer = keyframes({
   '0%': { backgroundPosition: '-400px 0' },
@@ -16,7 +16,7 @@ export const stackContainer = style({
   alignItems: 'center',
   justifyContent: 'center',
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       height: 'min(70vh, 660px)',
       maxWidth: 'min(92vw, 420px)',
     },
@@ -31,31 +31,31 @@ export const emptyState = style({
   height: '100%',
   width: '100%',
   textAlign: 'center',
-  color: '#475569',
+  color: vars.text.secondary,
   padding: vars.spacing['5'],
-  background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
+  background: vars.background.muted,
   borderRadius: vars.border.radius['2xl'],
-  border: '2px dashed #cbd5e1',
+  border: `${vars.border.width.base} dashed ${vars.border.color.default}`,
 });
 
 export const emptyIcon = style({
-  fontSize: '4rem',
+  fontSize: vars.typography.size['6xl'],
   marginBottom: vars.spacing['3'],
   opacity: 0.7,
 });
 
 export const emptyTitle = style({
-  fontSize: '1.4rem',
+  fontSize: vars.typography.size.xl,
   fontWeight: vars.typography.weight.bold,
   marginBottom: vars.spacing['2'],
-  color: '#1e293b',
+  color: vars.text.primary,
 });
 
 export const emptyText = style({
-  fontSize: '0.95rem',
-  lineHeight: 1.5,
+  fontSize: vars.typography.size.sm,
+  lineHeight: vars.typography.lineHeight.normal,
   maxWidth: '320px',
-  color: '#64748b',
+  color: vars.text.secondary,
 });
 
 // ADS-C5: screen-reader-only live region + visually-hidden text used by the
@@ -83,31 +83,31 @@ export const accessibleControls = style({
   width: '1px',
   height: '1px',
   overflow: 'hidden',
-  zIndex: 20,
+  zIndex: vars.zIndex.dropdown,
   selectors: {
     '&:focus-within': {
       left: '50%',
-      top: '0.75rem',
+      top: vars.spacing['3'],
       transform: 'translateX(-50%)',
       width: 'auto',
       height: 'auto',
       display: 'flex',
       gap: vars.spacing['2'],
-      padding: '0.5rem 0.75rem',
+      padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
       background: vars.background.surface,
       borderRadius: vars.border.radius.base,
       boxShadow: vars.shadows.lg,
-      border: `1px solid ${vars.border.color.default}`,
+      border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
     },
   },
 });
 
 export const accessibleControlButton = style({
-  padding: '0.5rem 0.875rem',
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   minHeight: '44px',
   minWidth: '44px',
   borderRadius: vars.border.radius.base,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   background: vars.background.body,
   color: vars.text.primary,
   fontSize: vars.typography.size.sm,
@@ -115,8 +115,8 @@ export const accessibleControlButton = style({
   cursor: 'pointer',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.colors.primary}`,
-      outlineOffset: '2px',
+      outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
+      outlineOffset: vars.border.width.base,
     },
     '&:disabled': {
       opacity: 0.5,
@@ -131,15 +131,15 @@ export const skeletonCard = style({
   maxWidth: '380px',
   height: '620px',
   borderRadius: vars.border.radius['2xl'],
-  background: 'linear-gradient(90deg, #f1f5f9 0%, #e2e8f0 40%, #f1f5f9 80%)',
+  background: `linear-gradient(90deg, ${vars.background.muted} 0%, ${vars.border.color.muted} 40%, ${vars.background.muted} 80%)`,
   backgroundSize: '800px 100%',
   animationName: shimmer,
   animationDuration: '1.4s',
   animationIterationCount: 'infinite',
-  animationTimingFunction: 'linear',
-  boxShadow: '0 20px 40px -12px rgba(0, 0, 0, 0.18)',
+  animationTimingFunction: vars.animations.easing.linear,
+  boxShadow: vars.shadows.xl,
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       maxWidth: 'min(92vw, 420px)',
       height: 'min(70vh, 640px)',
     },

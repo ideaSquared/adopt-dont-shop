@@ -219,7 +219,7 @@ export const QuickApplyView: React.FC<Props> = ({
       </section>
 
       <section className={styles.finalStep}>
-        <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
+        <label className={styles.consentRow}>
           <input
             type='checkbox'
             checked={referencesConsented}

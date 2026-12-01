@@ -4,7 +4,7 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 export const container = style({
   padding: vars.spacing['5'],
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   textAlign: 'center',
 });
@@ -23,7 +23,7 @@ export const intro = style({
 export const nextSteps = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.75rem',
+  gap: vars.spacing['3'],
   textAlign: 'left',
   margin: `0 auto ${vars.spacing['5']}`,
   maxWidth: '480px',
@@ -32,17 +32,17 @@ export const nextSteps = style({
 });
 
 export const nextStepItem = style({
-  padding: '0.75rem 1rem',
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   background: vars.background.body,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   color: vars.text.primary,
-  fontSize: '0.9375rem',
+  fontSize: vars.typography.size.base,
 });
 
 export const actions = style({
   display: 'flex',
   justifyContent: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['3'],
   flexWrap: 'wrap',
 });

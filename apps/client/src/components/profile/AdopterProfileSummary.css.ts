@@ -1,12 +1,12 @@
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const wrap = style({
   marginTop: vars.spacing['5'],
   padding: vars.spacing['4'],
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
 });
 
@@ -27,7 +27,7 @@ export const grid = style({
   gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
   gap: vars.spacing['3'],
   '@media': {
-    '(max-width: 640px)': {
+    [media.down('sm')]: {
       gridTemplateColumns: '1fr',
     },
   },
@@ -47,11 +47,11 @@ export const statusPill = recipe({
     known: {
       true: {
         background: vars.colors.successBgSubtle,
-        border: `1px solid ${vars.colors.successBorderSubtle}`,
+        border: `${vars.border.width.thin} solid ${vars.colors.successBorderSubtle}`,
       },
       false: {
         background: vars.background.body,
-        border: `1px solid ${vars.border.color.default}`,
+        border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
       },
     },
   },

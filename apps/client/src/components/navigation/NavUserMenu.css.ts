@@ -16,8 +16,11 @@ export const triggerButton = style({
     background: 'rgba(255, 255, 255, 0.12)',
   },
   ':focus-visible': {
-    outline: '2px solid rgba(255, 255, 255, 0.8)',
-    outlineOffset: '2px',
+    outline: `${vars.border.width.base} solid rgba(255, 255, 255, 0.8)`,
+    outlineOffset: vars.border.width.base,
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 

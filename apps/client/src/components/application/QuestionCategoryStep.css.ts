@@ -17,16 +17,16 @@ export const stepDescription = style({
 });
 
 export const requiredNote = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.xs,
   color: vars.text.secondary,
   margin: `0 0 ${vars.spacing['4']} 0`,
 });
 
 export const errorSummary = style({
-  border: `1px solid ${vars.colors.danger}`,
+  border: `${vars.border.width.thin} solid ${vars.colors.danger}`,
   background: vars.colors.dangerBgSubtle,
-  padding: '0.75rem 1rem',
-  borderRadius: '0.375rem',
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
+  borderRadius: vars.border.radius.base,
   margin: `0 0 ${vars.spacing['4']} 0`,
   color: vars.colors.dangerActive,
 });

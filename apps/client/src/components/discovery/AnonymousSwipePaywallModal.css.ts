@@ -7,7 +7,7 @@ export const body = style({
 
 export const subtitle = style({
   fontSize: vars.typography.size.base,
-  color: '#6c757d',
+  color: vars.text.secondary,
   margin: `0 0 ${vars.spacing['4']} 0`,
 });
 

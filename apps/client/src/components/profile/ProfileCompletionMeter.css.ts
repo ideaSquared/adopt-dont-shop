@@ -5,9 +5,9 @@ export const meter = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.spacing['2'],
-  padding: '0.75rem 1rem',
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   margin: `0 0 ${vars.spacing['3']} 0`,
 });
@@ -30,7 +30,7 @@ export const dismissButton = style({
   color: vars.text.secondary,
   cursor: 'pointer',
   padding: `0 ${vars.spacing['1']}`,
-  lineHeight: 1,
+  lineHeight: vars.typography.lineHeight.none,
   ':hover': { color: vars.text.primary },
 });
 
@@ -44,12 +44,15 @@ const segmentBase = {
   display: 'flex',
   flexDirection: 'column' as const,
   alignItems: 'flex-start' as const,
-  padding: '0.5rem 0.75rem',
+  padding: vars.spacing['2'],
   borderRadius: vars.border.radius.base,
   textDecoration: 'none',
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.medium,
-  transition: 'background 120ms ease',
+  transition: `background-color ${vars.transitions.fast}`,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+  },
 };
 
 export const segmentDone = style({
@@ -63,7 +66,7 @@ export const segmentTodo = style({
   ...segmentBase,
   background: vars.background.muted,
   color: vars.text.primary,
-  border: `1px dashed ${vars.border.color.strong}`,
+  border: `${vars.border.width.thin} dashed ${vars.border.color.strong}`,
   ':hover': { background: vars.background.surface },
 });
 
@@ -79,7 +82,7 @@ export const segmentStatus = style({
 export const celebration = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   padding: vars.spacing['3'],
   background: vars.colors.gradientBrand,
   color: vars.text.inverse,
@@ -88,7 +91,7 @@ export const celebration = style({
 });
 
 export const celebrationIcon = style({
-  fontSize: '2rem',
+  fontSize: vars.typography.size['3xl'],
 });
 
 export const celebrationBody = style({
@@ -96,13 +99,13 @@ export const celebrationBody = style({
 });
 
 export const celebrationTitle = style({
-  fontSize: '1.1rem',
+  fontSize: vars.typography.size.lg,
   fontWeight: vars.typography.weight.bold,
   margin: `0 0 ${vars.spacing['1']} 0`,
 });
 
 export const celebrationSubtitle = style({
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   margin: 0,
   opacity: 0.95,
 });
@@ -114,5 +117,5 @@ export const celebrationClose = style({
   fontSize: vars.typography.size['2xl'],
   cursor: 'pointer',
   padding: `0 ${vars.spacing['2']}`,
-  lineHeight: 1,
+  lineHeight: vars.typography.lineHeight.none,
 });

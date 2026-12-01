@@ -477,9 +477,7 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({
             {pet.gender && pet.gender !== 'unknown' && (
               <>
                 <span className={styles.metaDot} />
-                <span className={styles.metaItem} style={{ textTransform: 'capitalize' }}>
-                  {pet.gender}
-                </span>
+                <span className={`${styles.metaItem} ${styles.capitalize}`}>{pet.gender}</span>
               </>
             )}
             {pet.size && (

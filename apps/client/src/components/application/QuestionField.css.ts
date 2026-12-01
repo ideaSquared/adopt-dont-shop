@@ -5,37 +5,39 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 export const fieldGroup = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.375rem',
-  marginBottom: '1.25rem',
+  gap: vars.spacing['1'],
+  marginBottom: vars.spacing['4'],
 });
 
 export const label = style({
-  fontSize: '0.9375rem',
+  fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.medium,
   color: vars.text.primary,
 });
 
 export const requiredMark = style({
   color: vars.colors.danger,
-  marginLeft: '0.125rem',
+  marginLeft: vars.spacing['1'],
 });
 
 export const helpText = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.xs,
   color: vars.text.secondary,
   margin: 0,
 });
 
 const baseInputStyle = {
-  padding: '0.5rem 0.75rem',
-  borderRadius: '0.375rem',
-  fontSize: '0.9375rem',
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
+  borderRadius: vars.border.radius.base,
+  fontSize: vars.typography.size.base,
   width: '100%',
   boxSizing: 'border-box' as const,
-  outline: 'none',
-  transition: 'border-color 0.15s',
+  transition: `border-color ${vars.transitions.fast}`,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+  },
   ':focus-visible': {
-    outline: `2px solid ${vars.colors.primary}`,
+    outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
     outlineOffset: '2px',
   },
 };
@@ -47,16 +49,16 @@ export const input = recipe({
     background: vars.background.body,
     ':focus': {
       borderColor: vars.colors.primary,
-      boxShadow: `0 0 0 2px ${vars.colors.primaryBgSubtle}`,
+      boxShadow: vars.shadows.focus,
     },
   },
   variants: {
     hasError: {
       true: {
-        border: `1px solid ${vars.colors.danger}`,
+        border: `${vars.border.width.thin} solid ${vars.colors.danger}`,
       },
       false: {
-        border: `1px solid ${vars.border.color.default}`,
+        border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
       },
     },
   },
@@ -73,16 +75,16 @@ export const select = recipe({
     cursor: 'pointer',
     ':focus': {
       borderColor: vars.colors.primary,
-      boxShadow: `0 0 0 2px ${vars.colors.primaryBgSubtle}`,
+      boxShadow: vars.shadows.focus,
     },
   },
   variants: {
     hasError: {
       true: {
-        border: `1px solid ${vars.colors.danger}`,
+        border: `${vars.border.width.thin} solid ${vars.colors.danger}`,
       },
       false: {
-        border: `1px solid ${vars.border.color.default}`,
+        border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
       },
     },
   },
@@ -98,7 +100,7 @@ export const checkboxGroup = style({
 });
 
 export const errorText = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.xs,
   color: vars.colors.dangerHover,
   margin: 0,
 });

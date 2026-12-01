@@ -19,14 +19,17 @@ export const ghostLink = style({
     background: 'rgba(255, 255, 255, 0.12)',
   },
   ':focus-visible': {
-    outline: '2px solid rgba(255, 255, 255, 0.8)',
-    outlineOffset: '2px',
+    outline: `${vars.border.width.base} solid rgba(255, 255, 255, 0.8)`,
+    outlineOffset: vars.border.width.base,
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 
 export const solidLink = style({
   color: vars.colors.primaryActive,
-  background: '#fff',
+  background: vars.background.surface,
   textDecoration: 'none',
   padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   borderRadius: vars.border.radius.base,
@@ -38,7 +41,10 @@ export const solidLink = style({
     boxShadow: vars.shadows.base,
   },
   ':focus-visible': {
-    outline: '2px solid rgba(255, 255, 255, 0.8)',
-    outlineOffset: '2px',
+    outline: `${vars.border.width.base} solid rgba(255, 255, 255, 0.8)`,
+    outlineOffset: vars.border.width.base,
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });

@@ -1,6 +1,6 @@
 import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const spinAnimation = keyframes({
   from: { transform: 'rotate(0deg)' },
@@ -13,18 +13,17 @@ export const cardContainer = recipe({
     width: '100%',
     maxWidth: '380px',
     height: '620px',
-    background: '#fff',
+    background: vars.background.surface,
     borderRadius: vars.border.radius['2xl'],
-    boxShadow: '0 20px 40px -12px rgba(0, 0, 0, 0.25), 0 8px 16px -8px rgba(0, 0, 0, 0.1)',
+    boxShadow: vars.shadows.xl,
     userSelect: 'none',
     overflow: 'hidden',
     willChange: 'transform',
     touchAction: 'none',
     '@media': {
-      '(max-width: 768px)': {
+      [media.down('md')]: {
         maxWidth: 'min(92vw, 420px)',
         height: 'min(70vh, 640px)',
-        borderRadius: '20px',
       },
     },
   },
@@ -46,7 +45,7 @@ export const imageContainer = style({
   width: '100%',
   height: '100%',
   overflow: 'hidden',
-  background: '#1a1a1a',
+  background: vars.gray['900'], // fixed dark backdrop behind the photo, not theme-flipped
 });
 
 globalStyle(`${imageContainer} img`, {
@@ -69,17 +68,17 @@ export const placeholderImage = style({
 });
 
 globalStyle(`${placeholderImage} .placeholder-icon`, {
-  fontSize: '80px',
-  marginBottom: '20px',
+  fontSize: vars.typography.size['7xl'],
+  marginBottom: vars.spacing['3'],
   opacity: 0.9,
 });
 
 export const placeholderIconSpin = style({
-  fontSize: '80px',
-  marginBottom: '20px',
+  fontSize: vars.typography.size['7xl'],
+  marginBottom: vars.spacing['3'],
   animationName: spinAnimation,
   animationDuration: '2s',
-  animationTimingFunction: 'linear',
+  animationTimingFunction: vars.animations.easing.linear,
   animationIterationCount: 'infinite',
   '@media': {
     '(prefers-reduced-motion: reduce)': { animation: 'none' },
@@ -90,13 +89,13 @@ export const placeholderText = style({
   fontSize: vars.typography.size['2xl'],
   fontWeight: vars.typography.weight.bold,
   marginBottom: vars.spacing['2'],
-  textShadow: '0 2px 4px rgba(0, 0, 0, 0.3)',
+  textShadow: `0 2px 4px ${vars.background.overlay}`,
 });
 
 export const placeholderSubtext = style({
   fontSize: vars.typography.size.base,
   opacity: 0.9,
-  textShadow: '0 1px 2px rgba(0, 0, 0, 0.3)',
+  textShadow: `0 1px 2px ${vars.background.overlay}`,
 });
 
 /* Tap-zones for cycling images (left/right halves of upper card) */
@@ -123,9 +122,9 @@ export const tapZone = recipe({
 /* Image dots indicator */
 export const imageDots = style({
   position: 'absolute',
-  top: '12px',
-  left: '12px',
-  right: '12px',
+  top: vars.spacing['2'],
+  left: vars.spacing['2'],
+  right: vars.spacing['2'],
   display: 'flex',
   gap: vars.spacing['1'],
   zIndex: 5,
@@ -136,9 +135,12 @@ export const imageDot = recipe({
   base: {
     flex: 1,
     height: '3px',
-    borderRadius: '2px',
+    borderRadius: vars.border.radius.sm,
     background: 'rgba(255, 255, 255, 0.4)',
-    transition: 'background 0.2s ease',
+    transition: `background-color ${vars.transitions.fast}`,
+    '@media': {
+      '(prefers-reduced-motion: reduce)': { transition: 'none' },
+    },
   },
   variants: {
     active: {
@@ -162,46 +164,46 @@ export const gradientScrim = style({
 export const stamp = recipe({
   base: {
     position: 'absolute',
-    top: '32px',
-    padding: '8px 18px',
-    border: '4px solid',
-    borderRadius: '10px',
-    fontSize: '2rem',
-    fontWeight: 800,
-    letterSpacing: '2px',
+    top: vars.spacing['5'],
+    padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
+    border: `${vars.border.width.thick} solid`,
+    borderRadius: vars.border.radius.base,
+    fontSize: vars.typography.size['3xl'],
+    fontWeight: vars.typography.weight.bold,
+    letterSpacing: vars.typography.letterSpacing.widest,
     textTransform: 'uppercase',
     pointerEvents: 'none',
     zIndex: 6,
-    fontFamily: 'system-ui, -apple-system, sans-serif',
+    fontFamily: vars.typography.family.sans,
   },
   variants: {
     variant: {
       like: {
-        right: '24px',
-        color: '#22c55e',
-        borderColor: '#22c55e',
+        right: vars.spacing['4'],
+        color: vars.colors.success,
+        borderColor: vars.colors.success,
         transform: 'rotate(15deg)',
       },
       pass: {
-        left: '24px',
-        color: '#ef4444',
-        borderColor: '#ef4444',
+        left: vars.spacing['4'],
+        color: vars.colors.danger,
+        borderColor: vars.colors.danger,
         transform: 'rotate(-15deg)',
       },
       super_like: {
         top: '40%',
         left: '50%',
         marginLeft: '-90px',
-        color: '#0ea5e9',
-        borderColor: '#0ea5e9',
+        color: vars.colors.accentSky,
+        borderColor: vars.colors.accentSky,
         transform: 'rotate(-8deg)',
       },
       info: {
         bottom: '40%',
         left: '50%',
         marginLeft: '-60px',
-        color: '#f59e0b',
-        borderColor: '#f59e0b',
+        color: vars.colors.warning,
+        borderColor: vars.colors.warning,
       },
     },
   },
@@ -210,11 +212,11 @@ export const stamp = recipe({
 /* Top badges (sponsored, compatibility) */
 export const topBadges = style({
   position: 'absolute',
-  top: '24px',
-  right: '12px',
+  top: vars.spacing['4'],
+  right: vars.spacing['2'],
   display: 'flex',
   flexDirection: 'column',
-  gap: '6px',
+  gap: vars.spacing['1'],
   alignItems: 'flex-end',
   maxWidth: 'calc(100% - 24px)',
   zIndex: 5,
@@ -226,48 +228,51 @@ export const topBadge = recipe({
     display: 'inline-flex',
     alignItems: 'center',
     gap: vars.spacing['1'],
-    padding: '4px 10px',
-    borderRadius: '999px',
+    padding: `${vars.spacing['1']} ${vars.spacing['2']}`,
+    borderRadius: vars.border.radius.pill,
     fontSize: vars.typography.size.xs,
     fontWeight: vars.typography.weight.bold,
     backdropFilter: 'blur(8px)',
-    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+    boxShadow: vars.shadows.sm,
   },
   variants: {
     variant: {
       sponsored: {
-        background: 'rgba(255, 255, 255, 0.92)',
-        color: '#7c3aed',
+        background: vars.background.surface,
+        color: vars.text.primary,
       },
       match: {
-        background: 'rgba(34, 197, 94, 0.92)',
+        background: vars.colors.successActive,
         color: 'white',
       },
       pawfect: {
-        background: 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #fcd34d 100%)',
+        background: `linear-gradient(135deg, ${vars.colors.warningActive} 0%, ${vars.colors.warningHover} 100%)`,
         color: 'white',
-        boxShadow: '0 2px 12px rgba(245, 158, 11, 0.5)',
-        textShadow: '0 1px 2px rgba(0, 0, 0, 0.2)',
+        boxShadow: vars.shadows.lg,
+        textShadow: `0 1px 2px ${vars.background.overlay}`,
       },
       locked: {
-        background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+        background: vars.colors.gradientPrimary,
         color: 'white',
         border: 'none',
         cursor: 'pointer',
         pointerEvents: 'auto',
-        boxShadow: '0 2px 12px rgba(99, 102, 241, 0.5)',
-        textShadow: '0 1px 2px rgba(0, 0, 0, 0.2)',
+        boxShadow: vars.shadows.lg,
+        textShadow: `0 1px 2px ${vars.background.overlay}`,
         font: 'inherit',
         fontWeight: vars.typography.weight.bold,
         fontSize: vars.typography.size.xs,
-        transition: 'transform 120ms ease, box-shadow 120ms ease',
+        transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
         ':hover': {
           transform: 'translateY(-1px)',
-          boxShadow: '0 4px 16px rgba(99, 102, 241, 0.6)',
+          boxShadow: vars.shadows.xl,
         },
         ':focus-visible': {
-          outline: '2px solid white',
-          outlineOffset: '2px',
+          outline: `${vars.border.width.base} solid white`,
+          outlineOffset: vars.border.width.base,
+        },
+        '@media': {
+          '(prefers-reduced-motion: reduce)': { transition: 'none' },
         },
       },
     },
@@ -280,7 +285,10 @@ export const cardContent = style({
   left: 0,
   right: 0,
   bottom: 0,
-  padding: '20px 22px 24px',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['2'],
+  padding: vars.spacing['4'],
   color: 'white',
   zIndex: 2,
   pointerEvents: 'none',
@@ -289,37 +297,35 @@ export const cardContent = style({
 export const nameRow = style({
   display: 'flex',
   alignItems: 'baseline',
-  gap: '10px',
+  gap: vars.spacing['2'],
   flexWrap: 'wrap',
-  marginBottom: '6px',
 });
 
 export const petName = style({
-  fontSize: '2rem',
-  fontWeight: 800,
+  fontSize: vars.typography.size['3xl'],
+  fontWeight: vars.typography.weight.bold,
   margin: 0,
   color: 'white',
-  letterSpacing: '-0.02em',
-  textShadow: '0 2px 8px rgba(0, 0, 0, 0.4)',
-  lineHeight: 1.1,
+  letterSpacing: vars.typography.letterSpacing.tight,
+  textShadow: `0 2px 8px ${vars.background.overlay}`,
+  lineHeight: vars.typography.lineHeight.tight,
 });
 
 export const petAge = style({
-  fontSize: '1.4rem',
+  fontSize: vars.typography.size.xl,
   fontWeight: vars.typography.weight.medium,
   color: 'rgba(255, 255, 255, 0.92)',
-  textShadow: '0 2px 8px rgba(0, 0, 0, 0.4)',
+  textShadow: `0 2px 8px ${vars.background.overlay}`,
 });
 
 export const metaRow = style({
   display: 'flex',
   flexWrap: 'wrap',
   alignItems: 'center',
-  gap: '8px 12px',
-  fontSize: '0.95rem',
+  gap: `${vars.spacing['2']} ${vars.spacing['3']}`,
+  fontSize: vars.typography.size.sm,
   color: 'rgba(255, 255, 255, 0.95)',
-  textShadow: '0 1px 4px rgba(0, 0, 0, 0.4)',
-  marginBottom: vars.spacing['2'],
+  textShadow: `0 1px 4px ${vars.background.overlay}`,
 });
 
 export const metaItem = style({
@@ -331,16 +337,15 @@ export const metaItem = style({
 export const metaDot = style({
   width: '3px',
   height: '3px',
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   background: 'rgba(255, 255, 255, 0.6)',
 });
 
 export const description = style({
-  fontSize: '0.9rem',
-  lineHeight: 1.4,
+  fontSize: vars.typography.size.sm,
+  lineHeight: vars.typography.lineHeight.snug,
   color: 'rgba(255, 255, 255, 0.92)',
-  textShadow: '0 1px 4px rgba(0, 0, 0, 0.4)',
-  marginTop: '6px',
+  textShadow: `0 1px 4px ${vars.background.overlay}`,
   display: '-webkit-box',
   WebkitLineClamp: 2,
   WebkitBoxOrient: 'vertical',
@@ -350,26 +355,29 @@ export const description = style({
 /* Info button (chevron) to expand details */
 export const infoButton = style({
   position: 'absolute',
-  right: '16px',
-  bottom: '24px',
+  right: vars.spacing['3'],
+  bottom: vars.spacing['4'],
   width: '40px',
   height: '40px',
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   background: 'rgba(255, 255, 255, 0.18)',
-  border: '1px solid rgba(255, 255, 255, 0.3)',
+  border: `${vars.border.width.thin} solid rgba(255, 255, 255, 0.3)`,
   color: 'white',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
   cursor: 'pointer',
   backdropFilter: 'blur(8px)',
-  fontSize: '1.4rem',
+  fontSize: vars.typography.size.xl,
   pointerEvents: 'auto',
   zIndex: 5,
-  transition: 'all 0.2s ease',
+  transition: `background-color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
   ':hover': {
     background: 'rgba(255, 255, 255, 0.28)',
     transform: 'translateY(-2px)',
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 
@@ -378,12 +386,12 @@ export const loginPromptOverlay = recipe({
   base: {
     position: 'absolute',
     inset: 0,
-    background: 'rgba(0, 0, 0, 0.75)',
+    background: vars.background.overlay,
     backdropFilter: 'blur(10px)',
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 20,
+    zIndex: vars.zIndex.docked,
     borderRadius: vars.border.radius['2xl'],
     textAlign: 'center',
     padding: vars.spacing['5'],
@@ -398,39 +406,42 @@ export const loginPromptOverlay = recipe({
 });
 
 export const promptIcon = style({
-  fontSize: '3.5rem',
+  fontSize: vars.typography.size['5xl'],
   marginBottom: vars.spacing['3'],
 });
 
 export const promptTitle = style({
   color: 'white',
-  fontSize: '1.4rem',
+  fontSize: vars.typography.size.xl,
   marginBottom: vars.spacing['2'],
   fontWeight: vars.typography.weight.bold,
 });
 
 export const promptText = style({
   color: 'rgba(255, 255, 255, 0.85)',
-  fontSize: '0.95rem',
-  lineHeight: 1.5,
+  fontSize: vars.typography.size.sm,
+  lineHeight: vars.typography.lineHeight.normal,
   marginBottom: vars.spacing['4'],
   maxWidth: '280px',
 });
 
 export const promptButton = style({
-  background: 'linear-gradient(135deg, #4ecdc4, #44a08d)',
+  background: `linear-gradient(135deg, ${vars.colors.secondaryHover}, ${vars.colors.secondaryActive})`,
   color: 'white',
   border: 'none',
-  padding: '0.85rem 1.75rem',
-  borderRadius: '999px',
+  padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
+  borderRadius: vars.border.radius.pill,
   fontWeight: vars.typography.weight.bold,
-  fontSize: '0.95rem',
+  fontSize: vars.typography.size.base,
   cursor: 'pointer',
-  transition: 'all 0.2s ease',
-  boxShadow: '0 6px 20px rgba(78, 205, 196, 0.4)',
+  transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
+  boxShadow: vars.shadows.lg,
   ':hover': {
     transform: 'translateY(-2px)',
-    boxShadow: '0 8px 24px rgba(78, 205, 196, 0.5)',
+    boxShadow: vars.shadows.xl,
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 
@@ -442,13 +453,17 @@ export const activityLabel = style({
   alignItems: 'center',
   gap: vars.spacing['1'],
   padding: `${vars.spacing['1']} ${vars.spacing['2']}`,
-  background: 'rgba(0, 0, 0, 0.55)',
+  background: vars.background.overlay,
   color: 'white',
-  borderRadius: '999px',
+  borderRadius: vars.border.radius.pill,
   fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.semibold,
   backdropFilter: 'blur(8px)',
   maxWidth: '100%',
   minWidth: 0,
   overflowWrap: 'anywhere',
+});
+
+export const capitalize = style({
+  textTransform: 'capitalize',
 });

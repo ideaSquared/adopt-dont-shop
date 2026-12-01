@@ -11,7 +11,7 @@ const pulse = keyframes({
 });
 
 const slideUp = keyframes({
-  from: { transform: 'translateY(40px)', opacity: 0 },
+  from: { transform: `translateY(${vars.spacing['5']})`, opacity: 0 },
   to: { transform: 'translateY(0)', opacity: 1 },
 });
 
@@ -22,8 +22,8 @@ export const celebration = style({
   textAlign: 'center',
   padding: `${vars.spacing['3']} ${vars.spacing['2']} ${vars.spacing['2']}`,
   animationName: slideUp,
-  animationDuration: '0.4s',
-  animationTimingFunction: 'ease-out',
+  animationDuration: vars.animations.duration.normal,
+  animationTimingFunction: vars.animations.easing.easeOut,
   '@media': {
     '(prefers-reduced-motion: reduce)': { animation: 'none' },
   },
@@ -31,35 +31,35 @@ export const celebration = style({
 
 export const headline = style({
   fontSize: vars.typography.size['4xl'],
-  fontWeight: 800,
+  fontWeight: vars.typography.weight.bold,
   margin: 0,
-  background: 'linear-gradient(45deg, #ff6b6b, #ff8e53)',
+  background: vars.colors.gradientPrimary,
   WebkitBackgroundClip: 'text',
   WebkitTextFillColor: 'transparent',
   backgroundClip: 'text',
-  letterSpacing: '-0.5px',
+  letterSpacing: vars.typography.letterSpacing.tight,
 });
 
 export const subhead = style({
   fontSize: vars.typography.size.base,
-  color: '#555',
+  color: vars.text.secondary,
   marginTop: vars.spacing['2'],
   marginBottom: vars.spacing['4'],
-  lineHeight: 1.5,
+  lineHeight: vars.typography.lineHeight.normal,
 });
 
 export const photoFrame = style({
   width: '180px',
   height: '180px',
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   overflow: 'hidden',
-  border: '4px solid #ff6b6b',
-  boxShadow: '0 10px 30px rgba(255, 107, 107, 0.35)',
-  marginBottom: '1.25rem',
+  border: `${vars.border.width.thick} solid ${vars.colors.primary}`,
+  boxShadow: vars.shadows.xl,
+  marginBottom: vars.spacing['4'],
   animationName: pulse,
   animationDuration: '2s',
   animationIterationCount: 'infinite',
-  animationTimingFunction: 'ease-in-out',
+  animationTimingFunction: vars.animations.easing.easeInOut,
   '@media': {
     '(prefers-reduced-motion: reduce)': { animation: 'none' },
   },
@@ -78,54 +78,57 @@ export const photoPlaceholder = style({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  background: 'linear-gradient(45deg, #4ecdc4, #44a08d)',
-  color: 'white',
-  fontSize: '4rem',
+  background: vars.colors.gradientBrand,
+  color: vars.text.inverse,
+  fontSize: vars.typography.size['7xl'],
   fontWeight: vars.typography.weight.bold,
 });
 
 export const petName = style({
   fontSize: vars.typography.size['2xl'],
   fontWeight: vars.typography.weight.bold,
-  color: '#222',
+  color: vars.text.primary,
   margin: 0,
 });
 
 export const buttonGroup = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.75rem',
+  gap: vars.spacing['3'],
   width: '100%',
   marginTop: vars.spacing['4'],
 });
 
 export const primaryButton = style({
-  background: 'linear-gradient(45deg, #ff6b6b, #ff8e53)',
-  color: 'white',
+  background: vars.colors.gradientPrimary,
+  color: vars.text.inverse,
   padding: `${vars.spacing['3']} ${vars.spacing['4']}`,
-  borderRadius: '999px',
+  borderRadius: vars.border.radius.pill,
   border: 'none',
   textDecoration: 'none',
   fontWeight: vars.typography.weight.bold,
   fontSize: vars.typography.size.base,
   cursor: 'pointer',
   textAlign: 'center',
-  transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-  boxShadow: '0 6px 20px rgba(255, 107, 107, 0.35)',
+  transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
+  boxShadow: vars.shadows.lg,
   ':hover': {
     transform: 'translateY(-2px)',
-    boxShadow: '0 8px 24px rgba(255, 107, 107, 0.45)',
+    boxShadow: vars.shadows.xl,
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 
 export const dismissButton = style({
   background: 'transparent',
-  color: '#888',
+  color: vars.text.secondary,
   border: 'none',
   padding: vars.spacing['2'],
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   cursor: 'pointer',
   ':hover': {
-    color: '#444',
+    color: vars.text.primary,
   },
 });

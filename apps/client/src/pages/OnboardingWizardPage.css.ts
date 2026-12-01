@@ -14,7 +14,7 @@ export const container = style({
 export const card = style({
   width: '100%',
   maxWidth: '720px',
-  padding: '2.5rem',
+  padding: vars.spacing['5'],
 });
 
 export const header = style({
@@ -24,20 +24,20 @@ export const header = style({
 
 export const heroIcon = style({
   fontSize: vars.typography.size['5xl'],
-  lineHeight: 1,
-  marginBottom: '0.75rem',
+  lineHeight: vars.typography.lineHeight.none,
+  marginBottom: vars.spacing['3'],
   display: 'inline-block',
 });
 
 globalStyle(`${header} h1`, {
-  fontSize: '2rem',
+  fontSize: vars.typography.size['3xl'],
   marginBottom: vars.spacing['2'],
   color: vars.text.primary,
 });
 
 globalStyle(`${header} p`, {
   color: vars.text.tertiary,
-  lineHeight: '1.6',
+  lineHeight: vars.typography.lineHeight.relaxed,
   fontSize: vars.typography.size.base,
   margin: 0,
 });
@@ -51,16 +51,16 @@ export const section = style({
 });
 
 globalStyle(`${section} h3`, {
-  fontSize: '1.05rem',
+  fontSize: vars.typography.size.base,
   fontWeight: vars.typography.weight.semibold,
-  marginBottom: '0.75rem',
+  marginBottom: vars.spacing['3'],
   color: vars.text.primary,
 });
 
 globalStyle(`${section} p.hint`, {
-  fontSize: '0.85rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
-  margin: '0 0 0.75rem',
+  margin: `0 0 ${vars.spacing['3']}`,
 });
 
 export const chipGroup = style({
@@ -72,32 +72,34 @@ export const chipGroup = style({
 export const chip = style({
   display: 'inline-flex',
   alignItems: 'center',
-  gap: '0.4rem',
-  padding: '0.55rem 0.95rem',
-  border: `1px solid ${vars.border.color.default}`,
-  borderRadius: '999px',
+  gap: vars.spacing['2'],
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
+  borderRadius: vars.border.radius.pill,
   cursor: 'pointer',
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   background: vars.background.surface,
   color: vars.text.primary,
   userSelect: 'none',
-  transition:
-    'background 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease',
+  transition: `background ${vars.transitions.fast}, border-color ${vars.transitions.fast}, color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
   selectors: {
     '&:hover': {
       borderColor: vars.colors.primary,
       transform: 'translateY(-1px)',
     },
     '&:focus-within': {
-      outline: `2px solid ${vars.colors.primary}`,
+      outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
       outlineOffset: '2px',
     },
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },
   },
 });
 
 export const chipIcon = style({
-  fontSize: '1.1rem',
-  lineHeight: 1,
+  fontSize: vars.typography.size.lg,
+  lineHeight: vars.typography.lineHeight.none,
 });
 
 export const chipSelected = style({
@@ -122,7 +124,7 @@ export const srInput = style({
 export const tileGrid = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
-  gap: '0.6rem',
+  gap: vars.spacing['2'],
 });
 
 export const tile = style({
@@ -130,26 +132,29 @@ export const tile = style({
   flexDirection: 'column',
   alignItems: 'center',
   justifyContent: 'center',
-  gap: '0.35rem',
-  padding: '1rem 0.75rem',
-  border: `1px solid ${vars.border.color.default}`,
+  gap: vars.spacing['1'],
+  padding: vars.spacing['3'],
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   cursor: 'pointer',
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   background: vars.background.surface,
   color: vars.text.primary,
   userSelect: 'none',
   textAlign: 'center',
-  transition: 'background 120ms ease, border-color 120ms ease, transform 120ms ease',
+  transition: `background ${vars.transitions.fast}, border-color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
   selectors: {
     '&:hover': {
       borderColor: vars.colors.primary,
       transform: 'translateY(-1px)',
     },
     '&:focus-within': {
-      outline: `2px solid ${vars.colors.primary}`,
+      outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
       outlineOffset: '2px',
     },
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },
   },
 });
 
@@ -161,14 +166,14 @@ export const tileSelected = style({
 });
 
 export const tileIcon = style({
-  fontSize: '1.8rem',
-  lineHeight: 1,
+  fontSize: vars.typography.size['3xl'],
+  lineHeight: vars.typography.lineHeight.none,
 });
 
 export const sliderField = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.6rem',
+  gap: vars.spacing['2'],
   marginTop: vars.spacing['1'],
 });
 
@@ -176,7 +181,7 @@ export const sliderHeader = style({
   display: 'flex',
   justifyContent: 'space-between',
   alignItems: 'baseline',
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.secondary,
 });
 
@@ -195,10 +200,10 @@ export const slider = style({
 export const actions = style({
   display: 'flex',
   justifyContent: 'space-between',
-  gap: '0.75rem',
+  gap: vars.spacing['3'],
   marginTop: vars.spacing['5'],
   paddingTop: vars.spacing['4'],
-  borderTop: `1px solid ${vars.border.color.default}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 export const alertWrap = style({
@@ -208,7 +213,7 @@ export const alertWrap = style({
 export const reviewSection = style({
   marginBottom: vars.spacing['4'],
   padding: vars.spacing['3'],
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   background: vars.background.surface,
 });
@@ -218,7 +223,7 @@ globalStyle(`${reviewSection} h4`, {
   justifyContent: 'space-between',
   alignItems: 'baseline',
   gap: vars.spacing['3'],
-  fontSize: '0.95rem',
+  fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.semibold,
   marginBottom: vars.spacing['2'],
   color: vars.text.primary,
@@ -229,6 +234,6 @@ export const reviewItem = style({
   justifyContent: 'space-between',
   alignItems: 'center',
   padding: `${vars.spacing['1']} 0`,
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.secondary,
 });

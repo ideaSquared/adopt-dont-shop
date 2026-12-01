@@ -1,4 +1,4 @@
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 import { globalStyle, style } from '@vanilla-extract/css';
 
 export const pageContainer = style({
@@ -6,7 +6,7 @@ export const pageContainer = style({
   margin: '0 auto',
   padding: vars.spacing['5'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       padding: vars.spacing['3'],
     },
   },
@@ -18,17 +18,20 @@ export const actionLink = style({
   justifyContent: 'center',
   // C4: primary/secondary CTAs must clear the 44px minimum touch target.
   minHeight: vars.spacing['6'],
-  padding: '0.75rem 1.5rem',
+  padding: `${vars.spacing['3']} ${vars.spacing['4']}`,
   textDecoration: 'none',
   borderRadius: vars.border.radius.lg,
   fontWeight: vars.typography.weight.medium,
-  transition: `all ${vars.transitions.fast}`,
+  transition: `background-color ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
   width: '100%',
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+  },
 });
 
 export const actionLinkPrimary = style({
   background: vars.colors.primary,
-  color: 'white',
+  color: vars.text.inverse,
   ':hover': {
     background: vars.colors.primaryHover,
     boxShadow: vars.shadows.base,
@@ -38,7 +41,7 @@ export const actionLinkPrimary = style({
 
 export const actionLinkLarge = style({
   padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
-  fontSize: '1.1rem',
+  fontSize: vars.typography.size.lg,
 });
 
 export const backRow = style({
@@ -56,16 +59,19 @@ export const errorActionLink = style({
   alignItems: 'center',
   justifyContent: 'center',
   minHeight: vars.spacing['6'],
-  padding: '0.75rem 1.5rem',
+  padding: `${vars.spacing['3']} ${vars.spacing['4']}`,
   textDecoration: 'none',
   borderRadius: vars.border.radius.lg,
   fontWeight: vars.typography.weight.medium,
-  transition: `all ${vars.transitions.fast}`,
+  transition: `background-color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
   background: vars.colors.primary,
-  color: 'white',
+  color: vars.text.inverse,
   ':hover': {
     background: vars.colors.primaryHover,
     transform: 'translateY(-1px)',
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 
@@ -74,7 +80,7 @@ export const mainContent = style({
   gridTemplateColumns: '1fr',
   gap: vars.spacing['5'],
   '@media': {
-    '(min-width: 768px)': {
+    [media.up('md')]: {
       gridTemplateColumns: '2fr 1fr',
     },
   },
@@ -112,8 +118,11 @@ globalStyle(`${imageSection} .thumbnail`, {
   borderRadius: vars.border.radius.lg,
   overflow: 'hidden',
   cursor: 'pointer',
-  border: '2px solid transparent',
+  border: `${vars.border.width.base} solid transparent`,
   transition: `border-color ${vars.transitions.fast}`,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+  },
 });
 
 globalStyle(`${imageSection} .thumbnail.active`, {
@@ -158,7 +167,7 @@ export const placeholderImage = style({
     content: '"No Photo Available"',
     position: 'absolute',
     bottom: '20px',
-    fontSize: '0.9rem',
+    fontSize: vars.typography.size.sm,
     opacity: '0.8',
     color: vars.text.tertiary,
   },
@@ -196,7 +205,7 @@ export const sidebar = style({
     // child shrink to content height so `position: sticky` engages.
     // The sidebar spans both grid rows so its sticky range covers the
     // description row; otherwise the full-width About card slid over it.
-    '(min-width: 768px)': {
+    [media.up('md')]: {
       gridColumn: '2',
       gridRow: '1 / span 2',
       position: 'sticky',
@@ -231,8 +240,8 @@ globalStyle(`${infoCard} .info-item`, {
   display: 'flex',
   justifyContent: 'space-between',
   alignItems: 'center',
-  padding: '0.75rem 0',
-  borderBottom: `1px solid ${vars.border.color.default}`,
+  padding: `${vars.spacing['3']} 0`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 globalStyle(`${infoCard} .info-item:last-child`, {
@@ -243,7 +252,7 @@ globalStyle(`${infoCard} .info-item .label`, {
   fontWeight: vars.typography.weight.medium,
   color: vars.text.tertiary,
   textTransform: 'uppercase',
-  letterSpacing: '0.04em',
+  letterSpacing: vars.typography.letterSpacing.wider,
   fontSize: vars.typography.size.xs,
 });
 
@@ -279,7 +288,7 @@ globalStyle(`${actionCard} .rescue-info .rescue-name`, {
 });
 
 globalStyle(`${actionCard} .rescue-info .rescue-location`, {
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
 });
 
@@ -294,7 +303,7 @@ export const descriptionCard = style({
   gridColumn: '1 / -1',
   '@media': {
     // Sits under the images, beside the sidebar, instead of spanning under it.
-    '(min-width: 768px)': {
+    [media.up('md')]: {
       gridColumn: '1',
       minWidth: 0,
     },
@@ -310,7 +319,7 @@ globalStyle(`${descriptionCard} h2`, {
 });
 
 globalStyle(`${descriptionCard} p`, {
-  lineHeight: '1.6',
+  lineHeight: vars.typography.lineHeight.relaxed,
   color: vars.text.secondary,
   whiteSpace: 'pre-wrap',
 });
@@ -330,7 +339,7 @@ export const tertiaryLink = style({
   // C4: even the low-emphasis link keeps a comfortable tap target.
   minHeight: vars.spacing['6'],
   marginTop: vars.spacing['2'],
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.secondary,
   textDecoration: 'underline',
   background: 'transparent',

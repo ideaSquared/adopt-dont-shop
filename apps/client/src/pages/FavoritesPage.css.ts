@@ -1,4 +1,4 @@
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 import { globalStyle, style } from '@vanilla-extract/css';
 
 export const pageContainer = style({
@@ -12,7 +12,7 @@ export const petGrid = style({
   gap: vars.spacing['5'],
   marginBottom: vars.spacing['6'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       gridTemplateColumns: '1fr',
       gap: vars.spacing['4'],
     },
@@ -24,17 +24,20 @@ export const ctaButton = style({
   alignItems: 'center',
   gap: vars.spacing['2'],
   background: vars.colors.primary,
-  color: 'white',
-  padding: '0.8rem 1.5rem',
+  color: vars.text.inverse,
+  padding: `${vars.spacing['3']} ${vars.spacing['4']}`,
   borderRadius: vars.border.radius.lg,
   textDecoration: 'none',
   fontWeight: vars.typography.weight.medium,
   boxShadow: vars.shadows.sm,
-  transition: `all ${vars.transitions.fast}`,
+  transition: `background-color ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
   ':hover': {
     background: vars.colors.primaryHover,
     boxShadow: vars.shadows.base,
     transform: 'translateY(-1px)',
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },
   },
 });
 
@@ -48,16 +51,16 @@ export const loginPrompt = style({
 
 globalStyle(`${loginPrompt} h2`, {
   fontFamily: vars.typography.family.display,
-  fontSize: '1.8rem',
+  fontSize: vars.typography.size['3xl'],
   color: vars.text.primary,
   marginBottom: vars.spacing['3'],
 });
 
 globalStyle(`${loginPrompt} p`, {
-  fontSize: '1.1rem',
+  fontSize: vars.typography.size.lg,
   color: vars.text.secondary,
   marginBottom: vars.spacing['5'],
-  lineHeight: '1.6',
+  lineHeight: vars.typography.lineHeight.relaxed,
 });
 
 export const statsContainer = style({
@@ -67,7 +70,7 @@ export const statsContainer = style({
   marginBottom: vars.spacing['6'],
   flexWrap: 'wrap',
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       gap: vars.spacing['3'],
     },
   },
@@ -75,7 +78,7 @@ export const statsContainer = style({
 
 export const statCard = style({
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   padding: vars.spacing['4'],
   textAlign: 'center',
@@ -85,17 +88,17 @@ export const statCard = style({
 
 globalStyle(`${statCard} .number`, {
   fontFamily: vars.typography.family.display,
-  fontSize: '2rem',
+  fontSize: vars.typography.size['3xl'],
   fontWeight: vars.typography.weight.bold,
   color: vars.colors.primaryHover,
   marginBottom: vars.spacing['2'],
 });
 
 globalStyle(`${statCard} .label`, {
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
   textTransform: 'uppercase',
-  letterSpacing: '0.5px',
+  letterSpacing: vars.typography.letterSpacing.wide,
 });
 
 export const errorAlert = style({

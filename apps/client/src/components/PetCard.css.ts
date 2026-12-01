@@ -5,13 +5,16 @@ export const styledCard = style({
   height: '100%',
   display: 'flex',
   flexDirection: 'column',
-  transition: 'transform 0.2s ease-in-out',
+  transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
   cursor: 'pointer',
   textDecoration: 'none',
   color: 'inherit',
   ':hover': {
     transform: 'translateY(-4px)',
-    boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)',
+    boxShadow: vars.shadows.lg,
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 
@@ -26,7 +29,13 @@ globalStyle(`${imageContainer} img`, {
   width: '100%',
   height: '100%',
   objectFit: 'cover',
-  transition: 'transform 0.3s ease',
+  transition: `transform ${vars.transitions.base}`,
+});
+
+globalStyle(`${imageContainer} img`, {
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+  },
 });
 
 globalStyle(`${imageContainer}:hover img`, {
@@ -35,22 +44,33 @@ globalStyle(`${imageContainer}:hover img`, {
 
 export const favoriteButton = style({
   position: 'absolute',
-  top: '12px',
-  right: '12px',
-  background: 'rgba(255, 255, 255, 0.9)',
+  top: vars.spacing['2'],
+  right: vars.spacing['2'],
+  background: vars.background.surface,
   border: 'none',
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   width: '40px',
   height: '40px',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
   cursor: 'pointer',
-  transition: 'all 0.2s ease',
+  transition: `background-color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
   ':hover': {
-    background: 'white',
+    background: vars.background.surface,
     transform: 'scale(1.1)',
   },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+  },
+});
+
+export const favoriteActive = style({
+  color: vars.colors.primary,
+});
+
+export const favoriteInactive = style({
+  color: vars.text.muted,
 });
 
 globalStyle(`${favoriteButton} svg`, {
@@ -60,8 +80,8 @@ globalStyle(`${favoriteButton} svg`, {
 
 export const statusBadge = style({
   position: 'absolute',
-  top: '12px',
-  left: '12px',
+  top: vars.spacing['2'],
+  left: vars.spacing['2'],
 });
 
 export const cardContent = style({
@@ -87,7 +107,7 @@ export const detailRow = style({
   display: 'flex',
   justifyContent: 'space-between',
   marginBottom: vars.spacing['1'],
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
 });
 
 export const detailLabel = style({
@@ -100,9 +120,9 @@ export const detailValue = style({
 });
 
 export const description = style({
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.secondary,
-  lineHeight: 1.4,
+  lineHeight: vars.typography.lineHeight.normal,
   marginBottom: vars.spacing['3'],
   display: '-webkit-box',
   WebkitLineClamp: 2,
@@ -117,35 +137,35 @@ export const cardActions = style({
 });
 
 export const rescueInfo = style({
-  fontSize: '0.8rem',
+  fontSize: vars.typography.size.xs,
   color: vars.text.secondary,
   marginBottom: vars.spacing['3'],
   paddingTop: vars.spacing['2'],
-  borderTop: `1px solid ${vars.border.color.default}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 export const distanceBadge = style({
   position: 'absolute',
-  bottom: '10px',
-  right: '10px',
+  bottom: vars.spacing['2'],
+  right: vars.spacing['2'],
   display: 'inline-flex',
   alignItems: 'center',
-  gap: '0.2rem',
+  gap: vars.spacing['1'],
   fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.semibold,
-  color: '#fff',
-  background: 'rgba(0, 0, 0, 0.55)',
+  color: vars.text.inverse,
+  background: vars.background.overlay,
   backdropFilter: 'blur(4px)',
   WebkitBackdropFilter: 'blur(4px)',
   borderRadius: vars.border.radius.pill,
-  padding: '0.25rem 0.6rem 0.25rem 0.45rem',
-  letterSpacing: '0.01em',
+  padding: `${vars.spacing['1']} ${vars.spacing['2']}`,
+  letterSpacing: vars.typography.letterSpacing.normal,
   pointerEvents: 'none',
 });
 
 globalStyle(`${distanceBadge} svg`, {
   flexShrink: 0,
-  color: '#6ee7b7',
+  color: vars.colors.success,
 });
 
 export const actionButton = style({

@@ -1,20 +1,20 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const bar = style({
-  display: 'flex',
+  display: 'none',
   position: 'fixed',
   left: 0,
   right: 0,
   bottom: 0,
-  zIndex: 1000,
+  zIndex: vars.zIndex.sticky,
   background: vars.background.body,
-  borderTop: `1px solid ${vars.border.color.default}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   paddingBottom: 'env(safe-area-inset-bottom, 0)',
   '@media': {
-    '(min-width: 769px)': {
-      display: 'none',
+    [media.down('md')]: {
+      display: 'flex',
     },
   },
 });
@@ -47,7 +47,7 @@ export const tabLinkBase = style({
   position: 'relative',
   minHeight: '56px',
   ':focus-visible': {
-    outline: `2px solid ${vars.border.color.focus}`,
+    outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
     outlineOffset: '-2px',
   },
 });

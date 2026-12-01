@@ -3,7 +3,7 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const card = style({
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   overflow: 'hidden',
   height: '100%',

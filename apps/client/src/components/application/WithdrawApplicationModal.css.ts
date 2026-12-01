@@ -15,7 +15,7 @@ export const title = style({
 export const description = style({
   color: vars.text.secondary,
   marginBottom: vars.spacing['4'],
-  lineHeight: 1.6,
+  lineHeight: vars.typography.lineHeight.relaxed,
 });
 
 export const reasonSection = style({
@@ -32,16 +32,16 @@ export const label = style({
 export const textArea = style({
   width: '100%',
   minHeight: '100px',
-  padding: '0.75rem',
-  border: `1px solid ${vars.border.color.default}`,
+  padding: vars.spacing['3'],
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   fontFamily: 'inherit',
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   resize: 'vertical',
   ':focus-visible': {
-    outline: 'none',
+    outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
+    outlineOffset: '2px',
     borderColor: vars.colors.primary,
-    boxShadow: `0 0 0 3px ${vars.colors.primaryBgSubtle}`,
   },
 });
 
@@ -56,8 +56,8 @@ export const warningText = style({
 });
 
 export const charCounter = style({
-  fontSize: '0.8rem',
-  color: '#666',
+  fontSize: vars.typography.size.xs,
+  color: vars.text.secondary,
   textAlign: 'right',
   marginTop: vars.spacing['1'],
 });
@@ -67,9 +67,9 @@ export const errorAlert = style({
 });
 
 export const dangerButton = style({
-  backgroundColor: '#dc2626',
-  borderColor: '#dc2626',
-  color: 'white',
+  backgroundColor: vars.colors.danger,
+  borderColor: vars.colors.danger,
+  color: vars.text.inverse,
 });
 
 export const buttonSpinner = style({

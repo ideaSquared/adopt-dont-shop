@@ -159,9 +159,8 @@ export const PetCard: React.FC<PetCardProps> = ({
         {showFavoriteButton && isAuthenticated && (
           <Button
             variant='ghost'
-            className={styles.favoriteButton}
+            className={`${styles.favoriteButton} ${isFavorite ? styles.favoriteActive : styles.favoriteInactive}`}
             onClick={handleFavoriteClick}
-            style={{ color: isFavorite ? '#ff6b6b' : '#ccc' }}
             aria-label={
               isFavorite ? `Remove ${pet.name} from favourites` : `Add ${pet.name} to favourites`
             }

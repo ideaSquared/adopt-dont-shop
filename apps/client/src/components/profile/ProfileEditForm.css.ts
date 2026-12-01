@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const form = style({
   display: 'flex',
@@ -13,7 +13,7 @@ export const formRow = style({
   gridTemplateColumns: '1fr 1fr',
   gap: vars.spacing['3'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       gridTemplateColumns: '1fr',
     },
   },
@@ -31,7 +31,7 @@ export const buttonGroup = style({
   justifyContent: 'flex-end',
   marginTop: vars.spacing['3'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       flexDirection: 'column',
     },
   },
@@ -47,8 +47,8 @@ export const formTitle = style({
 });
 
 export const unsavedBadge = style({
-  background: '#fef3c7',
-  color: '#92400e',
+  background: vars.colors.warningBgSubtle,
+  color: vars.colors.warningTextEmphasis,
   padding: `${vars.spacing['1']} ${vars.spacing['2']}`,
   borderRadius: vars.border.radius.lg,
   fontSize: vars.typography.size.xs,
@@ -72,7 +72,7 @@ export const characterCount = recipe({
   variants: {
     isNearLimit: {
       true: {
-        color: '#d97706',
+        color: vars.text.warning,
       },
       false: {
         color: vars.text.secondary,
@@ -83,6 +83,6 @@ export const characterCount = recipe({
 });
 
 export const submitError = style({
-  color: 'red',
+  color: vars.text.danger,
   fontSize: vars.typography.size.sm,
 });

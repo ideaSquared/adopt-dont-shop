@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const container = style({
   maxWidth: '720px',
@@ -10,7 +10,7 @@ export const finalStep = style({
   marginTop: vars.spacing['5'],
   padding: vars.spacing['4'],
   background: vars.background.body,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
 });
 
@@ -21,9 +21,15 @@ export const finalTitle = style({
 });
 
 export const finalDescription = style({
-  margin: '0 0 1.25rem 0',
-  fontSize: '0.9375rem',
+  margin: `0 0 ${vars.spacing['4']} 0`,
+  fontSize: vars.typography.size.base,
   color: vars.text.secondary,
+});
+
+export const consentRow = style({
+  display: 'flex',
+  alignItems: 'flex-start',
+  gap: vars.spacing['2'],
 });
 
 export const actions = style({
@@ -34,7 +40,7 @@ export const actions = style({
   marginTop: vars.spacing['5'],
   flexWrap: 'wrap',
   '@media': {
-    '(max-width: 640px)': {
+    [media.down('sm')]: {
       flexDirection: 'column-reverse',
       alignItems: 'stretch',
     },

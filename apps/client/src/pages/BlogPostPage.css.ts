@@ -82,7 +82,7 @@ globalStyle(`${postContent} ul, ${postContent} ol`, {
 });
 
 globalStyle(`${postContent} blockquote`, {
-  borderLeft: `3px solid ${vars.colors.primary}`,
+  borderLeft: `${vars.border.width.thick} solid ${vars.colors.primary}`,
   borderRadius: vars.border.radius.base,
   background: vars.background.muted,
   margin: `${vars.spacing['4']} 0`,

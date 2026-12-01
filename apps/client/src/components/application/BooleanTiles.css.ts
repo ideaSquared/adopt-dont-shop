@@ -4,7 +4,7 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 export const group = style({
   display: 'grid',
   gridTemplateColumns: '1fr 1fr',
-  gap: '0.75rem',
+  gap: vars.spacing['3'],
   '@media': {
     'screen and (max-width: 380px)': {
       gridTemplateColumns: '1fr',
@@ -19,18 +19,21 @@ export const tile = style({
   alignItems: 'center',
   justifyContent: 'center',
   gap: vars.spacing['2'],
-  padding: '1.125rem 1rem',
+  padding: vars.spacing['3'],
   borderRadius: vars.border.radius.lg,
-  border: '2px solid',
+  border: `${vars.border.width.base} solid`,
   cursor: 'pointer',
   textAlign: 'center',
-  transition: 'background 0.15s ease, border-color 0.15s ease, transform 0.1s ease',
+  transition: `background ${vars.transitions.fast}, border-color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
   ':active': {
     transform: 'scale(0.98)',
   },
   ':focus-within': {
-    outline: `2px solid ${vars.colors.primary}`,
+    outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
     outlineOffset: '2px',
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },
   },
 });
 
@@ -76,12 +79,12 @@ export const hiddenRadio = style({
 });
 
 export const emoji = style({
-  fontSize: '1.75rem',
-  lineHeight: '1',
+  fontSize: vars.typography.size['2xl'],
+  lineHeight: vars.typography.lineHeight.none,
 });
 
 export const label = style({
-  fontSize: '0.9375rem',
+  fontSize: vars.typography.size.base,
 });
 
 export const labelVariants = styleVariants({
