@@ -42,6 +42,7 @@ import { makeStartDraft, saveDraftAnswers, submitDraft } from './handlers.js';
 import { listHomeVisits, updateHomeVisit } from './home-visit-handlers.js';
 import { createPetsClient, type PetsClient } from './pets-client.js';
 import { addDocument, listDocuments, removeDocument } from './document-handlers.js';
+import { getLandlordConsent, updateLandlordConsent } from './landlord-consent-handlers.js';
 import { updateReferenceCheck } from './reference-check-handlers.js';
 import { getApplication, listApplications } from './read-handlers.js';
 import { getStats } from './stats-handlers.js';
@@ -128,9 +129,12 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     listAgreementTemplateVersions: adapt(listAgreementTemplateVersions, { deps, logger }),
     getAgreementSettings: adapt(getAgreementSettings, { deps, logger }),
     updateAgreementSettings: adapt(updateAgreementSettings, { deps, logger }),
+    // Landlord consent (landlord-consent-handlers.ts)
+    getLandlordConsent: adapt(getLandlordConsent, { deps, logger }),
+    updateLandlordConsent: adapt(updateLandlordConsent, { deps, logger }),
   });
 
-  logger.info('gRPC ApplicationService registered', { count: 36, grpcPort: config.grpcPort });
+  logger.info('gRPC ApplicationService registered', { count: 38, grpcPort: config.grpcPort });
 
   return server;
 };

@@ -47,6 +47,7 @@ import {
   type StartReviewRequest,
   type SubmitDraftRequest,
   type UpdateHomeVisitRequest,
+  type UpdateLandlordConsentRequest,
   type UpdateReferenceCheckRequest,
   type WithdrawRequest,
 } from '@adopt-dont-shop/proto';
@@ -61,6 +62,7 @@ import {
   buildTimeline,
   buildTimelineStats,
   homeVisitToView,
+  landlordConsentToView,
   referenceCheckToView,
   statsToView,
   timelineNoteToView,
@@ -1582,6 +1584,69 @@ export const registerApplicationsRoutes = async (
           return reply.code(500).send({ error: 'unexpected reference check state' });
         }
         return reply.send({ success: true, data: referenceCheckToView(res.reference) });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  // ---------- Landlord consent (#1935) ----------
+  //
+  // Advisory record of an adopter's landlord pet consent: never blocks submission
+  // or approval. The consent file itself goes through the AV-scanned
+  // POST /:id/documents route (type=landlord_consent) and is then pointed at here.
+  // Access (owning adopter / that rescue's staff) is enforced by the service handler.
+
+  app.get<{ Params: { id: string } }>(
+    '/api/v1/applications/:id/landlord-consent',
+    { config: { rateLimit: RL_READ }, schema: { tags: ['applications'] } },
+    async (req, reply) => {
+      try {
+        const res = await client.getLandlordConsent(
+          { applicationId: req.params.id },
+          buildMetadata(req)
+        );
+        if (res.consent === undefined) {
+          return reply.code(500).send({ error: 'unexpected landlord consent state' });
+        }
+        return reply.send({ success: true, data: landlordConsentToView(res.consent) });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  app.patch<{ Params: { id: string }; Body: { status: string; documentId?: string } }>(
+    '/api/v1/applications/:id/landlord-consent',
+    {
+      config: { rateLimit: RL_WRITE },
+      schema: {
+        tags: ['applications'],
+        body: {
+          type: 'object',
+          properties: {
+            status: {
+              type: 'string',
+              enum: ['letter_generated', 'consent_uploaded', 'verified'],
+            },
+            documentId: BODY_BOUNDS.token,
+          },
+          required: ['status'],
+        },
+      },
+    },
+    async (req, reply) => {
+      const grpcReq: UpdateLandlordConsentRequest = {
+        applicationId: req.params.id,
+        status: req.body.status,
+        documentId: req.body.documentId,
+      };
+      try {
+        const res = await client.updateLandlordConsent(grpcReq, buildMetadata(req));
+        if (res.consent === undefined) {
+          return reply.code(500).send({ error: 'unexpected landlord consent state' });
+        }
+        return reply.send({ success: true, data: landlordConsentToView(res.consent) });
       } catch (err) {
         return handleGrpcError(err, reply);
       }

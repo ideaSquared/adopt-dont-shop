@@ -61,6 +61,20 @@ describe('eraseApplications', () => {
     expect(deleteSql).toMatch(/application_documents/);
   });
 
+  it('deletes the landlord consent record of every application the user filed', async () => {
+    const { client, query } = makeClient();
+
+    await eraseApplications(client, payload);
+
+    const deleteSql = sqlMatching(query, /DELETE FROM applications\.application_landlord_consents/);
+    // Scoped to the user's applications through the read-model owner join.
+    expect(deleteSql).toMatch(/a\.user_id\s*=\s*\$1/);
+    const consentCall = query.mock.calls.find(c =>
+      /DELETE FROM applications\.application_landlord_consents/.test(c[0] as string)
+    );
+    expect(consentCall?.[1]).toEqual(['usr-erase-1']);
+  });
+
   it('scrubs PII out of the immutable event store for the user', async () => {
     const { client, query } = makeClient();
 
@@ -130,7 +144,7 @@ describe('eraseApplications', () => {
     expect(call?.[1]).toEqual([payload.userId]);
   });
 
-  it('returns the total read-model, document and check-in rows touched', async () => {
+  it('returns the total read-model, document, check-in and landlord consent rows touched', async () => {
     const { client, query } = makeClient();
     query.mockImplementation((sql: string) => {
       if (/UPDATE applications\.applications\b/.test(sql)) {
@@ -142,14 +156,17 @@ describe('eraseApplications', () => {
       if (/DELETE FROM applications\.adoption_check_ins/.test(sql)) {
         return Promise.resolve({ rowCount: 4 });
       }
+      if (/DELETE FROM applications\.application_landlord_consents/.test(sql)) {
+        return Promise.resolve({ rowCount: 1 });
+      }
       return Promise.resolve({ rowCount: 7 });
     });
 
     const total = await eraseApplications(client, payload);
 
     // The count reflects the user-facing records erased (applications +
-    // documents + check-ins); event-store scrubbing is an internal
-    // anonymisation and is not double-counted into the reported total.
-    expect(total).toBe(9);
+    // documents + check-ins + landlord consent records); event-store scrubbing is an
+    // internal anonymisation and is not double-counted into the reported total.
+    expect(total).toBe(10);
   });
 });

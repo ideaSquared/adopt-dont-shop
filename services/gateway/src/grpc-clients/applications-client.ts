@@ -38,6 +38,8 @@ import {
   type GetApplicationPreferencesRequest,
   type GetApplicationPreferencesResponse,
   type GetApplicationRequest,
+  type GetLandlordConsentRequest,
+  type GetLandlordConsentResponse,
   type GetApplicationResponse,
   type GetCheckInSettingsRequest,
   type GetCheckInSettingsResponse,
@@ -72,6 +74,8 @@ import {
   type UpdateApplicationDefaultsRequest,
   type UpdateApplicationDefaultsResponse,
   type UpdateApplicationPreferencesRequest,
+  type UpdateLandlordConsentRequest,
+  type UpdateLandlordConsentResponse,
   type UpdateApplicationPreferencesResponse,
   type UpdateCheckInSettingsRequest,
   type UpdateCheckInSettingsResponse,
@@ -186,6 +190,14 @@ export type ApplicationsClient = {
     req: UpdateAgreementSettingsRequest,
     metadata: Metadata
   ): Promise<UpdateAgreementSettingsResponse>;
+  getLandlordConsent(
+    req: GetLandlordConsentRequest,
+    metadata: Metadata
+  ): Promise<GetLandlordConsentResponse>;
+  updateLandlordConsent(
+    req: UpdateLandlordConsentRequest,
+    metadata: Metadata
+  ): Promise<UpdateLandlordConsentResponse>;
   close(): void;
 };
 
@@ -284,6 +296,8 @@ export const createApplicationsClient = (
     // Setting the flag to a value is idempotent, so it is safe to retry.
     updateAgreementSettings: (req, metadata) =>
       callUnary(stub.updateAgreementSettings, req, metadata, true),
+    updateLandlordConsent: (req, metadata) =>
+      callUnary(stub.updateLandlordConsent, req, metadata, false),
     // ── Idempotent (reads + idempotent deletes) ──────────────────────
     get: (req, metadata) => callUnary(stub.get, req, metadata, true),
     list: (req, metadata) => callUnary(stub.list, req, metadata, true),
@@ -308,6 +322,7 @@ export const createApplicationsClient = (
       callUnary(stub.listAgreementTemplateVersions, req, metadata, true),
     getAgreementSettings: (req, metadata) =>
       callUnary(stub.getAgreementSettings, req, metadata, true),
+    getLandlordConsent: (req, metadata) => callUnary(stub.getLandlordConsent, req, metadata, true),
     close: () => stub.close(),
   };
 };

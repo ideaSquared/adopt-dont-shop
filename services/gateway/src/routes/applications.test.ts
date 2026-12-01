@@ -59,6 +59,8 @@ function makeClient(): {
     'listTimelineNotes',
     'getCheckInSettings',
     'updateCheckInSettings',
+    'getLandlordConsent',
+    'updateLandlordConsent',
   ]) {
     mocks[m] = vi.fn();
   }
@@ -1153,6 +1155,69 @@ describe('applications routes', () => {
         payload: { enabled: true, offsetsDays: [90, 3] },
       });
       expect(res.statusCode).toBe(400);
+    });
+  });
+
+  describe('landlord consent (#1935)', () => {
+    const CONSENT = {
+      applicationId: 'app-1',
+      status: 'consent_uploaded',
+      documentId: 'doc-1',
+      updatedAt: '2026-07-01T10:00:00.000Z',
+    };
+
+    it('GET /:id/landlord-consent returns the record under data', async () => {
+      mocks.getLandlordConsent.mockResolvedValue({ consent: CONSENT });
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/applications/app-1/landlord-consent',
+        headers: ADOPTER,
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ success: true, data: CONSENT });
+      expect(mocks.getLandlordConsent.mock.calls[0][0]).toEqual({ applicationId: 'app-1' });
+    });
+
+    it('PATCH /:id/landlord-consent forwards the status and document pointer', async () => {
+      mocks.updateLandlordConsent.mockResolvedValue({ consent: CONSENT });
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/applications/app-1/landlord-consent',
+        headers: ADOPTER,
+        payload: { status: 'consent_uploaded', documentId: 'doc-1' },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().data.status).toBe('consent_uploaded');
+      expect(mocks.updateLandlordConsent.mock.calls[0][0]).toEqual({
+        applicationId: 'app-1',
+        status: 'consent_uploaded',
+        documentId: 'doc-1',
+      });
+    });
+
+    it('PATCH /:id/landlord-consent rejects a status the API does not accept', async () => {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/applications/app-1/landlord-consent',
+        headers: ADOPTER,
+        payload: { status: 'not_requested' },
+      });
+      expect(res.statusCode).toBe(400);
+      expect(mocks.updateLandlordConsent).not.toHaveBeenCalled();
+    });
+
+    it('maps a service PERMISSION_DENIED to 403', async () => {
+      mocks.updateLandlordConsent.mockRejectedValue({
+        code: grpcStatus.PERMISSION_DENIED,
+        details: 'denied',
+      });
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/applications/app-1/landlord-consent',
+        headers: ADOPTER,
+        payload: { status: 'verified' },
+      });
+      expect(res.statusCode).toBe(403);
     });
   });
 
