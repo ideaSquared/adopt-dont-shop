@@ -14,6 +14,7 @@ export const LOG_FIELDS = [
   'metric',
   'directive',
   'blocked',
+  'petId',
 ] as const;
 
 export type ServiceLogger = Logger<(typeof LOG_FIELDS)[number]>;

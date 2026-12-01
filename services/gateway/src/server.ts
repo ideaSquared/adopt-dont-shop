@@ -84,6 +84,7 @@ import { registerSupportRoutes } from './routes/support.js';
 import { registerModerationRoutes } from './routes/moderation.js';
 import { registerNotificationsRoutes } from './routes/notifications.js';
 import { registerPetsRoutes } from './routes/pets.js';
+import { registerPetWaitlistRoutes } from './routes/pet-waitlist.js';
 import { registerPrivacyRoutes } from './routes/privacy.js';
 import { registerUsersExportRoutes } from './routes/users-export.js';
 import { registerConsentRoutes } from './routes/consent.js';
@@ -696,6 +697,9 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
     await registerPetsRoutes(server, {
       client: opts.petsClient,
       rescueClient: opts.rescueClient,
+      // Lets /pets/:id/similar drop pets whose application cap is reached; absent, nothing is filtered.
+      applicationsClient: opts.applicationsClient,
+      logger,
     });
   }
   if (opts.rescueClient) {
@@ -864,6 +868,8 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
     });
     // Adoption agreement templates + per-rescue enable setting (default off).
     registerAdoptionAgreementRoutes(server, { client: opts.applicationsClient });
+    // Per-pet application cap visibility and waitlist.
+    registerPetWaitlistRoutes(server, { client: opts.applicationsClient });
     // Application document routes (multipart upload → storage → AddDocument).
     // signingSecret (ADS-1034): documents are private, so reads/writes mint
     // /uploads-signed URLs instead of persisting a raw storage URL.

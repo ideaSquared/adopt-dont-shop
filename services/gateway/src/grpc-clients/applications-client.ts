@@ -198,6 +198,26 @@ export type ApplicationsClient = {
     req: UpdateLandlordConsentRequest,
     metadata: Metadata
   ): Promise<UpdateLandlordConsentResponse>;
+  joinWaitlist(
+    req: ApplicationsV1.JoinWaitlistRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.JoinWaitlistResponse>;
+  leaveWaitlist(
+    req: ApplicationsV1.LeaveWaitlistRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.LeaveWaitlistResponse>;
+  getMyWaitlistPosition(
+    req: ApplicationsV1.GetMyWaitlistPositionRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.GetMyWaitlistPositionResponse>;
+  listWaitlist(
+    req: ApplicationsV1.ListWaitlistRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.ListWaitlistResponse>;
+  getPetApplicationCapacity(
+    req: ApplicationsV1.GetPetApplicationCapacityRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.GetPetApplicationCapacityResponse>;
   close(): void;
 };
 
@@ -298,6 +318,8 @@ export const createApplicationsClient = (
       callUnary(stub.updateAgreementSettings, req, metadata, true),
     updateLandlordConsent: (req, metadata) =>
       callUnary(stub.updateLandlordConsent, req, metadata, false),
+    // Joining is idempotent server-side but inserts a row, so it is not retried.
+    joinWaitlist: (req, metadata) => callUnary(stub.joinWaitlist, req, metadata, false),
     // ── Idempotent (reads + idempotent deletes) ──────────────────────
     get: (req, metadata) => callUnary(stub.get, req, metadata, true),
     list: (req, metadata) => callUnary(stub.list, req, metadata, true),
@@ -323,6 +345,13 @@ export const createApplicationsClient = (
     getAgreementSettings: (req, metadata) =>
       callUnary(stub.getAgreementSettings, req, metadata, true),
     getLandlordConsent: (req, metadata) => callUnary(stub.getLandlordConsent, req, metadata, true),
+    // Leaving is idempotent (a missing entry is a no-op success), so it is safe to retry.
+    leaveWaitlist: (req, metadata) => callUnary(stub.leaveWaitlist, req, metadata, true),
+    getMyWaitlistPosition: (req, metadata) =>
+      callUnary(stub.getMyWaitlistPosition, req, metadata, true),
+    listWaitlist: (req, metadata) => callUnary(stub.listWaitlist, req, metadata, true),
+    getPetApplicationCapacity: (req, metadata) =>
+      callUnary(stub.getPetApplicationCapacity, req, metadata, true),
     close: () => stub.close(),
   };
 };
