@@ -21,3 +21,10 @@ globalStyle(`${placeholderSection} p`, {
   color: vars.text.tertiary,
   margin: 0,
 });
+
+// Tabs ships a large gap under the tab list; the forms below should sit close to it.
+export const settingsTabs = style({});
+
+globalStyle(`${settingsTabs} [role='tablist']`, {
+  marginBottom: vars.spacing['3'],
+});

@@ -217,6 +217,7 @@ const RescueSettings: React.FC = () => {
       />
 
       <Tabs
+        className={styles.settingsTabs}
         value={activeTab}
         onChange={id => setActiveTab(parseTabFromHash(id))}
         aria-label="Rescue settings sections"
