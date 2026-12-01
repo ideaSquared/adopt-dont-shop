@@ -77,6 +77,10 @@ import {
   type UpdateStaffMemberResponse,
   type UpdateRescueRequest,
   type UpdateRescueResponse,
+  type GetEmbedSettingsRequest,
+  type GetEmbedSettingsResponse,
+  type UpdateEmbedSettingsRequest,
+  type UpdateEmbedSettingsResponse,
   type UpdateRescuePlanRequest,
   type UpdateRescuePlanResponse,
   type GetRescueStatisticsRequest,
@@ -171,6 +175,14 @@ export type RescueClient = {
     req: CancelRescueInvitationRequest,
     metadata: Metadata
   ): Promise<CancelRescueInvitationResponse>;
+  getEmbedSettings(
+    req: GetEmbedSettingsRequest,
+    metadata: Metadata
+  ): Promise<GetEmbedSettingsResponse>;
+  updateEmbedSettings(
+    req: UpdateEmbedSettingsRequest,
+    metadata: Metadata
+  ): Promise<UpdateEmbedSettingsResponse>;
   createFosterPlacement(
     req: CreateFosterPlacementRequest,
     metadata: Metadata
@@ -297,6 +309,9 @@ export const createRescueClient = (opts: CreateRescueClientOptions): RescueClien
     removeStaffMember: (req, metadata) => callUnary(stub.removeStaffMember, req, metadata, false),
     cancelRescueInvitation: (req, metadata) =>
       callUnary(stub.cancelRescueInvitation, req, metadata, false),
+    getEmbedSettings: (req, metadata) => callUnary(stub.getEmbedSettings, req, metadata, false),
+    updateEmbedSettings: (req, metadata) =>
+      callUnary(stub.updateEmbedSettings, req, metadata, false),
     createFosterPlacement: (req, metadata) =>
       callUnary(stub.createFosterPlacement, req, metadata, false),
     endFosterPlacement: (req, metadata) => callUnary(stub.endFosterPlacement, req, metadata, false),

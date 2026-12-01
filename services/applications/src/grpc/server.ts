@@ -29,6 +29,13 @@ import {
   getApplicationPreferences,
   updateApplicationPreferences,
 } from './application-preferences-handlers.js';
+import {
+  getAgreementSettings,
+  getCurrentAgreementTemplate,
+  listAgreementTemplateVersions,
+  saveAgreementTemplateVersion,
+  updateAgreementSettings,
+} from './agreement-template-handlers.js';
 import { countAdoptedAdopters } from './attribution-handlers.js';
 import { getCheckInSettings, updateCheckInSettings } from './check-in-handlers.js';
 import { makeStartDraft, saveDraftAnswers, submitDraft } from './handlers.js';
@@ -116,12 +123,18 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     // Post-adoption check-in settings (check-in-handlers.ts)
     getCheckInSettings: adapt(getCheckInSettings, { deps, logger }),
     updateCheckInSettings: adapt(updateCheckInSettings, { deps, logger }),
+    // Adoption agreement templates + per-rescue enable setting (agreement-template-handlers.ts)
+    saveAgreementTemplateVersion: adapt(saveAgreementTemplateVersion, { deps, logger }),
+    getCurrentAgreementTemplate: adapt(getCurrentAgreementTemplate, { deps, logger }),
+    listAgreementTemplateVersions: adapt(listAgreementTemplateVersions, { deps, logger }),
+    getAgreementSettings: adapt(getAgreementSettings, { deps, logger }),
+    updateAgreementSettings: adapt(updateAgreementSettings, { deps, logger }),
     // Landlord consent (landlord-consent-handlers.ts)
     getLandlordConsent: adapt(getLandlordConsent, { deps, logger }),
     updateLandlordConsent: adapt(updateLandlordConsent, { deps, logger }),
   });
 
-  logger.info('gRPC ApplicationService registered', { count: 31, grpcPort: config.grpcPort });
+  logger.info('gRPC ApplicationService registered', { count: 38, grpcPort: config.grpcPort });
 
   return server;
 };

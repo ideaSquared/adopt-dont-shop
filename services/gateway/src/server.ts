@@ -58,6 +58,7 @@ import { createEmailRateLimiter } from './routes/email-rate-limiter.js';
 import { registerApplicationDocumentsRoutes } from './routes/application-documents.js';
 import { registerAnalyticsMetricsRoutes } from './routes/analytics-metrics.js';
 import { registerAdminAnalyticsRoutes } from './routes/admin-analytics.js';
+import { registerAdoptionAgreementRoutes } from './routes/adoption-agreements.js';
 import { registerApplicationsRoutes } from './routes/applications.js';
 import { registerAuditRoutes } from './routes/audit.js';
 import { registerAuthRoutes } from './routes/auth.js';
@@ -93,6 +94,7 @@ import { registerRescueRegisterRoutes } from './routes/rescue-register.js';
 import { registerDonationClickRoutes } from './routes/donation-clicks.js';
 import { registerRescuesPublicRoutes } from './routes/rescues-public.js';
 import { registerRescueAdminRoutes } from './routes/rescue-admin.js';
+import { registerRescueEmbedRoutes } from './routes/rescue-embed.js';
 import { registerSearchRoutes } from './routes/search.js';
 import { registerSecurityRoutes } from './routes/security.js';
 import { registerSessionsRoutes } from './routes/sessions.js';
@@ -715,6 +717,8 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
       client: opts.rescueClient,
       authClient: opts.authClient,
     });
+    // Per-rescue website-embed settings (off by default, verified rescues only).
+    await registerRescueEmbedRoutes(server, { client: opts.rescueClient });
   }
   // POST /api/v1/rescues/register — public rescue sign-up. Orchestrates auth
   // (owner account) + rescue (pending rescue + owner membership).
@@ -855,6 +859,8 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
       rescueClient: opts.rescueClient,
       authClient: opts.authClient,
     });
+    // Adoption agreement templates + per-rescue enable setting (default off).
+    registerAdoptionAgreementRoutes(server, { client: opts.applicationsClient });
     // Application document routes (multipart upload → storage → AddDocument).
     // signingSecret (ADS-1034): documents are private, so reads/writes mint
     // /uploads-signed URLs instead of persisting a raw storage URL.

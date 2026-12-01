@@ -262,6 +262,20 @@ service RescueService {
   // Analytics page requires). The rescue comes from the principal.
   rpc GetDonationClickCounts(GetDonationClickCountsRequest)
       returns (GetDonationClickCountsResponse);
+
+  // --- Website embed settings -------------------------------------------
+
+  // Read a rescue's website-embed settings (rescue.rescue_settings). A rescue
+  // with no settings row yet reads as embedding off and no theme. Caller MUST
+  // have `rescues.read` for the rescue.
+  rpc GetEmbedSettings(GetEmbedSettingsRequest) returns (GetEmbedSettingsResponse);
+
+  // Turn website embedding on or off and/or set its colour theme. Caller MUST
+  // have `rescues.update` for the rescue. Enabling fails with
+  // FAILED_PRECONDITION unless the rescue is VERIFIED; disabling is always
+  // allowed. Colours must be `#RRGGBB`, else INVALID_ARGUMENT. Publishes
+  // `rescue.actionTaken` after commit.
+  rpc UpdateEmbedSettings(UpdateEmbedSettingsRequest) returns (UpdateEmbedSettingsResponse);
 }
 
 // --- ENUMs — value lists mirror the Postgres types verbatim ----------
@@ -951,4 +965,41 @@ message GetDonationClickCountsResponse {
   uint32 total = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   uint32 rescue_profile = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   uint32 pet_page = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+// --- Website embed settings -------------------------------------------
+
+// Colours only. Each value is a strict 6-digit hex string (`#RRGGBB`); the
+// theme is later injected into third-party pages, so nothing else is stored.
+message EmbedTheme {
+  string primary = 1;
+  string background = 2;
+  string text = 3;
+}
+
+message EmbedSettings {
+  // Off by default for every rescue.
+  bool embed_enabled = 1;
+  // Unset until a rescue first chooses colours.
+  optional EmbedTheme embed_theme = 2;
+}
+
+message GetEmbedSettingsRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetEmbedSettingsResponse {
+  EmbedSettings settings = 1;
+}
+
+message UpdateEmbedSettingsRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Only supplied fields change.
+  optional bool embed_enabled = 2;
+  // When supplied, all three colours are required and replace the stored theme.
+  optional EmbedTheme embed_theme = 3;
+}
+
+message UpdateEmbedSettingsResponse {
+  EmbedSettings settings = 1;
 }
