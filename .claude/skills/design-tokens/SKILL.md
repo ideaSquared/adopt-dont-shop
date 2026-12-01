@@ -172,6 +172,23 @@ export const field = style({
 });
 ```
 
+## Choosing other values
+
+Spacing is covered above. For every other property, read the matching file in this
+directory before you pick a token:
+
+| Styling                                     | Read                             |
+| ------------------------------------------- | -------------------------------- |
+| Font size, weight, line height, family      | [`typography.md`](typography.md) |
+| Backgrounds, text colours, accent, 60/30/10 | [`colour.md`](colour.md)         |
+| Shadows and `zIndex`                        | [`elevation.md`](elevation.md)   |
+| Border radius, width and colour             | [`borders.md`](borders.md)       |
+| Transitions and animations                  | [`motion.md`](motion.md)         |
+
+Those files describe the target. Some shared components predate them (for example
+`transition: all`, hand-written shadows): treat those as debt, not as precedent, and do
+not "fix" them in an unrelated change.
+
 ## Variants — use `recipe`
 
 For components with discrete states (variant, size, tone), use
