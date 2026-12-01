@@ -8,10 +8,13 @@ packages:
 # `pnpm check:catalog`). peerDependencies stay literal: they state supported ranges, not pins.
 catalog:
   'typescript': '^6.0.3'
-  'react': '^19.3.1'
-  'react-dom': '^19.3.1'
-  '@types/react': '^19.3.0'
-  '@types/react-dom': '^19.0.0'
+  # Exact pins, not ranges. react and react-dom must resolve to the same version (react-dom
+  # checks for an exact match and every React test crashes otherwise), and a second copy of
+  # @types/react breaks the lib.components build (TS2322). Bump each pair together (ADS-1111).
+  'react': '19.3.1'
+  'react-dom': '19.3.1'
+  '@types/react': '19.3.0'
+  '@types/react-dom': '19.3.0'
   'pg': '^8.23.1'
   '@types/pg': '^8.23.1'
   'nats': '^2.29.3'
@@ -43,11 +46,5 @@ allowBuilds:
   'sharp': true
 
 overrides:
-  'react': '19.3.1'
-  'react-dom': '19.3.1'
-  '@types/react': '19.3.0'
-  '@types/react-dom': '19.3.0'
-  '@types/express': '^5.0.0'
-  '@types/express-serve-static-core': '^5.0.0'
   'eslint-plugin-react>eslint': '$eslint'
   'ws': '^8.23.0'

@@ -76,9 +76,10 @@ version, the override is stale and the job fails.** Remove the override and its
 note, run `pnpm install`, and confirm `node scripts/audit-bulk.mjs` still
 passes.
 
-The React/`@types` pins and nested `parent>child` shims exist for
-deduplication and peer compatibility, not security; the script lists them in
-`NON_SECURITY_OVERRIDE_BASES` and skips them. A consumer range the script cannot
+Nested `parent>child` shims exist for peer compatibility, not security, and the
+script skips them, along with any dedup pin listed in
+`NON_SECURITY_OVERRIDE_BASES`. The React and `@types/react` pins are exact
+`catalog:` entries in `pnpm-workspace.yaml`, not overrides. A consumer range the script cannot
 evaluate (a git URL, an alias of another package) counts as still needing the
 override, and a registry error fails the job rather than passing unverified.
 
