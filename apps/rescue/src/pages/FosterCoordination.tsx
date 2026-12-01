@@ -294,20 +294,26 @@ const FosterCoordination: React.FC = () => {
         </div>
       </PageSection>
 
-      {loading ? (
-        <div className={styles.skeletonStack}>
-          {Array.from({ length: 3 }, (_, i) => (
-            <SkeletonCard key={i} lines={2} />
-          ))}
-        </div>
-      ) : (
-        <DataTable
-          title="Foster placements"
-          columns={placementColumns}
-          rows={placementRows}
-          emptyMessage="No foster placements found."
-        />
-      )}
+      <PageSection
+        title="Foster placements"
+        description="Who is fostering which pet, and for how long."
+      >
+        {loading ? (
+          <div className={styles.skeletonStack}>
+            {Array.from({ length: 3 }, (_, i) => (
+              <SkeletonCard key={i} lines={2} />
+            ))}
+          </div>
+        ) : (
+          <DataTable
+            frameless
+            title="Foster placements"
+            columns={placementColumns}
+            rows={placementRows}
+            emptyMessage="No foster placements found."
+          />
+        )}
+      </PageSection>
 
       <Modal isOpen={showCreate} onClose={() => setShowCreate(false)} title="New Foster Placement">
         <form onSubmit={handleCreate} className={styles.modalForm}>
