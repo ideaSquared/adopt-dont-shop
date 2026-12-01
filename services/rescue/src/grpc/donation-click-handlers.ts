@@ -7,11 +7,13 @@
 // click would turn the audit table into a click log.
 //
 // getDonationClickCounts is the read side for the rescue Analytics page,
-// gated by the permission that page already requires and scoped to the
-// caller's own rescue.
+// gated like the rest of that page's data (applications.read, scoped to the
+// caller's own rescue by the principal). It is not gated on reports.read.rescue:
+// no auth migration grants that permission to any role, so requiring it 403s
+// every non-super_admin caller.
 
 import { requirePermission, type Principal } from '@adopt-dont-shop/authz';
-import { REPORTS_READ_RESCUE } from '@adopt-dont-shop/lib.types';
+import { APPLICATIONS_VIEW } from '@adopt-dont-shop/lib.types';
 import {
   RescueV1,
   type GetDonationClickCountsRequest,
@@ -75,11 +77,8 @@ export async function getDonationClickCounts(
     throw new HandlerError('UNAUTHENTICATED', 'authentication required');
   }
   const { rescueId } = principal;
-  if (!rescueId || !requirePermission(principal, REPORTS_READ_RESCUE, { rescueId })) {
-    throw new HandlerError(
-      'PERMISSION_DENIED',
-      `'${REPORTS_READ_RESCUE}' required for this rescue`
-    );
+  if (!rescueId || !requirePermission(principal, APPLICATIONS_VIEW, { rescueId })) {
+    throw new HandlerError('PERMISSION_DENIED', `'${APPLICATIONS_VIEW}' required for this rescue`);
   }
   if (
     !isRealCalendarDate(req.startDate) ||

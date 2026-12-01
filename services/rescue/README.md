@@ -93,7 +93,7 @@ bypass scope.
 | `SetRecruitmentAcceptance`                                                                                              | `rescues.update` (scoped); both switches default off                                                    |
 | `GetInvitationByToken` / `AcceptInvitation`                                                                             | none (the token is the credential)                                                                      |
 | `RecordDonationClick`                                                                                                   | none (public, anonymous; increments a daily aggregate counter only when the rescue has a donation link) |
-| `GetDonationClickCounts`                                                                                                | `reports.read.rescue` (scoped to the caller's own rescue)                                               |
+| `GetDonationClickCounts`                                                                                                | `applications.read` (scoped to the caller's own rescue)                                                 |
 | `ListApplicationQuestions`                                                                                              | `applications.read` (scoped)                                                                            |
 | `CreateApplicationQuestion` / `UpdateApplicationQuestion` / `DeleteApplicationQuestion` / `ReorderApplicationQuestions` | `applications.update` (scoped)                                                                          |
 

@@ -12793,8 +12793,8 @@ export const RescueServiceService = {
   /**
    * Donate-link click totals for the caller's own rescue over an inclusive
    * date range, split by where the click happened. Caller MUST have
-   * `reports.read.rescue` for the rescue (the permission the rescue
-   * Analytics page requires). The rescue comes from the principal.
+   * `applications.read` for the rescue (the permission the Analytics page's
+   * other data is read with). The rescue comes from the principal.
    */
   getDonationClickCounts: {
     path: "/adopt_dont_shop.rescue.v1.RescueService/GetDonationClickCounts" as const,
@@ -13118,8 +13118,8 @@ export interface RescueServiceServer extends UntypedServiceImplementation {
   /**
    * Donate-link click totals for the caller's own rescue over an inclusive
    * date range, split by where the click happened. Caller MUST have
-   * `reports.read.rescue` for the rescue (the permission the rescue
-   * Analytics page requires). The rescue comes from the principal.
+   * `applications.read` for the rescue (the permission the Analytics page's
+   * other data is read with). The rescue comes from the principal.
    */
   getDonationClickCounts: handleUnaryCall<GetDonationClickCountsRequest, GetDonationClickCountsResponse>;
   /**
@@ -13952,8 +13952,8 @@ export interface RescueServiceClient extends Client {
   /**
    * Donate-link click totals for the caller's own rescue over an inclusive
    * date range, split by where the click happened. Caller MUST have
-   * `reports.read.rescue` for the rescue (the permission the rescue
-   * Analytics page requires). The rescue comes from the principal.
+   * `applications.read` for the rescue (the permission the Analytics page's
+   * other data is read with). The rescue comes from the principal.
    */
   getDonationClickCounts(
     request: GetDonationClickCountsRequest,
