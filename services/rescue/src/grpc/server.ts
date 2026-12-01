@@ -58,6 +58,7 @@ import {
   reorderApplicationQuestions,
   updateApplicationQuestion,
 } from './application-question-handlers.js';
+import { getEmbedSettings, updateEmbedSettings } from './embed-settings-handlers.js';
 import { checkSelfErasure } from './self-erasure-handlers.js';
 import { createPetsClient, type PetsClient } from './pets-client.js';
 
@@ -126,6 +127,8 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     // Public and anonymous: a visitor clicked a rescue's donate link.
     recordDonationClick: adaptUnauth(recordDonationClick, { deps, logger }),
     getDonationClickCounts: adapt(getDonationClickCounts, { deps, logger }),
+    getEmbedSettings: adapt(getEmbedSettings, { deps, logger }),
+    updateEmbedSettings: adapt(updateEmbedSettings, { deps, logger }),
   });
 
   logger.info('gRPC RescueService registered', { count: 35, grpcPort: config.grpcPort });
