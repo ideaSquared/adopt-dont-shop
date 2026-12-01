@@ -5,8 +5,9 @@
 version: 2
 
 updates:
-  # Covers the whole pnpm workspace through the root pnpm-lock.yaml. It does not touch the exact
-  # pins under pnpm-workspace.yaml `overrides`: bump those by hand when the react group moves.
+  # Covers the whole pnpm workspace through the root pnpm-lock.yaml. The react group's exact pins
+  # live in the pnpm-workspace.yaml `catalog:`: react with react-dom, and @types/react with
+  # @types/react-dom, must move together.
   - package-ecosystem: npm
     directory: /
     schedule:

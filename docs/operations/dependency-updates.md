@@ -46,10 +46,10 @@ group wins, so the specific groups sit ahead of the catch-all:
 
 ## Things Dependabot does not do
 
-- **`pnpm.overrides` pins.** The exact `react`, `react-dom`, `@types/react` and `@types/react-dom` pins in the
-  root `package.json` force the resolved version (see `overridesDocumentation.react`, ADS-1111). When the
-  `react` group PR merges, bump those pins to the same versions by hand, or the override drifts from the
-  ranges. `pnpm check:overrides-docs` guards the documentation of overrides, not their versions.
+- **Keep the React pairs in step.** `react` with `react-dom`, and `@types/react` with `@types/react-dom`, are
+  exact pins in the `catalog:` block of `pnpm-workspace.yaml`, not overrides (ADS-1111). Each pair must move
+  to the same version in the same PR. If a `react` group PR moves only one of a pair, bump the other by hand
+  on that branch before merging.
 - **Lockfile-only refreshes.** There is no scheduled "lock file maintenance". Refresh with `pnpm update` when
   needed.
 - **The `NODE_VERSION` build arg** in the Dockerfiles. The tag comes from the arg, so bump `NODE_VERSION` and
