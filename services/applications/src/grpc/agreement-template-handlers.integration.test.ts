@@ -1,5 +1,5 @@
 // Real-Postgres coverage for the adoption agreement template handlers: version numbering,
-// immutability (the trigger from migration 019) and the enabled-by-default setting.
+// immutability (the trigger from migration 020) and the enabled-by-default setting.
 //
 // agreement-template-handlers.test.ts uses a fake pool and cannot prove the SQL runs or that
 // the database itself refuses to rewrite history. Skipped (not silently passed) when

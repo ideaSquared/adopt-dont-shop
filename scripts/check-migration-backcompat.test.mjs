@@ -35,6 +35,10 @@ describe('hasBackcompatMarker', () => {
     expect(hasBackcompatMarker('// backcompat: contract-approved ADS-42\n')).toBe(true);
   });
 
+  it('accepts a GitHub issue reference in place of an ADS ticket', () => {
+    expect(hasBackcompatMarker('// backcompat: contract-approved #1762\n')).toBe(true);
+  });
+
   it('rejects a marker missing the ticket number', () => {
     expect(hasBackcompatMarker('// backcompat: contract-approved\n')).toBe(false);
   });

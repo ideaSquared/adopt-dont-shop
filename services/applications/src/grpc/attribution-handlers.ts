@@ -3,8 +3,8 @@
 // ADS-1025).
 //
 // Cross-service attribution primitive: given a caller-supplied set of
-// adopter user ids (e.g. service.rescue resolves an event's registrant
-// list from rescue.event_attendees), returns how many of them have at
+// adopter user ids (e.g. a rescue-side cohort such as an event's
+// registrants; the rescue events feature has since been removed), returns how many of them have at
 // least one non-deleted application that reached APPROVED or ADOPTED
 // status with actioned_at — when it REACHED that status, stamped by
 // event-store.ts's projectReadModel off the triggering event's
