@@ -877,19 +877,20 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
             />
           </FormField>
 
-          <CheckboxInput
-            id="specialNeeds"
-            label="Special Needs"
-            checked={formData.specialNeeds}
-            onChange={e => handleInputChange('specialNeeds', e.target.checked)}
-          />
-
-          <CheckboxInput
-            id="houseTrained"
-            label="House Trained"
-            checked={formData.houseTrained}
-            onChange={e => handleInputChange('houseTrained', e.target.checked)}
-          />
+          <div className={styles.checkboxRow}>
+            <CheckboxInput
+              id="specialNeeds"
+              label="Special Needs"
+              checked={formData.specialNeeds}
+              onChange={e => handleInputChange('specialNeeds', e.target.checked)}
+            />
+            <CheckboxInput
+              id="houseTrained"
+              label="House Trained"
+              checked={formData.houseTrained}
+              onChange={e => handleInputChange('houseTrained', e.target.checked)}
+            />
+          </div>
 
           {TRI_STATE_FIELDS.map(({ field, label }) => (
             <FormField key={field} label={label} htmlFor={field}>
