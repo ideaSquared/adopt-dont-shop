@@ -27,7 +27,6 @@ import { HandlerError, type HandlerDeps } from './adapter.js';
 import {
   assertPetVisible,
   countSlotUsage,
-  isAtCapacity,
   isPetPaused,
   lockPetCapacity,
   MAX_ACTIVE_WAITLIST_ENTRIES,
