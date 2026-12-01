@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Button,
+  CheckboxInput,
   FileUpload,
   FormField,
   Input,
@@ -53,6 +54,33 @@ const SIZE_OPTIONS: SelectOption[] = [
 
 // SelectInput reports string[] for multi-selects; these single selects always get a string.
 const selectedValue = (next: string | string[]): string => (typeof next === 'string' ? next : '');
+
+const ENERGY_LEVEL_OPTIONS = [
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+  { value: 'very_high', label: 'Very High' },
+];
+
+// Unknown is a real answer for compatibility fields, so it is its own option
+// rather than an unchecked box.
+const TRI_STATE_OPTIONS = [
+  { value: 'unknown', label: 'Unknown' },
+  { value: 'true', label: 'Yes' },
+  { value: 'false', label: 'No' },
+];
+
+const TRI_STATE_FIELDS = [
+  { field: 'goodWithChildren', label: 'Good with Children' },
+  { field: 'goodWithDogs', label: 'Good with Dogs' },
+  { field: 'goodWithCats', label: 'Good with Cats' },
+] as const;
+
+const triStateValue = (value: boolean | null | undefined): string =>
+  value === null || value === undefined ? 'unknown' : String(value);
+
+const parseTriState = (value: string): boolean | undefined =>
+  value === 'unknown' ? undefined : value === 'true';
 
 const readMaxOpenApplications = (pet: Pet | undefined): number | null =>
   pet?.max_open_applications ?? null;
@@ -839,109 +867,41 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
             )}
           </div>
 
-          <div className={styles.formGroup()}>
-            <label htmlFor="energyLevel">Energy Level</label>
-            <select
-              id="energyLevel"
-              value={formData.energyLevel}
-              onChange={e => handleInputChange('energyLevel', e.target.value)}
-            >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-              <option value="very_high">Very High</option>
-            </select>
-          </div>
+          <FormField label="Energy Level" htmlFor="energyLevel">
+            <SelectInput
+              data-testid="energyLevel"
+              options={ENERGY_LEVEL_OPTIONS}
+              value={formData.energyLevel ?? 'medium'}
+              onChange={next => handleInputChange('energyLevel', selectedValue(next))}
+              fullWidth
+            />
+          </FormField>
 
-          <div className={styles.formGroup()}>
-            <div className={styles.checkboxGroup}>
-              <input
-                type="checkbox"
-                id="specialNeeds"
-                checked={formData.specialNeeds}
-                onChange={e => handleInputChange('specialNeeds', e.target.checked)}
+          <CheckboxInput
+            id="specialNeeds"
+            label="Special Needs"
+            checked={formData.specialNeeds}
+            onChange={e => handleInputChange('specialNeeds', e.target.checked)}
+          />
+
+          <CheckboxInput
+            id="houseTrained"
+            label="House Trained"
+            checked={formData.houseTrained}
+            onChange={e => handleInputChange('houseTrained', e.target.checked)}
+          />
+
+          {TRI_STATE_FIELDS.map(({ field, label }) => (
+            <FormField key={field} label={label} htmlFor={field}>
+              <SelectInput
+                data-testid={field}
+                options={TRI_STATE_OPTIONS}
+                value={triStateValue(formData[field])}
+                onChange={next => handleInputChange(field, parseTriState(selectedValue(next)))}
+                fullWidth
               />
-              <label htmlFor="specialNeeds">Special Needs</label>
-            </div>
-          </div>
-
-          <div className={styles.formGroup()}>
-            <div className={styles.checkboxGroup}>
-              <input
-                type="checkbox"
-                id="houseTrained"
-                checked={formData.houseTrained}
-                onChange={e => handleInputChange('houseTrained', e.target.checked)}
-              />
-              <label htmlFor="houseTrained">House Trained</label>
-            </div>
-          </div>
-
-          <div className={styles.formGroup()}>
-            <label htmlFor="goodWithChildren">Good with Children</label>
-            <select
-              id="goodWithChildren"
-              value={
-                formData.goodWithChildren === null || formData.goodWithChildren === undefined
-                  ? ''
-                  : formData.goodWithChildren.toString()
-              }
-              onChange={e =>
-                handleInputChange(
-                  'goodWithChildren',
-                  e.target.value === '' ? undefined : e.target.value === 'true'
-                )
-              }
-            >
-              <option value="">Unknown</option>
-              <option value="true">Yes</option>
-              <option value="false">No</option>
-            </select>
-          </div>
-
-          <div className={styles.formGroup()}>
-            <label htmlFor="goodWithDogs">Good with Dogs</label>
-            <select
-              id="goodWithDogs"
-              value={
-                formData.goodWithDogs === null || formData.goodWithDogs === undefined
-                  ? ''
-                  : formData.goodWithDogs.toString()
-              }
-              onChange={e =>
-                handleInputChange(
-                  'goodWithDogs',
-                  e.target.value === '' ? undefined : e.target.value === 'true'
-                )
-              }
-            >
-              <option value="">Unknown</option>
-              <option value="true">Yes</option>
-              <option value="false">No</option>
-            </select>
-          </div>
-
-          <div className={styles.formGroup()}>
-            <label htmlFor="goodWithCats">Good with Cats</label>
-            <select
-              id="goodWithCats"
-              value={
-                formData.goodWithCats === null || formData.goodWithCats === undefined
-                  ? ''
-                  : formData.goodWithCats.toString()
-              }
-              onChange={e =>
-                handleInputChange(
-                  'goodWithCats',
-                  e.target.value === '' ? undefined : e.target.value === 'true'
-                )
-              }
-            >
-              <option value="">Unknown</option>
-              <option value="true">Yes</option>
-              <option value="false">No</option>
-            </select>
-          </div>
+            </FormField>
+          ))}
         </div>
 
         {errors.submit && <div className={styles.submitError}>{errors.submit}</div>}

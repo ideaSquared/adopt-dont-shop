@@ -72,22 +72,6 @@ globalStyle(`${formGroup.classNames.base} textarea`, {
   minHeight: '100px',
 });
 
-export const checkboxGroup = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: vars.spacing['2'],
-  marginTop: vars.spacing['2'],
-});
-
-globalStyle(`${checkboxGroup} input[type="checkbox"]`, {
-  width: 'auto',
-});
-
-globalStyle(`${checkboxGroup} label`, {
-  margin: 0,
-  fontWeight: 'normal',
-});
-
 export const modalActions = style({
   display: 'flex',
   gap: vars.spacing['3'],
