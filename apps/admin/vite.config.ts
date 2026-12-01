@@ -3,19 +3,9 @@ import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 import { defineConfig } from 'vite';
 
-import { getLibraryAliases, skipNodeModules } from '../../vite.shared.config';
+import { getDevProxy, getLibraryAliases, skipNodeModules } from '../../vite.shared.config';
 
 export default defineConfig(({ mode }) => {
-  // The gateway fronts /api, /health and /monitoring. In Docker it's reachable
-  // by its compose service name; natively it runs on localhost. (Replaces the
-  // deleted service-backend monolith — gateway listens on 4000.)
-  // Use the 127.0.0.1 literal rather than 'localhost': the gateway binds
-  // 0.0.0.0 (IPv4-only) by default, so on IPv6-first hosts 'localhost'
-  // resolving to ::1 first would ECONNREFUSED (see docs/DOCKER.md).
-  const isDocker = process.env.DOCKER_ENV === 'true' || process.env.NODE_ENV === 'production';
-  const backendHost = isDocker ? 'service-gateway' : '127.0.0.1';
-  const backendPort = 4000;
-
   // Development aliases for all libraries to use source files directly
   // (ADS-895: shared with the other two apps via vite.shared.config.ts so
   // adding a new lib.* only requires editing it in one place).
@@ -74,23 +64,7 @@ export default defineConfig(({ mode }) => {
       hmr: {
         overlay: true,
       },
-      proxy: {
-        '/api': {
-          target: `http://${backendHost}:${backendPort}`,
-          changeOrigin: true,
-          secure: false,
-        },
-        '/health': {
-          target: `http://${backendHost}:${backendPort}`,
-          changeOrigin: true,
-          secure: false,
-        },
-        '/monitoring': {
-          target: `http://${backendHost}:${backendPort}`,
-          changeOrigin: true,
-          secure: false,
-        },
-      },
+      proxy: getDevProxy(process.env),
     },
     build: {
       outDir: 'dist',

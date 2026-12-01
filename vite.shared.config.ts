@@ -1,6 +1,6 @@
 import { existsSync } from 'fs';
 import path, { resolve } from 'path';
-import type { Plugin } from 'vite';
+import type { Plugin, ProxyOptions } from 'vite';
 
 /**
  * Get development aliases for all workspace libraries
@@ -136,4 +136,73 @@ export function skipNodeModules(plugins: Plugin[]): Plugin[] {
       },
     };
   });
+}
+
+// Paths the SPAs ask the backend for. Against the local stack the apps reach the gateway
+// directly for sockets and uploads (VITE_WS_BASE_URL / VITE_API_BASE_URL in .env); against a
+// remote environment everything goes through the proxy, so those paths are forwarded too.
+const GATEWAY_PATHS = ['/api', '/health', '/monitoring'];
+const REMOTE_ONLY_PATHS = ['/socket.io', '/uploads', '/uploads-signed'];
+
+const isAccessLoginRedirect = (location: string | undefined): boolean =>
+  location !== undefined && /^https:\/\/[^/]+\.cloudflareaccess\.com\//.test(location);
+
+/**
+ * The dev server's proxy to the backend, shared by the three apps.
+ *
+ * Default: the local gateway on port 4000, by its compose service name in Docker and on
+ * 127.0.0.1 natively. The literal matters: the gateway binds 0.0.0.0 (IPv4 only), so on an
+ * IPv6-first host `localhost` resolves to ::1 first and is refused (see docs/DOCKER.md).
+ *
+ * With DEV_PROXY_TARGET set (`pnpm dev:web:staging`), a deployed environment instead, so the
+ * apps run with no local backend. Three things make a remote backend accept a browser on
+ * http://localhost:
+ *   - Origin is rewritten to the target: the gateway refuses socket handshakes from an origin
+ *     that is not in its CORS_ORIGIN.
+ *   - DEV_PROXY_ACCESS_TOKEN is sent as `cf-access-token`: staging sits behind Cloudflare Access.
+ *   - `Secure` is dropped from Set-Cookie: staging pins it, and not every browser stores a
+ *     Secure cookie for http://localhost.
+ */
+export function getDevProxy(env: NodeJS.ProcessEnv): Record<string, ProxyOptions> {
+  const remoteTarget = env.DEV_PROXY_TARGET;
+
+  if (!remoteTarget) {
+    const isDocker = env.DOCKER_ENV === 'true' || env.NODE_ENV === 'production';
+    const target = `http://${isDocker ? 'service-gateway' : '127.0.0.1'}:4000`;
+    return Object.fromEntries(
+      GATEWAY_PATHS.map(route => [route, { target, changeOrigin: true, secure: false }])
+    );
+  }
+
+  const accessToken = env.DEV_PROXY_ACCESS_TOKEN;
+  const headers = {
+    origin: remoteTarget,
+    ...(accessToken ? { 'cf-access-token': accessToken } : {}),
+  };
+
+  const configure: ProxyOptions['configure'] = proxy => {
+    // The proxy library hands over the response to edit in place; there is no way to return
+    // a replacement.
+    proxy.on('proxyRes', proxyRes => {
+      const cookies = proxyRes.headers['set-cookie'];
+      if (cookies) {
+        proxyRes.headers['set-cookie'] = cookies.map(cookie => cookie.replace(/;\s*Secure/gi, ''));
+      }
+      // An expired Access session answers every request with a redirect to the login page,
+      // which the SPA's fetch cannot follow. Say what happened instead.
+      if (isAccessLoginRedirect(proxyRes.headers.location)) {
+        proxyRes.statusCode = 401;
+        proxyRes.statusMessage = 'Unauthorized';
+        delete proxyRes.headers.location;
+        console.warn('Cloudflare Access session expired: restart `pnpm dev:web:staging`.');
+      }
+    });
+  };
+
+  return Object.fromEntries(
+    [...GATEWAY_PATHS, ...REMOTE_ONLY_PATHS].map(route => [
+      route,
+      { target: remoteTarget, changeOrigin: true, ws: route === '/socket.io', headers, configure },
+    ])
+  );
 }

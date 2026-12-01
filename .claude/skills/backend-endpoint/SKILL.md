@@ -32,6 +32,11 @@ because a direct gRPC caller must not be able to bypass them (the gateway has no
 Validation lives in `lib.validation` (Zod schemas) where the SPA and
 the gateway share one source of truth.
 
+The endpoint ships in its own PR, before the frontend that calls it: the
+frontend is built against staging once this is deployed there (see the
+`staging-web-dev` skill). Keep the change additive so it is safe to deploy
+alone.
+
 ## Step 1 — Define the proto contract
 
 Add the request / response message + the RPC method to the owning
