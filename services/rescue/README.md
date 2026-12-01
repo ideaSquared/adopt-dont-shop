@@ -98,13 +98,13 @@ bypass scope.
 Schema (`rescue`): `rescues`, `rescue_settings`, `donation_click_counts` (per-rescue, per-day, per-source click counts, no visitor data), `staff_members` (user↔rescue
 join, no cross-schema FK), `invitations` (one-time token), `foster_placements`,
 `application_questions`, `recruitment_applications` (foster / volunteer
-applications; migration 018, which also adds the per-rescue
+applications; migration 019, which also adds the per-rescue
 `accepts_foster_applications` / `accepts_volunteer_applications` switches), and `event_outbox` (the
 transactional publish-after-commit outbox — see
 [`packages/events`](../../packages/events/README.md)). Migrations:
 `src/migrations/001`–`013` (013 seeds the core application-question set). The
-`events` and `event_attendees` tables (migrations 009, 010) remain but are unused
-since rescue-hosted events were removed.
+`events` and `event_attendees` tables created by 009/010 were dropped by 018
+after rescue-hosted events were removed.
 
 **NATS** — emits (publish-after-commit): `rescue.created`, `rescue.updated`,
 `rescue.verified` / `rescue.rejected`, `rescue.staffInvited`,

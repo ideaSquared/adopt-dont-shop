@@ -94,6 +94,13 @@ const CurrencyCodeSchema = z
   .pipe(z.string().regex(/^[A-Z]{3}$/, 'Currency must be an ISO 4217 alpha-3 code'));
 
 /**
+ * Per-pet cap on open applications. Positive integer; absent means no cap.
+ * Mirrors the pets.max_open_applications CHECK (> 0). Not coerced: it is a
+ * staff setting sent in a JSON body, never a query string.
+ */
+const MaxOpenApplicationsSchema = z.number().int().min(1);
+
+/**
  * Birth date — coerce-on-input (accepts ISO strings or Date), refuse
  * future dates. Pet.birthDate is DATEONLY in Postgres, so the time-of-
  * day component is meaningless; downstream code treats it as a calendar
@@ -172,6 +179,7 @@ export const PetCreateRequestSchema = z.object({
   specialNeeds: z.boolean().optional(),
   featured: z.boolean().optional(),
   priorityListing: z.boolean().optional(),
+  maxOpenApplications: MaxOpenApplicationsSchema.optional(),
   microchipId: z.string().trim().min(1).max(100).optional(),
   tags: z.array(z.string().trim().min(1).max(50)).max(20).optional(),
   images: z.array(PetImageSchema).max(20).optional(),
@@ -184,9 +192,11 @@ export type PetCreateRequest = z.infer<typeof PetCreateRequestSchema>;
  *
  * Status updates have their own dedicated endpoint so it's intentionally
  * absent here. (See PetStatusUpdateSchema below.) Everything else is the
- * create shape made partial.
+ * create shape made partial. `maxOpenApplications: null` clears the cap.
  */
-export const PetUpdateRequestSchema = PetCreateRequestSchema.partial();
+export const PetUpdateRequestSchema = PetCreateRequestSchema.partial().extend({
+  maxOpenApplications: MaxOpenApplicationsSchema.nullable().optional(),
+});
 export type PetUpdateRequest = z.infer<typeof PetUpdateRequestSchema>;
 
 /**
@@ -355,6 +365,8 @@ export const PetProfileSchema = z.object({
   specialNeeds: z.boolean().optional(),
   featured: z.boolean().optional(),
   priorityListing: z.boolean().optional(),
+  // Staff-only read: absent for adopters and anonymous visitors, and when there is no cap.
+  maxOpenApplications: MaxOpenApplicationsSchema.nullable().optional(),
   archived: z.boolean().optional(),
   tags: z.array(z.string()).optional(),
   images: z.array(PetImageSchema).optional(),

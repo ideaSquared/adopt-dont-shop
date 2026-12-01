@@ -167,6 +167,8 @@ export type PetRow = {
   view_count: number;
   favorite_count: number;
   application_count: number;
+  // Per-pet cap on open applications (migration 014). NULL = no cap.
+  max_open_applications: number | null;
   available_since: Date | null;
   adopted_date: Date | null;
   created_at: Date;
@@ -222,6 +224,10 @@ export function rowToProto(row: PetRow, includeInternalNotes = true): Pet {
     viewCount: row.view_count,
     favoriteCount: row.favorite_count,
     applicationCount: row.application_count,
+    // Staff-only: the cap is not part of the public / adopter projection.
+    maxOpenApplications: includeInternalNotes
+      ? (row.max_open_applications ?? undefined)
+      : undefined,
     availableSince: row.available_since?.toISOString(),
     adoptedDate: row.adopted_date?.toISOString(),
     createdAt: row.created_at.toISOString(),
@@ -236,7 +242,7 @@ export const PETS_SELECT = `
   adoption_fee_minor, adoption_fee_currency, special_needs, house_trained,
   temperament, tags, extra_json, good_with_children, good_with_dogs, good_with_cats,
   good_with_small_animals, medical_notes, behavioral_notes,
-  view_count, favorite_count, application_count, available_since,
+  view_count, favorite_count, application_count, max_open_applications, available_since,
   adopted_date, created_at, updated_at, version
 `;
 
@@ -327,6 +333,10 @@ export async function createPet(
 
   const extra = canonicalImageList(parseExtraObject(req.extraJson));
   assertSafeImageUrls(extra);
+  if (req.maxOpenApplications !== undefined) {
+    assertValidApplicationCap(req.maxOpenApplications);
+    assertMayWriteApplicationCap(principal);
+  }
 
   const species = typeToDb(req.type);
   const breedId = await resolveBreedId(deps, species, req.breedId, req.breedName);
@@ -348,6 +358,7 @@ export async function createPet(
         breed_id, secondary_breed_id, short_description, long_description,
         age_years, age_months, adoption_fee_minor, adoption_fee_currency,
         special_needs, house_trained, temperament, tags, extra_json,
+        max_open_applications,
         view_count, favorite_count, application_count, version,
         created_at, updated_at, created_by, available_since
       )
@@ -356,6 +367,7 @@ export async function createPet(
         $8, $9, $10, $11,
         $12, $13, $14, $15,
         $16, $17, $18::text[], $19::text[], $21::jsonb,
+        $22,
         0, 0, 0, 0,
         now(), now(), $20, now()
       )
@@ -383,9 +395,20 @@ export async function createPet(
         parseJsonArray(req.tagsJson),
         principal.userId,
         JSON.stringify(extra),
+        req.maxOpenApplications ?? null,
       ]
     );
     inserted = result.rows[0];
+    if (req.maxOpenApplications !== undefined) {
+      publish(
+        petActionTaken(randomUUID(), {
+          action: 'updateApplicationCap',
+          petId,
+          actorUserId: principal.userId,
+          details: { rescueId, previous: null, current: req.maxOpenApplications },
+        })
+      );
+    }
 
     publish({
       type: 'pets.created',
@@ -740,6 +763,8 @@ export async function updatePet(
     }
   }
 
+  const capChange = resolveApplicationCapChange(principal, req);
+
   // Build the SET clause from the supplied optional fields only.
   const sets: string[] = [];
   const params: unknown[] = [];
@@ -816,6 +841,12 @@ export async function updatePet(
   if (req.tagsJson !== undefined) {
     set('tags', parseJsonArray(req.tagsJson));
   }
+  if (capChange.kind === 'set') {
+    set('max_open_applications', capChange.value);
+  }
+  if (capChange.kind === 'clear') {
+    sets.push('max_open_applications = NULL');
+  }
   if (req.extraJson !== undefined) {
     // The gateway sends the whole (read-merged) blob, so replace wholesale
     // — mirroring the proto's "JSON blobs replace wholesale when present".
@@ -863,12 +894,71 @@ export async function updatePet(
         version: updated.version,
       },
     });
+    const previousCap = existing.max_open_applications;
+    const currentCap = updated.max_open_applications;
+    if (capChange.kind !== 'none' && previousCap !== currentCap) {
+      publish(
+        petActionTaken(String(updated.version), {
+          action: 'updateApplicationCap',
+          petId: req.petId,
+          actorUserId: principal.userId,
+          details: { rescueId: existing.rescue_id, previous: previousCap, current: currentCap },
+        })
+      );
+    }
   });
 
   if (!updated) {
     throw new HandlerError('INTERNAL', 'update returned no rows');
   }
   return { pet: rowToProto(updated) };
+}
+
+type ApplicationCapChange = { kind: 'none' } | { kind: 'clear' } | { kind: 'set'; value: number };
+
+// Validates and field-guards the cap part of an UpdatePet request (all before any SQL).
+function resolveApplicationCapChange(
+  principal: Principal,
+  req: UpdatePetRequest
+): ApplicationCapChange {
+  const clear = req.clearMaxOpenApplications === true;
+  if (clear && req.maxOpenApplications !== undefined) {
+    throw new HandlerError(
+      'INVALID_ARGUMENT',
+      'max_open_applications and clear_max_open_applications are mutually exclusive'
+    );
+  }
+  if (clear) {
+    assertMayWriteApplicationCap(principal);
+    return { kind: 'clear' };
+  }
+  if (req.maxOpenApplications === undefined) {
+    return { kind: 'none' };
+  }
+  assertValidApplicationCap(req.maxOpenApplications);
+  assertMayWriteApplicationCap(principal);
+  return { kind: 'set', value: req.maxOpenApplications };
+}
+
+// Mirrors the pets.max_open_applications CHECK (> 0) so a bad value is INVALID_ARGUMENT,
+// not a constraint-violation INTERNAL.
+function assertValidApplicationCap(value: number): void {
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new HandlerError('INVALID_ARGUMENT', 'max_open_applications must be a positive integer');
+  }
+}
+
+function assertMayWriteApplicationCap(principal: Principal): void {
+  const check = fieldWriteGuard(
+    { maxOpenApplications: true },
+    resolveFieldAccessMap('pets', principal.roles)
+  );
+  if (!check.allowed) {
+    throw new HandlerError(
+      'PERMISSION_DENIED',
+      `cannot write field(s): ${check.blockedFields.join(', ')}`
+    );
+  }
 }
 
 // The free-text breed name the pet shows, kept in extra_json (the row holds only breed ids).

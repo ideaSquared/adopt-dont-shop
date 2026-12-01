@@ -14,6 +14,9 @@
  *   // backcompat: expand-phase-of ADS-1234
  *   // backcompat: contract-approved ADS-1234
  *
+ * A GitHub issue reference (`#1234`) is accepted in place of an ADS ticket for
+ * work that has no Linear id.
+ *
  * Flagged operations:
  *   - dropColumn / dropColumns
  *   - dropTable
@@ -64,7 +67,7 @@ const CALL_PATTERN = new RegExp(
 );
 
 const BACKCOMPAT_MARKER_PATTERN =
-  /\/\/\s*backcompat:\s*(expand-phase-of|contract-approved)\s+ADS-\d+/;
+  /\/\/\s*backcompat:\s*(expand-phase-of|contract-approved)\s+(ADS-\d+|#\d+)/;
 
 // Index of the `(` right after `pgm.<op>` -> index of its matching `)`,
 // naive depth counting (no string-literal awareness, matching the simplicity

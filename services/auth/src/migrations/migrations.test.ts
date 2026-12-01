@@ -49,6 +49,7 @@ describe('auth migrations', () => {
     '015_add_tokens_valid_from.ts',
     '027_encrypt_totp_secrets.ts',
     '030_create_event_outbox.ts',
+    '040_drop_events_permissions.ts',
   ])('%s exports `up` and `down` functions', async filename => {
     const mod = (await import(`./${filename}`)) as {
       up: unknown;
