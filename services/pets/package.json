@@ -60,6 +60,6 @@
     "@adopt-dont-shop/eslint-config-node": "workspace:*",
     "@adopt-dont-shop/test-utils": "workspace:*",
     "@pact-foundation/pact": "^17.1.4",
-    "@types/pg": "^8.23.1"
+    "@types/pg": "catalog:"
   }
 }

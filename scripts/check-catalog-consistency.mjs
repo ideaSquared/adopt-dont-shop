@@ -21,6 +21,8 @@ import { fileURLToPath } from 'url';
 import { parsePnpmWorkspaceMaps } from './pnpm-settings.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+// `peerDependencies` is deliberately absent: peers state supported ranges, several are multi-major
+// (`^18 || ^19`), and one catalog entry would collapse them and drop React 18 support.
 const PINNED_SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies'];
 
 export const readDefaultCatalog = yamlText =>

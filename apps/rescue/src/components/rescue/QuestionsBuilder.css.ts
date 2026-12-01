@@ -90,6 +90,11 @@ export const badge = recipe({
       optional: { background: '#e5e7eb', color: '#6b7280' },
       type: { background: '#eff6ff', color: '#1d4ed8' },
       core: { background: '#fef9c3', color: '#854d0e' },
+      stage: {
+        background: vars.colors.primaryBgSubtle,
+        color: vars.text.primary,
+        border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
+      },
       disabled: { background: '#f3f4f6', color: '#9ca3af' },
       default: { background: '#e5e7eb', color: '#374151' },
     },

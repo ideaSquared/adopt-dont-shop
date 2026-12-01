@@ -11,6 +11,7 @@
 import { requirePermission, type Principal } from '@adopt-dont-shop/authz';
 import { withTransaction } from '@adopt-dont-shop/events';
 import type { Permission, RescueId, UserId } from '@adopt-dont-shop/lib.types';
+import type { PoolClient } from 'pg';
 
 import {
   apply as applyEvent,
@@ -192,7 +193,11 @@ export async function runCommand(
   actorUserId: string,
   publishFor: (state: ApplicationState) => PublishEnvelope | null,
   authorize?: Authorize,
-  auditFor?: (state: ApplicationState) => ApplicationAudit
+  auditFor?: (state: ApplicationState) => ApplicationAudit,
+  // Extra writes that must commit or roll back with the command (e.g. the
+  // adoption check-in rows). Runs on the transaction's client after the read
+  // model is projected, and not at all for an idempotent no-op.
+  alsoWrite?: (client: PoolClient, state: ApplicationState) => Promise<void>
 ): Promise<ApplicationState> {
   return withTransaction(deps, async ({ client, publish }) => {
     const state = await loadAggregate(client, aggregateId);
@@ -239,6 +244,10 @@ export async function runCommand(
     const nextState = events.reduce<ApplicationState>((s, e) => applyEvent(s, e), state);
 
     await projectReadModel(client, nextState);
+
+    if (alsoWrite !== undefined) {
+      await alsoWrite(client, nextState);
+    }
 
     publishWithVersionedId(publish, publishFor, nextState);
 

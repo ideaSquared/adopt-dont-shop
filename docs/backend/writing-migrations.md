@@ -209,6 +209,8 @@ comment saying why it's safe:
 // backcompat: contract-approved ADS-1234
 ```
 
+Work with no Linear ticket may cite its GitHub issue instead (`#1234`).
+
 `schema-equivalence.yml` also re-runs every service's migrations a second
 time (idempotency) and, for the services with dev data (auth, rescue, pets,
 applications, chat), replays each branch's newly-added migrations against a

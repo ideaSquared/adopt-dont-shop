@@ -30,6 +30,7 @@ import {
   updateApplicationPreferences,
 } from './application-preferences-handlers.js';
 import { countAdoptedAdopters } from './attribution-handlers.js';
+import { getCheckInSettings, updateCheckInSettings } from './check-in-handlers.js';
 import { makeStartDraft, saveDraftAnswers, submitDraft } from './handlers.js';
 import { listHomeVisits, updateHomeVisit } from './home-visit-handlers.js';
 import { createPetsClient, type PetsClient } from './pets-client.js';
@@ -111,9 +112,12 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     // Timeline notes (timeline-notes-handlers.ts)
     addTimelineNote: adapt(addTimelineNote, { deps, logger }),
     listTimelineNotes: adapt(listTimelineNotes, { deps, logger }),
+    // Post-adoption check-in settings (check-in-handlers.ts)
+    getCheckInSettings: adapt(getCheckInSettings, { deps, logger }),
+    updateCheckInSettings: adapt(updateCheckInSettings, { deps, logger }),
   });
 
-  logger.info('gRPC ApplicationService registered', { count: 29, grpcPort: config.grpcPort });
+  logger.info('gRPC ApplicationService registered', { count: 31, grpcPort: config.grpcPort });
 
   return server;
 };

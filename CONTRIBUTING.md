@@ -334,6 +334,8 @@ Code ownership is defined in [`.github/CODEOWNERS`](./.github/CODEOWNERS). All P
 
 [Dependabot](./.github/dependabot.yml) is the single source of truth for dependency PRs (npm workspace, GitHub Actions, Docker image digests and compose images). Adjust grouping and scheduling there; do not add a second update bot.
 
+Shared toolchain and runtime deps (typescript, react, pg, nats, the vitest and eslint stacks and their `@types/*`) are declared once under `catalog:` in `pnpm-workspace.yaml`. To share another dep, add it there and write `"catalog:"` in every `dependencies` / `devDependencies` entry; `pnpm check:catalog` fails on a literal range for a cataloged dep. Bump a cataloged dep in the catalog only. `peerDependencies` stay literal ranges and are never cataloged: several are multi-major (`^18 || ^19`), and a single catalog entry would drop React 18 support for consumers of our published libs. Dependabot [supports pnpm workspace catalogs](https://github.blog/changelog/2025-02-04-dependabot-now-supports-pnpm-workspace-catalogs-ga/), so the existing `npm` update entry needs no catalog-specific config.
+
 To fix an advisory in a transitive dependency, refresh the lockfile or bump the parent package first. Use `pnpm.overrides` only when no released parent allows the patched version; the Stale Overrides check fails once an override stops being needed. See [docs/security/dependency-policy.md](docs/security/dependency-policy.md#fixing-a-transitive-advisory-and-when-to-use-pnpmoverrides).
 
 ## E2E Testing

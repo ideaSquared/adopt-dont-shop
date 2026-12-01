@@ -105,6 +105,8 @@ const PET_VIEW_SCHEMA = {
     view_count: { type: 'number' },
     favorite_count: { type: 'number' },
     application_count: { type: 'number' },
+    // Staff-only (the service omits it for other readers) and only when a cap is set.
+    max_open_applications: { type: 'integer' },
     available_since: { type: 'string' },
     adopted_date: { type: 'string' },
     created_at: { type: 'string' },
@@ -150,6 +152,9 @@ const PET_FIELD_BOUNDS = {
   fee: { type: 'string', maxLength: 32 },
   feeInput: { type: ['string', 'number'], maxLength: 32 },
   list: { type: 'array', maxItems: 50, items: { type: 'string', maxLength: 100 } },
+  // Per-pet application cap: a positive integer. PATCH also takes null to remove it.
+  applicationCap: { type: 'integer', minimum: 1 },
+  applicationCapOrNull: { type: ['integer', 'null'], minimum: 1 },
 } as const;
 
 // Alias keys the pets-view adapter also reads. Without bounds on them an
@@ -168,6 +173,7 @@ const PET_ALIAS_BOUNDS = {
   adoptionFee: PET_FIELD_BOUNDS.feeInput,
   adoption_fee_minor: PET_FIELD_BOUNDS.feeInput,
   adoption_fee_currency: PET_FIELD_BOUNDS.token,
+  maxOpenApplications: PET_FIELD_BOUNDS.applicationCapOrNull,
 } as const;
 
 // The status route still takes a small bespoke body (the create/update
@@ -713,6 +719,7 @@ export const registerPetsRoutes = async (
             house_trained: { type: 'boolean' },
             featured: { type: 'boolean' },
             priority_listing: { type: 'boolean' },
+            max_open_applications: PET_FIELD_BOUNDS.applicationCap,
             temperament: PET_FIELD_BOUNDS.list,
             tags: PET_FIELD_BOUNDS.list,
             ...PET_ALIAS_BOUNDS,
@@ -790,6 +797,7 @@ export const registerPetsRoutes = async (
             house_trained: { type: 'boolean' },
             featured: { type: 'boolean' },
             priority_listing: { type: 'boolean' },
+            max_open_applications: PET_FIELD_BOUNDS.applicationCapOrNull,
             temperament: PET_FIELD_BOUNDS.list,
             tags: PET_FIELD_BOUNDS.list,
             ...PET_ALIAS_BOUNDS,

@@ -80,6 +80,33 @@ describe('Pet schemas', () => {
     });
   });
 
+  describe('maxOpenApplications (per-pet application cap)', () => {
+    const valid = { name: 'Buddy', type: 'dog', gender: 'male', size: 'large', ageGroup: 'adult' };
+
+    it('is optional: omitting it means no cap', () => {
+      expect(PetCreateRequestSchema.parse(valid).maxOpenApplications).toBeUndefined();
+    });
+
+    it('accepts a positive integer on create and update', () => {
+      expect(
+        PetCreateRequestSchema.parse({ ...valid, maxOpenApplications: 3 }).maxOpenApplications
+      ).toBe(3);
+      expect(PetUpdateRequestSchema.parse({ maxOpenApplications: 1 }).maxOpenApplications).toBe(1);
+    });
+
+    it.each([0, -1, 1.5, Number.NaN])('rejects %s', (cap) => {
+      expect(() => PetCreateRequestSchema.parse({ ...valid, maxOpenApplications: cap })).toThrow();
+      expect(() => PetUpdateRequestSchema.parse({ maxOpenApplications: cap })).toThrow();
+    });
+
+    it('lets an update clear the cap with null, but not a create', () => {
+      expect(PetUpdateRequestSchema.parse({ maxOpenApplications: null }).maxOpenApplications).toBe(
+        null
+      );
+      expect(() => PetCreateRequestSchema.parse({ ...valid, maxOpenApplications: null })).toThrow();
+    });
+  });
+
   describe('birthDate', () => {
     it('coerces ISO date strings to Date in PetCreateRequestSchema', () => {
       const parsed = PetCreateRequestSchema.parse({
