@@ -17,6 +17,7 @@ import {
   useDebouncedValue,
   type DataTableColumn,
 } from '@adopt-dont-shop/lib.components';
+import { vars } from '@adopt-dont-shop/lib.components/theme';
 import { formatCustomDate } from '@adopt-dont-shop/lib.utils';
 import { CircleAlert, CircleCheck, Eye, Flag, MessageSquare, Trash } from 'lucide-react';
 import {
@@ -378,28 +379,28 @@ const Messages: React.FC = () => {
       <div className={styles.statsGrid}>
         <MetricCard
           icon={<MessageSquare size='1em' />}
-          iconColor='#3b82f6'
+          iconColor={vars.chart['1']}
           label='Total Chats'
           value={stats.total}
           loading={loading}
         />
         <MetricCard
           icon={<CircleCheck size='1em' />}
-          iconColor='#10b981'
+          iconColor={vars.chart['3']}
           label='Active Chats'
           value={stats.active}
           loading={loading}
         />
         <MetricCard
           icon={<MessageSquare size='1em' />}
-          iconColor='#8b5cf6'
+          iconColor={vars.chart['2']}
           label='Total Messages'
           value={stats.messages}
           loading={loading}
         />
         <MetricCard
           icon={<CircleAlert size='1em' />}
-          iconColor='#f59e0b'
+          iconColor={vars.chart['4']}
           label='Avg Messages/Chat'
           value={stats.avgMessages}
           loading={loading}

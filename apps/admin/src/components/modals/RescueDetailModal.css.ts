@@ -314,8 +314,8 @@ export const closeButton = style({
   alignItems: 'center',
   justifyContent: 'center',
   // WCAG 2.5.5 AA: 44x44 minimum touch target.
-  minWidth: '44px',
-  minHeight: '44px',
+  minWidth: vars.size.touchTarget,
+  minHeight: vars.size.touchTarget,
   border: 'none',
   borderRadius: vars.border.radius.base,
   background: vars.background.muted,

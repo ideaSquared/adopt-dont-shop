@@ -144,7 +144,7 @@ const Analytics: React.FC = () => {
       <div className={styles.statsGrid}>
         <MetricCard
           icon={<Users size='1em' />}
-          iconColor='#667eea'
+          iconColor={vars.chart['2']}
           label='Total Users'
           value={totalAdopters}
           loading={isLoading}
@@ -154,7 +154,7 @@ const Analytics: React.FC = () => {
         />
         <MetricCard
           icon={<Heart size='1em' />}
-          iconColor='#10b981'
+          iconColor={vars.chart['3']}
           label='Active Rescues'
           value={activeRescues}
           loading={isLoading}
@@ -162,7 +162,7 @@ const Analytics: React.FC = () => {
         />
         <MetricCard
           icon={<CircleCheck size='1em' />}
-          iconColor='#f59e0b'
+          iconColor={vars.chart['4']}
           label='Weekly Adoptions'
           value={weeklyAdoptions}
           loading={isLoading}
@@ -174,7 +174,7 @@ const Analytics: React.FC = () => {
         />
         <MetricCard
           icon={<MessageSquare size='1em' />}
-          iconColor='#ec4899'
+          iconColor={vars.chart['7']}
           label='Active Listings'
           value={totalListings}
           loading={isLoading}
