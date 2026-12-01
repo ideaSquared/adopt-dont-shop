@@ -177,13 +177,14 @@ export const field = style({
 Spacing is covered above. For every other property, read the matching file in this
 directory before you pick a token:
 
-| Styling                                     | Read                             |
-| ------------------------------------------- | -------------------------------- |
-| Font size, weight, line height, family      | [`typography.md`](typography.md) |
-| Backgrounds, text colours, accent, 60/30/10 | [`colour.md`](colour.md)         |
-| Shadows and `zIndex`                        | [`elevation.md`](elevation.md)   |
-| Border radius, width and colour             | [`borders.md`](borders.md)       |
-| Transitions and animations                  | [`motion.md`](motion.md)         |
+| Styling                                      | Read                             |
+| -------------------------------------------- | -------------------------------- |
+| Font size, weight, line height, family       | [`typography.md`](typography.md) |
+| Backgrounds, text colours, accent, 60/30/10  | [`colour.md`](colour.md)         |
+| Shadows and `zIndex`                         | [`elevation.md`](elevation.md)   |
+| Border radius, width and colour              | [`borders.md`](borders.md)       |
+| Transitions and animations                   | [`motion.md`](motion.md)         |
+| Page width, grids, alignment, control sizing | [`layout.md`](layout.md)         |
 
 Those files describe the target. Some shared components predate them (for example
 `transition: all`, hand-written shadows): treat those as debt, not as precedent, and do

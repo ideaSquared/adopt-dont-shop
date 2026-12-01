@@ -10,7 +10,7 @@ reader sees what matters first. Spacing, type and colour choices live in `SKILL.
 | Page container             | `<Container>` from `lib.components`, `size` `sm` to `xl`, `lg` default |
 | Form or single-column page | `<Container size="md">` (768px)                                        |
 | Dashboard or card grid     | `<Container size="xl">` (1280px)                                       |
-| Input and button in a row  | Same size key, so the same height (`sm` 32, `md` 40, `lg` 48px)        |
+| Input and button in a row  | Same height. Check it: `md` Button is 32px, `md` Input is 40px         |
 | Touch target               | At least 44 by 44 CSS px                                               |
 | Icon beside text           | `1em` square, so it tracks the text size                               |
 
@@ -24,7 +24,7 @@ Rules:
   more than two lines.
 - **Cap the width of reading content and pages.** Use `<Container>` for the page and `65ch` for
   prose, as in `typography.md`. A full-width table or card grid may use `size="xl"`; text may not.
-- **Use `grid` and `gap` for card lists.** Write `repeat(auto-fill, minmax(<min>, 1fr))` with a
+- **Use `grid` and `gap` for card lists.** Write `repeat(auto-fit, minmax(<min>, 1fr))` with a
   `gap` from `vars.spacing`, and let the browser pick the column count. Do not write a column
   count per breakpoint.
 - **Write base styles for small screens, then add with `media.up()`.** The unprefixed rule is
@@ -36,8 +36,9 @@ Rules:
 - **De-emphasise instead of amplifying.** Make secondary content quieter (`vars.text.secondary`,
   `sm`, `normal` weight, ghost or outline button) rather than making the primary thing louder.
   If everything is bold or coloured, nothing stands out.
-- **Size controls as a set.** Inputs, selects and buttons in the same row use the same size key
-  so their heights match, and every tap target is at least 44 by 44px. Where a visible control
+- **Size controls as a set.** Inputs, selects and buttons in the same row have the same height.
+  The size keys do not guarantee it today (`md` Button is 32px, `md` Input is 40px), so check
+  the rendered row. Every tap target is at least 44 by 44px. Where a visible control
   is smaller, extend the hit area with padding or `minHeight: '44px'`, not a bigger look.
 - **Match icon size to its text.** Size an icon `1em` so it scales with the label, and gap it
   with `vars.spacing['1']`. An icon-only button still needs the 44px target and an accessible
@@ -55,7 +56,7 @@ Rules:
 ```typescript
 export const list = style({
   display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fill, minmax(16rem, 1fr))', // browser picks the columns
+  gridTemplateColumns: 'repeat(auto-fit, minmax(16rem, 1fr))', //  browser picks the columns
   gap: vars.spacing['3'], //                                      phone: tighter
   '@media': {
     [media.up('md')]: { gap: vars.spacing['5'] }, //              add space on wider screens
