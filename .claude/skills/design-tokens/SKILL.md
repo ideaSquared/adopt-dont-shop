@@ -109,6 +109,69 @@ padding: vars.spacing[4],         // ✗  TypeScript error
 padding: `${vars.spacing['2']} ${vars.spacing['4']}`,  // ✓ for shorthand
 ```
 
+## Choosing a spacing value
+
+The token rule says which values exist. These rules say which one to pick. Spacing shows
+structure: things that belong together sit closer than things that do not.
+
+The scale (there is no 12px step):
+
+| Key          | Size       | Use for                                                          |
+| ------------ | ---------- | ---------------------------------------------------------------- |
+| `'1'`        | 4px        | Icon to its label, badge insets, text to its helper text         |
+| `'2'`        | 8px        | Label to input, buttons in a row, items in a tight list          |
+| `'3'`        | 16px       | Default. Fields in a form, items in a list, compact card padding |
+| `'4'`        | 24px       | Card and panel padding, between groups inside a card             |
+| `'5'`        | 32px       | Between cards or blocks in a section, modal padding              |
+| `'6'`        | 48px       | Between sections of a page                                       |
+| `'7'`, `'8'` | 64px, 96px | Page-level bands: hero, landing sections, empty states           |
+
+Rules:
+
+- **Inside is smaller than outside.** The gap between items in a group is smaller than the
+  gap between that group and the next one, and a container's padding is at least as big as
+  the gap between its children. A card with `'4'` padding uses `'3'` or less between its
+  rows, never `'5'`.
+- **One step per level.** Each level of nesting moves at least one step on the scale. Two
+  adjacent levels with the same value read as one flat list.
+- **Headings bind downward.** A heading has more space above it than below it, so it reads
+  as the start of what follows: `'5'` above, `'2'` below, for example.
+- **The parent owns the space.** Put `gap` on the flex or grid parent. Do not put margins
+  on the children, and never put an outer margin on a reusable component's root: the
+  component cannot know where it will be placed.
+- **Wider than tall on controls.** Buttons, inputs, chips and table cells take more
+  horizontal padding than vertical, about double: `'2'` by `'4'`.
+- **Repeat the same value for the same relationship.** Every card on a page has the same
+  padding and every form has the same field gap. A different value says "this is
+  different", so use one only when it is.
+- **Shrink outer space first on small screens.** Below `md`, drop page and section spacing
+  by one or two steps. Leave the inner spacing (`'1'` to `'3'`) alone, and keep touch
+  targets at their size.
+- **Stay on the scale.** No `calc()` between two tokens, no negative margins to pull
+  things together. If a layout seems to need an in-between value, the grouping is usually
+  wrong: change the structure, not the number.
+
+```typescript
+export const section = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['5'], //                between cards
+});
+
+export const card = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['3'], //                between rows: smaller than the padding
+  padding: vars.spacing['4'],
+});
+
+export const field = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['2'], //                label to input: tighter again
+});
+```
+
 ## Variants — use `recipe`
 
 For components with discrete states (variant, size, tone), use
@@ -230,6 +293,8 @@ The colour, padding, and border on that progress bar still come from the
 
 - Hardcoding hex/rgb/named colours instead of `vars.colors.*`
 - Magic `px` values (`padding: '16px'`) instead of `vars.spacing[...]`
+- Spacing between groups that is no bigger than the spacing inside them, or margins on
+  children where `gap` on the parent would do — see "Choosing a spacing value"
 - Using a number key for spacing (`vars.spacing[4]`) instead of `vars.spacing['4']`
 - Importing from `../styles/theme` instead of `../../styles/theme.css` — the
   `.css` suffix is required for vanilla-extract to resolve correctly
