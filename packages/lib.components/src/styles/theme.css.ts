@@ -51,6 +51,32 @@ export const vars = createThemeContract({
     gradientBrand: null,
   },
 
+  onMedia: {
+    text: null,
+    textMuted: null,
+    surfaceSubtle: null,
+    surface: null,
+    scrimSubtle: null,
+    scrim: null,
+    scrimStrong: null,
+  },
+
+  chart: {
+    '1': null,
+    '2': null,
+    '3': null,
+    '4': null,
+    '5': null,
+    '6': null,
+    '7': null,
+    '8': null,
+  },
+
+  size: {
+    touchTarget: null,
+    bottomNav: null,
+  },
+
   gray: {
     '100': null,
     '200': null,
@@ -92,6 +118,7 @@ export const vars = createThemeContract({
   },
 
   border: {
+    focusOffset: null,
     width: {
       thin: null,
       base: null,
@@ -192,6 +219,9 @@ export const vars = createThemeContract({
       normal: null,
       slow: null,
       slower: null,
+      loopFast: null,
+      loop: null,
+      loopSlow: null,
     },
     easing: {
       linear: null,
@@ -212,6 +242,7 @@ export const vars = createThemeContract({
   },
 
   breakpoints: {
+    xs: null,
     sm: null,
     md: null,
     lg: null,
@@ -235,10 +266,23 @@ export const vars = createThemeContract({
 const tokensFor = (theme: typeof lightTheme) => ({
   mode: theme.mode,
   colors: theme.colors,
+  onMedia: theme.onMedia,
+  chart: {
+    '1': theme.chart[1],
+    '2': theme.chart[2],
+    '3': theme.chart[3],
+    '4': theme.chart[4],
+    '5': theme.chart[5],
+    '6': theme.chart[6],
+    '7': theme.chart[7],
+    '8': theme.chart[8],
+  },
+  size: theme.size,
   gray: theme.gray,
   text: theme.text,
   background: theme.background,
   border: {
+    focusOffset: theme.border.focusOffset,
     width: theme.border.width,
     radius: theme.border.radius,
     color: theme.border.color,

@@ -183,6 +183,11 @@ export const animations = {
     normal: '300ms',
     slow: '500ms',
     slower: '700ms',
+    // Looping / ambient animations (spinners, pulses, demo loops). Always pair
+    // with a prefers-reduced-motion override.
+    loopFast: '1s',
+    loop: '2s',
+    loopSlow: '3s',
   },
   easing: {
     linear: 'linear',
