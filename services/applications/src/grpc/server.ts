@@ -77,7 +77,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
   const { config, pool, nats, logger } = opts;
   const deps = { pool, nats };
   const petsClient = opts.petsClient ?? createPetsClient({ address: config.petsGrpcUrl });
-  const waitlist = makeWaitlistHandlers(petsClient);
+  const waitlist = makeWaitlistHandlers(petsClient, logger);
   const slotFreed = { petsClient, logger };
   const server = new Server();
 

@@ -1,6 +1,10 @@
+import type { Metadata } from '@grpc/grpc-js';
 import { describe, expect, it, vi } from 'vitest';
 
+import { createLogger, memorySink } from '@adopt-dont-shop/observability';
 import { ApplicationsV1 } from '@adopt-dont-shop/proto';
+
+import { LOG_FIELDS } from '../logger.js';
 
 import type { HandlerDeps } from './adapter.js';
 import type { PetsClient } from './pets-client.js';
@@ -46,6 +50,10 @@ type World = {
   cap?: number;
   openApplications?: number;
   openInvites?: number;
+  // Somebody is waiting in the queue (an un-invited entry exists).
+  waiting?: boolean;
+  // The oldest waiting entry, which a freed slot is handed to.
+  nextInLine?: { entry_id: string; user_id: string };
   // The caller's own open application for the pet.
   callerHasOpenApplication?: boolean;
   activeEntries?: number;
@@ -59,6 +67,29 @@ const setup = (world: World = {}) => {
   published.length = 0;
   let inserted = false;
   const query = vi.fn((sql: string, params: unknown[] = []) => {
+    if (/has_waiting/.test(sql)) {
+      return Promise.resolve({
+        rows: [{ has_waiting: world.waiting ?? false, holds_invite: false }],
+      });
+    }
+    if (/SELECT 1 AS one FROM application_waitlist_entries/.test(sql)) {
+      return Promise.resolve({ rows: world.waiting ? [{ one: 1 }] : [] });
+    }
+    if (/SET status = 'invited'/.test(sql)) {
+      return Promise.resolve({
+        rows:
+          world.nextInLine === undefined
+            ? []
+            : [
+                {
+                  ...world.nextInLine,
+                  rescue_id: 'rescue-1',
+                  invite_expires_at: new Date('2026-07-03T10:00:00.000Z'),
+                  created_at: ENTRY_CREATED,
+                },
+              ],
+      });
+    }
     if (/INSERT INTO application_waitlist_entries/.test(sql)) {
       inserted = true;
       return Promise.resolve({ rows: [] });
@@ -89,9 +120,18 @@ const setup = (world: World = {}) => {
     if (/SELECT count\(\*\)::int AS count FROM application_waitlist_entries/.test(sql)) {
       return Promise.resolve({ rows: [{ count: world.activeEntries ?? 0 }] });
     }
-    if (/UPDATE application_waitlist_entries SET status = 'left'/.test(sql)) {
+    if (/SET status = 'left'/.test(sql)) {
       return Promise.resolve({
-        rows: world.existing !== undefined ? [{ entry_id: 'entry-1', rescue_id: 'rescue-1' }] : [],
+        rows:
+          world.existing !== undefined
+            ? [
+                {
+                  entry_id: 'entry-1',
+                  rescue_id: 'rescue-1',
+                  previous_status: world.existing.status,
+                },
+              ]
+            : [],
       });
     }
     return Promise.resolve({ rows: [], params });
@@ -103,7 +143,8 @@ const setup = (world: World = {}) => {
     }),
     close: vi.fn(),
   } as unknown as PetsClient;
-  return { deps, query, petsClient, handlers: makeWaitlistHandlers(petsClient) };
+  const logger = createLogger({ serviceName: 'test', fields: LOG_FIELDS, sink: memorySink() });
+  return { deps, query, petsClient, handlers: makeWaitlistHandlers(petsClient, logger) };
 };
 
 const adopter = (
@@ -161,6 +202,32 @@ describe('joinWaitlist', () => {
     const res = await handlers.joinWaitlist(deps, adopter(), { petId: PET });
 
     expect(res.position).toBe(1);
+  });
+
+  it('lets a newcomer queue while a slot is numerically free but somebody is still waiting', async () => {
+    const { deps, handlers } = setup({ cap: 3, openApplications: 1, waiting: true });
+
+    const res = await handlers.joinWaitlist(deps, adopter(), { petId: PET });
+
+    expect(res.entry?.status).toBe(WaitlistEntryStatus.WAITLIST_ENTRY_STATUS_WAITING);
+  });
+
+  it('reads the pet as the caller first, so a hidden or archived pet cannot be joined', async () => {
+    const { deps, query, petsClient, handlers } = setup({ cap: 1, openApplications: 1 });
+    (petsClient.getPet as ReturnType<typeof vi.fn>).mockImplementation(
+      (_req: unknown, metadata: Metadata) =>
+        metadata.get('x-user-id')[0] === 'usr-1'
+          ? Promise.reject({ code: 5 })
+          : Promise.resolve({
+              pet: { petId: PET, rescueId: 'rescue-1', maxOpenApplications: 1 },
+            })
+    );
+
+    await expect(handlers.joinWaitlist(deps, adopter(), { petId: PET })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+
+    expect(query.mock.calls.some(([sql]) => /INSERT INTO/.test(sql))).toBe(false);
   });
 
   it('is refused when the adopter already has an open application for the pet', async () => {
@@ -260,6 +327,38 @@ describe('leaveWaitlist', () => {
     expect(published[0].payload).toMatchObject({ action: 'update', payload: { status: 'left' } });
   });
 
+  it('hands the slot to the next in line when the leaver held an invite', async () => {
+    const { deps, handlers } = setup({
+      cap: 1,
+      existing: entryRow({
+        status: 'invited',
+        invite_expires_at: new Date('2026-07-03T10:00:00Z'),
+      }),
+      waiting: true,
+      nextInLine: { entry_id: 'entry-2', user_id: 'usr-2' },
+    });
+
+    await handlers.leaveWaitlist(deps, adopter(), { petId: PET });
+
+    const invites = published.filter(e => e.type === 'applications.waitlistInvited');
+    expect(invites).toHaveLength(1);
+    expect(invites[0].payload).toMatchObject({ entryId: 'entry-2', userId: 'usr-2', petId: PET });
+  });
+
+  it('invites nobody when the leaver was merely waiting', async () => {
+    const { deps, query, handlers } = setup({
+      cap: 1,
+      existing: entryRow(),
+      waiting: true,
+      nextInLine: { entry_id: 'entry-2', user_id: 'usr-2' },
+    });
+
+    await handlers.leaveWaitlist(deps, adopter(), { petId: PET });
+
+    expect(query.mock.calls.some(([sql]) => /SET status = 'invited'/.test(sql))).toBe(false);
+    expect(published.some(e => e.type === 'applications.waitlistInvited')).toBe(false);
+  });
+
   it('is idempotent: leaving when not on the list succeeds and audits nothing', async () => {
     const { deps, handlers } = setup({});
 
@@ -348,6 +447,28 @@ describe('getPetApplicationCapacity', () => {
     const { deps, handlers } = setup({ cap: 2, openApplications: 1, openInvites: 1 });
     const res = await handlers.getPetApplicationCapacity(deps, null, { petId: PET });
     expect(res.applicationsPaused).toBe(true);
+  });
+
+  it('reports paused while a slot is free but somebody is waiting for it', async () => {
+    const { deps, handlers } = setup({ cap: 2, openApplications: 1, waiting: true });
+    const res = await handlers.getPetApplicationCapacity(deps, null, { petId: PET });
+    expect(res.applicationsPaused).toBe(true);
+  });
+
+  it('is NOT_FOUND for an anonymous caller when the public cannot see the pet', async () => {
+    const { deps, petsClient, handlers } = setup({ cap: 2 });
+    (petsClient.getPet as ReturnType<typeof vi.fn>).mockImplementation(
+      (_req: unknown, metadata: Metadata) =>
+        metadata.get('x-user-id').length === 0
+          ? Promise.reject({ code: 5 })
+          : Promise.resolve({
+              pet: { petId: PET, rescueId: 'rescue-1', maxOpenApplications: 2 },
+            })
+    );
+
+    await expect(
+      handlers.getPetApplicationCapacity(deps, null, { petId: PET })
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   it('reports not paused while a slot is free', async () => {

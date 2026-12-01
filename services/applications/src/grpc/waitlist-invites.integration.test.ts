@@ -90,7 +90,7 @@ describe.skipIf(!process.env.DATABASE_URL)('waitlist invites (real Postgres)', (
       const petsClient = petsWithCap(1);
       const startDraft = makeStartDraft(petsClient);
       const submitDraft = makeSubmitDraft(petsClient);
-      const waitlist = makeWaitlistHandlers(petsClient);
+      const waitlist = makeWaitlistHandlers(petsClient, slotFreedFor(petsClient).logger);
       const slotFreed = slotFreedFor(petsClient);
       const petId = randomUUID();
 
@@ -148,7 +148,7 @@ describe.skipIf(!process.env.DATABASE_URL)('waitlist invites (real Postgres)', (
       const petsClient = petsWithCap(2);
       const startDraft = makeStartDraft(petsClient);
       const submitDraft = makeSubmitDraft(petsClient);
-      const waitlist = makeWaitlistHandlers(petsClient);
+      const waitlist = makeWaitlistHandlers(petsClient, slotFreedFor(petsClient).logger);
       const slotFreed = slotFreedFor(petsClient);
       const petId = randomUUID();
 
@@ -184,7 +184,7 @@ describe.skipIf(!process.env.DATABASE_URL)('waitlist invites (real Postgres)', (
       const petsClient = petsWithCap(1);
       const startDraft = makeStartDraft(petsClient);
       const submitDraft = makeSubmitDraft(petsClient);
-      const waitlist = makeWaitlistHandlers(petsClient);
+      const waitlist = makeWaitlistHandlers(petsClient, slotFreedFor(petsClient).logger);
       const petId = randomUUID();
 
       const holder = await draftFor(startDraft, deps, petId);

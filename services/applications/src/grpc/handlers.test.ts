@@ -608,10 +608,17 @@ type SlotUsage = { open_applications: number; open_invites: number };
 
 // A scripted pool that answers the event-store load, the slot-usage count, and
 // everything else with an empty result. `calls` records every SQL string in order.
-function makeCapDeps(eventRows: Array<unknown>, usage: SlotUsage) {
+// `queue` answers the waitlist-queue lookup: whether anyone is waiting for the pet, and whether
+// the caller holds an open invite. Left out, nobody is waiting.
+type Queue = { has_waiting: boolean; holds_invite: boolean };
+
+function makeCapDeps(eventRows: Array<unknown>, usage: SlotUsage, queue?: Queue) {
   const query = vi.fn((sql: string, _params?: unknown[]) => {
     if (/FROM application_events/.test(sql)) {
       return Promise.resolve({ rows: eventRows });
+    }
+    if (/has_waiting/.test(sql)) {
+      return Promise.resolve({ rows: queue === undefined ? [] : [queue] });
     }
     if (/open_applications/.test(sql)) {
       return Promise.resolve({ rows: [usage] });
@@ -690,6 +697,38 @@ describe('submitDraft with a pet application cap', () => {
     await expect(
       makeSubmitDraft(cappedPets(2))(deps, makePrincipal(), request)
     ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+  });
+
+  it('refuses a free slot to an adopter without an invite while somebody is waiting', async () => {
+    const { deps, sqlCalls } = makeCapDeps(
+      [draftCreatedRow('app-1')],
+      { open_applications: 1, open_invites: 0 },
+      { has_waiting: true, holds_invite: false }
+    );
+
+    await expect(
+      makeSubmitDraft(cappedPets(2))(deps, makePrincipal(), request)
+    ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+
+    expect(sqlCalls().some(sql => /INSERT INTO application_events/.test(sql))).toBe(false);
+  });
+
+  it('lets the adopter holding an open invite submit while others are waiting', async () => {
+    const { deps } = makeCapDeps(
+      [draftCreatedRow('app-1', 'usr-1')],
+      { open_applications: 1, open_invites: 0 },
+      { has_waiting: true, holds_invite: true }
+    );
+
+    const res = await makeSubmitDraft(cappedPets(2))(
+      deps,
+      makePrincipal({ userId: 'usr-1' }),
+      request
+    );
+
+    expect(res.application?.status).toBe(
+      ApplicationsV1.ApplicationStatus.APPLICATION_STATUS_SUBMITTED
+    );
   });
 
   it('lets the adopter holding the invite use their reserved slot', async () => {
@@ -775,6 +814,30 @@ describe('makeStartDraft with a pet application cap', () => {
     expect(sqlCalls().some(sql => /INSERT INTO application_events/.test(sql))).toBe(false);
   });
 
+  it('refuses to start a draft ahead of the queue when a slot is free but somebody is waiting', async () => {
+    const { deps } = makeCapDeps(
+      [],
+      { open_applications: 1, open_invites: 0 },
+      { has_waiting: true, holds_invite: false }
+    );
+
+    await expect(
+      makeStartDraft(cappedPets(2))(deps, makePrincipal(), adopterRequest)
+    ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+  });
+
+  it('starts a draft for the adopter holding an open invite while others are waiting', async () => {
+    const { deps } = makeCapDeps(
+      [],
+      { open_applications: 1, open_invites: 0 },
+      { has_waiting: true, holds_invite: true }
+    );
+
+    const res = await makeStartDraft(cappedPets(2))(deps, makePrincipal(), adopterRequest);
+
+    expect(res.application?.status).toBe(ApplicationsV1.ApplicationStatus.APPLICATION_STATUS_DRAFT);
+  });
+
   it('starts a draft while a slot is free', async () => {
     const { deps } = makeCapDeps([], { open_applications: 1, open_invites: 0 });
 
@@ -788,7 +851,7 @@ describe('makeStartDraft with a pet application cap', () => {
 
     await makeStartDraft(cappedPets(undefined))(deps, makePrincipal(), adopterRequest);
 
-    expect(sqlCalls().some(sql => /open_applications/.test(sql))).toBe(false);
+    expect(sqlCalls().some(sql => /open_applications|has_waiting/.test(sql))).toBe(false);
   });
 
   it('resumes an existing draft even when the pet is now at its cap', async () => {

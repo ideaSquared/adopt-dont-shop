@@ -17,7 +17,10 @@ import {
   APPLICATIONS_VIEW,
   type UserId,
 } from '@adopt-dont-shop/lib.types';
+import { createLogger, memorySink } from '@adopt-dont-shop/observability';
 import { makeNatsDouble, testPrincipal, withTestDatabase } from '@adopt-dont-shop/test-utils';
+
+import { LOG_FIELDS } from '../logger.js';
 
 import type { HandlerDeps } from './adapter.js';
 import { makeStartDraft, makeSubmitDraft } from './handlers.js';
@@ -45,6 +48,8 @@ const makeAdopter = () =>
   });
 
 // Only getPet is used; the cast is for the unused gRPC surface.
+const testLogger = createLogger({ serviceName: 'test', fields: LOG_FIELDS, sink: memorySink() });
+
 const petsWithCap = (cap: number) =>
   ({
     getPet: vi.fn().mockResolvedValue({ pet: { rescueId: RESCUE_ID, maxOpenApplications: cap } }),
@@ -135,7 +140,7 @@ describe.skipIf(!process.env.DATABASE_URL)('application cap (real Postgres)', ()
       const petsClient = petsWithCap(1);
       const startDraft = makeStartDraft(petsClient);
       const submitDraft = makeSubmitDraft(petsClient);
-      const waitlist = makeWaitlistHandlers(petsClient);
+      const waitlist = makeWaitlistHandlers(petsClient, testLogger);
       const petId = randomUUID();
 
       // The invitee drafted before the pet filled up; another adopter then took the slot.
@@ -177,7 +182,7 @@ describe.skipIf(!process.env.DATABASE_URL)('application cap (real Postgres)', ()
     await withTestDatabase(DB_OPTIONS, async pool => {
       const deps: HandlerDeps = { pool, nats: makeNatsDouble().connection };
       const petsClient = petsWithCap(1);
-      const waitlist = makeWaitlistHandlers(petsClient);
+      const waitlist = makeWaitlistHandlers(petsClient, testLogger);
       const petId = randomUUID();
       const holder = await draftFor(makeStartDraft(petsClient), deps, petId);
       await makeSubmitDraft(petsClient)(deps, holder.adopter, {

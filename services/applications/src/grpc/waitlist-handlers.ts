@@ -5,10 +5,13 @@
 // (waiting or invited) entries per pet. Plain table + raw SQL, not event-sourced.
 //
 // Inviting the next adopter when a slot opens, expiring invites, and the notification are
-// #1918; this file only creates, leaves and reads entries. Capacity maths is shared with
-// StartDraft / SubmitDraft in application-capacity.ts.
+// #1918 (waitlist-invites.ts); this file creates, leaves and reads entries, and leaving while
+// holding an invite hands the slot on. Capacity maths is shared with StartDraft / SubmitDraft
+// in application-capacity.ts.
 
 import { randomUUID } from 'node:crypto';
+
+import { Metadata } from '@grpc/grpc-js';
 
 import { requirePermission, type Principal } from '@adopt-dont-shop/authz';
 import { withTransaction } from '@adopt-dont-shop/events';
@@ -22,8 +25,10 @@ import { ApplicationsV1 } from '@adopt-dont-shop/proto';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
 import {
+  assertPetVisible,
   countSlotUsage,
   isAtCapacity,
+  isPetPaused,
   lockPetCapacity,
   MAX_ACTIVE_WAITLIST_ENTRIES,
   OPEN_APPLICATION_STATUSES,
@@ -32,6 +37,9 @@ import {
 import { waitlistActionTaken } from './audit.js';
 import type { Queryable } from './event-store.js';
 import type { PetsClient } from './pets-client.js';
+import { principalToMetadata } from './principal.js';
+import { inviteOnSlotFreed } from './waitlist-invites.js';
+import type { ServiceLogger } from '../logger.js';
 
 const { WaitlistEntryStatus } = ApplicationsV1;
 
@@ -121,14 +129,21 @@ export type WaitlistHandlers = {
 };
 
 // A factory closing over the PetsClient (the cap and the owning rescue live on the pet), like
-// makeStartDraft.
-export function makeWaitlistHandlers(petsClient: PetsClient): WaitlistHandlers {
+// makeStartDraft, and the logger the invite routine needs.
+export function makeWaitlistHandlers(
+  petsClient: PetsClient,
+  logger: ServiceLogger
+): WaitlistHandlers {
   const joinWaitlist: WaitlistHandlers['joinWaitlist'] = async (deps, principal, req) => {
     if (!requirePermission(principal, APPLICATIONS_CREATE, { userId: principal.userId })) {
       throw new HandlerError('PERMISSION_DENIED', `'${APPLICATIONS_CREATE}' required`);
     }
     requirePetId(req.petId);
 
+    // NOT_FOUND for a pet this adopter cannot see (archived, hidden); the cap itself is then
+    // read with the service identity, which sees everything. StartDraft has no status check
+    // beyond this visibility, so none is added here either.
+    await assertPetVisible(petsClient, principalToMetadata(principal), req.petId);
     const pet = await readPetCapacity(petsClient, req.petId);
 
     return withTransaction(deps, async ({ client, publish }) => {
@@ -143,7 +158,7 @@ export function makeWaitlistHandlers(petsClient: PetsClient): WaitlistHandlers {
       if (pet.maxOpenApplications === null) {
         throw new HandlerError('FAILED_PRECONDITION', 'this pet is not at its application cap');
       }
-      if (!isAtCapacity(pet.maxOpenApplications, await countSlotUsage(client, req.petId))) {
+      if (!(await isPetPaused(client, req.petId, pet.maxOpenApplications))) {
         throw new HandlerError('FAILED_PRECONDITION', 'this pet is not at its application cap');
       }
 
@@ -196,10 +211,18 @@ export function makeWaitlistHandlers(petsClient: PetsClient): WaitlistHandlers {
     requirePetId(req.petId);
 
     await withTransaction(deps, async ({ client, publish }) => {
-      const { rows } = await client.query<{ entry_id: string; rescue_id: string }>(
-        `UPDATE application_waitlist_entries SET status = 'left'
-          WHERE pet_id = $1 AND user_id = $2 AND status IN ('waiting', 'invited')
-          RETURNING entry_id, rescue_id`,
+      const { rows } = await client.query<{
+        entry_id: string;
+        rescue_id: string;
+        previous_status: string;
+      }>(
+        `UPDATE application_waitlist_entries e SET status = 'left'
+           FROM (SELECT entry_id, status AS previous_status
+                   FROM application_waitlist_entries
+                  WHERE pet_id = $1 AND user_id = $2 AND status IN ('waiting', 'invited')
+                    FOR UPDATE) prev
+          WHERE e.entry_id = prev.entry_id
+          RETURNING e.entry_id, e.rescue_id, prev.previous_status`,
         [req.petId, principal.userId]
       );
       // Idempotent: leaving when not on the list changes nothing and audits nothing.
@@ -214,6 +237,11 @@ export function makeWaitlistHandlers(petsClient: PetsClient): WaitlistHandlers {
           details: { petId: req.petId, rescueId: left.rescue_id, status: 'left' },
         })
       );
+      // An invite holds a slot, so giving it up frees one: hand it to the next in line now
+      // rather than waiting for the job. Leaving while merely waiting frees nothing.
+      if (left.previous_status === 'invited') {
+        await inviteOnSlotFreed({ petsClient, logger }, client, publish, req.petId);
+      }
     });
 
     return {};
@@ -255,16 +283,23 @@ export function makeWaitlistHandlers(petsClient: PetsClient): WaitlistHandlers {
   // Public: no principal needed, and only the boolean leaves the service.
   const getPetApplicationCapacity: WaitlistHandlers['getPetApplicationCapacity'] = async (
     deps,
-    _principal,
+    principal,
     req
   ) => {
     requirePetId(req.petId);
+    // The public sees only pets the public can see; an anonymous caller carries no identity.
+    await assertPetVisible(
+      petsClient,
+      principal === null ? new Metadata() : principalToMetadata(principal),
+      req.petId
+    );
     const pet = await readPetCapacity(petsClient, req.petId);
     if (pet.maxOpenApplications === null) {
       return { applicationsPaused: false };
     }
-    const usage = await countSlotUsage(deps.pool, req.petId);
-    return { applicationsPaused: isAtCapacity(pet.maxOpenApplications, usage) };
+    return {
+      applicationsPaused: await isPetPaused(deps.pool, req.petId, pet.maxOpenApplications),
+    };
   };
 
   return {

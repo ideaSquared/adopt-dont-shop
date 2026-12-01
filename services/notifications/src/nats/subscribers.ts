@@ -753,7 +753,7 @@ export const buildApplicationWaitlistInvitedCreate = (
   const name = petName ?? 'a pet you are waiting for';
   const expiry = formatInviteExpiry(event.inviteExpiresAt) ?? event.inviteExpiresAt;
   return {
-    userId: event.userId as string,
+    userId: event.userId,
     type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_APPLICATION_STATUS,
     channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
     priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_HIGH,
