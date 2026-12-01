@@ -32,6 +32,7 @@ import type {
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
 import { requireDraftAwareReadScope } from './command-runner.js';
+import { resolveUpdateFormat } from './home-visit-format.js';
 
 const VALID_STATUSES = new Set(['scheduled', 'in_progress', 'completed', 'cancelled']);
 const VALID_OUTCOMES = new Set(['approved', 'rejected', 'conditional']);
@@ -59,6 +60,10 @@ type VisitRow = {
   reschedule_reason: string | null;
   cancelled_reason: string | null;
   completed_at: Date | null;
+  visit_type: string;
+  mode: string;
+  video_link: string | null;
+  scheduled_at: Date | null;
   created_at: Date;
   updated_at: Date;
 };
@@ -76,6 +81,8 @@ function toHomeVisitRecord(row: VisitRow): HomeVisitRecord {
     scheduledDate: row.scheduled_date,
     scheduledTime: row.scheduled_time,
     status: row.status,
+    visitType: row.visit_type,
+    mode: row.mode,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -99,6 +106,12 @@ function toHomeVisitRecord(row: VisitRow): HomeVisitRecord {
   }
   if (row.completed_at !== null) {
     record.completedAt = row.completed_at.toISOString();
+  }
+  if (typeof row.video_link === 'string') {
+    record.videoLink = row.video_link;
+  }
+  if (row.scheduled_at instanceof Date) {
+    record.scheduledAt = row.scheduled_at.toISOString();
   }
   return record;
 }
@@ -146,7 +159,7 @@ export async function listHomeVisits(
   const { rows } = await deps.pool.query<VisitRow>(
     `SELECT visit_id, application_id, scheduled_date, scheduled_time, assigned_staff, status,
             notes, outcome, outcome_notes, reschedule_reason, cancelled_reason, completed_at,
-            created_at, updated_at
+            visit_type, mode, video_link, scheduled_at, created_at, updated_at
        FROM home_visits
       WHERE application_id = $1
       ORDER BY created_at DESC
@@ -185,7 +198,7 @@ export async function updateHomeVisit(
   const { rows } = await deps.pool.query<VisitRow>(
     `SELECT visit_id, application_id, scheduled_date, scheduled_time, assigned_staff, status,
             notes, outcome, outcome_notes, reschedule_reason, cancelled_reason, completed_at,
-            created_at, updated_at
+            visit_type, mode, video_link, scheduled_at, created_at, updated_at
        FROM home_visits
       WHERE visit_id = $1 AND application_id = $2`,
     [req.visitId, applicationId]
@@ -211,6 +224,13 @@ export async function updateHomeVisit(
     throw new HandlerError('INVALID_ARGUMENT', `invalid outcome '${req.outcome}'`);
   }
 
+  // Only touch mode / video_link when the caller supplied one of them; a
+  // plain reschedule or status change leaves the visit's format as it is.
+  const formatChange =
+    req.mode !== undefined || req.videoLink !== undefined
+      ? resolveUpdateFormat(req, { mode: current.mode, videoLink: current.video_link })
+      : null;
+
   await deps.pool.query(
     `UPDATE home_visits SET
        scheduled_date = COALESCE($1, scheduled_date),
@@ -223,6 +243,13 @@ export async function updateHomeVisit(
        cancelled_reason = COALESCE($8, cancelled_reason),
        completed_at = COALESCE($9, completed_at),
        updated_by = $10,
+       mode = COALESCE($12, mode),
+       video_link = CASE WHEN $13::boolean THEN $14 ELSE video_link END,
+       scheduled_at = CASE
+         WHEN $1::date IS NULL AND $2::time IS NULL THEN scheduled_at
+         ELSE (COALESCE($1::date, scheduled_date) + COALESCE($2::time, scheduled_time))
+                AT TIME ZONE 'Europe/London'
+       END,
        updated_at = now()
      WHERE visit_id = $11`,
     [
@@ -237,6 +264,9 @@ export async function updateHomeVisit(
       req.completedAt ?? null,
       principal.userId,
       req.visitId,
+      formatChange?.mode ?? null,
+      formatChange !== null,
+      formatChange?.videoLink ?? null,
     ]
   );
 
@@ -264,7 +294,7 @@ export async function updateHomeVisit(
   const { rows: after } = await deps.pool.query<VisitRow>(
     `SELECT visit_id, application_id, scheduled_date, scheduled_time, assigned_staff, status,
             notes, outcome, outcome_notes, reschedule_reason, cancelled_reason, completed_at,
-            created_at, updated_at
+            visit_type, mode, video_link, scheduled_at, created_at, updated_at
        FROM home_visits
       WHERE visit_id = $1`,
     [req.visitId]

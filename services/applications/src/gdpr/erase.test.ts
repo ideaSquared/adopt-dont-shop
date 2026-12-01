@@ -108,6 +108,30 @@ describe('eraseApplications', () => {
     expect(eventUpdateIdx).toBeGreaterThan(hatchIdx);
   });
 
+  it('clears home-visit free text and the video link for the erased user only', async () => {
+    const { client, query } = makeClient();
+
+    await eraseApplications(client, payload);
+
+    const call = query.mock.calls.find(c =>
+      /UPDATE applications\.home_visits/.test(c[0] as string)
+    );
+    expect(call).toBeDefined();
+    const [sql, params] = call as [string, unknown[]];
+    for (const column of [
+      'notes',
+      'outcome_notes',
+      'reschedule_reason',
+      'cancelled_reason',
+      'video_link',
+    ]) {
+      expect(sql).toMatch(new RegExp(`${column}\\s*=\\s*NULL`));
+    }
+    // Scoped to the erased user via the owning application.
+    expect(sql).toMatch(/a\.user_id\s*=\s*\$1/);
+    expect(params).toEqual([payload.userId]);
+  });
+
   it('deletes the adopter’s post-adoption check-ins (free-text note and mood)', async () => {
     const { client, query } = makeClient();
 

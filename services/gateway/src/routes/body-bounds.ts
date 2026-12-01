@@ -11,6 +11,8 @@ export const BODY_BOUNDS = {
   name: { type: 'string', maxLength: 200 },
   // long free text: notes, reasons, descriptions, message bodies
   longText: { type: 'string', maxLength: 10_000 },
+  // a pasted URL (the service validates scheme/credentials; this caps the size)
+  url: { type: 'string', maxLength: 2048 },
   email: { type: 'string', maxLength: 254 },
   phone: { type: 'string', maxLength: 32 },
   // a JSON document carried as a string (answers patch, references)

@@ -231,6 +231,10 @@ export type HomeVisitView = {
   outcomeNotes?: string;
   cancelReason?: string;
   completedAt?: string;
+  visitType?: string;
+  mode?: string;
+  videoLink?: string;
+  scheduledAt?: string;
 };
 
 export function homeVisitToView(v: HomeVisitRecord): HomeVisitView {
@@ -256,6 +260,18 @@ export function homeVisitToView(v: HomeVisitRecord): HomeVisitView {
   }
   if (v.completedAt !== undefined) {
     view.completedAt = v.completedAt;
+  }
+  if (v.visitType !== undefined) {
+    view.visitType = v.visitType;
+  }
+  if (v.mode !== undefined) {
+    view.mode = v.mode;
+  }
+  if (v.videoLink !== undefined) {
+    view.videoLink = v.videoLink;
+  }
+  if (v.scheduledAt !== undefined) {
+    view.scheduledAt = v.scheduledAt;
   }
   return view;
 }

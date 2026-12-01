@@ -252,7 +252,22 @@ export interface ScheduleHomeVisitRequest {
   applicationId: string;
   scheduledAt: string;
   /** Optional pre-visit note (visitor name, preferences, etc.). */
-  note?: string | undefined;
+  note?:
+    | string
+    | undefined;
+  /**
+   * 'home_check' (default) | 'meet_and_greet'. A meet_and_greet only writes
+   * the granular home_visits row; it never changes the application status.
+   */
+  visitType?:
+    | string
+    | undefined;
+  /** 'in_person' (default) | 'video'. */
+  mode?:
+    | string
+    | undefined;
+  /** Pasted absolute https URL; required when mode is 'video', rejected otherwise. */
+  videoLink?: string | undefined;
 }
 
 export interface ScheduleHomeVisitResponse {
@@ -603,6 +618,14 @@ export interface HomeVisitRecord {
   completedAt?: string | undefined;
   createdAt: string;
   updatedAt: string;
+  /** visit_type ∈ {home_check, meet_and_greet}; mode ∈ {in_person, video}. */
+  visitType?: string | undefined;
+  mode?: string | undefined;
+  videoLink?:
+    | string
+    | undefined;
+  /** ISO-8601 instant derived from scheduled_date + scheduled_time. */
+  scheduledAt?: string | undefined;
 }
 
 export interface ListHomeVisitsRequest {
@@ -629,7 +652,15 @@ export interface UpdateHomeVisitRequest {
   outcomeNotes?: string | undefined;
   rescheduleReason?: string | undefined;
   cancelledReason?: string | undefined;
-  completedAt?: string | undefined;
+  completedAt?:
+    | string
+    | undefined;
+  /** 'in_person' | 'video'. Switching to 'in_person' clears video_link. */
+  mode?:
+    | string
+    | undefined;
+  /** Absolute https URL; required when the resulting mode is 'video'. */
+  videoLink?: string | undefined;
 }
 
 export interface UpdateHomeVisitResponse {
@@ -2165,7 +2196,14 @@ export const StartReviewResponse: MessageFns<StartReviewResponse> = {
 };
 
 function createBaseScheduleHomeVisitRequest(): ScheduleHomeVisitRequest {
-  return { applicationId: "", scheduledAt: "", note: undefined };
+  return {
+    applicationId: "",
+    scheduledAt: "",
+    note: undefined,
+    visitType: undefined,
+    mode: undefined,
+    videoLink: undefined,
+  };
 }
 
 export const ScheduleHomeVisitRequest: MessageFns<ScheduleHomeVisitRequest> = {
@@ -2178,6 +2216,15 @@ export const ScheduleHomeVisitRequest: MessageFns<ScheduleHomeVisitRequest> = {
     }
     if (message.note !== undefined) {
       writer.uint32(26).string(message.note);
+    }
+    if (message.visitType !== undefined) {
+      writer.uint32(34).string(message.visitType);
+    }
+    if (message.mode !== undefined) {
+      writer.uint32(42).string(message.mode);
+    }
+    if (message.videoLink !== undefined) {
+      writer.uint32(50).string(message.videoLink);
     }
     return writer;
   },
@@ -2219,6 +2266,30 @@ export const ScheduleHomeVisitRequest: MessageFns<ScheduleHomeVisitRequest> = {
             message.note = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.visitType = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.mode = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.videoLink = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2244,6 +2315,17 @@ export const ScheduleHomeVisitRequest: MessageFns<ScheduleHomeVisitRequest> = {
         ? globalThis.String(object.scheduled_at)
         : "",
       note: isSet(object.note) ? globalThis.String(object.note) : undefined,
+      visitType: isSet(object.visitType)
+        ? globalThis.String(object.visitType)
+        : isSet(object.visit_type)
+        ? globalThis.String(object.visit_type)
+        : undefined,
+      mode: isSet(object.mode) ? globalThis.String(object.mode) : undefined,
+      videoLink: isSet(object.videoLink)
+        ? globalThis.String(object.videoLink)
+        : isSet(object.video_link)
+        ? globalThis.String(object.video_link)
+        : undefined,
     };
   },
 
@@ -2258,6 +2340,15 @@ export const ScheduleHomeVisitRequest: MessageFns<ScheduleHomeVisitRequest> = {
     if (message.note !== undefined) {
       obj.note = message.note;
     }
+    if (message.visitType !== undefined) {
+      obj.visitType = message.visitType;
+    }
+    if (message.mode !== undefined) {
+      obj.mode = message.mode;
+    }
+    if (message.videoLink !== undefined) {
+      obj.videoLink = message.videoLink;
+    }
     return obj;
   },
 
@@ -2269,6 +2360,9 @@ export const ScheduleHomeVisitRequest: MessageFns<ScheduleHomeVisitRequest> = {
     message.applicationId = object.applicationId ?? "";
     message.scheduledAt = object.scheduledAt ?? "";
     message.note = object.note ?? undefined;
+    message.visitType = object.visitType ?? undefined;
+    message.mode = object.mode ?? undefined;
+    message.videoLink = object.videoLink ?? undefined;
     return message;
   },
 };
@@ -5854,6 +5948,10 @@ function createBaseHomeVisitRecord(): HomeVisitRecord {
     completedAt: undefined,
     createdAt: "",
     updatedAt: "",
+    visitType: undefined,
+    mode: undefined,
+    videoLink: undefined,
+    scheduledAt: undefined,
   };
 }
 
@@ -5900,6 +5998,18 @@ export const HomeVisitRecord: MessageFns<HomeVisitRecord> = {
     }
     if (message.updatedAt !== "") {
       writer.uint32(114).string(message.updatedAt);
+    }
+    if (message.visitType !== undefined) {
+      writer.uint32(122).string(message.visitType);
+    }
+    if (message.mode !== undefined) {
+      writer.uint32(130).string(message.mode);
+    }
+    if (message.videoLink !== undefined) {
+      writer.uint32(138).string(message.videoLink);
+    }
+    if (message.scheduledAt !== undefined) {
+      writer.uint32(146).string(message.scheduledAt);
     }
     return writer;
   },
@@ -6029,6 +6139,38 @@ export const HomeVisitRecord: MessageFns<HomeVisitRecord> = {
             message.updatedAt = reader.string();
             continue;
           }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.visitType = reader.string();
+            continue;
+          }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.mode = reader.string();
+            continue;
+          }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.videoLink = reader.string();
+            continue;
+          }
+          case 18: {
+            if (tag !== 146) {
+              break;
+            }
+
+            message.scheduledAt = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6101,6 +6243,22 @@ export const HomeVisitRecord: MessageFns<HomeVisitRecord> = {
         : isSet(object.updated_at)
         ? globalThis.String(object.updated_at)
         : "",
+      visitType: isSet(object.visitType)
+        ? globalThis.String(object.visitType)
+        : isSet(object.visit_type)
+        ? globalThis.String(object.visit_type)
+        : undefined,
+      mode: isSet(object.mode) ? globalThis.String(object.mode) : undefined,
+      videoLink: isSet(object.videoLink)
+        ? globalThis.String(object.videoLink)
+        : isSet(object.video_link)
+        ? globalThis.String(object.video_link)
+        : undefined,
+      scheduledAt: isSet(object.scheduledAt)
+        ? globalThis.String(object.scheduledAt)
+        : isSet(object.scheduled_at)
+        ? globalThis.String(object.scheduled_at)
+        : undefined,
     };
   },
 
@@ -6148,6 +6306,18 @@ export const HomeVisitRecord: MessageFns<HomeVisitRecord> = {
     if (message.updatedAt !== "") {
       obj.updatedAt = message.updatedAt;
     }
+    if (message.visitType !== undefined) {
+      obj.visitType = message.visitType;
+    }
+    if (message.mode !== undefined) {
+      obj.mode = message.mode;
+    }
+    if (message.videoLink !== undefined) {
+      obj.videoLink = message.videoLink;
+    }
+    if (message.scheduledAt !== undefined) {
+      obj.scheduledAt = message.scheduledAt;
+    }
     return obj;
   },
 
@@ -6170,6 +6340,10 @@ export const HomeVisitRecord: MessageFns<HomeVisitRecord> = {
     message.completedAt = object.completedAt ?? undefined;
     message.createdAt = object.createdAt ?? "";
     message.updatedAt = object.updatedAt ?? "";
+    message.visitType = object.visitType ?? undefined;
+    message.mode = object.mode ?? undefined;
+    message.videoLink = object.videoLink ?? undefined;
+    message.scheduledAt = object.scheduledAt ?? undefined;
     return message;
   },
 };
@@ -6332,6 +6506,8 @@ function createBaseUpdateHomeVisitRequest(): UpdateHomeVisitRequest {
     rescheduleReason: undefined,
     cancelledReason: undefined,
     completedAt: undefined,
+    mode: undefined,
+    videoLink: undefined,
   };
 }
 
@@ -6372,6 +6548,12 @@ export const UpdateHomeVisitRequest: MessageFns<UpdateHomeVisitRequest> = {
     }
     if (message.completedAt !== undefined) {
       writer.uint32(98).string(message.completedAt);
+    }
+    if (message.mode !== undefined) {
+      writer.uint32(106).string(message.mode);
+    }
+    if (message.videoLink !== undefined) {
+      writer.uint32(114).string(message.videoLink);
     }
     return writer;
   },
@@ -6485,6 +6667,22 @@ export const UpdateHomeVisitRequest: MessageFns<UpdateHomeVisitRequest> = {
             message.completedAt = reader.string();
             continue;
           }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.mode = reader.string();
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.videoLink = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6547,6 +6745,12 @@ export const UpdateHomeVisitRequest: MessageFns<UpdateHomeVisitRequest> = {
         : isSet(object.completed_at)
         ? globalThis.String(object.completed_at)
         : undefined,
+      mode: isSet(object.mode) ? globalThis.String(object.mode) : undefined,
+      videoLink: isSet(object.videoLink)
+        ? globalThis.String(object.videoLink)
+        : isSet(object.video_link)
+        ? globalThis.String(object.video_link)
+        : undefined,
     };
   },
 
@@ -6588,6 +6792,12 @@ export const UpdateHomeVisitRequest: MessageFns<UpdateHomeVisitRequest> = {
     if (message.completedAt !== undefined) {
       obj.completedAt = message.completedAt;
     }
+    if (message.mode !== undefined) {
+      obj.mode = message.mode;
+    }
+    if (message.videoLink !== undefined) {
+      obj.videoLink = message.videoLink;
+    }
     return obj;
   },
 
@@ -6608,6 +6818,8 @@ export const UpdateHomeVisitRequest: MessageFns<UpdateHomeVisitRequest> = {
     message.rescheduleReason = object.rescheduleReason ?? undefined;
     message.cancelledReason = object.cancelledReason ?? undefined;
     message.completedAt = object.completedAt ?? undefined;
+    message.mode = object.mode ?? undefined;
+    message.videoLink = object.videoLink ?? undefined;
     return message;
   },
 };

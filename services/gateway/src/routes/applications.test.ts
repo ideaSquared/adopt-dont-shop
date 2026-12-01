@@ -967,6 +967,54 @@ describe('applications routes', () => {
       });
     });
 
+    it('POST /:id/home-visit/schedule forwards visitType, mode and videoLink', async () => {
+      mocks.scheduleHomeVisit.mockResolvedValue({ application: SUBMITTED });
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/v1/applications/app-1/home-visit/schedule',
+        headers: STAFF,
+        payload: {
+          scheduledAt: '2026-07-01T10:00:00.000Z',
+          visitType: 'meet_and_greet',
+          mode: 'video',
+          videoLink: 'https://meet.example.org/room/abc',
+        },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(mocks.scheduleHomeVisit.mock.calls[0][0]).toMatchObject({
+        applicationId: 'app-1',
+        visitType: 'meet_and_greet',
+        mode: 'video',
+        videoLink: 'https://meet.example.org/room/abc',
+      });
+    });
+
+    it('PUT forwards mode and video_link as mode / videoLink', async () => {
+      mocks.updateHomeVisit.mockResolvedValue({ visit: { ...VISIT, mode: 'video' } });
+      const res = await app.inject({
+        method: 'PUT',
+        url: '/api/v1/applications/app-1/home-visits/visit-1',
+        headers: STAFF,
+        payload: { mode: 'video', video_link: 'https://meet.example.org/room/abc' },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(mocks.updateHomeVisit.mock.calls[0][0]).toMatchObject({
+        mode: 'video',
+        videoLink: 'https://meet.example.org/room/abc',
+      });
+    });
+
+    it('PUT rejects an oversized video_link at the edge', async () => {
+      const res = await app.inject({
+        method: 'PUT',
+        url: '/api/v1/applications/app-1/home-visits/visit-1',
+        headers: STAFF,
+        payload: { video_link: `https://meet.example.org/${'a'.repeat(2100)}` },
+      });
+      expect(res.statusCode).toBe(400);
+      expect(mocks.updateHomeVisit).not.toHaveBeenCalled();
+    });
+
     it('PUT 500s with a clean message when the service returns no visit', async () => {
       mocks.updateHomeVisit.mockResolvedValue({});
       const res = await app.inject({
