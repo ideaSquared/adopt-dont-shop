@@ -2,13 +2,6 @@ import { globalStyle, style } from '@vanilla-extract/css';
 
 import { vars } from '@adopt-dont-shop/lib.components/theme';
 
-export const pageContainer = style({
-  height: '100%',
-  display: 'flex',
-  flexDirection: 'column',
-  background: vars.background.surface,
-});
-
 export const pageHeader = style({
   padding: `${vars.spacing['4']} ${vars.spacing['5']}`,
   background: vars.background.surface,
@@ -50,6 +43,44 @@ export const chatContainer = style({
       gridTemplateColumns: '1fr',
     },
   },
+});
+
+// Left column: compact Active/Resolved filter above the conversation list.
+export const listColumn = style({
+  display: 'flex',
+  flexDirection: 'column',
+  minHeight: 0,
+  minWidth: 0,
+  background: vars.background.body,
+});
+
+export const listTabs = style({
+  display: 'flex',
+  flexDirection: 'column',
+  flex: 1,
+  minHeight: 0,
+});
+
+globalStyle(`${listTabs} [role='tablist']`, {
+  marginBottom: 0,
+  flexShrink: 0,
+});
+
+globalStyle(`${listTabs} [role='tab']`, {
+  flex: 1,
+  padding: `${vars.spacing['3']} ${vars.spacing['4']}`,
+});
+
+globalStyle(`${listTabs} [role='tabpanel']:not([hidden])`, {
+  display: 'flex',
+  flexDirection: 'column',
+  flex: 1,
+  minHeight: 0,
+});
+
+globalStyle(`${listTabs} [role='tabpanel'] > *`, {
+  flex: 1,
+  minHeight: 0,
 });
 
 export const mobileView = style({

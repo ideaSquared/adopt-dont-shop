@@ -638,3 +638,24 @@ describe('PetFormModal as a dialog', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
+
+describe('PetFormModal — behaviour fields', () => {
+  it('shows compatibility answers as Unknown until chosen, and submits the ticked flags', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((_data: SubmitArg) => Promise.resolve());
+    renderWithProviders(<PetFormModal isOpen={true} onClose={() => {}} onSubmit={onSubmit} />);
+
+    expect(screen.getByLabelText('Good with Dogs')).toHaveTextContent('Unknown');
+    expect(screen.getByLabelText('Energy Level')).toHaveTextContent('Medium');
+
+    await user.type(screen.getByLabelText(/pet name/i), 'Rex');
+    await user.click(screen.getByLabelText('House Trained'));
+    await user.click(screen.getByRole('button', { name: /add pet/i }));
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+    expect(onSubmit.mock.calls[0][0].houseTrained).toBe(true);
+    expect(onSubmit.mock.calls[0][0].goodWithDogs).toBeUndefined();
+  });
+});

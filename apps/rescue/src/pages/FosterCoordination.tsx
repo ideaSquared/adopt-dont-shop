@@ -23,10 +23,18 @@ import {
   type DataTableColumn,
 } from '@adopt-dont-shop/lib.components';
 import { formatDate } from '@adopt-dont-shop/lib.utils';
+import { pageHeaderCard, pageStack } from '../components/shared/page.css';
+import PageSection from '../components/shared/PageSection';
 import * as styles from './FosterCoordination.css';
 
 type StatusFilter = 'all' | 'active' | 'completed';
 const DEFAULT_STATUS_FILTER: StatusFilter = 'active';
+const END_OUTCOME_OPTIONS = [
+  { value: 'return_to_rescue', label: 'Returned to rescue' },
+  { value: 'adopted_by_foster', label: 'Adopted by foster' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
+
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: 'active', label: 'Active' },
   { value: 'completed', label: 'Completed' },
@@ -260,8 +268,9 @@ const FosterCoordination: React.FC = () => {
   }));
 
   return (
-    <div className={styles.pageContainer}>
+    <div className={pageStack}>
       <PageHeader
+        className={pageHeaderCard}
         title="Foster Coordination"
         description="Manage active and historical foster placements for your rescue."
         actions={<Button onClick={() => setShowCreate(true)}>New Placement</Button>}
@@ -277,10 +286,7 @@ const FosterCoordination: React.FC = () => {
         />
       )}
 
-      <div className={styles.filtersContainer}>
-        <div className={styles.filtersHeader}>
-          <h3>Filter Placements</h3>
-        </div>
+      <PageSection title="Filter placements" description="Choose which placements to show.">
         <div className={styles.filtersGrid}>
           <SelectInput
             label="Status"
@@ -292,22 +298,28 @@ const FosterCoordination: React.FC = () => {
             fullWidth
           />
         </div>
-      </div>
+      </PageSection>
 
-      {loading ? (
-        <div className={styles.skeletonStack}>
-          {Array.from({ length: 3 }, (_, i) => (
-            <SkeletonCard key={i} lines={2} />
-          ))}
-        </div>
-      ) : (
-        <DataTable
-          title="Foster placements"
-          columns={placementColumns}
-          rows={placementRows}
-          emptyMessage="No foster placements found."
-        />
-      )}
+      <PageSection
+        title="Foster placements"
+        description="Who is fostering which pet, and for how long."
+      >
+        {loading ? (
+          <div className={styles.skeletonStack}>
+            {Array.from({ length: 3 }, (_, i) => (
+              <SkeletonCard key={i} lines={2} />
+            ))}
+          </div>
+        ) : (
+          <DataTable
+            frameless
+            title="Foster placements"
+            columns={placementColumns}
+            rows={placementRows}
+            emptyMessage="No foster placements found."
+          />
+        )}
+      </PageSection>
 
       <Modal isOpen={showCreate} onClose={() => setShowCreate(false)} title="New Foster Placement">
         <form onSubmit={handleCreate} className={styles.modalForm}>
@@ -328,47 +340,50 @@ const FosterCoordination: React.FC = () => {
                 value={petSearch}
                 onChange={e => setPetSearch(e.target.value)}
               />
-              <select
-                id="foster-pet"
+              <SelectInput
+                data-testid="foster-pet"
+                options={[
+                  {
+                    value: '',
+                    label: petsQuery.isError
+                      ? 'Failed to load pets'
+                      : petsQuery.isPending
+                        ? 'Loading pets...'
+                        : pets.length === 0
+                          ? 'No pets in your rescue'
+                          : filteredPets.length === 0
+                            ? 'No pets match your search'
+                            : `Select a pet (${filteredPets.length} of ${pets.length})`,
+                  },
+                  ...filteredPets.map(pet => ({
+                    value: pet.pet_id,
+                    label: `${pet.name} ${pet.breed ? `(${pet.breed})` : ''}`,
+                  })),
+                ]}
                 value={form.petId}
-                onChange={e => setForm({ ...form, petId: e.target.value })}
+                onChange={next => setForm({ ...form, petId: typeof next === 'string' ? next : '' })}
                 required
-                aria-required={true}
-              >
-                <option value="">
-                  {petsQuery.isError
-                    ? 'Failed to load pets'
-                    : petsQuery.isPending
-                      ? 'Loading pets...'
-                      : pets.length === 0
-                        ? 'No pets in your rescue'
-                        : filteredPets.length === 0
-                          ? 'No pets match your search'
-                          : `Select a pet (${filteredPets.length} of ${pets.length})`}
-                </option>
-                {filteredPets.map(pet => (
-                  <option key={pet.pet_id} value={pet.pet_id}>
-                    {pet.name} {pet.breed ? `(${pet.breed})` : ''}
-                  </option>
-                ))}
-              </select>
+                fullWidth
+              />
             </>
           </FormField>
           <FormField label="Foster user" htmlFor="foster-user">
-            <select
-              id="foster-user"
+            <SelectInput
+              data-testid="foster-user"
+              options={[
+                { value: '', label: '— Select a foster user —' },
+                ...staff.map(member => ({
+                  value: member.userId,
+                  label: `${member.firstName} ${member.lastName} (${member.email})`,
+                })),
+              ]}
               value={form.fosterUserId}
-              onChange={e => setForm({ ...form, fosterUserId: e.target.value })}
+              onChange={next =>
+                setForm({ ...form, fosterUserId: typeof next === 'string' ? next : '' })
+              }
               required
-              aria-required={true}
-            >
-              <option value="">— Select a foster user —</option>
-              {staff.map(s => (
-                <option key={s.userId} value={s.userId}>
-                  {s.firstName} {s.lastName} ({s.email})
-                </option>
-              ))}
-            </select>
+              fullWidth
+            />
           </FormField>
           <FormField label="Start date" htmlFor="foster-start-date">
             <Input
@@ -403,17 +418,18 @@ const FosterCoordination: React.FC = () => {
       >
         <form onSubmit={handleEnd} className={styles.modalForm}>
           <FormField label="Outcome" htmlFor="foster-end-outcome">
-            <select
-              id="foster-end-outcome"
+            <SelectInput
+              data-testid="foster-end-outcome"
+              options={END_OUTCOME_OPTIONS}
               value={endForm.outcome}
-              onChange={e =>
-                setEndForm({ ...endForm, outcome: e.target.value as typeof endForm.outcome })
+              onChange={next =>
+                setEndForm({
+                  ...endForm,
+                  outcome: (typeof next === 'string' ? next : '') as typeof endForm.outcome,
+                })
               }
-            >
-              <option value="return_to_rescue">Returned to rescue</option>
-              <option value="adopted_by_foster">Adopted by foster</option>
-              <option value="cancelled">Cancelled</option>
-            </select>
+              fullWidth
+            />
           </FormField>
           <FormField label="Notes" htmlFor="foster-end-notes">
             <TextArea

@@ -13,11 +13,6 @@ export const petFilterBanner = style({
   background: vars.background.info,
   border: `${vars.border.width.thin} solid ${vars.border.color.info}`,
   borderRadius: vars.border.radius.base,
-  marginBottom: vars.spacing['3'],
   fontSize: vars.typography.size.sm,
   color: vars.text.info,
-});
-
-export const pageContainer = style({
-  width: '100%',
 });

@@ -1,8 +1,10 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Button,
   DataTable,
+  FileUpload,
   Modal,
+  SelectInput,
   toast,
   type DataTableColumn,
   type DataTableRowVariant,
@@ -112,7 +114,6 @@ const PetCsvImportModal: React.FC<Props> = ({ isOpen, rescueId, onClose, onImpor
   const [parsed, setParsed] = useState<ParsedCsv | null>(null);
   const [mapping, setMapping] = useState<ColumnMapping>({});
   const [summary, setSummary] = useState<ImportSummary | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const reset = () => {
     setStep('upload');
@@ -282,40 +283,22 @@ const PetCsvImportModal: React.FC<Props> = ({ isOpen, rescueId, onClose, onImpor
 
         {step === 'upload' && (
           <>
-            <div
-              className={styles.dropZone}
-              role="button"
-              tabIndex={0}
-              onClick={() => fileRef.current?.click()}
-              onKeyDown={e => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  fileRef.current?.click();
+            <FileUpload
+              accept=".csv,text/csv"
+              fullWidth
+              placeholder="Click to upload a CSV"
+              helperText={`First row must be column headers. Required columns: ${IMPORTABLE_FIELDS.filter(
+                f => f.required
+              )
+                .map(f => f.label)
+                .join(', ')}.`}
+              onFilesSelect={files => {
+                const file = files[0];
+                if (file) {
+                  void handleFile(file);
                 }
               }}
-            >
-              <p>
-                <strong>Click to upload a CSV</strong>
-              </p>
-              <p className={styles.helpText}>
-                First row must be column headers. Required columns:{' '}
-                {IMPORTABLE_FIELDS.filter(f => f.required)
-                  .map(f => f.label)
-                  .join(', ')}
-                .
-              </p>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".csv,text/csv"
-                className={styles.hiddenInput}
-                onChange={e => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    void handleFile(file);
-                  }
-                }}
-              />
-            </div>
+            />
             <div className={styles.actionsRow}>
               <Button variant="outline" onClick={handleClose}>
                 Cancel
@@ -337,27 +320,25 @@ const PetCsvImportModal: React.FC<Props> = ({ isOpen, rescueId, onClose, onImpor
                     {field.label}
                     {field.required && <span className={styles.requiredMark}>*</span>}
                   </label>
-                  <select
-                    id={`map-${field.key}`}
-                    className={styles.select}
+                  <SelectInput
+                    data-testid={`map-${field.key}`}
+                    options={[
+                      { value: '', label: '— skip —' },
+                      ...parsed.headers.map(h => ({ value: h, label: h })),
+                    ]}
                     value={mapping[field.key] ?? ''}
-                    onChange={e => {
+                    onChange={next => {
+                      const chosen = typeof next === 'string' ? next : '';
                       const newMapping = { ...mapping };
-                      if (e.target.value === '') {
+                      if (chosen === '') {
                         delete newMapping[field.key as ImportableField];
                       } else {
-                        newMapping[field.key as ImportableField] = e.target.value;
+                        newMapping[field.key as ImportableField] = chosen;
                       }
                       setMapping(newMapping);
                     }}
-                  >
-                    <option value="">— skip —</option>
-                    {parsed.headers.map(h => (
-                      <option key={h} value={h}>
-                        {h}
-                      </option>
-                    ))}
-                  </select>
+                    fullWidth
+                  />
                 </React.Fragment>
               ))}
             </div>

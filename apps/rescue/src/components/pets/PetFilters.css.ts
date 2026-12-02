@@ -37,24 +37,6 @@ export const filtersGrid = style({
 
 export const filterGroup = style({});
 
-globalStyle(`${filterGroup} .label`, {
-  display: 'block',
-  marginBottom: vars.spacing['2'],
-  fontWeight: vars.typography.weight.medium,
-  fontSize: vars.typography.size.sm,
-  color: '#111827',
-});
-
-globalStyle(`${filterGroup} select`, {
-  width: '100%',
-  padding: '0.75rem',
-  border: '1px solid #d1d5db',
-  borderRadius: vars.border.radius.sm,
-  fontSize: vars.typography.size.sm,
-  fontFamily: 'inherit',
-  background: 'white',
-});
-
 export const filterActions = style({
   display: 'flex',
   gap: '0.75rem',

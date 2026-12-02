@@ -52,6 +52,10 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     error: (...args: unknown[]) => toastError(...args),
     success: (...args: unknown[]) => toastSuccess(...args),
   }),
+  FileUpload: ({ onFilesSelect }: { onFilesSelect?: (files: File[]) => void }) => (
+    <input type="file" onChange={e => onFilesSelect?.(Array.from(e.target.files ?? []))} />
+  ),
+  SelectInput: () => null,
   DataTable: ({
     columns,
     rows,

@@ -28,6 +28,7 @@ import PetCsvImportModal from '../components/pets/PetCsvImportModal.tsx';
 import PetBulkActionBar, { type PetBulkAction } from '../components/pets/PetBulkActionBar.tsx';
 import { usePet } from '../hooks/usePet';
 import { useMyRescueId } from '../hooks/useMyRescueId';
+import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import * as styles from './PetManagement.css';
 
 type PetStats = {
@@ -286,8 +287,8 @@ const PetManagement: React.FC = () => {
 
   if (petsQuery.isLoading) {
     return (
-      <Container className={styles.pageContainer}>
-        <PageHeader title="Pet Management" />
+      <Container className={pageStack}>
+        <PageHeader className={pageHeaderCard} title="Pet Management" />
         <PetListSkeleton />
       </Container>
     );
@@ -295,7 +296,7 @@ const PetManagement: React.FC = () => {
 
   if (error && pets.length === 0) {
     return (
-      <Container className={styles.pageContainer}>
+      <Container className={pageStack}>
         <ErrorState
           title="Error Loading Pets"
           message={error}
@@ -311,9 +312,10 @@ const PetManagement: React.FC = () => {
   const visibleError = error !== dismissedError ? error : null;
 
   return (
-    <Container className={styles.pageContainer}>
-      <div className={styles.contentWrapper}>
+    <Container className={pageStack}>
+      <div className={pageStack}>
         <PageHeader
+          className={pageHeaderCard}
           title="Pet Management"
           description="Manage your rescue's pet inventory, medical records, and adoption status."
           actions={

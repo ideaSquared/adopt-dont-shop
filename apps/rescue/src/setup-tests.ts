@@ -356,8 +356,14 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
         ...Array.from({ length: lines }, (_, i) => React.createElement('div', { key: i }))
       )
     ),
-  CheckboxInput: ({ children, ...props }: any) =>
-    React.createElement('input', { type: 'checkbox', ...props }, children),
+  // Mirrors the real CheckboxInput contract: a native checkbox plus a label tied to it by id.
+  CheckboxInput: ({ label, id, children, ...props }: any) =>
+    React.createElement(
+      React.Fragment,
+      null,
+      React.createElement('input', { type: 'checkbox', id, ...props }, children),
+      label ? React.createElement('label', { htmlFor: id }, label) : null
+    ),
   // Mirrors the real FileUpload contract: a labelled file input that rejects files outside
   // `accept` with the same message, then hands the accepted File[] to onFilesSelect.
   FileUpload: ({ label, accept, multiple, disabled, onFilesSelect, onError }: any) =>

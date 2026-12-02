@@ -16,6 +16,15 @@ export const minimalFieldsHint = style({
   lineHeight: 1.5,
 });
 
+// The two yes/no flags sit together on one full-width row, not one per grid cell.
+export const checkboxRow = style({
+  gridColumn: '1 / -1',
+  display: 'flex',
+  flexWrap: 'wrap',
+  columnGap: vars.spacing['5'],
+  rowGap: vars.spacing['2'],
+});
+
 export const formGrid = style({
   display: 'grid',
   gridTemplateColumns: '1fr 1fr',
@@ -70,22 +79,6 @@ globalStyle(
 globalStyle(`${formGroup.classNames.base} textarea`, {
   resize: 'vertical',
   minHeight: '100px',
-});
-
-export const checkboxGroup = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: vars.spacing['2'],
-  marginTop: vars.spacing['2'],
-});
-
-globalStyle(`${checkboxGroup} input[type="checkbox"]`, {
-  width: 'auto',
-});
-
-globalStyle(`${checkboxGroup} label`, {
-  margin: 0,
-  fontWeight: 'normal',
 });
 
 export const modalActions = style({

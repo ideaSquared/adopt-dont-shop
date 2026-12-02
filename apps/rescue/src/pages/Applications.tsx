@@ -10,6 +10,7 @@ import type { ApplicationListItem } from '../types/applications';
 import { buildBulkUpdatePayload, type BulkStageAction } from '../utils/applicationStageTransitions';
 import type { StageAction } from '../types/applicationStages';
 import { Button, PageHeader } from '@adopt-dont-shop/lib.components';
+import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import * as styles from './Applications.css';
 
 const Applications: React.FC = () => {
@@ -192,8 +193,9 @@ const Applications: React.FC = () => {
   };
 
   return (
-    <div className={styles.pageContainer}>
+    <div className={pageStack}>
       <PageHeader
+        className={pageHeaderCard}
         title="Application Management"
         description="Review and process adoption applications."
       />
