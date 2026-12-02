@@ -69,7 +69,9 @@ One page (`src/App.tsx`):
   address (staging sends none), or says none is queued.
 - **Created from this browser**: the list of what this browser created. That
   list is kept in `localStorage` per environment, without passwords, which are shown once in a
-  recipe's result.
+  recipe's result. With two or more records, **Remove everything** asks for confirmation, then
+  runs each delete command one at a time, newest first, dropping each record as it succeeds and
+  ending with one "Removed N, M failed" toast. Records with no delete command are just forgotten.
 - **Copy all logins**: when a result has two or more logins, one button copies them all as plain
   text, one line each (`formatLogins` in `src/utils/format-logins.ts`).
 
