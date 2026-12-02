@@ -31,11 +31,12 @@
     "test:contracts:provider": "vitest run --config vitest.contracts.config.ts --reporter=verbose test/contracts/*.provider.test.ts",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "eslint src test",
-    "lint:fix": "eslint src test --fix",
-    "format": "prettier --write \"{src,test}/**/*.ts\"",
-    "format:check": "prettier --check \"{src,test}/**/*.ts\"",
-    "type-check": "tsc --noEmit -p tsconfig.typecheck.json"
+    "lint": "eslint src test scripts",
+    "lint:fix": "eslint src test scripts --fix",
+    "format": "prettier --write \"{src,test,scripts}/**/*.ts\"",
+    "format:check": "prettier --check \"{src,test,scripts}/**/*.ts\"",
+    "type-check": "tsc --noEmit -p tsconfig.typecheck.json",
+    "openapi:generate": "tsx scripts/generate-openapi.ts"
   },
   "dependencies": {
     "@adopt-dont-shop/config-secrets": "workspace:*",

@@ -317,6 +317,18 @@ jobs:
         if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
         run: pnpm check:proto-fresh
 
+      # packages/lib.api/openapi/gateway.json is generated from the gateway's
+      # route schemas, and the frontend's typed client is generated from it.
+      # Regenerate into a tmpdir and diff, so a route schema change that wasn't
+      # followed by `pnpm openapi:generate` fails here. The generator imports
+      # the gateway, so its dist-only workspace deps (lib.types, lib.validation,
+      # lib.av-scan) are built first.
+      - name: Verify committed OpenAPI spec is in sync with the gateway routes
+        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        run: |
+          pnpm exec turbo build --filter=@adopt-dont-shop/service.gateway^...
+          pnpm check:openapi-fresh
+
       # deploy.yml rolls images out in gRPC call order (servers before their
       # callers, scripts/deploy-plan.mjs), so while a deploy is in progress
       # old callers talk to new servers. That only works if every .proto
