@@ -4,7 +4,12 @@ import { resolve } from 'path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-import { getDevProxy, getLibraryAliases, skipNodeModules } from '../../vite.shared.config';
+import {
+  getDevProxy,
+  getLibraryAliases,
+  PWA_NAVIGATE_FALLBACK_DENYLIST,
+  skipNodeModules,
+} from '../../vite.shared.config';
 
 export default defineConfig(({ mode }) => {
   // Development aliases for all libraries to use source files directly
@@ -45,6 +50,8 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           navigateFallback: '/index.html',
+          // Let Cloudflare Access's /cdn-cgi/ sign-in callbacks reach the network.
+          navigateFallbackDenylist: PWA_NAVIGATE_FALLBACK_DENYLIST,
           runtimeCaching: [
             {
               urlPattern: ({ url }: { url: URL }) =>
