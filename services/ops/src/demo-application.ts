@@ -67,7 +67,7 @@ export const validateDeleteApplicationRequest = (request: JsonObject): void => {
 };
 
 // Re-throw a step failure with a cleanup hint for what was already created.
-const withCleanup = async <T>(cleanup: string, step: () => Promise<T>): Promise<T> => {
+export const withCleanup = async <T>(cleanup: string, step: () => Promise<T>): Promise<T> => {
   try {
     return await step();
   } catch (err) {
