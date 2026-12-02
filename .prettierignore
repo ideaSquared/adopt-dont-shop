@@ -33,6 +33,10 @@ yarn-error.log*
 # packages/proto (format globs are narrowed to hand-written src/*.ts).
 packages/proto/src/generated/
 
+# Gateway OpenAPI spec, written by `pnpm openapi:generate` and diffed verbatim by
+# `pnpm check:openapi-fresh`; reformatting it would make the drift check fail.
+packages/lib.api/openapi/
+
 # Package manager files
 package-lock.json
 yarn.lock

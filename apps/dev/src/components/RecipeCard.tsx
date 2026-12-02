@@ -21,12 +21,20 @@ type RecipeCardProps = {
   // The ops catalog's pet-list command, or null when it offers none.
   petList: Command | null;
   onCreated: (record: CreatedRecord) => void;
+  canReadEmail: boolean;
 };
 
 type Planned = { args: Record<string, unknown>; warnings: string[] };
 
 // One demo recipe: what it makes and why, its fields, a preview, then create.
-export const RecipeCard = ({ command, defaults, rescues, petList, onCreated }: RecipeCardProps) => {
+export const RecipeCard = ({
+  command,
+  defaults,
+  rescues,
+  petList,
+  onCreated,
+  canReadEmail,
+}: RecipeCardProps) => {
   const idPrefix = useId();
   const guide = guideFor(command);
   const [edited, setEdited] = useState<FormValues>({});
@@ -182,7 +190,9 @@ export const RecipeCard = ({ command, defaults, rescues, petList, onCreated }: R
         </section>
       )}
 
-      {result !== null && <RecipeResult label='Result' result={result} />}
+      {result !== null && (
+        <RecipeResult label='Result' result={result} canReadEmail={canReadEmail} />
+      )}
     </article>
   );
 };

@@ -68,6 +68,9 @@ One page (`src/App.tsx`):
   known it stays a text input. A `petId` field becomes a select of the chosen rescue's pets
   (plus "Any pet") when the catalog offers `pets.list` with a `rescueIdFilter` field; it is loaded
   with a read-only `run`, and the field stays a text input if that is not offered or fails.
+- **Latest email**: a button on each login and on each email in the created list, shown when the
+  catalog offers `demo.latest-email`. It lists the links of the latest email queued for that
+  address (staging sends none), or says none is queued.
 - **Created from this browser**: the list of what this browser created. That
   list is kept in `localStorage` per environment, without passwords, which are shown once in a
   recipe's result.

@@ -5,15 +5,22 @@ import { useState } from 'react';
 import * as styles from '../App.css';
 import { useInvoke } from '../hooks/useOps';
 import type { CreatedRecord } from '../utils/created-store';
+import { LatestEmail } from './LatestEmail';
 
 type CreatedListProps = {
   environment: string;
   records: CreatedRecord[];
   onRemoved: (id: string) => void;
+  canReadEmail: boolean;
 };
 
 // What this browser created, with the delete command that removes it.
-export const CreatedList = ({ environment, records, onRemoved }: CreatedListProps) => {
+export const CreatedList = ({
+  environment,
+  records,
+  onRemoved,
+  canReadEmail,
+}: CreatedListProps) => {
   const invoke = useInvoke();
   const [removing, setRemoving] = useState<string | null>(null);
 
@@ -65,8 +72,9 @@ export const CreatedList = ({ environment, records, onRemoved }: CreatedListProp
               {record.emails.length > 0 && (
                 <ul aria-label={`${record.label} logins`} className={styles.emails}>
                   {record.emails.map(email => (
-                    <li key={email} className={styles.code}>
-                      {email}
+                    <li key={email}>
+                      <span className={styles.code}>{email}</span>
+                      {canReadEmail && <LatestEmail email={email} />}
                     </li>
                   ))}
                 </ul>
