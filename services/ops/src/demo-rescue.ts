@@ -64,6 +64,87 @@ const SAMPLE_PETS = [
 
 const AGE_GROUPS = ['PET_AGE_GROUP_YOUNG', 'PET_AGE_GROUP_ADULT', 'PET_AGE_GROUP_SENIOR'] as const;
 
+export type SamplePet = {
+  readonly name: string;
+  readonly type: string;
+  readonly gender: string;
+  readonly size: string;
+  readonly ageGroup: string;
+  readonly ageYears?: number;
+};
+
+// The default sample: five fixed pets, then repeats of them numbered.
+const defaultSample = (i: number): SamplePet => {
+  const sample = SAMPLE_PETS[i % SAMPLE_PETS.length];
+  return {
+    ...sample,
+    name: i < SAMPLE_PETS.length ? sample.name : `${sample.name} ${i + 1}`,
+    ageGroup: AGE_GROUPS[i % AGE_GROUPS.length],
+  };
+};
+
+const VARIED_NAMES = [
+  'Biscuit',
+  'Luna',
+  'Bramble',
+  'Otis',
+  'Pepper',
+  'Maple',
+  'Juniper',
+  'Rocket',
+  'Nutmeg',
+  'Willow',
+  'Ziggy',
+  'Clover',
+  'Mochi',
+  'Hazel',
+  'Archie',
+  'Poppy',
+  'Basil',
+  'Sage',
+  'Teddy',
+  'Olive',
+  'Finn',
+  'Daisy',
+  'Waffles',
+  'Pickle',
+] as const;
+const VARIED_TYPES = [
+  'PET_TYPE_DOG',
+  'PET_TYPE_CAT',
+  'PET_TYPE_RABBIT',
+  'PET_TYPE_SMALL_MAMMAL',
+  'PET_TYPE_BIRD',
+] as const;
+const VARIED_GENDERS = ['PET_GENDER_MALE', 'PET_GENDER_FEMALE', 'PET_GENDER_UNKNOWN'] as const;
+const VARIED_SIZES = [
+  'PET_SIZE_EXTRA_SMALL',
+  'PET_SIZE_SMALL',
+  'PET_SIZE_MEDIUM',
+  'PET_SIZE_LARGE',
+  'PET_SIZE_EXTRA_LARGE',
+] as const;
+const VARIED_AGES = [
+  { ageGroup: 'PET_AGE_GROUP_BABY', ageYears: 0 },
+  { ageGroup: 'PET_AGE_GROUP_YOUNG', ageYears: 1 },
+  { ageGroup: 'PET_AGE_GROUP_ADULT', ageYears: 4 },
+  { ageGroup: 'PET_AGE_GROUP_SENIOR', ageYears: 9 },
+] as const;
+
+// Sample number `n` of a large run: each attribute cycles at its own period
+// (5, 3, 5 shifted every 5, 4) so filters and search see many combinations, and
+// every name is unique across the run.
+export const variedSample = (n: number): SamplePet => {
+  const base = VARIED_NAMES[n % VARIED_NAMES.length];
+  return {
+    name: n < VARIED_NAMES.length ? base : `${base} ${Math.floor(n / VARIED_NAMES.length) + 1}`,
+    type: VARIED_TYPES[n % VARIED_TYPES.length],
+    gender: VARIED_GENDERS[n % VARIED_GENDERS.length],
+    size: VARIED_SIZES[(n + Math.floor(n / VARIED_SIZES.length)) % VARIED_SIZES.length],
+    ...VARIED_AGES[n % VARIED_AGES.length],
+  };
+};
+
 const CreateRequestSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   petCount: z.number().int().min(0).max(MAX_PETS).optional(),
@@ -150,12 +231,14 @@ export const createSamplePets = async (
     readonly created: readonly string[];
     readonly tags?: readonly string[];
     readonly cleanup?: string;
+    // Pet number i of the run; defaults to the five fixed sample pets.
+    readonly sample?: (i: number) => SamplePet;
   }
 ): Promise<string[]> => {
-  const { rescueId, count, created, tags, cleanup } = options;
+  const { rescueId, count, created, tags, cleanup, sample: sampleAt = defaultSample } = options;
   return Array.from({ length: count }, (_, i) => i).reduce<Promise<string[]>>(async (soFar, i) => {
     const ids = await soFar;
-    const sample = SAMPLE_PETS[i % SAMPLE_PETS.length];
+    const { name, type, gender, size, ageGroup, ageYears } = sampleAt(i);
     const pet = await withCreated(
       [...created, ...ids.map(p => `pet ${p}`)],
       () =>
@@ -163,11 +246,12 @@ export const createSamplePets = async (
           'pets.Create',
           {
             rescueId,
-            name: i < SAMPLE_PETS.length ? sample.name : `${sample.name} ${i + 1}`,
-            type: sample.type,
-            gender: sample.gender,
-            size: sample.size,
-            ageGroup: AGE_GROUPS[i % AGE_GROUPS.length],
+            name,
+            type,
+            gender,
+            size,
+            ageGroup,
+            ...(ageYears === undefined ? {} : { ageYears }),
             shortDescription: 'A demo pet for testing.',
             ...(tags === undefined ? {} : { tagsJson: JSON.stringify(tags) }),
           },
@@ -180,16 +264,26 @@ export const createSamplePets = async (
   }, Promise.resolve([]));
 };
 
-export const createDemoRescue = async (
-  request: JsonObject,
-  call: CallDownstream
-): Promise<JsonObject> => {
-  const input = parseRequest(CreateRequestSchema, request);
+export type VerifiedDemoRescue = {
+  readonly rescueId: string;
+  readonly rescueName: string;
+  readonly ownerUserId: string;
+  readonly ownerEmail: string;
+  readonly ownerPassword: string;
+  // What was made, for a caller's failure hint if a later step fails.
+  readonly created: readonly string[];
+};
+
+// An active owner and a verified rescue, no pets: the steps `create-rescue`
+// and `create-volume` share.
+export const createVerifiedRescue = async (
+  call: CallDownstream,
+  name?: string
+): Promise<VerifiedDemoRescue> => {
   const id = randomString(ALPHANUMERIC, 10);
   const email = `demo-${id}@example.com`;
   const password = generatePassword();
-  const rescueName = input.name ?? `Demo Rescue ${id.slice(0, 6)}`;
-  const petCount = input.petCount ?? DEFAULT_PETS;
+  const rescueName = name ?? `Demo Rescue ${id.slice(0, 6)}`;
   const created: string[] = [];
 
   const registered = await call(
@@ -257,14 +351,35 @@ export const createDemoRescue = async (
     )
   );
 
-  const petIds = await createSamplePets(call, { rescueId, count: petCount, created });
-
   return {
     rescueId,
     rescueName,
     ownerUserId,
     ownerEmail: email,
     ownerPassword: password,
+    created,
+  };
+};
+
+export const createDemoRescue = async (
+  request: JsonObject,
+  call: CallDownstream
+): Promise<JsonObject> => {
+  const input = parseRequest(CreateRequestSchema, request);
+  const rescue = await createVerifiedRescue(call, input.name);
+  const petIds = await createSamplePets(call, {
+    rescueId: rescue.rescueId,
+    count: input.petCount ?? DEFAULT_PETS,
+    created: rescue.created,
+  });
+  const { rescueId, rescueName, ownerUserId, ownerEmail, ownerPassword } = rescue;
+
+  return {
+    rescueId,
+    rescueName,
+    ownerUserId,
+    ownerEmail,
+    ownerPassword,
     petIds,
     nextSteps: `Sign in to the rescue app with this email and password. Remove it later with \`pnpm ops demo delete-rescue ${rescueId}\`.`,
   };

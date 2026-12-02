@@ -199,6 +199,42 @@ export interface DeleteKitResponse {
   deactivatedUserIds: string[];
 }
 
+export interface CreateVolumeRequest {
+  /** Rescues to create, 1 to 10. Defaults to 3. */
+  rescueCount?:
+    | number
+    | undefined;
+  /** Sample pets in each rescue, 1 to 50. Defaults to 40. */
+  petsPerRescue?: number | undefined;
+}
+
+export interface CreateVolumeResponse {
+  /** Every rescue's id, comma-separated, so one value feeds delete-volume. */
+  rescueIds: string;
+  rescueCount: number;
+  petCount: number;
+  /**
+   * The first rescue's owner login only. A generated demo-<id>@example.com
+   * address, not a real person's; service.ops shows both once, in the execute
+   * result only.
+   */
+  ownerEmail: string;
+  ownerPassword: string;
+  /** Where to sign in and the delete-volume command that removes it all. */
+  nextSteps: string;
+}
+
+export interface DeleteVolumeRequest {
+  /** The rescues CreateVolume made, 1 to 10. */
+  rescueIds: string[];
+}
+
+export interface DeleteVolumeResponse {
+  rescueIds: string[];
+  deletedPetCount: number;
+  deactivatedUserCount: number;
+}
+
 export interface LatestEmailRequest {
   /** The address the email was for. */
   toEmail: string;
@@ -2570,6 +2606,458 @@ export const DeleteKitResponse: MessageFns<DeleteKitResponse> = {
   },
 };
 
+function createBaseCreateVolumeRequest(): CreateVolumeRequest {
+  return { rescueCount: undefined, petsPerRescue: undefined };
+}
+
+export const CreateVolumeRequest: MessageFns<CreateVolumeRequest> = {
+  encode(message: CreateVolumeRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueCount !== undefined) {
+      writer.uint32(8).uint32(message.rescueCount);
+    }
+    if (message.petsPerRescue !== undefined) {
+      writer.uint32(16).uint32(message.petsPerRescue);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateVolumeRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateVolumeRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.rescueCount = reader.uint32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.petsPerRescue = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateVolumeRequest {
+    return {
+      rescueCount: isSet(object.rescueCount)
+        ? globalThis.Number(object.rescueCount)
+        : isSet(object.rescue_count)
+        ? globalThis.Number(object.rescue_count)
+        : undefined,
+      petsPerRescue: isSet(object.petsPerRescue)
+        ? globalThis.Number(object.petsPerRescue)
+        : isSet(object.pets_per_rescue)
+        ? globalThis.Number(object.pets_per_rescue)
+        : undefined,
+    };
+  },
+
+  toJSON(message: CreateVolumeRequest): unknown {
+    const obj: any = {};
+    if (message.rescueCount !== undefined) {
+      obj.rescueCount = Math.round(message.rescueCount);
+    }
+    if (message.petsPerRescue !== undefined) {
+      obj.petsPerRescue = Math.round(message.petsPerRescue);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateVolumeRequest>, I>>(base?: I): CreateVolumeRequest {
+    return CreateVolumeRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateVolumeRequest>, I>>(object: I): CreateVolumeRequest {
+    const message = createBaseCreateVolumeRequest();
+    message.rescueCount = object.rescueCount ?? undefined;
+    message.petsPerRescue = object.petsPerRescue ?? undefined;
+    return message;
+  },
+};
+
+function createBaseCreateVolumeResponse(): CreateVolumeResponse {
+  return { rescueIds: "", rescueCount: 0, petCount: 0, ownerEmail: "", ownerPassword: "", nextSteps: "" };
+}
+
+export const CreateVolumeResponse: MessageFns<CreateVolumeResponse> = {
+  encode(message: CreateVolumeResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueIds !== "") {
+      writer.uint32(10).string(message.rescueIds);
+    }
+    if (message.rescueCount !== 0) {
+      writer.uint32(16).uint32(message.rescueCount);
+    }
+    if (message.petCount !== 0) {
+      writer.uint32(24).uint32(message.petCount);
+    }
+    if (message.ownerEmail !== "") {
+      writer.uint32(34).string(message.ownerEmail);
+    }
+    if (message.ownerPassword !== "") {
+      writer.uint32(42).string(message.ownerPassword);
+    }
+    if (message.nextSteps !== "") {
+      writer.uint32(50).string(message.nextSteps);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateVolumeResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateVolumeResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueIds = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.rescueCount = reader.uint32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.petCount = reader.uint32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.ownerEmail = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.ownerPassword = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.nextSteps = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateVolumeResponse {
+    return {
+      rescueIds: isSet(object.rescueIds)
+        ? globalThis.String(object.rescueIds)
+        : isSet(object.rescue_ids)
+        ? globalThis.String(object.rescue_ids)
+        : "",
+      rescueCount: isSet(object.rescueCount)
+        ? globalThis.Number(object.rescueCount)
+        : isSet(object.rescue_count)
+        ? globalThis.Number(object.rescue_count)
+        : 0,
+      petCount: isSet(object.petCount)
+        ? globalThis.Number(object.petCount)
+        : isSet(object.pet_count)
+        ? globalThis.Number(object.pet_count)
+        : 0,
+      ownerEmail: isSet(object.ownerEmail)
+        ? globalThis.String(object.ownerEmail)
+        : isSet(object.owner_email)
+        ? globalThis.String(object.owner_email)
+        : "",
+      ownerPassword: isSet(object.ownerPassword)
+        ? globalThis.String(object.ownerPassword)
+        : isSet(object.owner_password)
+        ? globalThis.String(object.owner_password)
+        : "",
+      nextSteps: isSet(object.nextSteps)
+        ? globalThis.String(object.nextSteps)
+        : isSet(object.next_steps)
+        ? globalThis.String(object.next_steps)
+        : "",
+    };
+  },
+
+  toJSON(message: CreateVolumeResponse): unknown {
+    const obj: any = {};
+    if (message.rescueIds !== "") {
+      obj.rescueIds = message.rescueIds;
+    }
+    if (message.rescueCount !== 0) {
+      obj.rescueCount = Math.round(message.rescueCount);
+    }
+    if (message.petCount !== 0) {
+      obj.petCount = Math.round(message.petCount);
+    }
+    if (message.ownerEmail !== "") {
+      obj.ownerEmail = message.ownerEmail;
+    }
+    if (message.ownerPassword !== "") {
+      obj.ownerPassword = message.ownerPassword;
+    }
+    if (message.nextSteps !== "") {
+      obj.nextSteps = message.nextSteps;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateVolumeResponse>, I>>(base?: I): CreateVolumeResponse {
+    return CreateVolumeResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateVolumeResponse>, I>>(object: I): CreateVolumeResponse {
+    const message = createBaseCreateVolumeResponse();
+    message.rescueIds = object.rescueIds ?? "";
+    message.rescueCount = object.rescueCount ?? 0;
+    message.petCount = object.petCount ?? 0;
+    message.ownerEmail = object.ownerEmail ?? "";
+    message.ownerPassword = object.ownerPassword ?? "";
+    message.nextSteps = object.nextSteps ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteVolumeRequest(): DeleteVolumeRequest {
+  return { rescueIds: [] };
+}
+
+export const DeleteVolumeRequest: MessageFns<DeleteVolumeRequest> = {
+  encode(message: DeleteVolumeRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.rescueIds) {
+      writer.uint32(10).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteVolumeRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteVolumeRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteVolumeRequest {
+    return {
+      rescueIds: globalThis.Array.isArray(object?.rescueIds)
+        ? object.rescueIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.rescue_ids)
+        ? object.rescue_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: DeleteVolumeRequest): unknown {
+    const obj: any = {};
+    if (message.rescueIds?.length) {
+      obj.rescueIds = message.rescueIds;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteVolumeRequest>, I>>(base?: I): DeleteVolumeRequest {
+    return DeleteVolumeRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteVolumeRequest>, I>>(object: I): DeleteVolumeRequest {
+    const message = createBaseDeleteVolumeRequest();
+    message.rescueIds = object.rescueIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseDeleteVolumeResponse(): DeleteVolumeResponse {
+  return { rescueIds: [], deletedPetCount: 0, deactivatedUserCount: 0 };
+}
+
+export const DeleteVolumeResponse: MessageFns<DeleteVolumeResponse> = {
+  encode(message: DeleteVolumeResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.rescueIds) {
+      writer.uint32(10).string(v!);
+    }
+    if (message.deletedPetCount !== 0) {
+      writer.uint32(16).uint32(message.deletedPetCount);
+    }
+    if (message.deactivatedUserCount !== 0) {
+      writer.uint32(24).uint32(message.deactivatedUserCount);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteVolumeResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteVolumeResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueIds.push(reader.string());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.deletedPetCount = reader.uint32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.deactivatedUserCount = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteVolumeResponse {
+    return {
+      rescueIds: globalThis.Array.isArray(object?.rescueIds)
+        ? object.rescueIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.rescue_ids)
+        ? object.rescue_ids.map((e: any) => globalThis.String(e))
+        : [],
+      deletedPetCount: isSet(object.deletedPetCount)
+        ? globalThis.Number(object.deletedPetCount)
+        : isSet(object.deleted_pet_count)
+        ? globalThis.Number(object.deleted_pet_count)
+        : 0,
+      deactivatedUserCount: isSet(object.deactivatedUserCount)
+        ? globalThis.Number(object.deactivatedUserCount)
+        : isSet(object.deactivated_user_count)
+        ? globalThis.Number(object.deactivated_user_count)
+        : 0,
+    };
+  },
+
+  toJSON(message: DeleteVolumeResponse): unknown {
+    const obj: any = {};
+    if (message.rescueIds?.length) {
+      obj.rescueIds = message.rescueIds;
+    }
+    if (message.deletedPetCount !== 0) {
+      obj.deletedPetCount = Math.round(message.deletedPetCount);
+    }
+    if (message.deactivatedUserCount !== 0) {
+      obj.deactivatedUserCount = Math.round(message.deactivatedUserCount);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteVolumeResponse>, I>>(base?: I): DeleteVolumeResponse {
+    return DeleteVolumeResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteVolumeResponse>, I>>(object: I): DeleteVolumeResponse {
+    const message = createBaseDeleteVolumeResponse();
+    message.rescueIds = object.rescueIds?.map((e) => e) || [];
+    message.deletedPetCount = object.deletedPetCount ?? 0;
+    message.deactivatedUserCount = object.deactivatedUserCount ?? 0;
+    return message;
+  },
+};
+
 function createBaseLatestEmailRequest(): LatestEmailRequest {
   return { toEmail: "" };
 }
@@ -2898,6 +3386,35 @@ export const DemoServiceService = {
     responseDeserialize: (value: Buffer): DeleteKitResponse => DeleteKitResponse.decode(value),
   },
   /**
+   * Create several verified rescues, each with many varied sample pets, to
+   * test pagination, search and performance. Only the first rescue's owner
+   * login is returned (once), to keep the result small.
+   */
+  createVolume: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/CreateVolume" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CreateVolumeRequest): Buffer => Buffer.from(CreateVolumeRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateVolumeRequest => CreateVolumeRequest.decode(value),
+    responseSerialize: (value: CreateVolumeResponse): Buffer =>
+      Buffer.from(CreateVolumeResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateVolumeResponse => CreateVolumeResponse.decode(value),
+  },
+  /**
+   * Remove rescues made by CreateVolume, one at a time, as DeleteRescue does.
+   * Refuses any rescue that is not a demo rescue.
+   */
+  deleteVolume: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/DeleteVolume" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DeleteVolumeRequest): Buffer => Buffer.from(DeleteVolumeRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteVolumeRequest => DeleteVolumeRequest.decode(value),
+    responseSerialize: (value: DeleteVolumeResponse): Buffer =>
+      Buffer.from(DeleteVolumeResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteVolumeResponse => DeleteVolumeResponse.decode(value),
+  },
+  /**
    * Show the links from the most recent email queued for an address. Staging
    * sends no email, so this is how a tester follows a verification, reset or
    * invitation link. Changes nothing.
@@ -2965,6 +3482,17 @@ export interface DemoServiceServer extends UntypedServiceImplementation {
    * generated demo address.
    */
   deleteKit: handleUnaryCall<DeleteKitRequest, DeleteKitResponse>;
+  /**
+   * Create several verified rescues, each with many varied sample pets, to
+   * test pagination, search and performance. Only the first rescue's owner
+   * login is returned (once), to keep the result small.
+   */
+  createVolume: handleUnaryCall<CreateVolumeRequest, CreateVolumeResponse>;
+  /**
+   * Remove rescues made by CreateVolume, one at a time, as DeleteRescue does.
+   * Refuses any rescue that is not a demo rescue.
+   */
+  deleteVolume: handleUnaryCall<DeleteVolumeRequest, DeleteVolumeResponse>;
   /**
    * Show the links from the most recent email queued for an address. Staging
    * sends no email, so this is how a tester follows a verification, reset or
@@ -3164,6 +3692,45 @@ export interface DemoServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: DeleteKitResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Create several verified rescues, each with many varied sample pets, to
+   * test pagination, search and performance. Only the first rescue's owner
+   * login is returned (once), to keep the result small.
+   */
+  createVolume(
+    request: CreateVolumeRequest,
+    callback: (error: ServiceError | null, response: CreateVolumeResponse) => void,
+  ): ClientUnaryCall;
+  createVolume(
+    request: CreateVolumeRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateVolumeResponse) => void,
+  ): ClientUnaryCall;
+  createVolume(
+    request: CreateVolumeRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateVolumeResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Remove rescues made by CreateVolume, one at a time, as DeleteRescue does.
+   * Refuses any rescue that is not a demo rescue.
+   */
+  deleteVolume(
+    request: DeleteVolumeRequest,
+    callback: (error: ServiceError | null, response: DeleteVolumeResponse) => void,
+  ): ClientUnaryCall;
+  deleteVolume(
+    request: DeleteVolumeRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteVolumeResponse) => void,
+  ): ClientUnaryCall;
+  deleteVolume(
+    request: DeleteVolumeRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteVolumeResponse) => void,
   ): ClientUnaryCall;
   /**
    * Show the links from the most recent email queued for an address. Staging
