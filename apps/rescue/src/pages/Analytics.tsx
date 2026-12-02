@@ -18,6 +18,7 @@ import {
   type DateRangeValue,
 } from '@adopt-dont-shop/lib.components';
 import { ChartColumnIncreasing, ChartPie, CircleCheck, TrendingUp, Users } from 'lucide-react';
+import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import * as styles from './Analytics.css';
 
 // Analytics Components
@@ -218,8 +219,9 @@ const Analytics: React.FC = () => {
   };
 
   return (
-    <div className={styles.pageContainer}>
+    <div className={pageStack}>
       <PageHeader
+        className={pageHeaderCard}
         title="Analytics & Reporting"
         description="Comprehensive insights into your rescue's performance and operations"
         actions={

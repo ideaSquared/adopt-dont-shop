@@ -29,15 +29,6 @@ export const stepActive = style({
   fontWeight: vars.typography.weight.semibold,
 });
 
-export const dropZone = style({
-  border: `${vars.border.width.base} dashed ${vars.border.color.strong}`,
-  borderRadius: vars.border.radius.base,
-  padding: vars.spacing['5'],
-  textAlign: 'center',
-  cursor: 'pointer',
-  background: vars.background.muted,
-});
-
 export const mappingGrid = style({
   display: 'grid',
   gridTemplateColumns: '1fr 1fr',
@@ -53,13 +44,6 @@ export const fieldLabel = style({
 export const requiredMark = style({
   color: vars.text.danger,
   marginLeft: vars.spacing['1'],
-});
-
-export const select = style({
-  padding: vars.spacing['2'],
-  borderRadius: vars.border.radius.base,
-  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
-  width: '100%',
 });
 
 export const errorList = style({
@@ -103,15 +87,6 @@ export const warning = style({
   borderRadius: vars.border.radius.base,
   fontSize: vars.typography.size.sm,
   color: vars.colors.warningTextEmphasis,
-});
-
-export const helpText = style({
-  fontSize: vars.typography.size.sm,
-  color: vars.text.secondary,
-});
-
-export const hiddenInput = style({
-  display: 'none',
 });
 
 export const stepDescription = style({

@@ -1,28 +1,5 @@
-import { globalStyle, style } from '@vanilla-extract/css';
+import { style } from '@vanilla-extract/css';
 import { vars } from '@adopt-dont-shop/lib.components/theme';
-
-export const pageContainer = style({
-  padding: vars.spacing['4'],
-});
-
-export const filtersContainer = style({
-  margin: `${vars.spacing['3']} 0`,
-  padding: vars.spacing['3'],
-  background: vars.background.surface,
-  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
-  borderRadius: vars.border.radius.base,
-});
-
-export const filtersHeader = style({
-  marginBottom: vars.spacing['3'],
-});
-
-globalStyle(`${filtersHeader} h3`, {
-  margin: 0,
-  color: vars.text.primary,
-  fontSize: vars.typography.size.xl,
-  fontWeight: vars.typography.weight.semibold,
-});
 
 export const filtersGrid = style({
   display: 'grid',

@@ -8,7 +8,6 @@ export const container = style({
   padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   background: vars.background.muted,
   borderRadius: vars.border.radius.sm,
-  marginBottom: vars.spacing['3'],
   flexWrap: 'wrap',
 });
 

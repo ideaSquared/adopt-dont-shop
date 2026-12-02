@@ -10,7 +10,6 @@ export const container = style({
   gap: vars.spacing['3'],
   background: vars.background.muted,
   borderRadius: vars.border.radius.sm,
-  marginBottom: vars.spacing['3'],
 });
 
 export const item = style({

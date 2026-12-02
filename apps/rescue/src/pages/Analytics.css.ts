@@ -2,12 +2,6 @@ import { globalStyle, style } from '@vanilla-extract/css';
 
 import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
-export const pageContainer = style({
-  maxWidth: '100%',
-  margin: 0,
-  padding: 0,
-});
-
 export const headerActions = style({
   display: 'flex',
   alignItems: 'center',
@@ -31,14 +25,12 @@ export const metricsGrid = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
   gap: vars.spacing['4'],
-  marginBottom: vars.spacing['5'],
 });
 
 export const chartsGrid = style({
   display: 'grid',
   gridTemplateColumns: '1fr',
   gap: vars.spacing['4'],
-  marginBottom: vars.spacing['5'],
 });
 
 export const twoColumnGrid = style({

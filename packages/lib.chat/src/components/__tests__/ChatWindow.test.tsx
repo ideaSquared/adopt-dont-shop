@@ -42,6 +42,16 @@ describe('ChatWindow header', () => {
     );
   });
 
+  it('shows app-supplied header actions next to the conversation title', () => {
+    renderWithChatContext(<ChatWindow headerActions={<button>Mark resolved</button>} />, {
+      value: buildChatContextValue({
+        activeConversation: buildTestConversation({ rescueName: 'Paws Rescue' }),
+      }),
+    });
+
+    expect(screen.getByRole('button', { name: 'Mark resolved' })).toBeInTheDocument();
+  });
+
   it('describes a conversation with no pet as general', () => {
     renderWithChatContext(<ChatWindow />, {
       value: buildChatContextValue({

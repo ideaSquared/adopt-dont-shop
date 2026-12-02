@@ -15,6 +15,8 @@ import { useAuth, useHasPermission } from '@adopt-dont-shop/lib.auth';
 import { STAFF_CREATE, STAFF_DELETE, STAFF_UPDATE } from '@adopt-dont-shop/lib.permissions';
 import { InvitationPayload, type PendingInvitation } from '@adopt-dont-shop/lib.invitations';
 import { invitationService } from '../services/libraryServices';
+import { pageHeaderCard, pageStack } from '../components/shared/page.css';
+import PageSection from '../components/shared/PageSection';
 import * as styles from './StaffManagement.css';
 
 const NO_INVITATIONS: PendingInvitation[] = [];
@@ -194,16 +196,17 @@ const StaffManagement: React.FC = () => {
 
   if (error) {
     return (
-      <div className={styles.pageContainer}>
-        <PageHeader title="Staff" />
+      <div className={pageStack}>
+        <PageHeader className={pageHeaderCard} title="Staff" />
         <ErrorState title="Unable to Load Staff" message={error} onRetry={refetch} />
       </div>
     );
   }
 
   return (
-    <div className={styles.pageContainer}>
+    <div className={pageStack}>
       <PageHeader
+        className={pageHeaderCard}
         title="Staff"
         description="Invite people to help at your rescue, or remove people who no longer need access."
         actions={
@@ -222,32 +225,34 @@ const StaffManagement: React.FC = () => {
         }
       />
 
-      <div className={styles.pageContent}>
-        {pendingInvitations.length > 0 && (
-          <div className={styles.section}>
-            <h2>Pending Invitations</h2>
-            <PendingInvitations
-              invitations={pendingInvitations}
-              loading={invitationsLoading}
-              onCancel={canDeleteStaff ? handleCancelInvitation : undefined}
-              canCancel={canDeleteStaff}
-            />
-          </div>
-        )}
-
-        <div className={styles.section}>
-          <h2>Your team</h2>
-          <StaffList
-            staff={staff}
-            loading={loading}
-            onEdit={canEditStaff ? setEditingStaff : undefined}
-            onRemove={canDeleteStaff ? handleRemoveStaff : undefined}
-            canEdit={canEditStaff}
-            canRemove={canDeleteStaff}
-            currentUserId={user?.userId}
+      {pendingInvitations.length > 0 && (
+        <PageSection
+          title="Pending Invitations"
+          description="People you have invited who have not joined yet."
+        >
+          <PendingInvitations
+            invitations={pendingInvitations}
+            loading={invitationsLoading}
+            onCancel={canDeleteStaff ? handleCancelInvitation : undefined}
+            canCancel={canDeleteStaff}
           />
-        </div>
-      </div>
+        </PageSection>
+      )}
+
+      <PageSection
+        title="Your team"
+        description="Everyone who currently has access to your rescue."
+      >
+        <StaffList
+          staff={staff}
+          loading={loading}
+          onEdit={canEditStaff ? setEditingStaff : undefined}
+          onRemove={canDeleteStaff ? handleRemoveStaff : undefined}
+          canEdit={canEditStaff}
+          canRemove={canDeleteStaff}
+          currentUserId={user?.userId}
+        />
+      </PageSection>
 
       {showInviteModal && (
         <InviteStaffModal

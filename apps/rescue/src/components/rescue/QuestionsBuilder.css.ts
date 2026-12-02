@@ -184,26 +184,6 @@ export const formGroupFullWidth = style({
   gridColumn: '1 / -1',
 });
 
-export const label = style({
-  fontSize: vars.typography.size.sm,
-  fontWeight: vars.typography.weight.medium,
-  color: vars.text.primary,
-});
-
-export const select = style({
-  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
-  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
-  borderRadius: vars.border.radius.base,
-  fontSize: vars.typography.size.sm,
-  color: vars.text.primary,
-  background: vars.background.surface,
-  ':focus-visible': {
-    outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-    outlineOffset: vars.border.focusOffset,
-    borderColor: vars.border.color.focus,
-  },
-});
-
 export const formActions = style({
   display: 'flex',
   justifyContent: 'flex-end',

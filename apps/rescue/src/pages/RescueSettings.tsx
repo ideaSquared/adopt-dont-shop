@@ -10,6 +10,7 @@ import RescueProfileForm from '../components/rescue/RescueProfileForm';
 import AdoptionPolicyForm from '../components/rescue/AdoptionPolicyForm';
 import QuestionsBuilder from '../components/rescue/QuestionsBuilder';
 import type { RescueProfile, AdoptionPolicy } from '../types/rescue';
+import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import * as styles from './RescueSettings.css';
 
 type TabType = 'profile' | 'policies' | 'questions';
@@ -159,7 +160,7 @@ const RescueSettings: React.FC = () => {
 
   if (loading) {
     return (
-      <div className={styles.pageContainer}>
+      <div className={pageStack}>
         <SettingsFormSkeleton />
       </div>
     );
@@ -167,8 +168,9 @@ const RescueSettings: React.FC = () => {
 
   if (error) {
     return (
-      <div className={styles.pageContainer}>
+      <div className={pageStack}>
         <PageHeader
+          className={pageHeaderCard}
           title="Rescue Settings"
           description="Configure your rescue profile, adoption policies, and application questions."
         />
@@ -179,8 +181,9 @@ const RescueSettings: React.FC = () => {
 
   if (permissionsLoading) {
     return (
-      <div className={styles.pageContainer}>
+      <div className={pageStack}>
         <PageHeader
+          className={pageHeaderCard}
           title="Rescue Settings"
           description="Configure your rescue profile, adoption policies, and application questions."
         />
@@ -191,8 +194,9 @@ const RescueSettings: React.FC = () => {
 
   if (!canEdit) {
     return (
-      <div className={styles.pageContainer}>
+      <div className={pageStack}>
         <PageHeader
+          className={pageHeaderCard}
           title="Rescue Settings"
           description="Configure your rescue profile, adoption policies, and application questions."
         />
@@ -205,13 +209,15 @@ const RescueSettings: React.FC = () => {
   }
 
   return (
-    <div className={styles.pageContainer}>
+    <div className={pageStack}>
       <PageHeader
+        className={pageHeaderCard}
         title="Rescue Settings"
         description="Configure your rescue profile, adoption policies, and application questions."
       />
 
       <Tabs
+        className={styles.settingsTabs}
         value={activeTab}
         onChange={id => setActiveTab(parseTabFromHash(id))}
         aria-label="Rescue settings sections"

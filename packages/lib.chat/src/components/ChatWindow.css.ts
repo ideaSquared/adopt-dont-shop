@@ -86,6 +86,13 @@ globalStyle(`${conversationInfo} p`, {
   fontWeight: '500',
 });
 
+export const headerActions = style({
+  flexShrink: 0,
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0.5rem',
+});
+
 export const chatBody = style({
   flex: '1',
   display: 'flex',

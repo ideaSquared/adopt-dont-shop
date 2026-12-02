@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Button, FormField, Input } from '@adopt-dont-shop/lib.components';
+import { Button, FormField, Input, SelectInput } from '@adopt-dont-shop/lib.components';
 import * as styles from './PetFilters.css';
 
 interface PetFiltersProps {
@@ -17,6 +17,62 @@ interface PetFiltersProps {
 }
 
 const DEBOUNCE_MS = 300;
+
+const FILTER_SELECTS = {
+  type: {
+    label: 'Pet Type',
+    options: [
+      { value: '', label: 'All Types' },
+      { value: 'dog', label: 'Dogs' },
+      { value: 'cat', label: 'Cats' },
+      { value: 'rabbit', label: 'Rabbits' },
+      { value: 'bird', label: 'Birds' },
+      { value: 'other', label: 'Other' },
+    ],
+  },
+  status: {
+    label: 'Status',
+    options: [
+      { value: '', label: 'All Statuses' },
+      { value: 'available', label: 'Available' },
+      { value: 'pending', label: 'Pending' },
+      { value: 'adopted', label: 'Adopted' },
+      { value: 'foster', label: 'Foster' },
+      { value: 'medical_hold', label: 'Medical Hold' },
+      { value: 'behavioral_hold', label: 'Behavioral Hold' },
+      { value: 'not_available', label: 'Not Available' },
+    ],
+  },
+  size: {
+    label: 'Size',
+    options: [
+      { value: '', label: 'All Sizes' },
+      { value: 'small', label: 'Small' },
+      { value: 'medium', label: 'Medium' },
+      { value: 'large', label: 'Large' },
+      { value: 'extra_large', label: 'Extra Large' },
+    ],
+  },
+  ageGroup: {
+    label: 'Age Group',
+    options: [
+      { value: '', label: 'All Ages' },
+      { value: 'young', label: 'Young' },
+      { value: 'adult', label: 'Adult' },
+      { value: 'senior', label: 'Senior' },
+    ],
+  },
+  gender: {
+    label: 'Gender',
+    options: [
+      { value: '', label: 'All Genders' },
+      { value: 'male', label: 'Male' },
+      { value: 'female', label: 'Female' },
+    ],
+  },
+} as const;
+
+type FilterSelectField = keyof typeof FILTER_SELECTS;
 
 const PetFilters: React.FC<PetFiltersProps> = ({ filters, onFilterChange, onClearFilters }) => {
   // Local state for text inputs so we can debounce them
@@ -65,6 +121,20 @@ const PetFilters: React.FC<PetFiltersProps> = ({ filters, onFilterChange, onClea
       }
     };
   }, []);
+  const renderFilterSelect = (field: FilterSelectField) => (
+    <div className={styles.filterGroup}>
+      <FormField label={FILTER_SELECTS[field].label} htmlFor={`pet-filter-${field}`}>
+        <SelectInput
+          data-testid={`pet-filter-${field}`}
+          options={[...FILTER_SELECTS[field].options]}
+          value={filters[field]}
+          onChange={next => onFilterChange(field, typeof next === 'string' ? next : '')}
+          fullWidth
+        />
+      </FormField>
+    </div>
+  );
+
   return (
     <div className={styles.filtersContainer}>
       <div className={styles.filtersHeader}>
@@ -84,60 +154,11 @@ const PetFilters: React.FC<PetFiltersProps> = ({ filters, onFilterChange, onClea
           </FormField>
         </div>
 
-        <div className={styles.filterGroup}>
-          <label className="label" htmlFor="pet-filter-type">
-            Pet Type
-          </label>
-          <select
-            id="pet-filter-type"
-            value={filters.type}
-            onChange={e => onFilterChange('type', e.target.value)}
-          >
-            <option value="">All Types</option>
-            <option value="dog">Dogs</option>
-            <option value="cat">Cats</option>
-            <option value="rabbit">Rabbits</option>
-            <option value="bird">Birds</option>
-            <option value="other">Other</option>
-          </select>
-        </div>
+        {renderFilterSelect('type')}
 
-        <div className={styles.filterGroup}>
-          <label className="label" htmlFor="pet-filter-status">
-            Status
-          </label>
-          <select
-            id="pet-filter-status"
-            value={filters.status}
-            onChange={e => onFilterChange('status', e.target.value)}
-          >
-            <option value="">All Statuses</option>
-            <option value="available">Available</option>
-            <option value="pending">Pending</option>
-            <option value="adopted">Adopted</option>
-            <option value="foster">Foster</option>
-            <option value="medical_hold">Medical Hold</option>
-            <option value="behavioral_hold">Behavioral Hold</option>
-            <option value="not_available">Not Available</option>
-          </select>
-        </div>
+        {renderFilterSelect('status')}
 
-        <div className={styles.filterGroup}>
-          <label className="label" htmlFor="pet-filter-size">
-            Size
-          </label>
-          <select
-            id="pet-filter-size"
-            value={filters.size}
-            onChange={e => onFilterChange('size', e.target.value)}
-          >
-            <option value="">All Sizes</option>
-            <option value="small">Small</option>
-            <option value="medium">Medium</option>
-            <option value="large">Large</option>
-            <option value="extra_large">Extra Large</option>
-          </select>
-        </div>
+        {renderFilterSelect('size')}
 
         <div className={styles.filterGroup}>
           <FormField label="Breed" htmlFor="pet-filter-breed">
@@ -151,36 +172,9 @@ const PetFilters: React.FC<PetFiltersProps> = ({ filters, onFilterChange, onClea
           </FormField>
         </div>
 
-        <div className={styles.filterGroup}>
-          <label className="label" htmlFor="pet-filter-ageGroup">
-            Age Group
-          </label>
-          <select
-            id="pet-filter-ageGroup"
-            value={filters.ageGroup}
-            onChange={e => onFilterChange('ageGroup', e.target.value)}
-          >
-            <option value="">All Ages</option>
-            <option value="young">Young</option>
-            <option value="adult">Adult</option>
-            <option value="senior">Senior</option>
-          </select>
-        </div>
+        {renderFilterSelect('ageGroup')}
 
-        <div className={styles.filterGroup}>
-          <label className="label" htmlFor="pet-filter-gender">
-            Gender
-          </label>
-          <select
-            id="pet-filter-gender"
-            value={filters.gender}
-            onChange={e => onFilterChange('gender', e.target.value)}
-          >
-            <option value="">All Genders</option>
-            <option value="male">Male</option>
-            <option value="female">Female</option>
-          </select>
-        </div>
+        {renderFilterSelect('gender')}
       </div>
 
       <div className={styles.filterActions}>
