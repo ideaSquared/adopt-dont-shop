@@ -4,11 +4,16 @@ import { globalStyle, style } from '@vanilla-extract/css';
 export const styledCard = style({
   padding: 0,
   overflow: 'hidden',
-  transition: 'all 0.2s ease',
-  border: '1px solid #e5e7eb',
+  transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   ':hover': {
     transform: 'translateY(-2px)',
-    boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)',
+    boxShadow: vars.shadows.lg,
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': {
+      transition: 'none',
+    },
   },
 });
 
@@ -16,7 +21,7 @@ export const petImageContainer = style({
   position: 'relative',
   width: '100%',
   height: '200px',
-  background: '#f3f4f6',
+  background: vars.background.muted,
   overflow: 'hidden',
 });
 
@@ -27,30 +32,30 @@ export const placeholderImage = style({
   alignItems: 'center',
   justifyContent: 'center',
   fontSize: vars.typography.size['5xl'],
-  color: '#9ca3af',
-  background: 'linear-gradient(135deg, #f9fafb, #f3f4f6)',
+  color: vars.text.muted,
+  background: vars.background.muted,
 });
 
 export const statusBadgeContainer = style({
   position: 'absolute',
-  top: '0.75rem',
-  right: '0.75rem',
+  top: vars.spacing['2'],
+  right: vars.spacing['2'],
 });
 
 // ADS-646: bulk-select checkbox overlay in the top-left of the card image.
 export const selectCheckboxLabel = style({
   position: 'absolute',
-  top: '0.75rem',
-  left: '0.75rem',
-  zIndex: 2,
+  top: vars.spacing['2'],
+  left: vars.spacing['2'],
+  zIndex: vars.zIndex.docked,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
   width: '1.75rem',
   height: '1.75rem',
-  background: 'rgba(255, 255, 255, 0.9)',
+  background: vars.background.surface,
   borderRadius: vars.border.radius.sm,
-  border: '1px solid #d1d5db',
+  border: `${vars.border.width.thin} solid ${vars.border.color.strong}`,
   cursor: 'pointer',
 });
 
@@ -67,15 +72,16 @@ export const inlineStatusSrOnly = style({
   width: '1px',
   height: '1px',
   padding: 0,
-  margin: '-1px',
+  margin: 0,
   overflow: 'hidden',
-  clip: 'rect(0,0,0,0)',
+  clip: 'rect(0, 0, 0, 0)',
+  clipPath: 'inset(50%)',
   whiteSpace: 'nowrap',
   border: 0,
 });
 
 export const petContent = style({
-  padding: '1.25rem',
+  padding: vars.spacing['4'],
 });
 
 export const petHeader = style({
@@ -84,16 +90,16 @@ export const petHeader = style({
 
 globalStyle(`${petHeader} .pet-info`, {
   fontSize: vars.typography.size.sm,
-  color: '#6b7280',
+  color: vars.text.secondary,
   margin: 0,
 });
 
 globalStyle(`${petHeader} h3`, {
   fontSize: vars.typography.size.xl,
   fontWeight: vars.typography.weight.semibold,
-  color: '#111827',
+  color: vars.text.primary,
   margin: `0 0 ${vars.spacing['1']} 0`,
-  lineHeight: '1.2',
+  lineHeight: vars.typography.lineHeight.tight,
 });
 
 export const petDetails = style({
@@ -108,16 +114,16 @@ globalStyle(`${petDetails} .detail-item`, {
   display: 'flex',
   justifyContent: 'space-between',
   padding: `${vars.spacing['1']} 0`,
-  borderBottom: '1px solid #f3f4f6',
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
 });
 
 globalStyle(`${petDetails} .detail-item .label`, {
-  color: '#6b7280',
+  color: vars.text.secondary,
   fontWeight: vars.typography.weight.medium,
 });
 
 globalStyle(`${petDetails} .detail-item .value`, {
-  color: '#111827',
+  color: vars.text.primary,
 });
 
 export const petDescription = style({
@@ -126,8 +132,8 @@ export const petDescription = style({
 
 globalStyle(`${petDescription} p`, {
   fontSize: vars.typography.size.sm,
-  color: '#6b7280',
-  lineHeight: '1.4',
+  color: vars.text.secondary,
+  lineHeight: vars.typography.lineHeight.normal,
   margin: 0,
   overflow: 'hidden',
   display: '-webkit-box',
@@ -177,5 +183,5 @@ globalStyle(
 
 export const deleteWarning = style({
   marginBottom: vars.spacing['3'],
-  color: '#666',
+  color: vars.text.secondary,
 });

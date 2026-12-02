@@ -22,16 +22,21 @@ export const svgContainer = style({
   maxWidth: '280px',
   maxHeight: '280px',
   transform: 'rotate(-90deg)',
-  filter: 'drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1))',
+  filter: `drop-shadow(0 2px 4px ${vars.border.color.muted})`,
 });
 
 export const donutSegment = style({
   cursor: 'pointer',
-  transition: 'all 0.3s ease',
+  transition: `opacity ${vars.transitions.base}, filter ${vars.transitions.base}`,
   transformOrigin: 'center',
   ':hover': {
     opacity: 0.8,
     filter: 'brightness(1.1)',
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': {
+      transition: 'none',
+    },
   },
 });
 
@@ -49,40 +54,45 @@ export const centerLabel = style({
 });
 
 export const centerValue = style({
-  fontSize: '2rem',
+  fontSize: vars.typography.size['3xl'],
   fontWeight: vars.typography.weight.bold,
-  color: '#111827',
-  lineHeight: '1',
+  color: vars.text.primary,
+  lineHeight: vars.typography.lineHeight.none,
 });
 
 export const centerText = style({
   fontSize: vars.typography.size.sm,
-  color: '#6b7280',
+  color: vars.text.secondary,
   marginTop: vars.spacing['1'],
 });
 
 export const legend = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const legendItem = recipe({
   base: {
     display: 'flex',
     alignItems: 'center',
-    gap: '0.75rem',
-    padding: '0.75rem',
+    gap: vars.spacing['2'],
+    padding: vars.spacing['2'],
     borderRadius: vars.border.radius.base,
     cursor: 'pointer',
-    transition: 'all 0.2s ease',
+    transition: `background-color ${vars.transitions.fast}`,
     ':hover': {
-      background: '#f9fafb',
+      background: vars.background.muted,
+    },
+    '@media': {
+      '(prefers-reduced-motion: reduce)': {
+        transition: 'none',
+      },
     },
   },
   variants: {
     active: {
-      true: { background: '#f9fafb' },
+      true: { background: vars.background.muted },
       false: { background: 'transparent' },
     },
   },
@@ -94,7 +104,7 @@ export const legendItem = recipe({
 export const colorDot = style({
   width: '12px',
   height: '12px',
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   flexShrink: 0,
 });
 
@@ -106,7 +116,7 @@ export const legendLabel = style({
 export const legendName = style({
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.medium,
-  color: '#111827',
+  color: vars.text.primary,
   whiteSpace: 'nowrap',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
@@ -117,11 +127,11 @@ export const legendValue = style({
   alignItems: 'center',
   gap: vars.spacing['2'],
   fontSize: vars.typography.size.xs,
-  color: '#6b7280',
-  marginTop: '0.125rem',
+  color: vars.text.secondary,
+  marginTop: vars.spacing['1'],
 });
 
 export const percentage = style({
   fontWeight: vars.typography.weight.semibold,
-  color: '#111827',
+  color: vars.text.primary,
 });

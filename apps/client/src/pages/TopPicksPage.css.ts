@@ -11,7 +11,7 @@ export const container = style({
 export const grid = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-  gap: '1.25rem',
+  gap: vars.spacing['4'],
 });
 
 export const card = style({
@@ -20,15 +20,21 @@ export const card = style({
   overflow: 'hidden',
   padding: 0,
   cursor: 'pointer',
-  transition: 'transform 150ms ease, box-shadow 150ms ease',
+  transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
   selectors: {
     '&:hover': {
       transform: 'translateY(-3px)',
-      boxShadow: '0 10px 24px rgba(0,0,0,0.08)',
+      boxShadow: vars.shadows.lg,
     },
     '&:focus-visible': {
-      outline: `2px solid ${vars.colors.primary}`,
-      outlineOffset: '2px',
+      outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
+      outlineOffset: vars.border.focusOffset,
+    },
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': {
+      transition: 'none',
+      selectors: { '&:hover': { transform: 'none' } },
     },
   },
 });
@@ -60,23 +66,23 @@ export const placeholder = style({
 
 export const scoreBadge = style({
   position: 'absolute',
-  top: '0.75rem',
-  right: '0.75rem',
+  top: vars.spacing['3'],
+  right: vars.spacing['3'],
   background: vars.colors.success,
   color: vars.text.inverse,
-  padding: '0.35rem 0.75rem',
-  borderRadius: '999px',
-  fontSize: '0.8rem',
+  padding: `${vars.spacing['1']} ${vars.spacing['3']}`,
+  borderRadius: vars.border.radius.pill,
+  fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.bold,
-  letterSpacing: '0.02em',
-  boxShadow: '0 2px 6px rgba(0,0,0,0.18)',
+  letterSpacing: vars.typography.letterSpacing.wide,
+  boxShadow: vars.shadows.base,
   display: 'inline-flex',
   alignItems: 'center',
-  gap: '0.3rem',
+  gap: vars.spacing['1'],
 });
 
 export const body = style({
-  padding: '1rem 1.1rem 1.1rem',
+  padding: vars.spacing['3'],
   display: 'flex',
   flexDirection: 'column',
   gap: vars.spacing['2'],
@@ -94,8 +100,8 @@ export const name = style({
 export const meta = style({
   display: 'flex',
   flexWrap: 'wrap',
-  gap: '0.35rem 0.6rem',
-  fontSize: '0.85rem',
+  gap: `${vars.spacing['1']} ${vars.spacing['2']}`,
+  fontSize: vars.typography.size.sm,
   color: vars.text.secondary,
   margin: 0,
 });
@@ -105,7 +111,7 @@ export const metaDot = style({
 });
 
 export const rescue = style({
-  fontSize: '0.8rem',
+  fontSize: vars.typography.size.xs,
   color: vars.text.tertiary,
   margin: 0,
 });
@@ -119,12 +125,12 @@ export const emptyWrap = style({
   maxWidth: '520px',
   margin: `${vars.spacing['7']} auto`,
   textAlign: 'center',
-  padding: '2.5rem 2rem',
+  padding: vars.spacing['5'],
 });
 
 export const emptyIcon = style({
   fontSize: vars.typography.size['5xl'],
-  marginBottom: '0.75rem',
+  marginBottom: vars.spacing['3'],
 });
 
 globalStyle(`${emptyWrap} h2`, {
@@ -134,5 +140,5 @@ globalStyle(`${emptyWrap} h2`, {
 
 globalStyle(`${emptyWrap} p`, {
   color: vars.text.tertiary,
-  marginBottom: '1.25rem',
+  marginBottom: vars.spacing['4'],
 });

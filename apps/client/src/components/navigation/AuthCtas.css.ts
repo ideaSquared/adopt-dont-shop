@@ -8,7 +8,7 @@ export const row = style({
 });
 
 export const ghostLink = style({
-  color: '#fff',
+  color: vars.onMedia.text,
   textDecoration: 'none',
   padding: `${vars.spacing['2']} ${vars.spacing['2']}`,
   borderRadius: vars.border.radius.base,
@@ -16,17 +16,20 @@ export const ghostLink = style({
   fontSize: vars.typography.size.sm,
   transition: `background ${vars.transitions.fast}`,
   ':hover': {
-    background: 'rgba(255, 255, 255, 0.12)',
+    background: vars.onMedia.surfaceSubtle,
   },
   ':focus-visible': {
-    outline: '2px solid rgba(255, 255, 255, 0.8)',
-    outlineOffset: '2px',
+    outline: `${vars.border.width.base} solid ${vars.onMedia.textMuted}`,
+    outlineOffset: vars.border.focusOffset,
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 
 export const solidLink = style({
   color: vars.colors.primaryActive,
-  background: '#fff',
+  background: vars.background.surface,
   textDecoration: 'none',
   padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   borderRadius: vars.border.radius.base,
@@ -38,7 +41,10 @@ export const solidLink = style({
     boxShadow: vars.shadows.base,
   },
   ':focus-visible': {
-    outline: '2px solid rgba(255, 255, 255, 0.8)',
-    outlineOffset: '2px',
+    outline: `${vars.border.width.base} solid ${vars.onMedia.textMuted}`,
+    outlineOffset: vars.border.focusOffset,
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });

@@ -6,6 +6,7 @@ import {
   STAGE_ACTIONS,
   StageAction,
 } from '../../types/applicationStages';
+import { vars } from '@adopt-dont-shop/lib.components/theme';
 import * as styles from './StageTransitionModal.css';
 
 type Choice = { value: string; label: string };
@@ -126,14 +127,16 @@ const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
         <div className={styles.stageDisplay}>
           <div
             className={styles.stageBox}
-            style={{ background: STAGE_CONFIG[currentStage]?.color || '#9ca3af' }}
+            style={{ background: STAGE_CONFIG[currentStage]?.color || vars.gray['400'] }}
           >
             {STAGE_CONFIG[currentStage]?.emoji} {STAGE_CONFIG[currentStage]?.label}
           </div>
           <div className={styles.arrow}>→</div>
           <div
             className={styles.stageBox}
-            style={{ background: STAGE_CONFIG[selectedAction.nextStage]?.color || '#9ca3af' }}
+            style={{
+              background: STAGE_CONFIG[selectedAction.nextStage]?.color || vars.gray['400'],
+            }}
           >
             {STAGE_CONFIG[selectedAction.nextStage]?.emoji}{' '}
             {STAGE_CONFIG[selectedAction.nextStage]?.label}

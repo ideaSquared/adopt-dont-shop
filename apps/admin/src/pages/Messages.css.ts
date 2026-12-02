@@ -12,7 +12,7 @@ export const statsGrid = style({
 export const messagePreview = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.375rem',
+  gap: vars.spacing['1'],
   maxWidth: '400px',
 });
 
@@ -31,7 +31,7 @@ globalStyle(`${messageParticipants} svg`, {
 });
 
 export const messageSubject = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
@@ -40,7 +40,7 @@ export const messageSubject = style({
 
 export const messageMeta = style({
   display: 'flex',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   fontSize: vars.typography.size.xs,
   color: vars.text.muted,
 });
@@ -70,7 +70,7 @@ export const actionButtons = style({
 export const statusDotActive = style({
   width: '8px',
   height: '8px',
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   background: vars.colors.success,
   flexShrink: 0,
 });
@@ -78,7 +78,7 @@ export const statusDotActive = style({
 export const statusDotFlagged = style({
   width: '8px',
   height: '8px',
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   background: vars.colors.warning,
   flexShrink: 0,
 });
@@ -86,7 +86,7 @@ export const statusDotFlagged = style({
 export const statusDotArchived = style({
   width: '8px',
   height: '8px',
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   background: vars.text.muted,
   flexShrink: 0,
 });
@@ -94,7 +94,7 @@ export const statusDotArchived = style({
 export const statusDotDefault = style({
   width: '8px',
   height: '8px',
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   background: vars.text.tertiary,
   flexShrink: 0,
 });

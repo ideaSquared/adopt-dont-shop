@@ -5,13 +5,13 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 export const userInfo = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const userDetails = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.125rem',
+  gap: vars.spacing['1'],
 });
 
 export const userName = style({
@@ -20,6 +20,6 @@ export const userName = style({
 });
 
 export const userEmail = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
 });

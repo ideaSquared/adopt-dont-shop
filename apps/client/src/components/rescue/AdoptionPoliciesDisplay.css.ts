@@ -31,7 +31,7 @@ export const requirementsGrid = style({
 export const requirementItem = style({
   display: 'flex',
   alignItems: 'flex-start',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   padding: vars.spacing['3'],
   background: vars.background.surface,
   borderRadius: vars.border.radius.base,
@@ -42,13 +42,12 @@ globalStyle(`${requirementItem} .icon`, {
   height: '20px',
   color: vars.colors.successHover,
   flexShrink: 0,
-  marginTop: '2px',
 });
 
 globalStyle(`${requirementItem} .text`, {
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.secondary,
-  lineHeight: 1.4,
+  lineHeight: vars.typography.lineHeight.normal,
 });
 
 export const feeRange = style({
@@ -103,9 +102,9 @@ globalStyle(`${listSection} ul`, {
 globalStyle(`${listSection} li`, {
   display: 'flex',
   alignItems: 'flex-start',
-  gap: '0.75rem',
-  padding: '0.75rem 0',
-  borderBottom: `1px solid ${vars.border.color.muted}`,
+  gap: vars.spacing['2'],
+  padding: `${vars.spacing['2']} 0`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
 });
 
 globalStyle(`${listSection} li:last-child`, {
@@ -116,15 +115,15 @@ globalStyle(`${listSection} li .bullet`, {
   width: '6px',
   height: '6px',
   background: vars.colors.primaryHover,
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   flexShrink: 0,
   marginTop: vars.spacing['2'],
 });
 
 globalStyle(`${listSection} li .text`, {
-  fontSize: '0.95rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.secondary,
-  lineHeight: 1.6,
+  lineHeight: vars.typography.lineHeight.relaxed,
 });
 
 export const policyDetailSection = style({
@@ -135,13 +134,13 @@ globalStyle(`${policyDetailSection} h3`, {
   fontSize: vars.typography.size.lg,
   fontWeight: vars.typography.weight.semibold,
   color: vars.text.primary,
-  margin: '0 0 0.75rem 0',
+  margin: `0 0 ${vars.spacing['2']} 0`,
 });
 
 globalStyle(`${policyDetailSection} p`, {
-  fontSize: '0.95rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.secondary,
-  lineHeight: 1.6,
+  lineHeight: vars.typography.lineHeight.relaxed,
   margin: 0,
   padding: vars.spacing['3'],
   background: vars.background.surface,
@@ -168,6 +167,6 @@ globalStyle(`${emptyState} h3`, {
 });
 
 globalStyle(`${emptyState} p`, {
-  fontSize: '0.95rem',
+  fontSize: vars.typography.size.sm,
   margin: 0,
 });

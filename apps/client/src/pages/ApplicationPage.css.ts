@@ -1,12 +1,12 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const container = style({
   maxWidth: '800px',
   margin: '0 auto',
   padding: vars.spacing['5'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       padding: vars.spacing['3'],
     },
   },

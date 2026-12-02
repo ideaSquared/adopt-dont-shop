@@ -14,11 +14,11 @@ export const rescueName = style({
 });
 
 export const rescueDetail = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
   display: 'flex',
   alignItems: 'center',
-  gap: '0.375rem',
+  gap: vars.spacing['1'],
 });
 
 globalStyle(`${rescueDetail} svg`, {

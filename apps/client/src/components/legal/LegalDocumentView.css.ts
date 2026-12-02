@@ -1,8 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { vars } from '@adopt-dont-shop/lib.components/theme';
-
-const DESKTOP = 'screen and (min-width: 1024px)';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const page = style({
   paddingTop: vars.spacing['5'],
@@ -29,7 +27,7 @@ export const documentNav = style({
 
 export const documentNavLink = style({
   padding: `${vars.spacing['1']} ${vars.spacing['3']}`,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.pill,
   color: vars.text.secondary,
   fontSize: vars.typography.size.sm,
@@ -46,8 +44,8 @@ export const documentNavLink = style({
       color: vars.background.body,
     },
     '&:focus-visible': {
-      outline: `2px solid ${vars.border.color.focus}`,
-      outlineOffset: '2px',
+      outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
+      outlineOffset: vars.border.focusOffset,
     },
   },
 });
@@ -57,7 +55,7 @@ export const layout = style({
   gridTemplateColumns: 'minmax(0, 1fr)',
   gap: vars.spacing['5'],
   '@media': {
-    [DESKTOP]: {
+    [media.up('lg')]: {
       gridTemplateColumns: '260px minmax(0, 1fr)',
       gap: vars.spacing['7'],
       alignItems: 'start',
@@ -67,11 +65,11 @@ export const layout = style({
 
 export const toc = style({
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   padding: vars.spacing['3'],
   '@media': {
-    [DESKTOP]: {
+    [media.up('lg')]: {
       position: 'sticky',
       top: vars.spacing['5'],
       maxHeight: `calc(100vh - ${vars.spacing['7']})`,
@@ -87,8 +85,8 @@ export const tocSummary = style({
   fontWeight: vars.typography.weight.semibold,
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.border.color.focus}`,
-      outlineOffset: '2px',
+      outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
+      outlineOffset: vars.border.focusOffset,
     },
   },
 });
@@ -116,8 +114,8 @@ export const tocLink = style({
       color: vars.text.primary,
     },
     '&:focus-visible': {
-      outline: `2px solid ${vars.border.color.focus}`,
-      outlineOffset: '2px',
+      outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
+      outlineOffset: vars.border.focusOffset,
     },
   },
 });
@@ -139,7 +137,7 @@ export const article = style({
 globalStyle(`${article} h2`, {
   margin: `${vars.spacing['7']} 0 ${vars.spacing['3']}`,
   paddingTop: vars.spacing['4'],
-  borderTop: `1px solid ${vars.border.color.default}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   fontSize: vars.typography.size.xl,
   fontWeight: vars.typography.weight.semibold,
   lineHeight: vars.typography.lineHeight.snug,
@@ -179,11 +177,11 @@ globalStyle(`${article} a`, {
 globalStyle(`${article} a:hover`, { color: vars.text.linkHover });
 
 globalStyle(`${article} code`, {
-  padding: '0.1em 0.35em',
+  padding: `0 ${vars.spacing['1']}`,
   background: vars.background.muted,
   borderRadius: vars.border.radius.sm,
   fontFamily: vars.typography.family.mono,
-  fontSize: '0.9em',
+  fontSize: vars.typography.size.sm,
   overflowWrap: 'anywhere',
 });
 
@@ -191,14 +189,14 @@ globalStyle(`${article} blockquote`, {
   margin: `0 0 ${vars.spacing['3']}`,
   padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   background: vars.background.muted,
-  borderLeft: `3px solid ${vars.border.color.strong}`,
+  borderLeft: `${vars.border.width.base} solid ${vars.border.color.strong}`,
   borderRadius: vars.border.radius.base,
 });
 
 globalStyle(`${article} [data-legal-table]`, {
   margin: `0 0 ${vars.spacing['4']}`,
   overflowX: 'auto',
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
 });
 
@@ -214,7 +212,7 @@ globalStyle(`${article} th, ${article} td`, {
   padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   textAlign: 'left',
   verticalAlign: 'top',
-  borderBottom: `1px solid ${vars.border.color.default}`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 globalStyle(`${article} th`, {

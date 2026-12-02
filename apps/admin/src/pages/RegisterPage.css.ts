@@ -6,7 +6,7 @@ export const loginPrompt = style({
   textAlign: 'center',
   marginTop: vars.spacing['4'],
   paddingTop: vars.spacing['4'],
-  borderTop: `1px solid ${vars.border.color.default}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 globalStyle(`${loginPrompt} p`, {
@@ -27,7 +27,7 @@ globalStyle(`${loginPrompt} a:hover`, {
 export const helperText = style({
   fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
-  lineHeight: 1.4,
+  lineHeight: vars.typography.lineHeight.snug,
 });
 
 globalStyle(`${helperText} strong`, {

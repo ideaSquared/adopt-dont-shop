@@ -5,7 +5,7 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 export const helperText = style({
   fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
-  lineHeight: 1.4,
+  lineHeight: vars.typography.lineHeight.normal,
   marginTop: vars.spacing['2'],
 });
 
@@ -17,5 +17,5 @@ export const manageCookies = style({
   textAlign: 'center',
   marginTop: vars.spacing['3'],
   paddingTop: vars.spacing['3'],
-  borderTop: `1px solid ${vars.border.color.default}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });

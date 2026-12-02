@@ -36,13 +36,17 @@ import { recipe } from '@vanilla-extract/recipes';
 | Brand colours | `vars.colors.*`                                    | `primary`, `primaryHover`, `secondary`, `danger`, `success`, `warning`, `info`                                                                                                        |
 | Color states  | `vars.colors.{name}Hover`, `{name}Active`          | `vars.colors.primaryHover`                                                                                                                                                            |
 | Color subtle  | `vars.colors.{name}BgSubtle`, `{name}BorderSubtle` | `vars.colors.primaryBgSubtle`                                                                                                                                                         |
+| On media      | `vars.onMedia.*`                                   | `text`, `textMuted`, `surfaceSubtle`, `surface`, `scrimSubtle`, `scrim`, `scrimStrong` — fixed, never flip by theme                                                                   |
+| Brand fixed   | `vars.brandFixed.*`                                | `primary`, `primaryHover`, `primaryActive`, `primaryDeep`, `accentGold` — fixed roses for fixed-colour bands                                                                          |
+| Chart series  | `vars.chart['1'…'8']`                              | categorical data colours; in SVG use `style={{ fill }}`                                                                                                                               |
+| Sizes         | `vars.size.*`                                      | `touchTarget` (44px), `topNav` (56px), `bottomNav` (56px)                                                                                                                             |
 | Text          | `vars.text.*`                                      | `primary`, `secondary`, `tertiary`, `muted`, `inverse`, `disabled`, `link`                                                                                                            |
 | Background    | `vars.background.*`                                | `body`, `surface`, `muted`, `inverse`, `overlay`, `disabled`, `danger`, `success`, `warning`, `info`                                                                                  |
-| Border        | `vars.border.*`                                    | `radius.{sm,base,lg,xl,'2xl',pill}`, `color.{default,muted,strong,focus,danger,...}`, `width.{thin,base,thick}`                                                                       |
+| Border        | `vars.border.*`                                    | `radius.{sm,base,lg,xl,'2xl',pill}`, `color.{default,muted,strong,focus,danger,...}`, `width.{thin,base,thick}`, `focusOffset`                                                        |
 | Spacing       | `vars.spacing['{0,1,2,3,...8}']`                   | **string keys**, e.g. `vars.spacing['4']`                                                                                                                                             |
 | Typography    | `vars.typography.*`                                | `size.{xs,sm,base,lg,...,7xl}`, `weight.{light,normal,medium,semibold,bold}`, `family.{sans,serif,display,mono}`, `lineHeight.{none,tight,...}`, `letterSpacing.{tighter,...,widest}` |
 | Shadows       | `vars.shadows.*`                                   | `none`, `sm`, `base`, `lg`, `xl`, `inner`, `focus`, `focusDanger`                                                                                                                     |
-| Animations    | `vars.animations.*`                                | `duration.{instant,fast,normal,slow,slower}`, `easing.{linear,easeIn,...,smooth}`                                                                                                     |
+| Animations    | `vars.animations.*`                                | `duration.{instant,fast,normal,slow,slower,loopFast,loop,loopSlow,drift}`, `easing.{linear,easeIn,...,smooth}`                                                                        |
 | Transitions   | `vars.transitions.*`                               | `none`, `fast`, `base`, `slow`                                                                                                                                                        |
 | Z-index       | `vars.zIndex.*`                                    | `base`, `docked`, `dropdown`, `modal`, `tooltip`                                                                                                                                      |
 
@@ -264,7 +268,7 @@ export const link = style({
 
 Never put `vars.breakpoints.*` in a media query: it is a theme-contract CSS variable and
 `var()` is invalid inside a media condition, so the rule silently never matches. Use the
-static values from `lib.components` (`sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536 px):
+static values from `lib.components` (`xs` 480, `sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536 px):
 
 ```typescript
 import { media } from '@adopt-dont-shop/lib.components/theme'; // or the package root

@@ -1,4 +1,4 @@
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
@@ -34,7 +34,7 @@ export const searchBar = style({
   gap: vars.spacing['2'],
   marginBottom: vars.spacing['4'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       flexDirection: 'column',
       alignItems: 'stretch',
     },
@@ -52,7 +52,7 @@ export const filtersGrid = style({
   gap: vars.spacing['3'],
   marginBottom: vars.spacing['4'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       gridTemplateColumns: '1fr',
     },
   },
@@ -86,7 +86,7 @@ export const petGrid = style({
   gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
   gap: vars.spacing['4'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
       gap: vars.spacing['3'],
     },
@@ -121,7 +121,7 @@ export const pagination = style({
 
 globalStyle(`${pagination} .page-info`, {
   color: vars.text.secondary,
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
 });
 
 globalStyle(`${pagination} .page-controls`, {
@@ -136,7 +136,7 @@ export const locationFilterRow = style({
   gap: vars.spacing['2'],
   flexWrap: 'wrap',
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       flexDirection: 'column',
       alignItems: 'stretch',
     },
@@ -152,7 +152,7 @@ export const distanceField = style({
   width: '12rem',
   flexShrink: 0,
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       width: '100%',
     },
   },
@@ -189,14 +189,14 @@ export const buttonIcon = style({
 });
 
 export const locationHint = style({
-  fontSize: '0.85rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
-  margin: '0 0 0.75rem 0',
+  margin: `0 0 ${vars.spacing['3']} 0`,
 });
 
 export const locationStatus = recipe({
   base: {
-    fontSize: '0.8rem',
+    fontSize: vars.typography.size.xs,
     marginTop: vars.spacing['1'],
   },
   variants: {

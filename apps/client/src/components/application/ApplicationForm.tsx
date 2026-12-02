@@ -149,7 +149,7 @@ const ReviewStep: React.FC<{
       );
     })}
     <div className={styles.reviewCategory}>
-      <label className={styles.reviewItem} style={{ alignItems: 'flex-start', gap: '0.5rem' }}>
+      <label className={styles.consentRow}>
         <input
           type='checkbox'
           checked={referencesConsented}

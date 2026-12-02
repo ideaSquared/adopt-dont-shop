@@ -19,7 +19,7 @@ export const headerName = style({
 
 export const headerEmail = style({
   margin: 0,
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
@@ -28,7 +28,7 @@ export const headerEmail = style({
 
 export const headerBadges = style({
   display: 'flex',
-  gap: '0.375rem',
+  gap: vars.spacing['1'],
   flexShrink: 0,
 });
 
@@ -49,11 +49,11 @@ export const detailItem = style({
 export const detailLabel = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.375rem',
-  fontSize: '0.6875rem',
+  gap: vars.spacing['1'],
+  fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.semibold,
   textTransform: 'uppercase',
-  letterSpacing: '0.05em',
+  letterSpacing: vars.typography.letterSpacing.wider,
   color: vars.text.muted,
 });
 
@@ -79,15 +79,15 @@ export const form = style({
 export const formRow = style({
   display: 'grid',
   gridTemplateColumns: '1fr 1fr',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const formActions = style({
   display: 'flex',
   gap: vars.spacing['2'],
   justifyContent: 'flex-end',
-  paddingTop: '0.75rem',
-  borderTop: `1px solid ${vars.border.color.default}`,
+  paddingTop: vars.spacing['3'],
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 // ── Actions tab ──────────────────────────────────────────────────
@@ -105,10 +105,10 @@ export const actionGroup = style({
 });
 
 export const actionGroupLabel = style({
-  fontSize: '0.6875rem',
+  fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.semibold,
   textTransform: 'uppercase',
-  letterSpacing: '0.05em',
+  letterSpacing: vars.typography.letterSpacing.wider,
   color: vars.text.muted,
 });
 
@@ -117,14 +117,14 @@ export const actionGroupLabel = style({
 export const activityList = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const activityItem = style({
   display: 'flex',
-  gap: '0.75rem',
-  padding: '0.625rem 0',
-  borderBottom: `1px solid ${vars.border.color.default}`,
+  gap: vars.spacing['2'],
+  padding: `${vars.spacing['2']} 0`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   ':last-child': {
     borderBottom: 'none',
   },
@@ -133,9 +133,9 @@ export const activityItem = style({
 export const activityDot = style({
   width: '8px',
   height: '8px',
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   background: vars.colors.primary,
-  marginTop: '0.375rem',
+  marginTop: vars.spacing['1'],
   flexShrink: 0,
 });
 
@@ -145,7 +145,7 @@ export const activityContent = style({
 });
 
 export const activityDescription = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.primary,
   margin: 0,
 });
@@ -153,7 +153,7 @@ export const activityDescription = style({
 export const activityMeta = style({
   fontSize: vars.typography.size.xs,
   color: vars.text.muted,
-  margin: '0.125rem 0 0 0',
+  margin: `${vars.spacing['1']} 0 0 0`,
 });
 
 export const activityEmpty = style({

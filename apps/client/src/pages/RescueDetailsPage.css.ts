@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const pageContainer = style({
   maxWidth: '1200px',
@@ -40,7 +40,7 @@ globalStyle(`${rescueHeader} .rescue-meta .meta-item`, {
   display: 'flex',
   alignItems: 'center',
   gap: vars.spacing['2'],
-  fontSize: '1.1rem',
+  fontSize: vars.typography.size.lg,
   color: vars.text.tertiary,
 });
 
@@ -67,7 +67,7 @@ export const rescueInfo = style({
   gap: vars.spacing['5'],
   marginBottom: vars.spacing['6'],
   '@media': {
-    '(min-width: 768px)': {
+    [media.up('md')]: {
       gridTemplateColumns: '2fr 1fr',
     },
   },
@@ -85,14 +85,14 @@ globalStyle(`${descriptionCard} h2`, {
 });
 
 globalStyle(`${descriptionCard} h3`, {
-  fontSize: '1.2rem',
+  fontSize: vars.typography.size.xl,
   fontWeight: vars.typography.weight.semibold,
   margin: `${vars.spacing['5']} 0 ${vars.spacing['3']} 0`,
   color: vars.text.primary,
 });
 
 globalStyle(`${descriptionCard} p`, {
-  lineHeight: '1.6',
+  lineHeight: vars.typography.lineHeight.relaxed,
   color: vars.text.tertiary,
   whiteSpace: 'pre-wrap',
 });
@@ -128,7 +128,7 @@ globalStyle(`${contactCard} .contact-item .icon`, {
 globalStyle(`${contactCard} .contact-item .details .label`, {
   fontWeight: vars.typography.weight.medium,
   color: vars.text.tertiary,
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
 });
 
 globalStyle(`${contactCard} .contact-item .details .value`, {
@@ -149,7 +149,7 @@ globalStyle(`${contactCard} .website-link:hover`, {
 export const petsSection = style({});
 
 globalStyle(`${petsSection} h2`, {
-  fontSize: '2rem',
+  fontSize: vars.typography.size['3xl'],
   fontWeight: vars.typography.weight.semibold,
   marginBottom: vars.spacing['5'],
   color: vars.text.primary,
@@ -166,7 +166,7 @@ globalStyle(`${petsSection} .pets-header`, {
 });
 
 globalStyle(`${petsSection} .pets-header .pets-count`, {
-  fontSize: '1.1rem',
+  fontSize: vars.typography.size.lg,
   color: vars.text.tertiary,
 });
 
@@ -213,6 +213,6 @@ globalStyle(`${emptyState} h3`, {
 });
 
 globalStyle(`${emptyState} p`, {
-  fontSize: '1.1rem',
+  fontSize: vars.typography.size.lg,
   marginBottom: vars.spacing['5'],
 });

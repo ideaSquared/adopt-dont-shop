@@ -21,6 +21,9 @@ export const applicationCard = style({
     transform: 'translateY(-2px)',
     boxShadow: vars.shadows.lg,
   },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },
+  },
 });
 
 export const petInfo = style({
@@ -98,7 +101,7 @@ globalStyle(`${applicationDetails} p`, {
 
 export const actionButtons = style({
   display: 'flex',
-  gap: '0.75rem',
+  gap: vars.spacing['3'],
   marginTop: vars.spacing['3'],
 });
 

@@ -1,4 +1,5 @@
 // Stage-based application workflow types as per PRD requirements
+import { vars } from '@adopt-dont-shop/lib.components/theme';
 
 export type ApplicationStage =
   | 'PENDING' // 📋 Applications submitted and awaiting initial review
@@ -52,31 +53,31 @@ export const STAGE_CONFIG = {
   PENDING: {
     label: 'Pending',
     emoji: '📋',
-    color: '#3B82F6',
+    color: vars.chart['1'],
     description: 'Applications submitted and awaiting initial review',
   },
   REVIEWING: {
     label: 'Reviewing',
     emoji: '🔍',
-    color: '#F59E0B',
+    color: vars.chart['4'],
     description: 'Active review process including reference checks and screening',
   },
   VISITING: {
     label: 'Visiting',
     emoji: '🏠',
-    color: '#F97316',
+    color: vars.chart['8'],
     description: 'Home visit scheduled, in progress, or completed',
   },
   DECIDING: {
     label: 'Deciding',
     emoji: '⚖️',
-    color: '#8B5CF6',
+    color: vars.chart['2'],
     description: 'Final decision phase after successful evaluation',
   },
   RESOLVED: {
     label: 'Resolved',
     emoji: '✅',
-    color: '#10B981',
+    color: vars.chart['3'],
     description: 'Application completed with final outcome',
   },
 };

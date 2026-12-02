@@ -15,7 +15,7 @@ export const fieldGroupSpaced = style({
 });
 
 export const section = style({
-  borderTop: `1px solid ${vars.border.color.default}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   paddingTop: vars.spacing['3'],
 });
 

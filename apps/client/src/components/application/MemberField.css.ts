@@ -8,8 +8,8 @@ export const container = style({
 });
 
 export const containerVariants = styleVariants({
-  normal: { border: `1px solid ${vars.border.color.default}` },
-  error: { border: `1px solid ${vars.colors.danger}` },
+  normal: { border: `${vars.border.width.thin} solid ${vars.border.color.default}` },
+  error: { border: `${vars.border.width.thin} solid ${vars.colors.danger}` },
 });
 
 export const addSection = style({
@@ -23,27 +23,30 @@ export const addButton = style({
   flexDirection: 'column',
   alignItems: 'center',
   gap: vars.spacing['1'],
-  padding: '0.625rem 0.875rem',
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   minWidth: '4.5rem',
-  border: `2px dashed ${vars.border.color.default}`,
+  border: `${vars.border.width.base} dashed ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   background: vars.background.surface,
   cursor: 'pointer',
   position: 'relative',
-  transition: 'border-color 0.15s, background 0.15s',
+  transition: `border-color ${vars.transitions.fast}, background ${vars.transitions.fast}`,
   ':hover': {
     borderColor: vars.colors.primary,
     background: vars.colors.primaryBgSubtle,
   },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+  },
 });
 
 export const addIcon = style({
-  fontSize: '1.75rem',
-  lineHeight: '1',
+  fontSize: vars.typography.size['2xl'],
+  lineHeight: vars.typography.lineHeight.none,
 });
 
 export const addLabel = style({
-  fontSize: '0.6875rem',
+  fontSize: vars.typography.size.xs,
   color: vars.text.secondary,
   fontWeight: vars.typography.weight.medium,
   whiteSpace: 'nowrap',
@@ -54,12 +57,12 @@ export const countBadge = style({
   top: '-0.4rem',
   right: '-0.4rem',
   background: vars.colors.primary,
-  color: 'white',
+  color: vars.text.inverse,
   borderRadius: vars.border.radius.pill,
   minWidth: '1.25rem',
   height: '1.25rem',
   padding: `0 ${vars.spacing['1']}`,
-  fontSize: '0.6875rem',
+  fontSize: vars.typography.size.xs,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -75,7 +78,7 @@ export const plusIcon = style({
 export const itemsSection = style({
   marginTop: vars.spacing['3'],
   paddingTop: vars.spacing['3'],
-  borderTop: `1px solid ${vars.border.color.default}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   display: 'flex',
   flexWrap: 'wrap',
   gap: vars.spacing['2'],
@@ -85,15 +88,15 @@ export const itemCard = style({
   display: 'inline-flex',
   alignItems: 'center',
   gap: vars.spacing['2'],
-  padding: '0.375rem 0.5rem 0.375rem 0.75rem',
+  padding: `${vars.spacing['1']} ${vars.spacing['2']} ${vars.spacing['1']} ${vars.spacing['3']}`,
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
-  borderRadius: '2rem',
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
+  borderRadius: vars.border.radius.pill,
 });
 
 export const itemIcon = style({
   fontSize: vars.typography.size.xl,
-  lineHeight: '1',
+  lineHeight: vars.typography.lineHeight.none,
 });
 
 export const itemInfo = style({
@@ -105,30 +108,30 @@ export const itemInfo = style({
 export const itemInfoColumn = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.125rem',
+  gap: vars.spacing['1'],
 });
 
 export const itemLabel = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.medium,
   color: vars.text.primary,
-  lineHeight: '1',
+  lineHeight: vars.typography.lineHeight.none,
 });
 
 export const itemSubLabel = style({
-  fontSize: '0.6875rem',
+  fontSize: vars.typography.size.xs,
   color: vars.text.secondary,
-  lineHeight: '1',
+  lineHeight: vars.typography.lineHeight.none,
 });
 
 export const detailRow = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.375rem',
+  gap: vars.spacing['1'],
 });
 
 export const detailLabel = style({
-  fontSize: '0.6875rem',
+  fontSize: vars.typography.size.xs,
   color: vars.text.secondary,
   display: 'inline-flex',
   alignItems: 'center',
@@ -143,45 +146,43 @@ export const ageRow = style({
 });
 
 export const ageLabel = style({
-  fontSize: '0.6875rem',
+  fontSize: vars.typography.size.xs,
   color: vars.text.secondary,
 });
 
 export const ageInput = style({
   width: '3rem',
-  padding: '0.125rem 0.25rem',
+  padding: vars.spacing['1'],
   fontSize: vars.typography.size.xs,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.sm,
   color: vars.text.primary,
   background: vars.background.body,
-  outline: 'none',
   textAlign: 'center',
   ':focus': {
     borderColor: vars.colors.primary,
   },
   ':focus-visible': {
-    outline: `2px solid ${vars.colors.primary}`,
-    outlineOffset: '2px',
+    outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
+    outlineOffset: vars.border.focusOffset,
   },
 });
 
 export const ageInputNarrow = style({
   width: '2.75rem',
-  padding: '0.125rem 0.25rem',
+  padding: vars.spacing['1'],
   fontSize: vars.typography.size.xs,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.sm,
   color: vars.text.primary,
   background: vars.background.body,
-  outline: 'none',
   textAlign: 'center',
   ':focus': {
     borderColor: vars.colors.primary,
   },
   ':focus-visible': {
-    outline: `2px solid ${vars.colors.primary}`,
-    outlineOffset: '2px',
+    outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
+    outlineOffset: vars.border.focusOffset,
   },
 });
 
@@ -196,23 +197,26 @@ export const removeButton = style({
   cursor: 'pointer',
   color: vars.text.secondary,
   fontSize: vars.typography.size.lg,
-  lineHeight: '1',
-  padding: '0.125rem 0.25rem',
+  lineHeight: vars.typography.lineHeight.none,
+  padding: vars.spacing['1'],
   borderRadius: vars.border.radius.pill,
   display: 'flex',
   alignItems: 'center',
-  transition: 'color 0.15s, background 0.15s',
+  transition: `color ${vars.transitions.fast}, background ${vars.transitions.fast}`,
   ':hover': {
     color: vars.colors.dangerHover,
     background: vars.colors.dangerBgSubtle,
   },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+  },
 });
 
 export const emptyHint = style({
-  margin: '0.75rem 0 0',
-  paddingTop: '0.75rem',
-  borderTop: `1px solid ${vars.border.color.default}`,
-  fontSize: '0.8125rem',
+  margin: `${vars.spacing['3']} 0 0`,
+  paddingTop: vars.spacing['3'],
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
+  fontSize: vars.typography.size.xs,
   color: vars.text.secondary,
   textAlign: 'center',
 });

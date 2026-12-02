@@ -6,7 +6,7 @@ export const loginPrompt = style({
   textAlign: 'center',
   marginTop: vars.spacing['4'],
   paddingTop: vars.spacing['4'],
-  borderTop: `1px solid ${vars.border.color.muted}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
 });
 
 globalStyle(`${loginPrompt} p`, {

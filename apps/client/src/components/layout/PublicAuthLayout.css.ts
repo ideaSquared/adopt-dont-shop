@@ -14,7 +14,7 @@ export const header = style({
   justifyContent: 'space-between',
   height: '64px',
   padding: `0 ${vars.spacing['3']}`,
-  borderBottom: `1px solid ${vars.border.color.default}`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 export const logo = style({
@@ -22,8 +22,8 @@ export const logo = style({
   alignItems: 'center',
   textDecoration: 'none',
   ':focus-visible': {
-    outline: `2px solid ${vars.border.color.focus}`,
-    outlineOffset: '2px',
+    outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
+    outlineOffset: vars.border.focusOffset,
     borderRadius: vars.border.radius.sm,
   },
 });
@@ -41,8 +41,8 @@ export const switchLink = style({
     textDecoration: 'underline',
   },
   ':focus-visible': {
-    outline: `2px solid ${vars.border.color.focus}`,
-    outlineOffset: '2px',
+    outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
+    outlineOffset: vars.border.focusOffset,
     borderRadius: vars.border.radius.sm,
   },
 });
@@ -58,6 +58,6 @@ export const main = style({
 export const footer = style({
   display: 'flex',
   justifyContent: 'center',
-  padding: `${vars.spacing['3']} ${vars.spacing['3']}`,
-  borderTop: `1px solid ${vars.border.color.default}`,
+  padding: vars.spacing['3'],
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });

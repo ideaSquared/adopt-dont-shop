@@ -1,5 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 import { recipe } from '@vanilla-extract/recipes';
 
 export const loadingContainer = style({
@@ -14,9 +14,9 @@ export const errorMessage = style({
 });
 
 export const header = style({
-  background: '#f9fafb',
+  background: vars.background.muted,
   padding: vars.spacing['4'],
-  borderBottom: '1px solid #e5e7eb',
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 export const headerContent = style({
@@ -27,7 +27,7 @@ export const headerContent = style({
   '@media': {
     // On narrow screens the title block and the action cluster no longer fit
     // side by side, so stack them to avoid horizontal overflow inside the modal.
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       flexDirection: 'column',
       alignItems: 'stretch',
     },
@@ -41,14 +41,14 @@ export const headerLeft = style({
 
 export const headerSubtitle = style({
   fontSize: vars.typography.size.sm,
-  color: '#6b7280',
+  color: vars.text.secondary,
   margin: `${vars.spacing['1']} 0 0 0`,
 });
 
 export const headerRight = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   // Allow the badges and action buttons to wrap onto multiple lines rather
   // than overflowing the modal width on small screens.
   flexWrap: 'wrap',
@@ -57,13 +57,13 @@ export const headerRight = style({
 export const stageBadge = style({
   display: 'inline-flex',
   alignItems: 'center',
-  gap: '0.375rem',
-  padding: '0.375rem 0.875rem',
+  gap: vars.spacing['1'],
+  padding: `${vars.spacing['1']} ${vars.spacing['3']}`,
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.semibold,
   borderRadius: vars.border.radius.pill,
-  color: 'white',
-  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+  color: vars.text.inverse,
+  boxShadow: vars.shadows.sm,
 });
 
 // Root of the shared Tabs component: the tablist stays pinned while the panels scroll.
@@ -72,7 +72,7 @@ export const content = style({});
 globalStyle(`${content} [role="tablist"]`, {
   position: 'sticky',
   top: 0,
-  zIndex: 1,
+  zIndex: vars.zIndex.docked,
   background: vars.background.surface,
   padding: `0 ${vars.spacing['4']}`,
   marginBottom: 0,
@@ -101,13 +101,16 @@ export const timelineItem = style({
   gap: vars.spacing['3'],
   position: 'relative',
   padding: vars.spacing['3'],
-  background: '#fafbfc',
-  border: '1px solid #e1e5e9',
+  background: vars.background.surface,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
-  transition: 'all 0.2s ease',
+  transition: `background-color ${vars.transitions.fast}, border-color ${vars.transitions.fast}`,
   ':hover': {
-    background: '#f6f8fa',
-    borderColor: '#d0d7de',
+    background: vars.background.muted,
+    borderColor: vars.border.color.strong,
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
   selectors: {
     '&:not(:last-child)::after': {
@@ -115,9 +118,9 @@ export const timelineItem = style({
       position: 'absolute',
       left: '2rem',
       bottom: '-0.75rem',
-      width: '2px',
+      width: vars.border.width.base,
       height: '0.5rem',
-      background: '#d1d5db',
+      background: vars.border.color.strong,
     },
   },
 });
@@ -127,25 +130,38 @@ export const timelineIcon = recipe({
     flexShrink: 0,
     width: '2.5rem',
     height: '2.5rem',
-    borderRadius: '50%',
+    borderRadius: vars.border.radius.pill,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    zIndex: 1,
+    zIndex: vars.zIndex.docked,
     fontSize: vars.typography.size.base,
-    border: '2px solid white',
-    boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
-    color: 'white',
+    border: `${vars.border.width.base} solid ${vars.background.surface}`,
+    boxShadow: vars.shadows.sm,
+    color: vars.text.inverse,
   },
   variants: {
     type: {
-      status_change: { background: 'linear-gradient(135deg, #3b82f6, #1d4ed8)' },
-      reference_check: { background: 'linear-gradient(135deg, #10b981, #059669)' },
-      home_visit: { background: 'linear-gradient(135deg, #f59e0b, #d97706)' },
-      note: { background: 'linear-gradient(135deg, #6b7280, #4b5563)' },
-      system: { background: 'linear-gradient(135deg, #8b5cf6, #7c3aed)' },
-      default: { background: 'linear-gradient(135deg, #d1d5db, #9ca3af)', color: '#6b7280' },
+      status_change: {
+        background: `linear-gradient(135deg, ${vars.colors.info}, ${vars.colors.infoActive})`,
+      },
+      reference_check: {
+        background: `linear-gradient(135deg, ${vars.colors.success}, ${vars.colors.successActive})`,
+      },
+      home_visit: {
+        background: `linear-gradient(135deg, ${vars.colors.warning}, ${vars.colors.warningActive})`,
+      },
+      note: {
+        background: `linear-gradient(135deg, ${vars.colors.secondary}, ${vars.colors.secondaryActive})`,
+      },
+      system: {
+        background: `linear-gradient(135deg, ${vars.colors.primary}, ${vars.colors.primaryActive})`,
+      },
+      default: {
+        background: `linear-gradient(135deg, ${vars.border.color.default}, ${vars.border.color.strong})`,
+        color: vars.text.secondary,
+      },
     },
   },
   defaultVariants: {
@@ -163,79 +179,79 @@ export const timelineHeader = style({
   justifyContent: 'space-between',
   alignItems: 'flex-start',
   gap: vars.spacing['3'],
-  marginBottom: '0.75rem',
+  marginBottom: vars.spacing['3'],
 });
 
 export const timelineTitle = style({
   fontSize: vars.typography.size.base,
   fontWeight: vars.typography.weight.semibold,
-  color: '#1f2937',
+  color: vars.text.primary,
   margin: 0,
   flex: 1,
 });
 
 export const timelineTimestamp = style({
-  fontSize: '0.8125rem',
-  color: '#6b7280',
+  fontSize: vars.typography.size.xs,
+  color: vars.text.secondary,
   whiteSpace: 'nowrap',
-  background: '#f3f4f6',
+  background: vars.background.muted,
   padding: `${vars.spacing['1']} ${vars.spacing['2']}`,
   borderRadius: vars.border.radius.sm,
   fontWeight: vars.typography.weight.medium,
 });
 
 export const timelineDescription = style({
-  fontSize: '0.9375rem',
-  color: '#4b5563',
-  margin: '0 0 0.75rem 0',
-  lineHeight: '1.5',
+  fontSize: vars.typography.size.sm,
+  color: vars.text.secondary,
+  margin: `0 0 ${vars.spacing['3']} 0`,
+  lineHeight: vars.typography.lineHeight.normal,
 });
 
 export const timelineUser = style({
-  fontSize: '0.8125rem',
-  color: '#6b7280',
+  fontSize: vars.typography.size.xs,
+  color: vars.text.secondary,
   fontStyle: 'italic',
   padding: `${vars.spacing['1']} ${vars.spacing['2']}`,
-  background: '#f9fafb',
+  background: vars.background.muted,
   borderRadius: vars.border.radius.sm,
   display: 'inline-block',
 });
 
 export const timelineData = style({
-  background: '#f8fafc',
-  border: '1px solid #e2e8f0',
+  background: vars.background.muted,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   padding: vars.spacing['3'],
-  margin: '0.75rem 0',
-  fontSize: '0.8125rem',
+  margin: `${vars.spacing['3']} 0`,
+  fontSize: vars.typography.size.xs,
 });
 
 globalStyle(`${timelineData} strong`, {
-  color: '#374151',
+  color: vars.text.primary,
   display: 'block',
   marginBottom: vars.spacing['2'],
 });
 
 globalStyle(`${timelineData} pre`, {
   margin: 0,
-  color: '#6b7280',
-  fontFamily: "'Monaco', 'Menlo', 'Ubuntu Mono', monospace",
+  color: vars.text.secondary,
+  fontFamily: vars.typography.family.mono,
   overflowX: 'auto',
 });
 
 export const addEventForm = style({
-  background: '#f8fafc',
-  border: '1px solid #e2e8f0',
+  background: vars.background.muted,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   padding: vars.spacing['4'],
   marginBottom: vars.spacing['4'],
-  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+  boxShadow: vars.shadows.sm,
 });
 
 export const addEventTitle = style({
   fontSize: vars.typography.size.base,
   fontWeight: vars.typography.weight.semibold,
-  color: '#1e293b',
+  color: vars.text.primary,
   margin: `0 0 ${vars.spacing['3']} 0`,
   display: 'flex',
   alignItems: 'center',
@@ -243,7 +259,7 @@ export const addEventTitle = style({
   selectors: {
     '&::before': {
       content: "'✏️'",
-      fontSize: '1.2em',
+      fontSize: vars.typography.size.lg,
     },
   },
 });
@@ -253,9 +269,9 @@ export const formRow = style({
   gap: vars.spacing['3'],
   marginBottom: vars.spacing['3'],
   '@media': {
-    '(max-width: 640px)': {
+    [media.down('sm')]: {
       flexDirection: 'column',
-      gap: '0.75rem',
+      gap: vars.spacing['2'],
     },
   },
 });
@@ -266,7 +282,7 @@ export const formGroup = style({
 
 export const formActions = style({
   display: 'flex',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   justifyContent: 'flex-end',
   marginTop: vars.spacing['3'],
 });
@@ -285,7 +301,7 @@ export const sectionHeader = style({
 export const sectionTitle = style({
   fontSize: vars.typography.size.base,
   fontWeight: vars.typography.weight.semibold,
-  color: '#111827',
+  color: vars.text.primary,
   margin: `0 0 ${vars.spacing['3']} 0`,
 });
 
@@ -296,8 +312,8 @@ export const grid = style({
 });
 
 export const card = style({
-  background: '#f9fafb',
-  border: '1px solid #e5e7eb',
+  background: vars.background.muted,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   padding: vars.spacing['4'],
 });
@@ -305,8 +321,8 @@ export const card = style({
 export const cardTitle = style({
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.semibold,
-  color: '#111827',
-  margin: '0 0 0.75rem 0',
+  color: vars.text.primary,
+  margin: `0 0 ${vars.spacing['3']} 0`,
 });
 
 export const field = style({
@@ -318,22 +334,22 @@ export const field = style({
 
 export const fieldLabel = style({
   fontSize: vars.typography.size.sm,
-  color: '#6b7280',
+  color: vars.text.secondary,
   fontWeight: vars.typography.weight.medium,
 });
 
 export const fieldValue = style({
   fontSize: vars.typography.size.sm,
-  color: '#111827',
+  color: vars.text.primary,
   textAlign: 'right',
   maxWidth: '60%',
 });
 
 export const fieldValueFullWidth = style({
   fontSize: vars.typography.size.sm,
-  color: '#111827',
+  color: vars.text.primary,
   marginTop: vars.spacing['2'],
-  lineHeight: '1.5',
+  lineHeight: vars.typography.lineHeight.normal,
   whiteSpace: 'pre-wrap',
   wordWrap: 'break-word',
 });
@@ -343,8 +359,8 @@ export const fieldVertical = style({
 });
 
 export const statusUpdateContainer = style({
-  background: '#f9fafb',
-  border: '1px solid #e5e7eb',
+  background: vars.background.muted,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   padding: vars.spacing['4'],
   margin: `${vars.spacing['3']} 0`,
@@ -355,8 +371,8 @@ export const formField = style({
 });
 
 export const referenceCard = style({
-  background: 'white',
-  border: '1px solid #e5e7eb',
+  background: vars.background.surface,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   padding: vars.spacing['4'],
   marginBottom: vars.spacing['3'],
@@ -374,28 +390,28 @@ export const referenceInfo = style({});
 export const referenceName = style({
   fontSize: vars.typography.size.base,
   fontWeight: vars.typography.weight.semibold,
-  color: '#111827',
+  color: vars.text.primary,
   margin: 0,
 });
 
 export const referenceContact = style({
   fontSize: vars.typography.size.sm,
-  color: '#6b7280',
+  color: vars.text.secondary,
   margin: `${vars.spacing['1']} 0`,
 });
 
 export const referenceRelation = style({
   fontSize: vars.typography.size.sm,
-  color: '#6b7280',
+  color: vars.text.secondary,
   margin: 0,
 });
 
 export const referenceNotes = style({
   fontSize: vars.typography.size.sm,
-  color: '#374151',
-  background: '#f9fafb',
-  borderRadius: '0.375rem',
-  padding: '0.75rem',
+  color: vars.text.primary,
+  background: vars.background.muted,
+  borderRadius: vars.border.radius.sm,
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   marginTop: vars.spacing['3'],
 });
 
@@ -406,11 +422,11 @@ export const referenceActions = style({
 });
 
 export const referenceForm = style({
-  background: '#f9fafb',
-  borderRadius: '0.375rem',
+  background: vars.background.muted,
+  borderRadius: vars.border.radius.sm,
   padding: vars.spacing['3'],
   marginTop: vars.spacing['3'],
-  border: '1px solid #e5e7eb',
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 export const buttonGroup = style({
@@ -420,18 +436,18 @@ export const buttonGroup = style({
 });
 
 export const scheduleVisitForm = style({
-  background: '#f8fafc',
-  border: '1px solid #e2e8f0',
+  background: vars.background.muted,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   padding: vars.spacing['4'],
   marginBottom: vars.spacing['4'],
-  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+  boxShadow: vars.shadows.sm,
 });
 
 export const scheduleVisitTitle = style({
   fontSize: vars.typography.size.base,
   fontWeight: vars.typography.weight.semibold,
-  color: '#1e293b',
+  color: vars.text.primary,
   margin: `0 0 ${vars.spacing['3']} 0`,
   display: 'flex',
   alignItems: 'center',
@@ -439,18 +455,18 @@ export const scheduleVisitTitle = style({
   selectors: {
     '&::before': {
       content: "'🏠'",
-      fontSize: '1.2em',
+      fontSize: vars.typography.size.lg,
     },
   },
 });
 
 export const visitCard = style({
-  background: 'white',
-  border: '1px solid #e5e7eb',
+  background: vars.background.surface,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   padding: vars.spacing['4'],
   marginBottom: vars.spacing['3'],
-  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+  boxShadow: vars.shadows.sm,
 });
 
 export const visitHeader = style({
@@ -465,35 +481,35 @@ export const visitInfo = style({});
 export const visitDate = style({
   fontSize: vars.typography.size.base,
   fontWeight: vars.typography.weight.semibold,
-  color: '#111827',
+  color: vars.text.primary,
   margin: 0,
 });
 
 export const visitTime = style({
   fontSize: vars.typography.size.sm,
-  color: '#6b7280',
+  color: vars.text.secondary,
   margin: `${vars.spacing['1']} 0`,
 });
 
 export const visitStaff = style({
   fontSize: vars.typography.size.sm,
-  color: '#6b7280',
+  color: vars.text.secondary,
   margin: 0,
 });
 
 export const visitNotes = style({
   fontSize: vars.typography.size.sm,
-  color: '#374151',
-  background: '#f9fafb',
-  borderRadius: '0.375rem',
-  padding: '0.75rem',
+  color: vars.text.primary,
+  background: vars.background.muted,
+  borderRadius: vars.border.radius.sm,
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   margin: `${vars.spacing['3']} 0`,
 });
 
 globalStyle(`${visitNotes} strong`, {
   display: 'block',
   marginBottom: vars.spacing['2'],
-  color: '#1f2937',
+  color: vars.text.primary,
 });
 
 export const visitCompletedInfo = style({
@@ -508,8 +524,8 @@ export const visitActions = style({
 });
 
 export const rescheduleForm = style({
-  background: '#fef3c7',
-  border: '1px solid #fbbf24',
+  background: vars.colors.warningBgSubtle,
+  border: `${vars.border.width.thin} solid ${vars.colors.warningBorderSubtle}`,
   borderRadius: vars.border.radius.base,
   padding: vars.spacing['3'],
   marginTop: vars.spacing['3'],
@@ -518,13 +534,13 @@ export const rescheduleForm = style({
 export const rescheduleTitle = style({
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.semibold,
-  color: '#92400e',
+  color: vars.colors.warningTextEmphasis,
   margin: `0 0 ${vars.spacing['3']} 0`,
 });
 
 export const completeVisitForm = style({
-  background: '#ecfdf5',
-  border: '1px solid #10b981',
+  background: vars.colors.successBgSubtle,
+  border: `${vars.border.width.thin} solid ${vars.colors.successBorderSubtle}`,
   borderRadius: vars.border.radius.base,
   padding: vars.spacing['3'],
   marginTop: vars.spacing['3'],
@@ -533,13 +549,13 @@ export const completeVisitForm = style({
 export const completeVisitTitle = style({
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.semibold,
-  color: '#047857',
+  color: vars.colors.successTextEmphasis,
   margin: `0 0 ${vars.spacing['3']} 0`,
 });
 
 export const noStatusOptionsText = style({
   fontSize: vars.typography.size.xs,
-  color: '#6b7280',
+  color: vars.text.secondary,
   marginTop: vars.spacing['1'],
 });
 
@@ -548,13 +564,13 @@ export const statusChangeBlock = style({
 });
 
 export const oldStatusText = style({
-  color: '#ef4444',
+  color: vars.colors.danger,
 });
 
 export const newStatusText = style({
-  color: '#10b981',
+  color: vars.colors.success,
 });
 
 export const notesText = style({
-  color: '#6b7280',
+  color: vars.text.secondary,
 });

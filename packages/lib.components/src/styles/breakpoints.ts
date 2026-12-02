@@ -11,6 +11,7 @@
 // (mobile-first with `up`, or desktop-first with `down`) rather than pairing them.
 
 export const breakpoints = {
+  xs: '480px',
   sm: '640px',
   md: '768px',
   lg: '1024px',

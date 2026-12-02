@@ -5,7 +5,7 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 export const iconContainer = style({
   textAlign: 'center',
   marginBottom: vars.spacing['4'],
-  fontSize: '4rem',
+  fontSize: vars.typography.size['6xl'],
 });
 
 export const buttonGroup = style({
@@ -19,13 +19,13 @@ export const resendSection = style({
   textAlign: 'center',
   marginTop: vars.spacing['4'],
   paddingTop: vars.spacing['4'],
-  borderTop: `1px solid ${vars.border.color.default}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 globalStyle(`${resendSection} p`, {
   color: vars.text.tertiary,
   marginBottom: vars.spacing['3'],
-  fontSize: '0.95rem',
+  fontSize: vars.typography.size.sm,
 });
 
 export const resendAlert = style({

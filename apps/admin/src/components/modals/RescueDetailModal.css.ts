@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const headerContent = style({
   flex: 1,
@@ -24,17 +24,17 @@ export const sectionTitle = style({
 export const infoGrid = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-  gap: '1.25rem',
+  gap: vars.spacing['3'],
 });
 
 export const infoItem = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.375rem',
+  gap: vars.spacing['1'],
 });
 
 export const infoLabel = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.medium,
   color: vars.text.tertiary,
   display: 'flex',
@@ -43,7 +43,7 @@ export const infoLabel = style({
 });
 
 export const infoValue = style({
-  fontSize: '0.9375rem',
+  fontSize: vars.typography.size.base,
   color: vars.text.primary,
   wordBreak: 'break-word',
 });
@@ -56,16 +56,16 @@ export const statsGrid = style({
 
 export const statCard = style({
   background: vars.background.muted,
-  border: `1px solid ${vars.border.color.muted}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.lg,
-  padding: '1.25rem',
+  padding: vars.spacing['4'],
   display: 'flex',
   flexDirection: 'column',
   gap: vars.spacing['2'],
 });
 
 export const statLabel = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
   fontWeight: vars.typography.weight.medium,
 });
@@ -85,18 +85,18 @@ export const loadingSpinner = style({
 });
 
 export const errorMessage = style({
-  background: '#fee2e2',
-  border: '1px solid #fecaca',
+  background: vars.background.danger,
+  border: `${vars.border.width.thin} solid ${vars.border.color.danger}`,
   borderRadius: vars.border.radius.base,
   padding: vars.spacing['3'],
-  color: '#991b1b',
+  color: vars.text.danger,
   marginBottom: vars.spacing['3'],
 });
 
 export const staffList = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const staffCard = style({
@@ -104,7 +104,7 @@ export const staffCard = style({
   justifyContent: 'space-between',
   alignItems: 'center',
   padding: vars.spacing['3'],
-  border: `1px solid ${vars.border.color.muted}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.base,
   background: vars.background.surface,
   ':hover': {
@@ -122,7 +122,7 @@ export const staffInfo = style({
 export const staffName = style({
   fontWeight: vars.typography.weight.semibold,
   color: vars.text.primary,
-  fontSize: '0.9375rem',
+  fontSize: vars.typography.size.base,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
@@ -130,7 +130,7 @@ export const staffName = style({
 });
 
 export const staffEmail = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
 });
 
@@ -151,8 +151,8 @@ export const inviteForm = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.spacing['3'],
-  padding: '1.25rem',
-  border: `1px solid ${vars.border.color.muted}`,
+  padding: vars.spacing['4'],
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.base,
   background: vars.background.muted,
   marginBottom: vars.spacing['4'],
@@ -162,7 +162,7 @@ export const formRow = style({
   display: 'flex',
   gap: vars.spacing['3'],
   '@media': {
-    'screen and (max-width: 640px)': {
+    [media.down('sm')]: {
       flexDirection: 'column',
     },
   },
@@ -170,7 +170,7 @@ export const formRow = style({
 
 export const formActions = style({
   display: 'flex',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   justifyContent: 'flex-end',
 });
 
@@ -183,10 +183,10 @@ export const invitationCard = style({
   justifyContent: 'space-between',
   alignItems: 'center',
   padding: vars.spacing['3'],
-  border: '1px solid #fef3c7',
+  border: `${vars.border.width.thin} solid ${vars.border.color.warning}`,
   borderRadius: vars.border.radius.base,
   background: `${vars.background.surface}beb`,
-  marginBottom: '0.75rem',
+  marginBottom: vars.spacing['3'],
 });
 
 export const skeletonRow = style({
@@ -195,7 +195,7 @@ export const skeletonRow = style({
 });
 
 export const manageLinkRow = style({
-  marginTop: '0.75rem',
+  marginTop: vars.spacing['3'],
 });
 
 export const inviteFormSpacing = style({
@@ -204,7 +204,7 @@ export const inviteFormSpacing = style({
 
 export const planSectionTitle = style({
   margin: `0 0 ${vars.spacing['3']}`,
-  fontSize: '0.9375rem',
+  fontSize: vars.typography.size.base,
   color: vars.text.primary,
 });
 
@@ -220,21 +220,21 @@ export const userPlusIcon = style({
 
 export const staffSectionSubtitle = style({
   margin: 0,
-  fontSize: '0.9375rem',
+  fontSize: vars.typography.size.base,
   color: vars.text.primary,
 });
 
 export const skeletonStaffList = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   padding: `${vars.spacing['3']} 0`,
 });
 
 export const skeletonStaffRow = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const skeletonStaffText = style({
@@ -248,13 +248,13 @@ export const skeletonStaffName = style({
 export const acceptedBadge = style({
   display: 'inline-block',
   marginLeft: vars.spacing['2'],
-  color: '#10b981',
+  color: vars.colors.success,
 });
 
 export const staffRowFlex = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const headerSpacing = style({
@@ -298,10 +298,10 @@ export const actionGroup = style({
 });
 
 export const actionGroupLabel = style({
-  fontSize: '0.6875rem',
+  fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.semibold,
   textTransform: 'uppercase',
-  letterSpacing: '0.05em',
+  letterSpacing: vars.typography.letterSpacing.wider,
   color: vars.text.tertiary,
 });
 
@@ -314,14 +314,19 @@ export const closeButton = style({
   alignItems: 'center',
   justifyContent: 'center',
   // WCAG 2.5.5 AA: 44x44 minimum touch target.
-  minWidth: '44px',
-  minHeight: '44px',
+  minWidth: vars.size.touchTarget,
+  minHeight: vars.size.touchTarget,
   border: 'none',
   borderRadius: vars.border.radius.base,
   background: vars.background.muted,
   color: vars.text.tertiary,
   cursor: 'pointer',
-  transition: 'all 0.2s ease',
+  transition: `background-color ${vars.transitions.fast}, color ${vars.transitions.fast}`,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': {
+      transition: 'none',
+    },
+  },
   ':hover': {
     background: vars.background.muted,
     color: vars.text.primary,

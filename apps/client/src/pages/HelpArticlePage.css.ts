@@ -25,7 +25,7 @@ export const backLink = style({
     '&:hover': { color: vars.text.primary },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-      outlineOffset: '2px',
+      outlineOffset: vars.border.focusOffset,
       borderRadius: vars.border.radius.sm,
     },
   },
@@ -74,7 +74,7 @@ globalStyle(`${articleContent} ul, ${articleContent} ol`, {
 });
 
 globalStyle(`${articleContent} blockquote`, {
-  borderLeft: `3px solid ${vars.colors.primary}`,
+  borderLeft: `${vars.border.width.thick} solid ${vars.colors.primary}`,
   borderRadius: vars.border.radius.base,
   background: vars.background.muted,
   margin: `${vars.spacing['4']} 0`,

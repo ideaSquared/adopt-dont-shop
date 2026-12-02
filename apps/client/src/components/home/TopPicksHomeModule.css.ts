@@ -14,13 +14,13 @@ export const header = style({
 });
 
 globalStyle(`${header} h2`, {
-  fontSize: '1.4rem',
+  fontSize: vars.typography.size['2xl'],
   margin: 0,
   color: vars.text.primary,
 });
 
 export const seeAll = style({
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
   color: vars.colors.primary,
   textDecoration: 'none',
   fontWeight: vars.typography.weight.semibold,
@@ -42,15 +42,18 @@ export const card = style({
   overflow: 'hidden',
   padding: 0,
   cursor: 'pointer',
-  transition: 'transform 150ms ease, box-shadow 150ms ease',
+  transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+  },
   selectors: {
     '&:hover': {
       transform: 'translateY(-2px)',
-      boxShadow: '0 8px 20px rgba(0,0,0,0.08)',
+      boxShadow: vars.shadows.lg,
     },
     '&:focus-visible': {
-      outline: `2px solid ${vars.colors.primary}`,
-      outlineOffset: '2px',
+      outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
+      outlineOffset: vars.border.focusOffset,
     },
   },
 });
@@ -76,15 +79,15 @@ export const placeholder = style({
   alignItems: 'center',
   justifyContent: 'center',
   background: `linear-gradient(135deg, ${vars.colors.primaryBgSubtle}, ${vars.background.muted})`,
-  fontSize: '2rem',
+  fontSize: vars.typography.size['3xl'],
 });
 
 export const body = style({
   flex: 1,
-  padding: '0.75rem 1rem',
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.35rem',
+  gap: vars.spacing['1'],
   minWidth: 0,
 });
 
@@ -96,7 +99,7 @@ export const titleRow = style({
 });
 
 export const name = style({
-  fontSize: '1.05rem',
+  fontSize: vars.typography.size.base,
   fontWeight: vars.typography.weight.bold,
   margin: 0,
   color: vars.text.primary,
@@ -109,16 +112,16 @@ export const scoreChip = style({
   flexShrink: 0,
   background: vars.colors.successBgSubtle,
   color: vars.colors.successTextEmphasis,
-  padding: '0.15rem 0.55rem',
-  borderRadius: '999px',
-  fontSize: '0.7rem',
+  padding: `0 ${vars.spacing['2']}`,
+  borderRadius: vars.border.radius.pill,
+  fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.bold,
-  letterSpacing: '0.02em',
+  letterSpacing: vars.typography.letterSpacing.wide,
   whiteSpace: 'nowrap',
 });
 
 export const meta = style({
-  fontSize: '0.8rem',
+  fontSize: vars.typography.size.xs,
   color: vars.text.secondary,
   margin: 0,
   whiteSpace: 'nowrap',

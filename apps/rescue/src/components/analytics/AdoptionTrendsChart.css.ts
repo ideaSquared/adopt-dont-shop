@@ -36,7 +36,7 @@ export const linePath = style({
   strokeWidth: '3',
   strokeLinecap: 'round',
   strokeLinejoin: 'round',
-  filter: 'drop-shadow(0 2px 4px rgba(59, 130, 246, 0.3))',
+  filter: `drop-shadow(0 2px 4px ${vars.colors.primaryBorderSubtle})`,
 });
 
 export const areaPath = style({
@@ -47,9 +47,14 @@ export const areaPath = style({
 export const dataPoint = recipe({
   base: {
     cursor: 'pointer',
-    transition: 'all 0.2s ease',
-    fill: 'white',
+    transition: `stroke-width ${vars.transitions.fast}`,
+    fill: vars.background.surface,
     stroke: vars.colors.primary,
+    '@media': {
+      '(prefers-reduced-motion: reduce)': {
+        transition: 'none',
+      },
+    },
   },
   variants: {
     active: {
@@ -66,14 +71,14 @@ export const tooltipContainer = style({
   position: 'absolute',
   transform: 'translate(-50%, -100%)',
   background: vars.text.primary,
-  color: 'white',
-  padding: '0.5rem 0.75rem',
-  borderRadius: '6px',
+  color: vars.text.inverse,
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
+  borderRadius: vars.border.radius.base,
   fontSize: vars.typography.size.sm,
   whiteSpace: 'nowrap',
   pointerEvents: 'none',
-  zIndex: 10,
-  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+  zIndex: vars.zIndex.tooltip,
+  boxShadow: vars.shadows.base,
   '::after': {
     content: "''",
     position: 'absolute',
@@ -90,7 +95,7 @@ export const tooltipContainer = style({
 
 export const tooltipDate = style({
   fontWeight: vars.typography.weight.semibold,
-  marginBottom: '0.125rem',
+  marginBottom: vars.spacing['1'],
 });
 
 export const tooltipValue = style({

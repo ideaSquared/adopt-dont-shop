@@ -13,19 +13,19 @@ export const stepHeader = style({
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: vars.spacing['3'],
-  paddingBottom: '0.75rem',
-  borderBottom: '1px solid #e5e7eb',
+  paddingBottom: vars.spacing['2'],
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 export const steps = style({
   display: 'flex',
   gap: vars.spacing['2'],
-  fontSize: '0.85rem',
-  color: '#6b7280',
+  fontSize: vars.typography.size.sm,
+  color: vars.text.secondary,
 });
 
 export const stepActive = style({
-  color: '#2563eb',
+  color: vars.colors.primary,
   fontWeight: vars.typography.weight.semibold,
 });
 
@@ -42,29 +42,29 @@ export const fieldLabel = style({
 });
 
 export const requiredMark = style({
-  color: '#dc2626',
+  color: vars.text.danger,
   marginLeft: vars.spacing['1'],
 });
 
 export const errorList = style({
   margin: 0,
-  paddingLeft: '1.25rem',
-  color: '#b91c1c',
-  fontSize: '0.8rem',
+  paddingLeft: vars.spacing['4'],
+  color: vars.text.danger,
+  fontSize: vars.typography.size.xs,
 });
 
 export const summary = style({
   display: 'flex',
   gap: vars.spacing['4'],
-  padding: '0.75rem',
-  background: '#f3f4f6',
-  borderRadius: '0.375rem',
+  padding: vars.spacing['2'],
+  background: vars.background.muted,
+  borderRadius: vars.border.radius.base,
 });
 
 export const summaryItem = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.15rem',
+  gap: vars.spacing['1'],
 });
 
 export const summaryNumber = style({
@@ -75,24 +75,24 @@ export const summaryNumber = style({
 export const actionsRow = style({
   display: 'flex',
   justifyContent: 'space-between',
-  gap: '0.75rem',
-  paddingTop: '0.75rem',
-  borderTop: '1px solid #e5e7eb',
+  gap: vars.spacing['2'],
+  paddingTop: vars.spacing['2'],
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 export const warning = style({
-  padding: '0.6rem 0.75rem',
-  background: '#fffbeb',
-  border: '1px solid #fcd34d',
-  borderRadius: '0.375rem',
-  fontSize: '0.85rem',
-  color: '#92400e',
+  padding: `${vars.spacing['2']} ${vars.spacing['2']}`,
+  background: vars.colors.warningBgSubtle,
+  border: `${vars.border.width.thin} solid ${vars.colors.warningBorderSubtle}`,
+  borderRadius: vars.border.radius.base,
+  fontSize: vars.typography.size.sm,
+  color: vars.colors.warningTextEmphasis,
 });
 
 export const stepDescription = style({
   margin: 0,
-  fontSize: '0.9rem',
-  color: '#374151',
+  fontSize: vars.typography.size.sm,
+  color: vars.text.primary,
 });
 
 export const scrollableTable = style({

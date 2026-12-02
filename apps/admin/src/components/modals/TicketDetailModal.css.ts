@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const detailSection = style({
   display: 'flex',
@@ -19,7 +19,7 @@ export const ticketTitle = style({
 export const ticketId = style({
   fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
-  fontFamily: '"Courier New", monospace',
+  fontFamily: vars.typography.family.mono,
 });
 
 export const badgeRow = style({
@@ -34,7 +34,7 @@ export const detailGrid = style({
   gridTemplateColumns: 'repeat(2, 1fr)',
   gap: vars.spacing['4'],
   '@media': {
-    'screen and (max-width: 640px)': {
+    [media.down('sm')]: {
       gridTemplateColumns: '1fr',
     },
   },
@@ -53,7 +53,7 @@ export const detailLabel = style({
   fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.semibold,
   textTransform: 'uppercase',
-  letterSpacing: '0.05em',
+  letterSpacing: vars.typography.letterSpacing.wider,
   color: vars.text.tertiary,
 });
 
@@ -71,7 +71,7 @@ export const emptyValue = style({
 export const descriptionSection = style({
   padding: vars.spacing['3'],
   background: vars.background.muted,
-  border: `1px solid ${vars.border.color.muted}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.base,
 });
 
@@ -79,15 +79,15 @@ export const descriptionLabel = style({
   fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.semibold,
   textTransform: 'uppercase',
-  letterSpacing: '0.05em',
+  letterSpacing: vars.typography.letterSpacing.wider,
   color: vars.text.tertiary,
-  marginBottom: '0.75rem',
+  marginBottom: vars.spacing['3'],
 });
 
 export const descriptionText = style({
   fontSize: vars.typography.size.sm,
   color: vars.text.primary,
-  lineHeight: 1.6,
+  lineHeight: vars.typography.lineHeight.relaxed,
   whiteSpace: 'pre-wrap',
 });
 
@@ -109,16 +109,16 @@ export const responsesHeader = style({
 export const responseCard = style({
   padding: vars.spacing['3'],
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.muted}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.base,
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const responseCardInternal = style({
-  background: '#fef3c7',
-  borderColor: '#fbbf24',
+  background: vars.background.warning,
+  borderColor: vars.border.color.warning,
 });
 
 export const responseHeader = style({
@@ -147,7 +147,7 @@ export const responseTime = style({
 export const responseContent = style({
   fontSize: vars.typography.size.sm,
   color: vars.text.secondary,
-  lineHeight: 1.6,
+  lineHeight: vars.typography.lineHeight.relaxed,
   whiteSpace: 'pre-wrap',
 });
 
@@ -156,12 +156,12 @@ export const replyForm = style({
   flexDirection: 'column',
   gap: vars.spacing['3'],
   paddingTop: vars.spacing['3'],
-  borderTop: `1px solid ${vars.border.color.muted}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
 });
 
 export const buttonGroup = style({
   display: 'flex',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   justifyContent: 'flex-end',
 });
 
@@ -173,7 +173,7 @@ export const emptyState = style({
 });
 
 export const detailValueSecondary = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
 });
 
@@ -184,12 +184,12 @@ export const detailValueMeta = style({
 });
 
 export const internalNotesSection = style({
-  background: '#fef3c7',
-  borderColor: '#fbbf24',
+  background: vars.background.warning,
+  borderColor: vars.border.color.warning,
 });
 
 export const internalNotesLabel = style({
-  color: '#92400e',
+  color: vars.text.primary,
 });
 
 export const internalBadgeSpacing = style({
@@ -197,7 +197,7 @@ export const internalBadgeSpacing = style({
 });
 
 export const userLink = style({
-  color: '#2563eb',
+  color: vars.text.link,
   textDecoration: 'none',
   fontWeight: 'inherit',
   ':hover': {
@@ -210,14 +210,14 @@ export const userLink = style({
 export const activityList = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const activityItem = style({
   display: 'flex',
-  gap: '0.75rem',
-  padding: '0.625rem 0',
-  borderBottom: `1px solid ${vars.border.color.muted}`,
+  gap: vars.spacing['2'],
+  padding: `${vars.spacing['2']} 0`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   ':last-child': {
     borderBottom: 'none',
   },
@@ -226,9 +226,9 @@ export const activityItem = style({
 export const activityDot = style({
   width: '8px',
   height: '8px',
-  borderRadius: '50%',
-  background: '#2563eb',
-  marginTop: '0.375rem',
+  borderRadius: vars.border.radius.pill,
+  background: vars.colors.primary,
+  marginTop: vars.spacing['1'],
   flexShrink: 0,
 });
 
@@ -238,7 +238,7 @@ export const activityContent = style({
 });
 
 export const activityDescription = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.primary,
   margin: 0,
 });
@@ -246,7 +246,7 @@ export const activityDescription = style({
 export const activityMeta = style({
   fontSize: vars.typography.size.xs,
   color: vars.text.tertiary,
-  margin: '0.125rem 0 0 0',
+  margin: `${vars.spacing['1']} 0 0 0`,
 });
 
 export const activityEmpty = style({
@@ -271,6 +271,6 @@ export const inspectorHeader = style({
   flex: 1,
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   minWidth: 0,
 });

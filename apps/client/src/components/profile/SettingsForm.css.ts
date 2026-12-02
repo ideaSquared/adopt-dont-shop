@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const wrapper = style({
   display: 'flex',
@@ -15,13 +15,13 @@ export const form = style({
 
 export const section = style({
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   padding: vars.spacing['4'],
 });
 
 export const sectionTitle = style({
-  fontSize: '1.1rem',
+  fontSize: vars.typography.size.lg,
   color: vars.text.primary,
   marginBottom: vars.spacing['3'],
 });
@@ -31,14 +31,14 @@ export const settingItem = style({
   justifyContent: 'space-between',
   alignItems: 'center',
   padding: `${vars.spacing['3']} 0`,
-  borderBottom: `1px solid ${vars.border.color.default}`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   selectors: {
     '&:last-child': {
       borderBottom: 'none',
     },
   },
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       flexDirection: 'column',
       alignItems: 'flex-start',
       gap: vars.spacing['2'],
@@ -52,7 +52,7 @@ export const buttonGroup = style({
   justifyContent: 'flex-end',
   marginTop: vars.spacing['3'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       flexDirection: 'column',
     },
   },

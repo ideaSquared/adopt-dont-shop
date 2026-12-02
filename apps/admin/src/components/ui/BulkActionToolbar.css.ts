@@ -6,9 +6,9 @@ export const toolbar = style({
   alignItems: 'center',
   gap: vars.spacing['3'],
   background: vars.background.info,
-  border: `1px solid ${vars.border.color.info}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.info}`,
   borderRadius: vars.border.radius.lg,
-  padding: '0.75rem 1rem',
+  padding: `${vars.spacing['3']} ${vars.spacing['3']}`,
   flexWrap: 'wrap',
 });
 

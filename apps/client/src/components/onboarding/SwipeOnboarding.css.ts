@@ -1,5 +1,5 @@
 import { globalStyle, keyframes, style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const swipeDemo = keyframes({
   '0%': { transform: 'translateX(0) rotate(0deg)' },
@@ -19,11 +19,11 @@ export const iconContainer = style({
 
 export const swipeIcon = style({
   display: 'inline-block',
-  fontSize: '4rem',
-  color: '#ff4081',
+  fontSize: vars.typography.size['7xl'],
+  color: vars.colors.primary,
   animationName: swipeDemo,
-  animationDuration: '3s',
-  animationTimingFunction: 'ease-in-out',
+  animationDuration: vars.animations.duration.loopSlow,
+  animationTimingFunction: vars.animations.easing.easeInOut,
   animationIterationCount: 'infinite',
   '@media': {
     '(prefers-reduced-motion: reduce)': { animation: 'none' },
@@ -31,12 +31,12 @@ export const swipeIcon = style({
 });
 
 export const subtitle = style({
-  fontSize: '1.1rem',
-  color: '#666',
+  fontSize: vars.typography.size.lg,
+  color: vars.text.secondary,
   marginBottom: vars.spacing['5'],
-  lineHeight: 1.5,
+  lineHeight: vars.typography.lineHeight.normal,
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       fontSize: vars.typography.size.base,
     },
   },
@@ -54,14 +54,14 @@ export const feature = style({
   display: 'flex',
   alignItems: 'center',
   gap: vars.spacing['3'],
-  padding: '0.75rem',
-  background: '#f8f9fa',
+  padding: vars.spacing['2'],
+  background: vars.background.muted,
   borderRadius: vars.border.radius.lg,
 });
 
 globalStyle(`${feature} .icon`, {
   fontSize: vars.typography.size['2xl'],
-  color: '#ff4081',
+  color: vars.colors.primary,
   flexShrink: 0,
 });
 
@@ -71,16 +71,16 @@ globalStyle(`${feature} .content`, {
 
 globalStyle(`${feature} .title`, {
   fontWeight: vars.typography.weight.semibold,
-  color: '#333',
+  color: vars.text.primary,
   margin: `0 0 ${vars.spacing['1']} 0`,
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
 });
 
 globalStyle(`${feature} .desc`, {
-  color: '#666',
+  color: vars.text.secondary,
   margin: 0,
-  fontSize: '0.8rem',
-  lineHeight: 1.3,
+  fontSize: vars.typography.size.xs,
+  lineHeight: vars.typography.lineHeight.snug,
 });
 
 export const buttonContainer = style({
@@ -88,7 +88,7 @@ export const buttonContainer = style({
   gap: vars.spacing['3'],
   justifyContent: 'center',
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       flexDirection: 'column',
     },
   },
@@ -98,21 +98,22 @@ export const primaryButton = style({
   display: 'inline-flex',
   alignItems: 'center',
   gap: vars.spacing['2'],
-  background: 'linear-gradient(45deg, #ff4081, #ff6ec7)',
-  color: 'white',
+  background: vars.colors.gradientPrimary,
+  color: vars.text.inverse,
   padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
-  borderRadius: '50px',
+  borderRadius: vars.border.radius.pill,
   textDecoration: 'none',
   fontWeight: vars.typography.weight.semibold,
-  transition: 'all 0.3s ease',
-  boxShadow: '0 4px 15px rgba(255, 64, 129, 0.3)',
+  transition: `transform ${vars.transitions.base}, box-shadow ${vars.transitions.base}`,
+  boxShadow: vars.shadows.base,
   ':hover': {
     transform: 'translateY(-2px)',
-    boxShadow: '0 8px 25px rgba(255, 64, 129, 0.4)',
+    boxShadow: vars.shadows.lg,
   },
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       justifyContent: 'center',
     },
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });

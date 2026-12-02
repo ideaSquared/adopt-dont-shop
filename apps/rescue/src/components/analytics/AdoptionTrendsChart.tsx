@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { EmptyState, Skeleton } from '@adopt-dont-shop/lib.components';
 import { formatCustomDate } from '@adopt-dont-shop/lib.utils';
+import { vars } from '@adopt-dont-shop/lib.components/theme';
 import * as styles from './AdoptionTrendsChart.css';
 
 interface DataPoint {
@@ -91,8 +92,8 @@ const AdoptionTrendsChart: React.FC<AdoptionTrendsChartProps> = ({
         >
           <defs>
             <linearGradient id="areaGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.3" />
-              <stop offset="100%" stopColor="#3B82F6" stopOpacity="0" />
+              <stop offset="0%" style={{ stopColor: vars.chart['1'] }} stopOpacity="0.3" />
+              <stop offset="100%" style={{ stopColor: vars.chart['1'] }} stopOpacity="0" />
             </linearGradient>
           </defs>
 

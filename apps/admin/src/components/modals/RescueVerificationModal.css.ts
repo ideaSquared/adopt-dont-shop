@@ -3,10 +3,10 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const infoBox = style({
   background: vars.background.muted,
-  border: `1px solid ${vars.border.color.muted}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.base,
   padding: vars.spacing['3'],
-  marginBottom: '1.25rem',
+  marginBottom: vars.spacing['4'],
 });
 
 export const infoLabel = style({
@@ -14,12 +14,12 @@ export const infoLabel = style({
   fontWeight: vars.typography.weight.semibold,
   color: vars.text.tertiary,
   textTransform: 'uppercase',
-  letterSpacing: '0.05em',
-  marginBottom: '0.375rem',
+  letterSpacing: vars.typography.letterSpacing.wider,
+  marginBottom: vars.spacing['1'],
 });
 
 export const infoValue = style({
-  fontSize: '0.9375rem',
+  fontSize: vars.typography.size.base,
   color: vars.text.primary,
   fontWeight: vars.typography.weight.medium,
 });

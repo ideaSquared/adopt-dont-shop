@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const container = style({
   display: 'flex',
@@ -18,25 +18,25 @@ export const sectionHeader = style({
 globalStyle(`${sectionHeader} h2`, {
   fontSize: vars.typography.size.xl,
   fontWeight: vars.typography.weight.semibold,
-  color: '#1f2937',
+  color: vars.text.primary,
   margin: '0',
 });
 
 export const questionCard = recipe({
   base: {
-    padding: '1rem 1.25rem',
+    padding: `${vars.spacing['3']} ${vars.spacing['4']}`,
     marginBottom: vars.spacing['2'],
   },
   variants: {
     isCore: {
       true: {
-        background: '#f9fafb',
-        border: '1px solid #d1d5db',
+        background: vars.background.muted,
+        border: `${vars.border.width.thin} solid ${vars.border.color.strong}`,
         opacity: 0.85,
       },
       false: {
-        background: '#ffffff',
-        border: '1px solid #e5e7eb',
+        background: vars.background.surface,
+        border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
       },
     },
   },
@@ -58,14 +58,14 @@ export const questionText = style({
 
 globalStyle(`${questionText} p`, {
   margin: `0 0 ${vars.spacing['1']} 0`,
-  fontSize: '0.9375rem',
+  fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.medium,
-  color: '#111827',
+  color: vars.text.primary,
 });
 
 globalStyle(`${questionText} span`, {
-  fontSize: '0.8125rem',
-  color: '#6b7280',
+  fontSize: vars.typography.size.sm,
+  color: vars.text.secondary,
 });
 
 export const questionMeta = style({
@@ -79,24 +79,30 @@ export const badge = recipe({
   base: {
     display: 'inline-flex',
     alignItems: 'center',
-    padding: '0.125rem 0.5rem',
+    padding: `${vars.spacing['1']} ${vars.spacing['2']}`,
     borderRadius: vars.border.radius.pill,
     fontSize: vars.typography.size.xs,
     fontWeight: vars.typography.weight.medium,
   },
   variants: {
     variant: {
-      required: { background: '#fee2e2', color: '#991b1b' },
-      optional: { background: '#e5e7eb', color: '#6b7280' },
-      type: { background: '#eff6ff', color: '#1d4ed8' },
-      core: { background: '#fef9c3', color: '#854d0e' },
+      required: {
+        background: vars.colors.dangerBgSubtle,
+        color: vars.colors.dangerTextEmphasis,
+      },
+      optional: { background: vars.background.muted, color: vars.text.secondary },
+      type: { background: vars.colors.infoBgSubtle, color: vars.colors.infoTextEmphasis },
+      core: {
+        background: vars.colors.warningBgSubtle,
+        color: vars.colors.warningTextEmphasis,
+      },
       stage: {
         background: vars.colors.primaryBgSubtle,
         color: vars.text.primary,
         border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
       },
-      disabled: { background: '#f3f4f6', color: '#9ca3af' },
-      default: { background: '#e5e7eb', color: '#374151' },
+      disabled: { background: vars.background.disabled, color: vars.text.disabled },
+      default: { background: vars.background.muted, color: vars.text.secondary },
     },
   },
   defaultVariants: {
@@ -114,7 +120,7 @@ export const actionButtons = style({
 export const orderControls = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.125rem',
+  gap: vars.spacing['1'],
 });
 
 export const categorySection = style({
@@ -124,33 +130,33 @@ export const categorySection = style({
 globalStyle(`${categorySection} h3`, {
   fontSize: vars.typography.size.base,
   fontWeight: vars.typography.weight.semibold,
-  color: '#374151',
-  margin: '0 0 0.75rem 0',
+  color: vars.text.primary,
+  margin: `0 0 ${vars.spacing['2']} 0`,
   paddingBottom: vars.spacing['2'],
-  borderBottom: '2px solid #e5e7eb',
+  borderBottom: `${vars.border.width.base} solid ${vars.border.color.default}`,
 });
 
 export const emptyCategory = style({
   padding: vars.spacing['3'],
   textAlign: 'center',
-  color: '#9ca3af',
+  color: vars.text.muted,
   fontSize: vars.typography.size.sm,
-  background: '#f9fafb',
-  border: '1px dashed #d1d5db',
+  background: vars.background.muted,
+  border: `${vars.border.width.thin} dashed ${vars.border.color.strong}`,
   borderRadius: vars.border.radius.base,
 });
 
 export const formContainer = style({
   padding: vars.spacing['4'],
   marginBottom: vars.spacing['4'],
-  border: '2px solid #3b82f6',
+  border: `${vars.border.width.base} solid ${vars.colors.primary}`,
 });
 
 export const formTitle = style({
-  fontSize: '1.0625rem',
+  fontSize: vars.typography.size.lg,
   fontWeight: vars.typography.weight.semibold,
-  color: '#1f2937',
-  margin: '0 0 1.25rem 0',
+  color: vars.text.primary,
+  margin: `0 0 ${vars.spacing['4']} 0`,
 });
 
 export const formGrid = style({
@@ -159,7 +165,7 @@ export const formGrid = style({
   gap: vars.spacing['3'],
   marginBottom: vars.spacing['3'],
   '@media': {
-    '(max-width: 640px)': {
+    [media.down('sm')]: {
       gridTemplateColumns: '1fr',
     },
   },
@@ -168,23 +174,23 @@ export const formGrid = style({
 export const formGroup = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.375rem',
+  gap: vars.spacing['1'],
 });
 
 export const formGroupFullWidth = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.375rem',
+  gap: vars.spacing['1'],
   gridColumn: '1 / -1',
 });
 
 export const formActions = style({
   display: 'flex',
   justifyContent: 'flex-end',
-  gap: '0.75rem',
+  gap: vars.spacing['3'],
   marginTop: vars.spacing['3'],
   paddingTop: vars.spacing['3'],
-  borderTop: '1px solid #e5e7eb',
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 export const templatesSection = style({
@@ -194,8 +200,8 @@ export const templatesSection = style({
 globalStyle(`${templatesSection} h4`, {
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.semibold,
-  color: '#374151',
-  margin: '0 0 0.75rem 0',
+  color: vars.text.primary,
+  margin: `0 0 ${vars.spacing['2']} 0`,
 });
 
 export const templateGrid = style({
@@ -207,23 +213,23 @@ export const templateGrid = style({
 export const loadingState = style({
   textAlign: 'center',
   padding: vars.spacing['6'],
-  color: '#6b7280',
+  color: vars.text.secondary,
 });
 
 export const questionTextEnabled = style({
   textDecoration: 'none',
-  color: '#111827',
+  color: vars.text.primary,
 });
 
 export const questionTextDisabled = style({
   textDecoration: 'line-through',
-  color: '#9ca3af',
+  color: vars.text.disabled,
 });
 
 export const helpTextEnabled = style({
-  color: '#6b7280',
+  color: vars.text.secondary,
 });
 
 export const helpTextDisabled = style({
-  color: '#d1d5db',
+  color: vars.text.disabled,
 });

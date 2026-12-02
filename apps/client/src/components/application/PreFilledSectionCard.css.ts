@@ -5,7 +5,7 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 export const card = style({
   marginBottom: vars.spacing['3'],
   background: vars.background.body,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   overflow: 'hidden',
 });
@@ -13,9 +13,9 @@ export const card = style({
 export const header = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['3'],
   width: '100%',
-  padding: '1rem 1.25rem',
+  padding: `${vars.spacing['3']} ${vars.spacing['4']}`,
   background: 'transparent',
   border: 'none',
   cursor: 'pointer',
@@ -28,7 +28,7 @@ export const header = style({
 
 export const iconWrap = style({
   fontSize: vars.typography.size.xl,
-  lineHeight: 1,
+  lineHeight: vars.typography.lineHeight.none,
 });
 
 export const titleWrap = style({
@@ -43,8 +43,8 @@ export const title = style({
 });
 
 export const summary = style({
-  margin: '0.125rem 0 0 0',
-  fontSize: '0.8125rem',
+  margin: `${vars.spacing['1']} 0 0 0`,
+  fontSize: vars.typography.size.xs,
   color: vars.text.secondary,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
@@ -55,9 +55,12 @@ export const summary = style({
 
 export const chevron = recipe({
   base: {
-    fontSize: '0.8125rem',
+    fontSize: vars.typography.size.xs,
     color: vars.text.secondary,
-    transition: 'transform 0.15s ease',
+    transition: `transform ${vars.transitions.fast}`,
+    '@media': {
+      '(prefers-reduced-motion: reduce)': { transition: 'none' },
+    },
   },
   variants: {
     expanded: {
@@ -72,19 +75,19 @@ export const attentionBadge = style({
   display: 'inline-flex',
   alignItems: 'center',
   gap: vars.spacing['1'],
-  padding: '0.125rem 0.5rem',
+  padding: `${vars.spacing['1']} ${vars.spacing['2']}`,
   marginLeft: vars.spacing['2'],
-  fontSize: '0.6875rem',
+  fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.semibold,
   color: vars.colors.warningActive,
   background: vars.colors.warningBgSubtle,
-  border: `1px solid ${vars.colors.warningBorderSubtle}`,
+  border: `${vars.border.width.thin} solid ${vars.colors.warningBorderSubtle}`,
   borderRadius: vars.border.radius.pill,
   verticalAlign: 'middle',
 });
 
 export const body = style({
-  padding: '0 1.25rem 1.25rem',
-  borderTop: `1px solid ${vars.border.color.default}`,
+  padding: `0 ${vars.spacing['4']} ${vars.spacing['4']}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   paddingTop: vars.spacing['3'],
 });

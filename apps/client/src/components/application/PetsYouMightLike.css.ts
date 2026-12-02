@@ -3,7 +3,7 @@ import { style } from '@vanilla-extract/css';
 
 export const section = style({
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   padding: vars.spacing['5'],
   marginTop: vars.spacing['5'],

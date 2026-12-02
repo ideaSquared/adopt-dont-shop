@@ -39,17 +39,17 @@ export const notificationItem = recipe({
       },
       '&:focus-visible': {
         outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-        outlineOffset: '2px',
+        outlineOffset: vars.border.focusOffset,
       },
     },
   },
   variants: {
     isRead: {
       true: {
-        borderLeft: `4px solid transparent`,
+        borderLeft: `${vars.border.width.thick} solid transparent`,
       },
       false: {
-        borderLeft: `4px solid ${vars.colors.primary}`,
+        borderLeft: `${vars.border.width.thick} solid ${vars.colors.primary}`,
         background: vars.colors.primaryBgSubtle,
       },
     },

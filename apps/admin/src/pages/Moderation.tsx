@@ -16,6 +16,7 @@ import {
   useDebouncedValue,
   useFilterParamSetter,
 } from '@adopt-dont-shop/lib.components';
+import { vars } from '@adopt-dont-shop/lib.components/theme';
 import { CircleCheck, Eye, Shield, TriangleAlert } from 'lucide-react';
 import { BulkActionToolbar } from '../components/ui';
 import {
@@ -503,25 +504,25 @@ const Moderation: React.FC = () => {
       <div className={styles.statsBar}>
         <MetricCard
           icon={<TriangleAlert size='1em' />}
-          iconColor='#ef4444'
+          iconColor={vars.chart['6']}
           label='Pending Reviews'
           value={metrics.pendingReports}
         />
         <MetricCard
           icon={<Shield size='1em' />}
-          iconColor='#3b82f6'
+          iconColor={vars.chart['1']}
           label='Under Review'
           value={metrics.underReviewReports}
         />
         <MetricCard
           icon={<TriangleAlert size='1em' />}
-          iconColor='#ea580c'
+          iconColor={vars.chart['8']}
           label='Critical Priority'
           value={metrics.criticalReports}
         />
         <MetricCard
           icon={<CircleCheck size='1em' />}
-          iconColor='#10b981'
+          iconColor={vars.chart['3']}
           label='Resolved'
           value={metrics.resolvedReports}
         />

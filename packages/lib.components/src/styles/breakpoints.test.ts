@@ -6,7 +6,7 @@ import { darkTheme, lightTheme, normalTheme } from './theme';
 describe('breakpoints', () => {
   it('lists the documented widths in ascending order', () => {
     expect(Object.values(breakpoints).map(width => parseInt(width, 10))).toEqual([
-      640, 768, 1024, 1280, 1536,
+      480, 640, 768, 1024, 1280, 1536,
     ]);
   });
 

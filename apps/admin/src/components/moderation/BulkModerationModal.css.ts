@@ -4,40 +4,40 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 export const description = style({
   fontSize: vars.typography.size.sm,
   color: vars.text.secondary,
-  lineHeight: 1.5,
+  lineHeight: vars.typography.lineHeight.normal,
   margin: 0,
 });
 
 export const countBadge = style({
   display: 'inline-block',
-  padding: '0.25rem 0.75rem',
+  padding: `${vars.spacing['1']} ${vars.spacing['3']}`,
   borderRadius: vars.border.radius.pill,
-  background: '#dbeafe',
-  color: '#1e40af',
+  background: vars.background.info,
+  color: vars.text.primary,
   fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.semibold,
   width: 'fit-content',
 });
 
 export const severityWarning = style({
-  background: '#fef3c7',
-  border: '1px solid #fbbf24',
+  background: vars.background.warning,
+  border: `${vars.border.width.thin} solid ${vars.border.color.warning}`,
   borderRadius: vars.border.radius.base,
-  padding: '0.75rem 1rem',
+  padding: `${vars.spacing['3']} ${vars.spacing['3']}`,
   fontSize: vars.typography.size.sm,
-  color: '#92400e',
+  color: vars.text.primary,
   display: 'flex',
   flexDirection: 'column',
   gap: vars.spacing['2'],
 });
 
 export const severityCritical = style({
-  background: '#fee2e2',
-  border: '1px solid #dc2626',
+  background: vars.background.danger,
+  border: `${vars.border.width.thin} solid ${vars.border.color.danger}`,
   borderRadius: vars.border.radius.base,
-  padding: '0.75rem 1rem',
+  padding: `${vars.spacing['3']} ${vars.spacing['3']}`,
   fontSize: vars.typography.size.sm,
-  color: '#991b1b',
+  color: vars.text.danger,
   display: 'flex',
   flexDirection: 'column',
   gap: vars.spacing['2'],
@@ -46,22 +46,22 @@ export const severityCritical = style({
 export const formGroup = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.375rem',
+  gap: vars.spacing['1'],
 });
 
 export const resultBanner = style({
-  background: '#dcfce7',
-  border: '1px solid #16a34a',
+  background: vars.background.success,
+  border: `${vars.border.width.thin} solid ${vars.border.color.success}`,
   borderRadius: vars.border.radius.base,
-  padding: '0.75rem 1rem',
+  padding: `${vars.spacing['3']} ${vars.spacing['3']}`,
   fontSize: vars.typography.size.sm,
-  color: '#166534',
+  color: vars.text.primary,
 });
 
 export const resultBannerFailed = style({
-  background: '#fee2e2',
-  border: '1px solid #dc2626',
-  color: '#991b1b',
+  background: vars.background.danger,
+  border: `${vars.border.width.thin} solid ${vars.border.color.danger}`,
+  color: vars.text.danger,
 });
 
 export const severityHeading = style({

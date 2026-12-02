@@ -13,11 +13,14 @@ export const triggerButton = style({
   color: 'inherit',
   transition: `background ${vars.transitions.fast}`,
   ':hover': {
-    background: 'rgba(255, 255, 255, 0.12)',
+    background: vars.onMedia.surfaceSubtle,
   },
   ':focus-visible': {
-    outline: '2px solid rgba(255, 255, 255, 0.8)',
-    outlineOffset: '2px',
+    outline: `${vars.border.width.base} solid ${vars.onMedia.textMuted}`,
+    outlineOffset: vars.border.focusOffset,
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 

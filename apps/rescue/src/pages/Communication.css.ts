@@ -1,14 +1,14 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const pageHeader = style({
   padding: `${vars.spacing['4']} ${vars.spacing['5']}`,
   background: vars.background.surface,
-  borderBottom: `1px solid ${vars.border.color.default}`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   '@media': {
-    'screen and (max-width: 768px)': {
-      padding: '1rem 1.25rem',
+    [media.down('md')]: {
+      padding: `${vars.spacing['3']} ${vars.spacing['4']}`,
     },
   },
 });
@@ -18,7 +18,7 @@ globalStyle(`${pageHeader} h1`, {
   fontSize: vars.typography.size['3xl'],
   fontWeight: vars.typography.weight.bold,
   color: vars.text.primary,
-  letterSpacing: '-0.025em',
+  letterSpacing: vars.typography.letterSpacing.tight,
 });
 
 globalStyle(`${pageHeader} p`, {
@@ -36,10 +36,10 @@ export const chatContainer = style({
   height: 'calc(100dvh - 15rem)',
   minHeight: '28rem',
   overflow: 'hidden',
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   '@media': {
-    'screen and (max-width: 768px)': {
+    [media.down('md')]: {
       gridTemplateColumns: '1fr',
     },
   },
@@ -85,7 +85,7 @@ globalStyle(`${listTabs} [role='tabpanel'] > *`, {
 
 export const mobileView = style({
   '@media': {
-    'screen and (max-width: 768px)': {
+    [media.down('md')]: {
       display: 'grid',
       gridTemplateColumns: '1fr',
       height: '100%',
@@ -97,7 +97,7 @@ export const mobileViewShowChat = style({});
 
 globalStyle(`${mobileViewShowChat} > :first-child`, {
   '@media': {
-    'screen and (max-width: 768px)': {
+    [media.down('md')]: {
       display: 'none',
     },
   },
@@ -105,7 +105,7 @@ globalStyle(`${mobileViewShowChat} > :first-child`, {
 
 globalStyle(`${mobileViewShowChat} > :last-child`, {
   '@media': {
-    'screen and (max-width: 768px)': {
+    [media.down('md')]: {
       display: 'flex',
     },
   },
@@ -115,7 +115,7 @@ export const mobileViewHideChat = style({});
 
 globalStyle(`${mobileViewHideChat} > :first-child`, {
   '@media': {
-    'screen and (max-width: 768px)': {
+    [media.down('md')]: {
       display: 'flex',
     },
   },
@@ -123,7 +123,7 @@ globalStyle(`${mobileViewHideChat} > :first-child`, {
 
 globalStyle(`${mobileViewHideChat} > :last-child`, {
   '@media': {
-    'screen and (max-width: 768px)': {
+    [media.down('md')]: {
       display: 'none',
     },
   },

@@ -1,12 +1,12 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const headerActions = style({
   display: 'flex',
   gap: vars.spacing['3'],
   alignItems: 'center',
   '@media': {
-    'screen and (max-width: 768px)': {
+    [media.down('md')]: {
       width: '100%',
       justifyContent: 'stretch',
     },

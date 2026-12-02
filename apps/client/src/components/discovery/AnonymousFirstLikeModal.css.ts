@@ -15,17 +15,17 @@ export const body = style({
 
 export const subtitle = style({
   fontSize: vars.typography.size.base,
-  color: '#333',
-  margin: '0 0 1.25rem 0',
+  color: vars.text.primary,
+  margin: `0 0 ${vars.spacing['4']} 0`,
 });
 
 export const cta = style({
   display: 'inline-block',
-  padding: '0.75rem 1.5rem',
-  background: '#f5576c',
-  color: 'white',
-  borderRadius: '999px',
+  padding: `${vars.spacing['2']} ${vars.spacing['4']}`,
+  background: vars.colors.primary,
+  color: vars.text.inverse,
+  borderRadius: vars.border.radius.pill,
   fontWeight: vars.typography.weight.bold,
   textDecoration: 'none',
-  ':hover': { background: '#dc2626' },
+  ':hover': { background: vars.colors.primaryHover },
 });

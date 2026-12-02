@@ -1,4 +1,5 @@
 import { style } from '@vanilla-extract/css';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const shell = style({
   minHeight: '100vh',
@@ -11,7 +12,7 @@ export const shell = style({
 export const header = style({
   position: 'sticky',
   top: 0,
-  zIndex: 1000,
+  zIndex: vars.zIndex.sticky,
 });
 
 export const main = style({
@@ -23,8 +24,8 @@ export const main = style({
 // the shell so the fixed bar never covers the footer or the end of page content.
 export const shellWithBottomNav = style({
   '@media': {
-    '(max-width: 768px)': {
-      paddingBottom: 'calc(56px + env(safe-area-inset-bottom, 0px))',
+    [media.down('md')]: {
+      paddingBottom: `calc(${vars.size.bottomNav} + env(safe-area-inset-bottom, 0px))`,
     },
   },
 });

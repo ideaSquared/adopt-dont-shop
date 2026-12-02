@@ -8,27 +8,27 @@ export const toggle = style({
   padding: vars.spacing['1'],
   borderRadius: vars.border.radius.pill,
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 export const option = recipe({
   base: {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '0.4rem',
+    gap: vars.spacing['1'],
     // Meets the 44px minimum touch target (ADS-C4).
-    minHeight: '44px',
+    minHeight: vars.size.touchTarget,
     padding: `0 ${vars.spacing['3']}`,
     borderRadius: vars.border.radius.pill,
-    fontSize: '0.9rem',
+    fontSize: vars.typography.size.sm,
     fontWeight: vars.typography.weight.semibold,
     textDecoration: 'none',
     cursor: 'pointer',
     color: vars.text.secondary,
     selectors: {
       '&:focus-visible': {
-        outline: `2px solid ${vars.colors.primary}`,
-        outlineOffset: '2px',
+        outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
+        outlineOffset: vars.border.focusOffset,
       },
     },
   },

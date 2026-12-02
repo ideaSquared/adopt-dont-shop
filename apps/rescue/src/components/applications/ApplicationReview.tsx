@@ -24,6 +24,7 @@ import { ReferenceChecksContainer } from './ReferenceChecks/ReferenceChecksConta
 import { ApplicationTimelineContainer } from './ApplicationTimeline/ApplicationTimelineContainer';
 import { ApplicationDetails } from './ApplicationDetails/ApplicationDetails';
 import { extractReferences } from './extractReferences';
+import { vars } from '@adopt-dont-shop/lib.components/theme';
 import * as styles from './ApplicationReview.css';
 import type { ApplicationReviewProps } from './applicationReviewTypes';
 
@@ -250,7 +251,7 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
             <div className={styles.headerRight}>
               <span
                 className={styles.stageBadge}
-                style={{ background: STAGE_CONFIG[getCurrentStage()]?.color || '#9ca3af' }}
+                style={{ background: STAGE_CONFIG[getCurrentStage()]?.color || vars.gray['400'] }}
               >
                 {STAGE_CONFIG[getCurrentStage()]?.emoji}{' '}
                 {STAGE_CONFIG[getCurrentStage()]?.label || getCurrentStage()}

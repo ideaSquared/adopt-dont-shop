@@ -38,14 +38,14 @@ export const headerRight = style({
 export const title = style({
   fontSize: vars.typography.size.lg,
   fontWeight: vars.typography.weight.semibold,
-  color: '#111827',
+  color: vars.text.primary,
   margin: 0,
 });
 
 export const tableContainer = style({
-  background: 'white',
-  boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
-  borderRadius: '0.375rem',
+  background: vars.background.surface,
+  boxShadow: vars.shadows.sm,
+  borderRadius: vars.border.radius.base,
   overflow: 'hidden',
 });
 
@@ -53,7 +53,7 @@ export const tableRow = style({
   cursor: 'pointer',
   selectors: {
     '&:hover': {
-      background: '#f9fafb',
+      background: vars.background.muted,
     },
   },
 });
@@ -66,12 +66,12 @@ export const applicantInfo = style({
 export const applicantName = style({
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.medium,
-  color: '#111827',
+  color: vars.text.primary,
 });
 
 export const applicantEmail = style({
   fontSize: vars.typography.size.sm,
-  color: '#6b7280',
+  color: vars.text.secondary,
 });
 
 export const petInfo = style({
@@ -81,12 +81,12 @@ export const petInfo = style({
 
 export const petName = style({
   fontSize: vars.typography.size.sm,
-  color: '#111827',
+  color: vars.text.primary,
 });
 
 export const petDetails = style({
   fontSize: vars.typography.size.sm,
-  color: '#6b7280',
+  color: vars.text.secondary,
 });
 
 export const progressIndicators = style({
@@ -99,7 +99,7 @@ export const progressIndicators = style({
 export const progressBar = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.125rem',
+  gap: vars.spacing['1'],
   flex: 1,
 });
 
@@ -107,13 +107,13 @@ export const progressStep = recipe({
   base: {
     height: '4px',
     flex: 1,
-    borderRadius: '2px',
+    borderRadius: vars.border.radius.pill,
     position: 'relative',
   },
   variants: {
     status: {
       completed: {
-        background: '#10b981',
+        background: vars.colors.success,
         '::after': {
           content: "''",
           position: 'absolute',
@@ -122,14 +122,14 @@ export const progressStep = recipe({
           transform: 'translateY(-50%)',
           width: '6px',
           height: '6px',
-          borderRadius: '50%',
-          background: '#10b981',
-          border: '2px solid white',
-          boxShadow: '0 0 0 2px #10b981',
+          borderRadius: vars.border.radius.pill,
+          background: vars.colors.success,
+          border: `${vars.border.width.base} solid ${vars.background.surface}`,
+          boxShadow: `0 0 0 ${vars.border.width.base} ${vars.colors.success}`,
         },
       },
       current: {
-        background: '#3b82f6',
+        background: vars.colors.primary,
         '::after': {
           content: "''",
           position: 'absolute',
@@ -138,14 +138,14 @@ export const progressStep = recipe({
           transform: 'translateY(-50%)',
           width: '6px',
           height: '6px',
-          borderRadius: '50%',
-          background: '#3b82f6',
-          border: '2px solid white',
-          boxShadow: '0 0 0 2px #3b82f6',
+          borderRadius: vars.border.radius.pill,
+          background: vars.colors.primary,
+          border: `${vars.border.width.base} solid ${vars.background.surface}`,
+          boxShadow: `0 0 0 ${vars.border.width.base} ${vars.colors.primary}`,
         },
       },
       pending: {
-        background: '#e5e7eb',
+        background: vars.border.color.default,
         '::after': {
           content: "''",
           position: 'absolute',
@@ -154,9 +154,9 @@ export const progressStep = recipe({
           transform: 'translateY(-50%)',
           width: '6px',
           height: '6px',
-          borderRadius: '50%',
-          background: '#9ca3af',
-          border: '2px solid white',
+          borderRadius: vars.border.radius.pill,
+          background: vars.text.muted,
+          border: `${vars.border.width.base} solid ${vars.background.surface}`,
         },
       },
     },
@@ -177,7 +177,7 @@ export const progressStep = recipe({
 
 export const progressLabel = style({
   fontSize: vars.typography.size.xs,
-  color: '#6b7280',
+  color: vars.text.secondary,
   marginLeft: vars.spacing['2'],
   whiteSpace: 'nowrap',
 });

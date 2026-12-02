@@ -9,11 +9,16 @@ export const chartContainer = style({
 
 export const funnelStage = recipe({
   base: {
-    marginBottom: '0.75rem',
+    marginBottom: vars.spacing['2'],
     cursor: 'pointer',
-    transition: 'all 0.2s ease',
+    transition: `transform ${vars.transitions.fast}`,
     ':hover': {
       transform: 'translateX(4px)',
+    },
+    '@media': {
+      '(prefers-reduced-motion: reduce)': {
+        transition: 'none',
+      },
     },
   },
   variants: {
@@ -65,13 +70,18 @@ export const barContainer = style({
 
 export const barFill = style({
   height: '100%',
-  transition: 'all 0.5s ease',
+  transition: `width ${vars.transitions.slow}, transform ${vars.transitions.slow}, box-shadow ${vars.transitions.slow}`,
   display: 'flex',
   alignItems: 'center',
   padding: `0 ${vars.spacing['3']}`,
   position: 'absolute',
   top: 0,
   left: 0,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': {
+      transition: 'none',
+    },
+  },
   '::after': {
     content: "''",
     position: 'absolute',
@@ -80,18 +90,18 @@ export const barFill = style({
     transform: 'translateY(-50%)',
     width: 0,
     height: 0,
-    borderLeft: '8px solid rgba(255, 255, 255, 0.3)',
+    borderLeft: `8px solid ${vars.onMedia.surface}`,
     borderTop: '8px solid transparent',
     borderBottom: '8px solid transparent',
   },
 });
 
 export const barLabel = style({
-  color: 'white',
+  color: vars.onMedia.text,
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.semibold,
   whiteSpace: 'nowrap',
-  textShadow: '0 1px 2px rgba(0, 0, 0, 0.2)',
+  textShadow: `0 1px 2px ${vars.background.overlay}`,
 });
 
 export const dropOffIndicator = style({
@@ -114,7 +124,7 @@ export const summary = style({
   gap: vars.spacing['3'],
   marginTop: vars.spacing['4'],
   paddingTop: vars.spacing['4'],
-  borderTop: `1px solid ${vars.border.color.muted}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
 });
 
 export const summaryItem = style({
@@ -126,7 +136,7 @@ export const summaryLabel = style({
   color: vars.text.secondary,
   marginBottom: vars.spacing['1'],
   textTransform: 'uppercase',
-  letterSpacing: '0.025em',
+  letterSpacing: vars.typography.letterSpacing.wide,
 });
 
 export const summaryValue = style({
@@ -138,5 +148,5 @@ export const summaryValue = style({
 export const skeletonList = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });

@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const subtitle = style({
   fontSize: vars.typography.size.sm,
@@ -23,8 +23,8 @@ export const sectionTitle = style({
   fontWeight: vars.typography.weight.semibold,
   color: vars.text.secondary,
   textTransform: 'uppercase',
-  letterSpacing: '0.05em',
-  margin: '0 0 0.75rem 0',
+  letterSpacing: vars.typography.letterSpacing.wider,
+  margin: `0 0 ${vars.spacing['3']} 0`,
   display: 'flex',
   alignItems: 'center',
   gap: vars.spacing['2'],
@@ -35,7 +35,7 @@ export const infoGrid = style({
   gridTemplateColumns: 'repeat(2, 1fr)',
   gap: vars.spacing['3'],
   '@media': {
-    '(max-width: 480px)': {
+    [media.down('xs')]: {
       gridTemplateColumns: '1fr',
     },
   },
@@ -62,7 +62,7 @@ export const infoValue = style({
 export const description = style({
   fontSize: vars.typography.size.sm,
   color: vars.text.secondary,
-  lineHeight: 1.6,
+  lineHeight: vars.typography.lineHeight.relaxed,
   background: vars.background.muted,
   padding: vars.spacing['3'],
   borderRadius: vars.border.radius.base,
@@ -71,7 +71,7 @@ export const description = style({
 
 export const entityCard = style({
   background: vars.background.muted,
-  border: `1px solid ${vars.border.color.muted}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.base,
   padding: vars.spacing['3'],
 });
@@ -81,7 +81,7 @@ export const entityType = style({
   color: vars.text.tertiary,
   fontWeight: vars.typography.weight.medium,
   textTransform: 'uppercase',
-  letterSpacing: '0.05em',
+  letterSpacing: vars.typography.letterSpacing.wider,
   marginBottom: vars.spacing['2'],
 });
 
@@ -106,16 +106,16 @@ export const divider = style({
 export const entityId = style({
   fontSize: vars.typography.size.xs,
   color: vars.text.tertiary,
-  fontFamily: 'monospace',
+  fontFamily: vars.typography.family.mono,
   marginTop: vars.spacing['2'],
   padding: vars.spacing['2'],
   background: vars.background.muted,
   borderRadius: vars.border.radius.sm,
-  border: `1px solid ${vars.border.color.muted}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
 });
 
 export const monospaceId = style({
-  fontFamily: 'monospace',
+  fontFamily: vars.typography.family.mono,
   fontSize: vars.typography.size.xs,
 });
 
@@ -127,9 +127,9 @@ export const historyList = style({
 
 export const historyItem = style({
   background: vars.background.muted,
-  border: `1px solid ${vars.border.color.muted}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.base,
-  padding: '0.75rem 1rem',
+  padding: `${vars.spacing['3']} ${vars.spacing['3']}`,
   display: 'flex',
   flexDirection: 'column',
   gap: vars.spacing['1'],
@@ -166,10 +166,10 @@ export const sanctionList = style({
 });
 
 export const sanctionItem = style({
-  background: '#fef3c7',
-  border: '1px solid #fbbf24',
+  background: vars.background.warning,
+  border: `${vars.border.width.thin} solid ${vars.border.color.warning}`,
   borderRadius: vars.border.radius.base,
-  padding: '0.75rem 1rem',
+  padding: `${vars.spacing['3']} ${vars.spacing['3']}`,
   display: 'flex',
   flexDirection: 'column',
   gap: vars.spacing['1'],
@@ -185,7 +185,7 @@ export const sanctionItemHeader = style({
 export const sanctionItemType = style({
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.semibold,
-  color: '#92400e',
+  color: vars.text.primary,
 });
 
 export const sanctionItemReason = style({
@@ -273,7 +273,7 @@ export const headerBadges = style({
 });
 
 export const breadcrumbWrap = style({
-  padding: '0.75rem 1.25rem 0',
+  padding: `${vars.spacing['3']} ${vars.spacing['4']} 0`,
 });
 
 // ── Activity tab ────────────────────────────────────────────────
@@ -281,14 +281,14 @@ export const breadcrumbWrap = style({
 export const activityList = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const activityItem = style({
   display: 'flex',
-  gap: '0.75rem',
-  padding: '0.625rem 0',
-  borderBottom: `1px solid ${vars.border.color.muted}`,
+  gap: vars.spacing['2'],
+  padding: `${vars.spacing['2']} 0`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   selectors: {
     '&:last-child': {
       borderBottom: 'none',
@@ -299,9 +299,9 @@ export const activityItem = style({
 export const activityDot = style({
   width: '8px',
   height: '8px',
-  borderRadius: '50%',
-  background: '#3b82f6',
-  marginTop: '0.375rem',
+  borderRadius: vars.border.radius.pill,
+  background: vars.colors.primary,
+  marginTop: vars.spacing['1'],
   flexShrink: 0,
 });
 
@@ -311,7 +311,7 @@ export const activityContent = style({
 });
 
 export const activityDescription = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.primary,
   margin: 0,
 });
@@ -319,7 +319,7 @@ export const activityDescription = style({
 export const activityMeta = style({
   fontSize: vars.typography.size.xs,
   color: vars.text.tertiary,
-  margin: '0.125rem 0 0 0',
+  margin: `${vars.spacing['1']} 0 0 0`,
 });
 
 export const activityEmpty = style({
@@ -330,5 +330,5 @@ export const activityEmpty = style({
 });
 
 export const actionRow = style({
-  marginTop: '0.75rem',
+  marginTop: vars.spacing['3'],
 });

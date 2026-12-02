@@ -64,6 +64,39 @@ where the semantic surface tokens aren't enough. **The gray scale is the
 same in every theme** — it does not flip in dark mode. Use the semantic
 tokens below for surfaces and text that need to flip.
 
+### Fixed colours over media
+
+For text and tints over photos, scrims and fixed-colour bands (the client navbar and
+hero). **Identical in every theme**: use these where `text.inverse` would flip to dark
+and lose contrast.
+
+```ts
+vars.onMedia.text; // #FFFFFF
+vars.onMedia.textMuted; // white at 85%
+vars.onMedia.surfaceSubtle | surface; // white at 12% / 20% — hover tints, chips
+vars.onMedia.scrimSubtle | scrim | scrimStrong; // black at 35% / 55% / 85%
+```
+
+### Fixed brand roses
+
+```ts
+vars.brandFixed.primary | primaryHover | primaryActive | primaryDeep; // rose 600 / 700 / 800 / 900
+vars.brandFixed.accentGold; // #FFD700 — accent text on a deep rose band
+```
+
+Same in every theme, like `colors.gradientPrimary`. Use them for fixed-colour bands (the
+client navbar and hero) and for content on those bands; use `vars.colors.primary*` for
+everything that should follow the theme.
+
+### Chart series
+
+```ts
+vars.chart['1'] … vars.chart['8']; // categorical data colours, same in every theme
+```
+
+In SVG, pass them through `style={{ fill }}` / `style={{ stopColor }}`, not the
+presentation attribute: `var()` is a CSS value.
+
 ### Theme-aware surfaces
 
 ```ts
@@ -101,6 +134,9 @@ vars.spacing['8']; // 6rem     (96px)
 // Widths
 vars.border.width.thin | base | thick;
 
+// Focus outline offset
+vars.border.focusOffset; // 2px — outlineOffset on :focus-visible
+
 // Radius
 vars.border.radius.sm; // 4px
 vars.border.radius.base; // 8px  — default for buttons, inputs
@@ -128,6 +164,8 @@ vars.typography.letterSpacing.tighter | tight | normal | wide | wider | widest
 
 ```ts
 vars.animations.duration.instant | fast | normal | slow | slower;
+vars.animations.duration.loopFast | loop | loopSlow; // 1s / 2s / 3s — spinners, pulses
+vars.animations.duration.drift; // 20s — slow decorative background drift
 vars.animations.easing.linear | easeIn | easeOut | easeInOut | bounce | elastic | smooth;
 ```
 
@@ -138,6 +176,14 @@ vars.shadows.none | sm | base | lg | xl;
 vars.shadows.focus | focusDanger | inner;
 vars.transitions.none | fast | base | slow;
 vars.zIndex.base | docked | dropdown | sticky | overlay | modal | popover | toast | tooltip;
+```
+
+### Sizes
+
+```ts
+vars.size.touchTarget; // 2.75rem (44px) — minimum interactive target
+vars.size.topNav; // 3.5rem (56px) — client top navbar height
+vars.size.bottomNav; // 3.5rem (56px) — client bottom tab bar height
 ```
 
 ### Breakpoints
@@ -162,6 +208,7 @@ export const header = style({
 
 | Name  | Width    |
 | ----- | -------- |
+| `xs`  | `480px`  |
 | `sm`  | `640px`  |
 | `md`  | `768px`  |
 | `lg`  | `1024px` |
@@ -171,7 +218,7 @@ export const header = style({
 `breakpoints.md` is the raw string (`'768px'`) for building other conditions. Both `up` and
 `down` include the breakpoint width, so pick one direction per component (mobile-first with
 `up`, or desktop-first with `down`) rather than pairing `down('md')` with `up('md')`.
-Use the scale rather than ad-hoc widths such as 380, 480, 600 or 769 px.
+Use the scale rather than ad-hoc widths such as 380, 600 or 769 px.
 
 ## Reusable components first
 

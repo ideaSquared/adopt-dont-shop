@@ -14,7 +14,10 @@ export type MetricCardProps = {
   helperText?: string;
   /** Optional icon rendered above the label. */
   icon?: React.ReactNode;
-  /** Tints the icon (e.g. '#667eea'); the background uses the same colour at low opacity. */
+  /**
+   * Tints the icon (a token such as `vars.colors.primary`, or any CSS colour); the
+   * background uses the same colour at low opacity.
+   */
   iconColor?: string;
   /** When true, the value is replaced with a skeleton (delta/helper are hidden). */
   loading?: boolean;
@@ -72,7 +75,14 @@ export const MetricCard: React.FC<MetricCardProps> = ({
       <div
         className={styles.icon}
         data-testid='metric-card-icon'
-        style={iconColor ? { background: `${iconColor}20`, color: iconColor } : undefined}
+        style={
+          iconColor
+            ? {
+                background: `color-mix(in srgb, ${iconColor} 12.5%, transparent)`,
+                color: iconColor,
+              }
+            : undefined
+        }
       >
         {icon}
       </div>

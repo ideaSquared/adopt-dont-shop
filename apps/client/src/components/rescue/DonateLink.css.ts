@@ -19,14 +19,15 @@ export const donateLink = style({
   color: vars.colors.primaryActive,
   textDecoration: 'none',
   background: 'transparent',
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   ':hover': {
     background: vars.colors.primaryBgSubtle,
     borderColor: vars.colors.primaryBorderSubtle,
   },
   ':focus-visible': {
-    outline: 'none',
+    outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
+    outlineOffset: vars.border.focusOffset,
     boxShadow: vars.shadows.focus,
   },
 });

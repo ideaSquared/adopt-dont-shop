@@ -3,7 +3,7 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const container = style({
   display: 'grid',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const detailGrid = style({
@@ -17,7 +17,7 @@ export const detailGrid = style({
 export const headerInfo = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.125rem',
+  gap: vars.spacing['1'],
   flex: 1,
   minWidth: 0,
 });
@@ -30,7 +30,7 @@ export const headerTitle = style({
 });
 
 export const headerSubtitle = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.muted,
   margin: 0,
 });
@@ -40,14 +40,14 @@ export const headerSubtitle = style({
 export const activityList = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
 });
 
 export const activityItem = style({
   display: 'flex',
-  gap: '0.75rem',
-  padding: '0.625rem 0',
-  borderBottom: `1px solid ${vars.border.color.default}`,
+  gap: vars.spacing['2'],
+  padding: `${vars.spacing['2']} 0`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   ':last-child': {
     borderBottom: 'none',
   },
@@ -56,9 +56,9 @@ export const activityItem = style({
 export const activityDot = style({
   width: '8px',
   height: '8px',
-  borderRadius: '50%',
+  borderRadius: vars.border.radius.pill,
   background: vars.colors.primary,
-  marginTop: '0.375rem',
+  marginTop: vars.spacing['1'],
   flexShrink: 0,
 });
 
@@ -68,7 +68,7 @@ export const activityContent = style({
 });
 
 export const activityDescription = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.primary,
   margin: 0,
 });
@@ -76,7 +76,7 @@ export const activityDescription = style({
 export const activityMeta = style({
   fontSize: vars.typography.size.xs,
   color: vars.text.muted,
-  margin: '0.125rem 0 0 0',
+  margin: `${vars.spacing['1']} 0 0 0`,
 });
 
 export const activityEmpty = style({

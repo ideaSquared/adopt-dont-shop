@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const card = style({
   display: 'flex',
@@ -8,11 +8,11 @@ export const card = style({
   padding: vars.spacing['4'],
   marginBottom: vars.spacing['5'],
   background: vars.background.body,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.xl,
-  boxShadow: '0 4px 12px rgba(244, 63, 94, 0.06)',
+  boxShadow: vars.shadows.base,
   '@media': {
-    '(max-width: 640px)': {
+    [media.down('sm')]: {
       flexDirection: 'column',
       alignItems: 'flex-start',
       gap: vars.spacing['3'],
@@ -28,7 +28,7 @@ export const imageWrap = style({
   overflow: 'hidden',
   background: vars.background.surface,
   '@media': {
-    '(max-width: 640px)': {
+    [media.down('sm')]: {
       width: '100%',
       height: '180px',
     },
@@ -57,7 +57,7 @@ export const content = style({
 
 export const eyebrow = style({
   margin: `0 0 ${vars.spacing['1']} 0`,
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.xs,
   color: vars.text.secondary,
 });
 
@@ -65,12 +65,12 @@ export const heading = style({
   margin: `0 0 ${vars.spacing['2']} 0`,
   fontSize: vars.typography.size['2xl'],
   color: vars.text.primary,
-  lineHeight: 1.2,
+  lineHeight: vars.typography.lineHeight.tight,
 });
 
 export const subheading = style({
   margin: 0,
-  fontSize: '0.9375rem',
+  fontSize: vars.typography.size.base,
   color: vars.text.secondary,
-  lineHeight: 1.4,
+  lineHeight: vars.typography.lineHeight.snug,
 });

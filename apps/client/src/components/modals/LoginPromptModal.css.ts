@@ -6,15 +6,15 @@ export const content = style({
 });
 
 export const icon = style({
-  fontSize: '4rem',
+  fontSize: vars.typography.size['7xl'],
   marginBottom: vars.spacing['4'],
-  color: '#4ecdc4',
+  color: vars.colors.primary,
 });
 
 export const message = style({
   fontSize: vars.typography.size.base,
-  color: '#666',
-  lineHeight: 1.6,
+  color: vars.text.secondary,
+  lineHeight: vars.typography.lineHeight.relaxed,
   marginBottom: vars.spacing['5'],
 });
 
@@ -25,8 +25,8 @@ export const buttonGroup = style({
 });
 
 export const primaryButton = style({
-  background: 'linear-gradient(45deg, #4ecdc4, #44a08d)',
-  color: 'white',
+  background: vars.colors.gradientPrimary,
+  color: vars.text.inverse,
   padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
   borderRadius: vars.border.radius.lg,
   textDecoration: 'none',
@@ -36,19 +36,22 @@ export const primaryButton = style({
   alignItems: 'center',
   justifyContent: 'center',
   gap: vars.spacing['2'],
-  transition: 'all 0.3s ease',
-  boxShadow: '0 4px 15px rgba(78, 205, 196, 0.3)',
+  transition: `transform ${vars.transitions.base}, box-shadow ${vars.transitions.base}`,
+  boxShadow: vars.shadows.base,
   ':hover': {
     transform: 'translateY(-2px)',
-    boxShadow: '0 6px 20px rgba(78, 205, 196, 0.4)',
+    boxShadow: vars.shadows.lg,
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 
 export const secondaryButton = style({
   background: 'transparent',
-  color: '#4ecdc4',
+  color: vars.colors.primary,
   padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
-  border: '2px solid #4ecdc4',
+  border: `${vars.border.width.base} solid ${vars.colors.primary}`,
   borderRadius: vars.border.radius.lg,
   textDecoration: 'none',
   fontWeight: vars.typography.weight.semibold,
@@ -57,10 +60,13 @@ export const secondaryButton = style({
   alignItems: 'center',
   justifyContent: 'center',
   gap: vars.spacing['2'],
-  transition: 'all 0.3s ease',
+  transition: `background-color ${vars.transitions.base}, color ${vars.transitions.base}, transform ${vars.transitions.base}`,
   ':hover': {
-    background: '#4ecdc4',
-    color: 'white',
+    background: vars.colors.primary,
+    color: vars.text.inverse,
     transform: 'translateY(-2px)',
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });

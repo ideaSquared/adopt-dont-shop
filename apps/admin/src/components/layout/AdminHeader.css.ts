@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 import { SIDEBAR_MOBILE_MAX_WIDTH } from '@adopt-dont-shop/lib.components';
 
 // Must match NavSidebar's drawer breakpoint. Below this the sidebar is
@@ -14,14 +14,14 @@ export const headerContainer = style({
   height: '80px',
   flexShrink: 0,
   background: vars.background.surface,
-  borderBottom: `1px solid ${vars.border.color.muted}`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
   padding: `0 ${vars.spacing['5']}`,
   position: 'sticky',
   top: 0,
-  zIndex: 90,
+  zIndex: vars.zIndex.sticky,
   gap: vars.spacing['3'],
   '@media': {
     [MOBILE]: {
@@ -50,15 +50,20 @@ export const headerActions = style({
 export const userButton = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   background: 'transparent',
   // A native button's text colour is ButtonText; set it so the chevron follows the theme.
   color: vars.text.primary,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   cursor: 'pointer',
-  transition: 'all 0.2s ease',
+  transition: `background-color ${vars.transitions.fast}, border-color ${vars.transitions.fast}`,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': {
+      transition: 'none',
+    },
+  },
   ':hover': {
     background: vars.background.muted,
     borderColor: vars.colors.primary,
@@ -72,7 +77,7 @@ export const userInfo = style({
   textAlign: 'left',
   // The name/role labels are dropped on phones; the avatar alone is enough.
   '@media': {
-    '(max-width: 480px)': {
+    [media.down('xs')]: {
       display: 'none',
     },
   },

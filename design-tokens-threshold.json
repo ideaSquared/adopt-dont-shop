@@ -1,10 +1,10 @@
 {
   "ceilings": {
-    "colour": 854,
-    "fontWeight": 6,
-    "fontSize": 222,
-    "spacing": 357,
-    "borderRadius": 78,
-    "zIndex": 20
+    "colour": 0,
+    "fontWeight": 0,
+    "fontSize": 0,
+    "spacing": 0,
+    "borderRadius": 0,
+    "zIndex": 0
   }
 }

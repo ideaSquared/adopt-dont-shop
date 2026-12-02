@@ -4,7 +4,7 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 export const container = style({
   listStyle: 'none',
   margin: 0,
-  padding: '0.5rem 0.75rem',
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   display: 'flex',
   flexWrap: 'wrap',
   gap: vars.spacing['3'],

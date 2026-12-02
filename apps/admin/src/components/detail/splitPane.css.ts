@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 /**
  * Shared split-pane layout for the entity-management pages (Users, Pets,
@@ -16,7 +16,7 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
  *   list is hidden and the detail fills the available width, with a
  *   "Back to list" control to return.
  */
-const SINGLE_COLUMN = 'screen and (max-width: 1024px)';
+const SINGLE_COLUMN = media.down('lg');
 
 export const splitLayout = style({
   display: 'flex',
@@ -32,7 +32,12 @@ export const listPane = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.spacing['4'],
-  transition: 'flex 0.2s ease',
+  transition: `flex ${vars.transitions.fast}`,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': {
+      transition: 'none',
+    },
+  },
 });
 
 // Applied to the list pane while a detail is open. The list keeps a readable
@@ -66,18 +71,18 @@ export const backToList = style({
       display: 'inline-flex',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: '0.375rem',
+      gap: vars.spacing['1'],
       background: 'transparent',
-      border: `1px solid ${vars.border.color.default}`,
+      border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
       borderRadius: vars.border.radius.base,
-      padding: '0.5rem 0.875rem',
+      padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
       marginBottom: vars.spacing['2'],
       cursor: 'pointer',
       color: vars.text.secondary,
       fontSize: vars.typography.size.sm,
       fontWeight: vars.typography.weight.medium,
       // WCAG 2.5.5 AA touch target on small screens.
-      minHeight: '44px',
+      minHeight: vars.size.touchTarget,
     },
   },
 });

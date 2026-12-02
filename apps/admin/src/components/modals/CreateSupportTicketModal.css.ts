@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const form = style({
   display: 'flex',
@@ -10,7 +10,7 @@ export const form = style({
 export const recipientInfo = style({
   padding: vars.spacing['3'],
   background: vars.background.muted,
-  border: `1px solid ${vars.border.color.muted}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.base,
   display: 'flex',
   flexDirection: 'column',
@@ -21,7 +21,7 @@ export const recipientLabel = style({
   fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.semibold,
   textTransform: 'uppercase',
-  letterSpacing: '0.05em',
+  letterSpacing: vars.typography.letterSpacing.wider,
   color: vars.text.tertiary,
 });
 
@@ -32,16 +32,16 @@ export const recipientName = style({
 });
 
 export const recipientEmail = style({
-  fontSize: '0.8125rem',
+  fontSize: vars.typography.size.sm,
   color: vars.text.tertiary,
 });
 
 export const buttonGroup = style({
   display: 'flex',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   justifyContent: 'flex-end',
   paddingTop: vars.spacing['3'],
-  borderTop: `1px solid ${vars.border.color.muted}`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
 });
 
 export const formRow = style({
@@ -49,17 +49,17 @@ export const formRow = style({
   gridTemplateColumns: 'repeat(2, 1fr)',
   gap: vars.spacing['3'],
   '@media': {
-    'screen and (max-width: 640px)': {
+    [media.down('sm')]: {
       gridTemplateColumns: '1fr',
     },
   },
 });
 
 export const infoBox = style({
-  padding: '0.75rem 1rem',
-  background: '#dbeafe',
-  border: '1px solid #93c5fd',
+  padding: `${vars.spacing['3']} ${vars.spacing['3']}`,
+  background: vars.background.info,
+  border: `${vars.border.width.thin} solid ${vars.border.color.info}`,
   borderRadius: vars.border.radius.base,
-  color: '#1e40af',
+  color: vars.text.primary,
   fontSize: vars.typography.size.sm,
 });

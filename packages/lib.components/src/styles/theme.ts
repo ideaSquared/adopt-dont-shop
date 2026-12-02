@@ -62,6 +62,44 @@ export type Theme = {
     gradientPrimary: string;
     gradientBrand: string;
   };
+  // Fixed colours for content over photos, scrims and fixed-colour bands (the
+  // client navbar and hero). Identical in every theme: unlike text.inverse,
+  // these never flip in dark mode.
+  onMedia: {
+    text: string;
+    textMuted: string;
+    surfaceSubtle: string;
+    surface: string;
+    scrimSubtle: string;
+    scrim: string;
+    scrimStrong: string;
+  };
+  // Brand roses that do not flip in dark mode, for fixed-colour bands (the
+  // client navbar and hero) where the band itself never changes with the
+  // theme. Matches colors.gradientPrimary, which is also fixed.
+  brandFixed: {
+    primary: string;
+    primaryHover: string;
+    primaryActive: string;
+    primaryDeep: string;
+    accentGold: string;
+  };
+  // Categorical data-series colours for charts. Identical in every theme.
+  chart: {
+    1: string;
+    2: string;
+    3: string;
+    4: string;
+    5: string;
+    6: string;
+    7: string;
+    8: string;
+  };
+  size: {
+    touchTarget: string;
+    topNav: string;
+    bottomNav: string;
+  };
   gray: {
     100: string;
     200: string;
@@ -100,6 +138,7 @@ export type Theme = {
     info: string;
   };
   border: {
+    focusOffset: string;
     width: {
       thin: string;
       base: string;
@@ -152,6 +191,7 @@ export type Theme = {
     slow: string;
   };
   breakpoints: {
+    xs: string;
     sm: string;
     md: string;
     lg: string;
@@ -219,7 +259,39 @@ const baseTheme = {
   typography,
   animations,
   gray,
+  onMedia: {
+    text: '#FFFFFF',
+    textMuted: 'rgb(255 255 255 / 0.85)',
+    surfaceSubtle: 'rgb(255 255 255 / 0.12)',
+    surface: 'rgb(255 255 255 / 0.2)',
+    scrimSubtle: 'rgb(0 0 0 / 0.35)',
+    scrim: 'rgb(0 0 0 / 0.55)',
+    scrimStrong: 'rgb(0 0 0 / 0.85)',
+  },
+  brandFixed: {
+    primary: brand.primary,
+    primaryHover: brand.primaryHover,
+    primaryActive: brand.primaryActive,
+    primaryDeep: brand.primaryTextEmphasis,
+    accentGold: '#FFD700',
+  },
+  chart: {
+    1: '#3B82F6',
+    2: '#8B5CF6',
+    3: '#10B981',
+    4: '#F59E0B',
+    5: '#06B6D4',
+    6: '#EF4444',
+    7: '#EC4899',
+    8: '#F97316',
+  },
+  size: {
+    touchTarget: '2.75rem',
+    topNav: '3.5rem',
+    bottomNav: '3.5rem',
+  },
   border: {
+    focusOffset: '2px',
     width: {
       thin: '1px',
       base: '2px',

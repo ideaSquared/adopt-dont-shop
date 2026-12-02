@@ -20,12 +20,12 @@ export const metricLink = style({
 
 export const attentionPanel = style({
   background: vars.background.surface,
-  border: `1px solid ${vars.border.color.default}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.xl,
   padding: vars.spacing['4'],
   display: 'flex',
   flexDirection: 'column',
-  gap: '1.25rem',
+  gap: vars.spacing['3'],
 });
 
 export const attentionSection = style({
@@ -71,7 +71,7 @@ export const attentionList = style({
 export const attentionItem = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.125rem',
+  gap: vars.spacing['1'],
   fontSize: vars.typography.size.sm,
 });
 

@@ -1,19 +1,19 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 // ADS-646: small banner above the form explaining that only the name is
 // required up-front. Keeps the form approachable for new staff without
 // hiding the optional fields.
 export const minimalFieldsHint = style({
-  background: '#eff6ff',
-  border: '1px solid #bfdbfe',
-  color: '#1e40af',
-  padding: '0.75rem 1rem',
+  background: vars.colors.infoBgSubtle,
+  border: `${vars.border.width.thin} solid ${vars.colors.infoBorderSubtle}`,
+  color: vars.colors.infoTextEmphasis,
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   borderRadius: vars.border.radius.base,
-  marginBottom: '1.25rem',
+  marginBottom: vars.spacing['4'],
   fontSize: vars.typography.size.sm,
-  lineHeight: 1.5,
+  lineHeight: vars.typography.lineHeight.normal,
 });
 
 // The two yes/no flags sit together on one full-width row, not one per grid cell.
@@ -31,7 +31,7 @@ export const formGrid = style({
   gap: vars.spacing['3'],
   marginBottom: vars.spacing['4'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       gridTemplateColumns: '1fr',
     },
   },
@@ -51,7 +51,7 @@ export const formGroup = recipe({
 });
 
 globalStyle(`${formGroup.classNames.base} .error`, {
-  color: '#ef4444',
+  color: vars.text.danger,
   fontSize: vars.typography.size.xs,
   marginTop: vars.spacing['1'],
 });
@@ -61,15 +61,15 @@ globalStyle(`${formGroup.classNames.base} label`, {
   marginBottom: vars.spacing['2'],
   fontWeight: vars.typography.weight.medium,
   fontSize: vars.typography.size.sm,
-  color: '#111827',
+  color: vars.text.primary,
 });
 
 globalStyle(
   `${formGroup.classNames.base} input, ${formGroup.classNames.base} select, ${formGroup.classNames.base} textarea`,
   {
     width: '100%',
-    padding: '0.75rem',
-    border: '1px solid #d1d5db',
+    padding: vars.spacing['2'],
+    border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
     borderRadius: vars.border.radius.sm,
     fontSize: vars.typography.size.sm,
     fontFamily: 'inherit',
@@ -87,16 +87,16 @@ export const modalActions = style({
   justifyContent: 'flex-end',
   marginTop: vars.spacing['5'],
   paddingTop: vars.spacing['3'],
-  borderTop: '1px solid #e5e7eb',
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       flexDirection: 'column-reverse',
     },
   },
 });
 
 export const submitError = style({
-  color: '#ef4444',
+  color: vars.text.danger,
   marginBottom: vars.spacing['3'],
 });
 
@@ -106,23 +106,23 @@ export const currencyInputWrapper = style({
 
 export const currencyAdornment = style({
   position: 'absolute',
-  left: '0.75rem',
+  left: vars.spacing['2'],
   top: '50%',
   transform: 'translateY(-50%)',
-  color: '#6b7280',
+  color: vars.text.secondary,
   fontSize: vars.typography.size.sm,
   pointerEvents: 'none',
 });
 
 globalStyle(`${currencyInputWrapper} input`, {
-  paddingLeft: '1.75rem',
+  paddingLeft: vars.spacing['5'],
 });
 
 // ── Image uploader (ADS-574) ─────────────────────────────────────────────────
 
 export const imageHelper = style({
   fontSize: vars.typography.size.xs,
-  color: '#6b7280',
+  color: vars.text.secondary,
   marginTop: vars.spacing['2'],
 });
 
@@ -138,11 +138,11 @@ export const imageList = style({
 export const imageItem = style({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   padding: vars.spacing['2'],
-  border: '1px solid #e5e7eb',
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.sm,
-  background: '#fff',
+  background: vars.background.surface,
 });
 
 export const imageThumbWrapper = style({
@@ -157,15 +157,15 @@ export const imageThumb = style({
   height: '56px',
   objectFit: 'cover',
   borderRadius: vars.border.radius.sm,
-  border: '1px solid #d1d5db',
+  border: `${vars.border.width.thin} solid ${vars.border.color.strong}`,
 });
 
 export const imageThumbPlaceholder = style({
   width: '56px',
   height: '56px',
   borderRadius: vars.border.radius.sm,
-  background: '#f3f4f6',
-  border: '1px dashed #d1d5db',
+  background: vars.background.muted,
+  border: `${vars.border.width.thin} dashed ${vars.border.color.strong}`,
 });
 
 export const primaryBadge = style({
@@ -173,12 +173,12 @@ export const primaryBadge = style({
   bottom: '-6px',
   left: '50%',
   transform: 'translateX(-50%)',
-  background: '#2563eb',
-  color: '#fff',
-  fontSize: '0.625rem',
+  background: vars.colors.primary,
+  color: vars.text.inverse,
+  fontSize: vars.typography.size.xs,
   fontWeight: vars.typography.weight.semibold,
-  padding: '0.125rem 0.375rem',
-  borderRadius: '999px',
+  padding: vars.spacing['1'],
+  borderRadius: vars.border.radius.pill,
   whiteSpace: 'nowrap',
 });
 
@@ -187,12 +187,12 @@ export const imageMeta = style({
   minWidth: 0,
   display: 'flex',
   flexDirection: 'column',
-  gap: '0.125rem',
+  gap: vars.spacing['1'],
 });
 
 export const imageFilename = style({
   fontSize: vars.typography.size.sm,
-  color: '#111827',
+  color: vars.text.primary,
   whiteSpace: 'nowrap',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
@@ -200,12 +200,12 @@ export const imageFilename = style({
 
 export const imageStatus = style({
   fontSize: vars.typography.size.xs,
-  color: '#6b7280',
+  color: vars.text.secondary,
 });
 
 export const imageStatusError = style({
   fontSize: vars.typography.size.xs,
-  color: '#ef4444',
+  color: vars.text.danger,
 });
 
 export const imageActions = style({
@@ -216,13 +216,13 @@ export const imageActions = style({
 globalStyle(`${imageActions} button`, {
   fontSize: vars.typography.size.xs,
   padding: `${vars.spacing['1']} ${vars.spacing['2']}`,
-  border: '1px solid #d1d5db',
-  background: '#fff',
+  border: `${vars.border.width.thin} solid ${vars.border.color.strong}`,
+  background: vars.background.surface,
   borderRadius: vars.border.radius.sm,
   cursor: 'pointer',
 });
 
 globalStyle(`${imageActions} button:disabled`, {
-  color: '#9ca3af',
+  color: vars.text.disabled,
   cursor: 'not-allowed',
 });

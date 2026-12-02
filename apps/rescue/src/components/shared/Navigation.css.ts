@@ -15,23 +15,23 @@ export const mobileBar = style({
     [MOBILE]: {
       display: 'flex',
       alignItems: 'center',
-      gap: '0.75rem',
+      gap: vars.spacing['2'],
       padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
       position: 'sticky',
       top: 0,
-      zIndex: 1000,
+      zIndex: vars.zIndex.sticky,
       background: vars.gray['900'],
-      color: 'white',
+      color: vars.gray['100'],
     },
   },
 });
 
 export const mobileMenuButton = style({
-  width: '44px',
-  height: '44px',
-  color: 'white',
+  width: vars.size.touchTarget,
+  height: vars.size.touchTarget,
+  color: vars.gray['100'],
   ':hover': {
-    background: 'rgba(255, 255, 255, 0.1)',
+    background: vars.gray['800'],
   },
 });
 
@@ -56,7 +56,7 @@ export const userDetails = style({
 
 export const userName = style({
   fontWeight: vars.typography.weight.semibold,
-  fontSize: '0.9rem',
+  fontSize: vars.typography.size.sm,
 });
 
 export const userRole = style({
@@ -65,9 +65,9 @@ export const userRole = style({
 });
 
 export const logoutButton = style({
-  color: 'white',
-  borderColor: 'rgba(255, 255, 255, 0.2)',
+  color: vars.gray['100'],
+  borderColor: vars.gray['600'],
   ':hover': {
-    background: 'rgba(255, 255, 255, 0.2)',
+    background: vars.gray['700'],
   },
 });

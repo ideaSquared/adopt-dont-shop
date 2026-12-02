@@ -8,30 +8,33 @@ export const styledLink = recipe({
     alignItems: 'center',
     gap: vars.spacing['2'],
     borderRadius: vars.border.radius.base,
-    color: '#fff',
+    color: vars.onMedia.text,
     textDecoration: 'none',
     fontWeight: vars.typography.weight.medium,
     fontSize: vars.typography.size.sm,
     transition: `background ${vars.transitions.fast}`,
     position: 'relative',
     ':hover': {
-      background: 'rgba(255, 255, 255, 0.12)',
+      background: vars.onMedia.surfaceSubtle,
     },
     ':focus-visible': {
-      outline: '2px solid rgba(255, 255, 255, 0.8)',
-      outlineOffset: '2px',
+      outline: `${vars.border.width.base} solid ${vars.onMedia.textMuted}`,
+      outlineOffset: vars.border.focusOffset,
+    },
+    '@media': {
+      '(prefers-reduced-motion: reduce)': { transition: 'none' },
     },
   },
   variants: {
     active: {
       true: {
-        background: 'rgba(255, 255, 255, 0.18)',
+        background: vars.onMedia.surface,
       },
       false: {},
     },
     primary: {
       true: {
-        background: 'rgba(255, 255, 255, 0.15)',
+        background: vars.onMedia.surfaceSubtle,
         fontWeight: vars.typography.weight.semibold,
       },
       false: {},
@@ -58,9 +61,10 @@ export const srOnly = style({
   width: '1px',
   height: '1px',
   padding: 0,
-  margin: '-1px',
+  margin: 0,
   overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
+  clip: 'rect(0, 0, 0, 0)',
+  clipPath: 'inset(50%)',
   whiteSpace: 'nowrap',
   border: 0,
 });

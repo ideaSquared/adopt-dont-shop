@@ -16,6 +16,6 @@ export const channelsRow = style({
 
 export const actions = style({
   display: 'flex',
-  gap: '0.75rem',
+  gap: vars.spacing['2'],
   alignItems: 'center',
 });
