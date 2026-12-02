@@ -15,6 +15,8 @@ import {
   useConfirm,
 } from '@adopt-dont-shop/lib.components';
 import { getStatusDisplay } from '@adopt-dont-shop/lib.types';
+import { useHasPermission } from '@adopt-dont-shop/lib.auth';
+import { APPLICATIONS_PROCESS } from '@adopt-dont-shop/lib.permissions';
 import { useStaff } from '../../hooks/useStaff';
 import { useActiveFosterPlacement } from './useActiveFosterPlacement';
 import StageTransitionModal from './StageTransitionModal';
@@ -66,6 +68,8 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
   const [localApplicationStatus, setLocalApplicationStatus] = useState<string | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [showStageTransition, setShowStageTransition] = useState(false);
+  const reviewPermission = useHasPermission(APPLICATIONS_PROCESS);
+  const canTransitionStage = reviewPermission.allowed && !reviewPermission.isLoading;
 
   const petIdForLinks = application?.petId;
   const activePlacementForPet = useActiveFosterPlacement(petIdForLinks);
@@ -261,7 +265,9 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
                 status={currentStatus}
                 label={currentStatus !== 'unknown' ? statusLabel(currentStatus) : 'Unknown Status'}
               />
-              <Button onClick={() => setShowStageTransition(true)}>Transition Stage</Button>
+              {canTransitionStage && (
+                <Button onClick={() => setShowStageTransition(true)}>Transition Stage</Button>
+              )}
               <Button variant="secondary" onClick={toggleStatusUpdate}>
                 Update Status
               </Button>

@@ -95,7 +95,11 @@ test.describe("another rescue's pets (RES-025)", () => {
 
 test.describe('an adopter on the rescue and admin apps (X-010)', () => {
   const apps = [
-    { name: 'rescue app', url: URLS.rescue, message: /this app is for rescue_staff users only/i },
+    {
+      name: 'rescue app',
+      url: URLS.rescue,
+      message: /this app is for rescue_staff and rescue_volunteer users only/i,
+    },
     { name: 'admin app', url: URLS.admin, message: /this app is for admin .* users only/i },
   ];
 

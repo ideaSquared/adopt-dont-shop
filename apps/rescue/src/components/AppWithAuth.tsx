@@ -28,7 +28,7 @@ export const AppWithAuth = ({ children }: AppWithAuthProps) => {
   const queryClient = useQueryClient();
   return (
     <AuthProvider
-      allowedUserTypes={['rescue_staff']}
+      allowedUserTypes={['rescue_staff', 'rescue_volunteer']}
       appType="rescue"
       onAuthEvent={handleAuthEvent}
       onLogout={() => queryClient.clear()}
