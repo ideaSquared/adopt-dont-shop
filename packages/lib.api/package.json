@@ -33,6 +33,7 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,json}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,json}\"",
     "type-check": "tsc --noEmit -p tsconfig.typecheck.json",
+    "openapi:types": "openapi-typescript openapi/gateway.json -o src/generated/gateway-api.ts",
     "prepublishOnly": "pnpm clean && pnpm build"
   },
   "keywords": [
@@ -49,7 +50,8 @@
   },
   "devDependencies": {
     "@adopt-dont-shop/eslint-config-base": "workspace:*",
-    "@types/node": "^26.6.6"
+    "@types/node": "^26.6.6",
+    "openapi-typescript": "^7.13.0"
   },
   "peerDependencies": {
     "typescript": "^6.0.3"

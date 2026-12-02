@@ -29,6 +29,7 @@ pnpm build        # tsc → dist/
 pnpm test         # Vitest (run mode)
 pnpm lint         # ESLint
 pnpm type-check   # TypeScript type-check
+pnpm openapi:types   # regenerate src/generated/gateway-api.ts from openapi/gateway.json
 ```
 
 ## Public API / exports
@@ -45,6 +46,8 @@ The canonical list lives in [`src/index.ts`](src/index.ts):
   `ConflictError`, `ValidationError`, `NetworkError`, …).
 - Types from `./types` (`ApiServiceConfig`, `FetchOptions`, `ApiResponse`,
   `PaginatedResponse`, `ApiPet`, `TransformedPet`, …).
+- `createGatewayClient`, `gatewayClient` and the `Gateway*` types: the typed
+  gateway client (see [Typed gateway client](#typed-gateway-client-openapi)).
 
 `ApiService` methods: `get` / `post` / `put` / `patch` / `delete`, `fetch` /
 `fetchWithAuth`, `uploadFile`, `healthCheck`, `getCsrfToken()` (resolves the
@@ -54,6 +57,53 @@ Configure the singleton once per app via
 `apiService.updateConfig({ apiUrl, getAuthToken, timeout, debug })` — pass
 `getAuthToken` only for the bearer-token escape hatch; cookie auth needs no
 config.
+
+## Typed gateway client (OpenAPI)
+
+`createGatewayClient(api)` wraps an `ApiService` with types generated from the
+gateway's OpenAPI document. Paths are the spec's templates, and params, query,
+body and response are typed per operation. An unknown path, a wrong method, a
+missing path param or a wrong body field fails `pnpm type-check`. Every call
+still goes through the `ApiService` you pass in, so cookies, the CSRF token and
+`ApiError` work exactly as with a direct call.
+
+```ts
+import { apiService, createGatewayClient } from '@adopt-dont-shop/lib.api';
+
+const gateway = createGatewayClient(apiService); // or a service's injected ApiService
+const { data } = await gateway.get('/api/v1/pets/{id}', { path: { id: petId } });
+await gateway.post('/api/v1/pets/{id}/status', {
+  path: { id: petId },
+  body: { toStatus: 'adopted', reason },
+});
+```
+
+`gatewayClient` is a ready-made client over the shared `apiService`. The
+response type is the published contract, not a runtime parse, just as it is for
+`apiService.get<T>`.
+
+The files involved:
+
+- `openapi/gateway.json` is the committed spec. It is written from the
+  gateway's route schemas (`services/gateway/src/routes/*.schemas.ts`).
+- `src/generated/gateway-api.ts` is generated from that spec by
+  openapi-typescript. Do not edit it.
+- `pnpm check:openapi-fresh` (in `ci:local` and CI) regenerates both and
+  fails if either differs from the committed copy.
+
+To add or change a route:
+
+1. In the gateway, declare the request and response as Zod schemas in the
+   domain's `*.schemas.ts` file. Wire them into the route's `schema:` with
+   `requestSchema` / `responseSchema` from `services/gateway/src/routes/route-schema.ts`.
+   Add a test that the response keeps the fields the route sends.
+2. From the repo root, run `pnpm openapi:generate`. It writes the spec, then the
+   types. Commit both files.
+3. On the frontend, call the route through `createGatewayClient`.
+
+Only the pets routes have been moved to Zod schemas so far. Every route is in
+the spec, but a route with no response schema has a response type of
+`unknown` until its domain is migrated.
 
 ## Environment variables consumed
 

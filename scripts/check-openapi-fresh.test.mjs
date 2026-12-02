@@ -44,9 +44,10 @@ describe('check-openapi-fresh', () => {
     ]);
   });
 
-  it('guards the spec the frontend client is generated from', () => {
-    expect(ARTIFACTS.map(a => a.committed)).toContainEqual(
-      expect.stringMatching(/packages\/lib\.api\/openapi\/gateway\.json$/)
-    );
+  it('guards the spec and the client types generated from it, spec first', () => {
+    expect(ARTIFACTS.map(a => a.committed)).toEqual([
+      expect.stringMatching(/packages\/lib\.api\/openapi\/gateway\.json$/),
+      expect.stringMatching(/packages\/lib\.api\/src\/generated\/gateway-api\.ts$/),
+    ]);
   });
 });

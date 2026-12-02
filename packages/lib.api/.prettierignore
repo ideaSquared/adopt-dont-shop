@@ -1,0 +1,3 @@
+# openapi-typescript output (`pnpm openapi:generate`), committed verbatim and
+# diffed by `pnpm check:openapi-fresh`.
+src/generated/
