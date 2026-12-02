@@ -7,8 +7,8 @@ export const useCreatedRecords = (environment: string) => {
     loadCreated(environment, window.localStorage)
   );
 
-  // The latest list, so several records added in one run (a scenario's steps) each build on the
-  // one before rather than on this render's list.
+  // Records can be added (a scenario's steps) or removed (Remove everything) back to back in one
+  // async loop, so each change starts from the latest list, not this render's.
   const latest = useRef(records);
 
   const update = (next: CreatedRecord[]) => {

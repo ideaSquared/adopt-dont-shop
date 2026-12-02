@@ -1,3 +1,4 @@
+import { Toaster, toast } from '@adopt-dont-shop/lib.components';
 import type { Catalog, Command, InvokeRequest, InvokeResponse } from '@ideasquared/ops';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -119,6 +120,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Toasts live in a module-level store: clear them so one test's never queue behind another's.
+  toast.dismiss();
   vi.clearAllMocks();
 });
 
@@ -489,6 +492,132 @@ describe('cleaning up', () => {
       expect(within(created).getByRole('button', { name: 'Remove' })).toBeEnabled()
     );
     expect(within(created).getByText('demo-admin@example.com')).toBeInTheDocument();
+  });
+
+  describe('removing everything', () => {
+    const seed = (records: { id: string; label: string; rescueId: string | null }[]) =>
+      window.localStorage.setItem(
+        'ads-dev:created:staging',
+        JSON.stringify(
+          records.map(({ id, label, rescueId }) => ({
+            id,
+            label,
+            createdAt: '2026-01-01T10:00:00.000Z',
+            emails: [],
+            cleanup:
+              rescueId === null
+                ? null
+                : { command: 'demo.delete-kit', args: { rescueId, userIds: 'u-1' } },
+          }))
+        )
+      );
+
+    const renderCreated = async () => {
+      renderWithProviders(
+        <>
+          <App />
+          <Toaster />
+        </>
+      );
+      return screen.findByRole('region', { name: 'Created from this browser on staging' });
+    };
+
+    it('is offered only when there are two or more records', async () => {
+      seed([{ id: 'a', label: 'Kit A', rescueId: 'r-a' }]);
+      const created = await renderCreated();
+
+      expect(within(created).getByText('Kit A')).toBeInTheDocument();
+      expect(
+        within(created).queryByRole('button', { name: 'Remove everything' })
+      ).not.toBeInTheDocument();
+    });
+
+    it('removes nothing until it is confirmed', async () => {
+      const user = userEvent.setup();
+      seed([
+        { id: 'a', label: 'Kit A', rescueId: 'r-a' },
+        { id: 'b', label: 'Kit B', rescueId: 'r-b' },
+      ]);
+      const created = await renderCreated();
+
+      await user.click(within(created).getByRole('button', { name: 'Remove everything' }));
+      await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+      expect(invokeCalls()).toEqual([]);
+      expect(within(created).getByText('Kit A')).toBeInTheDocument();
+    });
+
+    it('removes records one at a time, newest first, forgetting those with no cleanup', async () => {
+      const user = userEvent.setup();
+      seed([
+        { id: 'new', label: 'Kit new', rescueId: 'r-new' },
+        { id: 'mid', label: 'Pets mid', rescueId: null },
+        { id: 'old', label: 'Kit old', rescueId: 'r-old' },
+      ]);
+      const created = await renderCreated();
+
+      await user.click(within(created).getByRole('button', { name: 'Remove everything' }));
+      await user.click(await screen.findByRole('button', { name: 'Remove all' }));
+
+      expect(await within(created).findByText('Nothing yet.')).toBeInTheDocument();
+      expect(invokeCalls().map(request => request.args.rescueId)).toEqual(['r-new', 'r-old']);
+      expect(await screen.findByText('Removed 3, 0 failed')).toBeInTheDocument();
+    });
+
+    it('keeps the records that fail and reports them', async () => {
+      const user = userEvent.setup();
+      seed([
+        { id: 'a', label: 'Kit A', rescueId: 'r-a' },
+        { id: 'b', label: 'Kit B', rescueId: 'r-b' },
+        { id: 'c', label: 'Kit C', rescueId: 'r-c' },
+      ]);
+      const deleted = answer({ 'demo.delete-kit': {} });
+      vi.mocked(opsService.invoke).mockImplementation(async request => {
+        if (request.args.rescueId === 'r-b') {
+          throw new Error('not a demo rescue');
+        }
+        return deleted(request);
+      });
+      const created = await renderCreated();
+
+      await user.click(within(created).getByRole('button', { name: 'Remove everything' }));
+      await user.click(await screen.findByRole('button', { name: 'Remove all' }));
+
+      expect(await screen.findByText('Removed 2, 1 failed')).toBeInTheDocument();
+      expect(within(created).getByText('Kit B')).toBeInTheDocument();
+      expect(within(created).queryByText('Kit A')).not.toBeInTheDocument();
+      expect(within(created).queryByText('Kit C')).not.toBeInTheDocument();
+    });
+
+    it('disables the individual Remove buttons while it runs', async () => {
+      const user = userEvent.setup();
+      seed([
+        { id: 'a', label: 'Kit A', rescueId: 'r-a' },
+        { id: 'b', label: 'Kit B', rescueId: 'r-b' },
+      ]);
+      const deleted = answer({ 'demo.delete-kit': {} });
+      let finish: () => void = () => undefined;
+      vi.mocked(opsService.invoke).mockImplementation(
+        request =>
+          new Promise<InvokeResponse>(resolve => {
+            finish = () => resolve(deleted(request));
+          })
+      );
+      const created = await renderCreated();
+
+      await user.click(within(created).getByRole('button', { name: 'Remove everything' }));
+      await user.click(await screen.findByRole('button', { name: 'Remove all' }));
+
+      await waitFor(() =>
+        within(created)
+          .getAllByRole('button', { name: 'Remove' })
+          .forEach(button => expect(button).toBeDisabled())
+      );
+      finish();
+      await waitFor(() => expect(invokeCalls()).toHaveLength(2));
+      finish();
+      expect(await within(created).findByText('Nothing yet.')).toBeInTheDocument();
+    });
   });
 });
 
