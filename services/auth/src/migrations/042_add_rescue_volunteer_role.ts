@@ -8,10 +8,12 @@ import type { MigrationBuilder } from 'node-pg-migrate';
 // RES-044 e2e gaps). rescue_volunteer is the read-only alternative a rescue
 // can invite someone as.
 //
-// Its grants are RescuePermissionGroups.VOLUNTEER in lib.types, written out
-// as literals so this migration stays a fixed snapshot if that group changes
-// later: pets.read, admin.reports and notifications.read. No staff.*,
-// applications.* or chats.*.
+// Its grants are RescuePermissionGroups.VOLUNTEER in lib.types (pets.read,
+// admin.reports, notifications.read) plus staff.read and staff.list, so a
+// volunteer can see their team on /staff, read-only. Written out as literals
+// so this migration stays a fixed snapshot if that group changes later. No
+// staff management (staff.create/update/delete/suspend), applications.* or
+// chats.*.
 //
 // The role is a user_type (loadPrincipal derives the base role from
 // users.user_type), so the enum gains a value too. ADD VALUE is allowed in a
@@ -21,7 +23,13 @@ import type { MigrationBuilder } from 'node-pg-migrate';
 // Idempotent: IF NOT EXISTS / ON CONFLICT DO NOTHING on every statement.
 
 const ROLE = 'rescue_volunteer';
-const PERMISSIONS = ['pets.read', 'admin.reports', 'notifications.read'] as const;
+const PERMISSIONS = [
+  'pets.read',
+  'admin.reports',
+  'notifications.read',
+  'staff.read',
+  'staff.list',
+] as const;
 
 export const up = async (pgm: MigrationBuilder): Promise<void> => {
   pgm.sql(`ALTER TYPE auth.user_type ADD VALUE IF NOT EXISTS '${ROLE}'`);
