@@ -74,3 +74,35 @@ export const checkboxWrapper = style({
 export const narrowField = style({
   maxWidth: '16rem',
 });
+
+// Post-adoption check-in schedule: grouped under the follow-up policy text.
+export const checkInGroup = style({
+  border: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['2'],
+});
+
+export const checkInLegend = style({
+  fontSize: vars.typography.size.base,
+  fontWeight: vars.typography.weight.semibold,
+  color: vars.text.primary,
+  padding: 0,
+  marginBottom: vars.spacing['2'],
+});
+
+export const fieldHint = style({
+  fontSize: vars.typography.size.sm,
+  color: vars.text.secondary,
+  margin: 0,
+});
+
+// The labelled day field sits above its Remove button's baseline, so line
+// the button up with the input rather than the label.
+export const checkInItem = style({
+  display: 'flex',
+  gap: vars.spacing['2'],
+  alignItems: 'flex-end',
+});
