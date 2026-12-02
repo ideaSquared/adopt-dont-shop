@@ -363,6 +363,16 @@ describe('demo recipes', () => {
     expect(await demoIds('dev')).toEqual(staging);
   });
 
+  it('offers create-rescue a checkbox for leaving the rescue unverified', async () => {
+    const res = await setup({ env: 'staging' }).ops('GET', '/catalog', 'good');
+    const command = res
+      .json<{ commands: { id: string; fields: { name: string; type: string }[] }[] }>()
+      .commands.find(c => c.id === 'demo.create-rescue');
+    expect(command?.fields).toContainEqual(
+      expect.objectContaining({ name: 'verified', type: 'boolean' })
+    );
+  });
+
   it('offers none of them in prod', async () => {
     expect(await demoIds('prod')).toEqual([]);
     const h = setup({ env: 'prod', grpc: adopterScript() });

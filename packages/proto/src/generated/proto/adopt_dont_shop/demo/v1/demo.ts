@@ -23,6 +23,69 @@ export const protobufPackage = "adopt_dont_shop.demo.v1";
 
 export const protobufFileName = "proto/adopt_dont_shop/demo/v1/demo.proto";
 
+/**
+ * The account state CreateAdopter leaves the adopter in, for testing sign-in
+ * edge cases. ACTIVE is a verified account that can sign in.
+ */
+export enum DemoAdopterState {
+  DEMO_ADOPTER_STATE_UNSPECIFIED = 0,
+  DEMO_ADOPTER_STATE_ACTIVE = 1,
+  /** DEMO_ADOPTER_STATE_UNVERIFIED - Email not verified: left as sign-up made it. */
+  DEMO_ADOPTER_STATE_UNVERIFIED = 2,
+  DEMO_ADOPTER_STATE_DEACTIVATED = 3,
+  /** DEMO_ADOPTER_STATE_LOCKED - Locked out by an admin (auth.AdminLockAccount). */
+  DEMO_ADOPTER_STATE_LOCKED = 4,
+  DEMO_ADOPTER_STATE_SUSPENDED = 5,
+  UNRECOGNIZED = -1,
+}
+
+export function demoAdopterStateFromJSON(object: any): DemoAdopterState {
+  switch (object) {
+    case 0:
+    case "DEMO_ADOPTER_STATE_UNSPECIFIED":
+      return DemoAdopterState.DEMO_ADOPTER_STATE_UNSPECIFIED;
+    case 1:
+    case "DEMO_ADOPTER_STATE_ACTIVE":
+      return DemoAdopterState.DEMO_ADOPTER_STATE_ACTIVE;
+    case 2:
+    case "DEMO_ADOPTER_STATE_UNVERIFIED":
+      return DemoAdopterState.DEMO_ADOPTER_STATE_UNVERIFIED;
+    case 3:
+    case "DEMO_ADOPTER_STATE_DEACTIVATED":
+      return DemoAdopterState.DEMO_ADOPTER_STATE_DEACTIVATED;
+    case 4:
+    case "DEMO_ADOPTER_STATE_LOCKED":
+      return DemoAdopterState.DEMO_ADOPTER_STATE_LOCKED;
+    case 5:
+    case "DEMO_ADOPTER_STATE_SUSPENDED":
+      return DemoAdopterState.DEMO_ADOPTER_STATE_SUSPENDED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return DemoAdopterState.UNRECOGNIZED;
+  }
+}
+
+export function demoAdopterStateToJSON(object: DemoAdopterState): string {
+  switch (object) {
+    case DemoAdopterState.DEMO_ADOPTER_STATE_UNSPECIFIED:
+      return "DEMO_ADOPTER_STATE_UNSPECIFIED";
+    case DemoAdopterState.DEMO_ADOPTER_STATE_ACTIVE:
+      return "DEMO_ADOPTER_STATE_ACTIVE";
+    case DemoAdopterState.DEMO_ADOPTER_STATE_UNVERIFIED:
+      return "DEMO_ADOPTER_STATE_UNVERIFIED";
+    case DemoAdopterState.DEMO_ADOPTER_STATE_DEACTIVATED:
+      return "DEMO_ADOPTER_STATE_DEACTIVATED";
+    case DemoAdopterState.DEMO_ADOPTER_STATE_LOCKED:
+      return "DEMO_ADOPTER_STATE_LOCKED";
+    case DemoAdopterState.DEMO_ADOPTER_STATE_SUSPENDED:
+      return "DEMO_ADOPTER_STATE_SUSPENDED";
+    case DemoAdopterState.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** The platform role a CreateStaff login gets. */
 export enum DemoStaffRole {
   DEMO_STAFF_ROLE_UNSPECIFIED = 0,
@@ -112,7 +175,14 @@ export interface CreateRescueRequest {
     | string
     | undefined;
   /** Sample pets to add, 0 to 10. Defaults to 3. */
-  petCount?: number | undefined;
+  petCount?:
+    | number
+    | undefined;
+  /**
+   * false leaves the rescue pending admin verification, with no pets (the
+   * pets service refuses pets for unverified rescues). Defaults to true.
+   */
+  verified?: boolean | undefined;
 }
 
 export interface CreateRescueResponse {
@@ -143,7 +213,11 @@ export interface DeleteRescueResponse {
 
 export interface CreateAdopterRequest {
   /** Defaults to "Demo". */
-  firstName?: string | undefined;
+  firstName?:
+    | string
+    | undefined;
+  /** Defaults to ACTIVE. */
+  state?: DemoAdopterState | undefined;
 }
 
 export interface CreateAdopterResponse {
@@ -157,6 +231,8 @@ export interface CreateAdopterResponse {
   password: string;
   /** Where to sign in and what to do next. */
   nextSteps: string;
+  /** The state the account was left in. */
+  state: DemoAdopterState;
 }
 
 export interface DeleteAdopterRequest {
@@ -239,6 +315,47 @@ export interface DeleteApplicationResponse {
   action: string;
   status: string;
   deactivatedUserIds: string[];
+}
+
+export interface CreateEngagedAdopterRequest {
+  /** A rescue with available pets. */
+  rescueId: string;
+  /** Pets to favourite, 1 to 10. Defaults to 3. */
+  favouriteCount?:
+    | number
+    | undefined;
+  /**
+   * Pets to swipe on (likes and passes, alternating), 1 to 10. Defaults to 4.
+   * Favourites are taken first, so fewer pets than asked for may be used.
+   */
+  swipeCount?: number | undefined;
+}
+
+export interface CreateEngagedAdopterResponse {
+  userId: string;
+  /** A generated demo-<id>@example.com address, not a real person's. */
+  email: string;
+  /**
+   * The generated password. service.ops shows it once, in the execute
+   * result only.
+   */
+  password: string;
+  favouritePetIds: string[];
+  likedPetIds: string[];
+  passedPetIds: string[];
+  /** Where to sign in and what to do next, including the delete command. */
+  nextSteps: string;
+}
+
+export interface DeleteEngagedAdopterRequest {
+  userId: string;
+}
+
+export interface DeleteEngagedAdopterResponse {
+  userId: string;
+  /** The status the account was left in: "deactivated". */
+  status: string;
+  removedFavouriteCount: number;
 }
 
 export interface CreateKitRequest {
@@ -370,7 +487,7 @@ export interface DeleteRescueStaffResponse {
 }
 
 function createBaseCreateRescueRequest(): CreateRescueRequest {
-  return { name: undefined, petCount: undefined };
+  return { name: undefined, petCount: undefined, verified: undefined };
 }
 
 export const CreateRescueRequest: MessageFns<CreateRescueRequest> = {
@@ -380,6 +497,9 @@ export const CreateRescueRequest: MessageFns<CreateRescueRequest> = {
     }
     if (message.petCount !== undefined) {
       writer.uint32(16).uint32(message.petCount);
+    }
+    if (message.verified !== undefined) {
+      writer.uint32(24).bool(message.verified);
     }
     return writer;
   },
@@ -413,6 +533,14 @@ export const CreateRescueRequest: MessageFns<CreateRescueRequest> = {
             message.petCount = reader.uint32();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.verified = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -433,6 +561,7 @@ export const CreateRescueRequest: MessageFns<CreateRescueRequest> = {
         : isSet(object.pet_count)
         ? globalThis.Number(object.pet_count)
         : undefined,
+      verified: isSet(object.verified) ? globalThis.Boolean(object.verified) : undefined,
     };
   },
 
@@ -444,6 +573,9 @@ export const CreateRescueRequest: MessageFns<CreateRescueRequest> = {
     if (message.petCount !== undefined) {
       obj.petCount = Math.round(message.petCount);
     }
+    if (message.verified !== undefined) {
+      obj.verified = message.verified;
+    }
     return obj;
   },
 
@@ -454,6 +586,7 @@ export const CreateRescueRequest: MessageFns<CreateRescueRequest> = {
     const message = createBaseCreateRescueRequest();
     message.name = object.name ?? undefined;
     message.petCount = object.petCount ?? undefined;
+    message.verified = object.verified ?? undefined;
     return message;
   },
 };
@@ -846,13 +979,16 @@ export const DeleteRescueResponse: MessageFns<DeleteRescueResponse> = {
 };
 
 function createBaseCreateAdopterRequest(): CreateAdopterRequest {
-  return { firstName: undefined };
+  return { firstName: undefined, state: undefined };
 }
 
 export const CreateAdopterRequest: MessageFns<CreateAdopterRequest> = {
   encode(message: CreateAdopterRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.firstName !== undefined) {
       writer.uint32(10).string(message.firstName);
+    }
+    if (message.state !== undefined) {
+      writer.uint32(16).int32(message.state);
     }
     return writer;
   },
@@ -878,6 +1014,14 @@ export const CreateAdopterRequest: MessageFns<CreateAdopterRequest> = {
             message.firstName = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.state = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -897,6 +1041,7 @@ export const CreateAdopterRequest: MessageFns<CreateAdopterRequest> = {
         : isSet(object.first_name)
         ? globalThis.String(object.first_name)
         : undefined,
+      state: isSet(object.state) ? demoAdopterStateFromJSON(object.state) : undefined,
     };
   },
 
@@ -904,6 +1049,9 @@ export const CreateAdopterRequest: MessageFns<CreateAdopterRequest> = {
     const obj: any = {};
     if (message.firstName !== undefined) {
       obj.firstName = message.firstName;
+    }
+    if (message.state !== undefined) {
+      obj.state = demoAdopterStateToJSON(message.state);
     }
     return obj;
   },
@@ -914,12 +1062,13 @@ export const CreateAdopterRequest: MessageFns<CreateAdopterRequest> = {
   fromPartial<I extends Exact<DeepPartial<CreateAdopterRequest>, I>>(object: I): CreateAdopterRequest {
     const message = createBaseCreateAdopterRequest();
     message.firstName = object.firstName ?? undefined;
+    message.state = object.state ?? undefined;
     return message;
   },
 };
 
 function createBaseCreateAdopterResponse(): CreateAdopterResponse {
-  return { userId: "", email: "", password: "", nextSteps: "" };
+  return { userId: "", email: "", password: "", nextSteps: "", state: 0 };
 }
 
 export const CreateAdopterResponse: MessageFns<CreateAdopterResponse> = {
@@ -935,6 +1084,9 @@ export const CreateAdopterResponse: MessageFns<CreateAdopterResponse> = {
     }
     if (message.nextSteps !== "") {
       writer.uint32(34).string(message.nextSteps);
+    }
+    if (message.state !== 0) {
+      writer.uint32(40).int32(message.state);
     }
     return writer;
   },
@@ -984,6 +1136,14 @@ export const CreateAdopterResponse: MessageFns<CreateAdopterResponse> = {
             message.nextSteps = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.state = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1010,6 +1170,7 @@ export const CreateAdopterResponse: MessageFns<CreateAdopterResponse> = {
         : isSet(object.next_steps)
         ? globalThis.String(object.next_steps)
         : "",
+      state: isSet(object.state) ? demoAdopterStateFromJSON(object.state) : 0,
     };
   },
 
@@ -1027,6 +1188,9 @@ export const CreateAdopterResponse: MessageFns<CreateAdopterResponse> = {
     if (message.nextSteps !== "") {
       obj.nextSteps = message.nextSteps;
     }
+    if (message.state !== 0) {
+      obj.state = demoAdopterStateToJSON(message.state);
+    }
     return obj;
   },
 
@@ -1039,6 +1203,7 @@ export const CreateAdopterResponse: MessageFns<CreateAdopterResponse> = {
     message.email = object.email ?? "";
     message.password = object.password ?? "";
     message.nextSteps = object.nextSteps ?? "";
+    message.state = object.state ?? 0;
     return message;
   },
 };
@@ -2093,6 +2258,486 @@ export const DeleteApplicationResponse: MessageFns<DeleteApplicationResponse> = 
     message.action = object.action ?? "";
     message.status = object.status ?? "";
     message.deactivatedUserIds = object.deactivatedUserIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseCreateEngagedAdopterRequest(): CreateEngagedAdopterRequest {
+  return { rescueId: "", favouriteCount: undefined, swipeCount: undefined };
+}
+
+export const CreateEngagedAdopterRequest: MessageFns<CreateEngagedAdopterRequest> = {
+  encode(message: CreateEngagedAdopterRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.favouriteCount !== undefined) {
+      writer.uint32(16).uint32(message.favouriteCount);
+    }
+    if (message.swipeCount !== undefined) {
+      writer.uint32(24).uint32(message.swipeCount);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateEngagedAdopterRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateEngagedAdopterRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.favouriteCount = reader.uint32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.swipeCount = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateEngagedAdopterRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      favouriteCount: isSet(object.favouriteCount)
+        ? globalThis.Number(object.favouriteCount)
+        : isSet(object.favourite_count)
+        ? globalThis.Number(object.favourite_count)
+        : undefined,
+      swipeCount: isSet(object.swipeCount)
+        ? globalThis.Number(object.swipeCount)
+        : isSet(object.swipe_count)
+        ? globalThis.Number(object.swipe_count)
+        : undefined,
+    };
+  },
+
+  toJSON(message: CreateEngagedAdopterRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.favouriteCount !== undefined) {
+      obj.favouriteCount = Math.round(message.favouriteCount);
+    }
+    if (message.swipeCount !== undefined) {
+      obj.swipeCount = Math.round(message.swipeCount);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateEngagedAdopterRequest>, I>>(base?: I): CreateEngagedAdopterRequest {
+    return CreateEngagedAdopterRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateEngagedAdopterRequest>, I>>(object: I): CreateEngagedAdopterRequest {
+    const message = createBaseCreateEngagedAdopterRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.favouriteCount = object.favouriteCount ?? undefined;
+    message.swipeCount = object.swipeCount ?? undefined;
+    return message;
+  },
+};
+
+function createBaseCreateEngagedAdopterResponse(): CreateEngagedAdopterResponse {
+  return { userId: "", email: "", password: "", favouritePetIds: [], likedPetIds: [], passedPetIds: [], nextSteps: "" };
+}
+
+export const CreateEngagedAdopterResponse: MessageFns<CreateEngagedAdopterResponse> = {
+  encode(message: CreateEngagedAdopterResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.email !== "") {
+      writer.uint32(18).string(message.email);
+    }
+    if (message.password !== "") {
+      writer.uint32(26).string(message.password);
+    }
+    for (const v of message.favouritePetIds) {
+      writer.uint32(34).string(v!);
+    }
+    for (const v of message.likedPetIds) {
+      writer.uint32(42).string(v!);
+    }
+    for (const v of message.passedPetIds) {
+      writer.uint32(50).string(v!);
+    }
+    if (message.nextSteps !== "") {
+      writer.uint32(58).string(message.nextSteps);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateEngagedAdopterResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateEngagedAdopterResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.email = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.password = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.favouritePetIds.push(reader.string());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.likedPetIds.push(reader.string());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.passedPetIds.push(reader.string());
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.nextSteps = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateEngagedAdopterResponse {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      email: isSet(object.email) ? globalThis.String(object.email) : "",
+      password: isSet(object.password) ? globalThis.String(object.password) : "",
+      favouritePetIds: globalThis.Array.isArray(object?.favouritePetIds)
+        ? object.favouritePetIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.favourite_pet_ids)
+        ? object.favourite_pet_ids.map((e: any) => globalThis.String(e))
+        : [],
+      likedPetIds: globalThis.Array.isArray(object?.likedPetIds)
+        ? object.likedPetIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.liked_pet_ids)
+        ? object.liked_pet_ids.map((e: any) => globalThis.String(e))
+        : [],
+      passedPetIds: globalThis.Array.isArray(object?.passedPetIds)
+        ? object.passedPetIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.passed_pet_ids)
+        ? object.passed_pet_ids.map((e: any) => globalThis.String(e))
+        : [],
+      nextSteps: isSet(object.nextSteps)
+        ? globalThis.String(object.nextSteps)
+        : isSet(object.next_steps)
+        ? globalThis.String(object.next_steps)
+        : "",
+    };
+  },
+
+  toJSON(message: CreateEngagedAdopterResponse): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.email !== "") {
+      obj.email = message.email;
+    }
+    if (message.password !== "") {
+      obj.password = message.password;
+    }
+    if (message.favouritePetIds?.length) {
+      obj.favouritePetIds = message.favouritePetIds;
+    }
+    if (message.likedPetIds?.length) {
+      obj.likedPetIds = message.likedPetIds;
+    }
+    if (message.passedPetIds?.length) {
+      obj.passedPetIds = message.passedPetIds;
+    }
+    if (message.nextSteps !== "") {
+      obj.nextSteps = message.nextSteps;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateEngagedAdopterResponse>, I>>(base?: I): CreateEngagedAdopterResponse {
+    return CreateEngagedAdopterResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateEngagedAdopterResponse>, I>>(object: I): CreateEngagedAdopterResponse {
+    const message = createBaseCreateEngagedAdopterResponse();
+    message.userId = object.userId ?? "";
+    message.email = object.email ?? "";
+    message.password = object.password ?? "";
+    message.favouritePetIds = object.favouritePetIds?.map((e) => e) || [];
+    message.likedPetIds = object.likedPetIds?.map((e) => e) || [];
+    message.passedPetIds = object.passedPetIds?.map((e) => e) || [];
+    message.nextSteps = object.nextSteps ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteEngagedAdopterRequest(): DeleteEngagedAdopterRequest {
+  return { userId: "" };
+}
+
+export const DeleteEngagedAdopterRequest: MessageFns<DeleteEngagedAdopterRequest> = {
+  encode(message: DeleteEngagedAdopterRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteEngagedAdopterRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteEngagedAdopterRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteEngagedAdopterRequest {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DeleteEngagedAdopterRequest): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteEngagedAdopterRequest>, I>>(base?: I): DeleteEngagedAdopterRequest {
+    return DeleteEngagedAdopterRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteEngagedAdopterRequest>, I>>(object: I): DeleteEngagedAdopterRequest {
+    const message = createBaseDeleteEngagedAdopterRequest();
+    message.userId = object.userId ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteEngagedAdopterResponse(): DeleteEngagedAdopterResponse {
+  return { userId: "", status: "", removedFavouriteCount: 0 };
+}
+
+export const DeleteEngagedAdopterResponse: MessageFns<DeleteEngagedAdopterResponse> = {
+  encode(message: DeleteEngagedAdopterResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.status !== "") {
+      writer.uint32(18).string(message.status);
+    }
+    if (message.removedFavouriteCount !== 0) {
+      writer.uint32(24).uint32(message.removedFavouriteCount);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteEngagedAdopterResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteEngagedAdopterResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.status = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.removedFavouriteCount = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteEngagedAdopterResponse {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      removedFavouriteCount: isSet(object.removedFavouriteCount)
+        ? globalThis.Number(object.removedFavouriteCount)
+        : isSet(object.removed_favourite_count)
+        ? globalThis.Number(object.removed_favourite_count)
+        : 0,
+    };
+  },
+
+  toJSON(message: DeleteEngagedAdopterResponse): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.removedFavouriteCount !== 0) {
+      obj.removedFavouriteCount = Math.round(message.removedFavouriteCount);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteEngagedAdopterResponse>, I>>(base?: I): DeleteEngagedAdopterResponse {
+    return DeleteEngagedAdopterResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteEngagedAdopterResponse>, I>>(object: I): DeleteEngagedAdopterResponse {
+    const message = createBaseDeleteEngagedAdopterResponse();
+    message.userId = object.userId ?? "";
+    message.status = object.status ?? "";
+    message.removedFavouriteCount = object.removedFavouriteCount ?? 0;
     return message;
   },
 };
@@ -3856,7 +4501,8 @@ export const DeleteRescueStaffResponse: MessageFns<DeleteRescueStaffResponse> = 
 export type DemoServiceService = typeof DemoServiceService;
 export const DemoServiceService = {
   /**
-   * Create a verified rescue with an active owner account and sample pets.
+   * Create a rescue (verified unless told otherwise) with an active owner
+   * account and sample pets.
    * The owner's generated password is returned once in the response.
    */
   createRescue: {
@@ -3885,7 +4531,8 @@ export const DemoServiceService = {
   },
   /**
    * Create a verified, active adopter account that can sign in to the client
-   * app straight away. The generated password is returned once.
+   * app straight away, or one in a sign-in edge-case state (see
+   * DemoAdopterState). The generated password is returned once.
    */
   createAdopter: {
     path: "/adopt_dont_shop.demo.v1.DemoService/CreateAdopter" as const,
@@ -3965,6 +4612,38 @@ export const DemoServiceService = {
     responseSerialize: (value: DeleteApplicationResponse): Buffer =>
       Buffer.from(DeleteApplicationResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): DeleteApplicationResponse => DeleteApplicationResponse.decode(value),
+  },
+  /**
+   * Create a demo adopter who has favourited some of a rescue's pets and
+   * swiped on others, so matching and recommendations have data. The adopter's
+   * generated password is returned once in the response.
+   */
+  createEngagedAdopter: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/CreateEngagedAdopter" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CreateEngagedAdopterRequest): Buffer =>
+      Buffer.from(CreateEngagedAdopterRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateEngagedAdopterRequest => CreateEngagedAdopterRequest.decode(value),
+    responseSerialize: (value: CreateEngagedAdopterResponse): Buffer =>
+      Buffer.from(CreateEngagedAdopterResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateEngagedAdopterResponse => CreateEngagedAdopterResponse.decode(value),
+  },
+  /**
+   * Deactivate an adopter made by CreateEngagedAdopter and clear their
+   * favourites. Swipes cannot be removed. Refuses any account whose email is
+   * not a generated demo address.
+   */
+  deleteEngagedAdopter: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/DeleteEngagedAdopter" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DeleteEngagedAdopterRequest): Buffer =>
+      Buffer.from(DeleteEngagedAdopterRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteEngagedAdopterRequest => DeleteEngagedAdopterRequest.decode(value),
+    responseSerialize: (value: DeleteEngagedAdopterResponse): Buffer =>
+      Buffer.from(DeleteEngagedAdopterResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteEngagedAdopterResponse => DeleteEngagedAdopterResponse.decode(value),
   },
   /**
    * Create one login for every app in a single call: an adopter, a verified
@@ -4068,7 +4747,8 @@ export const DemoServiceService = {
 
 export interface DemoServiceServer extends UntypedServiceImplementation {
   /**
-   * Create a verified rescue with an active owner account and sample pets.
+   * Create a rescue (verified unless told otherwise) with an active owner
+   * account and sample pets.
    * The owner's generated password is returned once in the response.
    */
   createRescue: handleUnaryCall<CreateRescueRequest, CreateRescueResponse>;
@@ -4079,7 +4759,8 @@ export interface DemoServiceServer extends UntypedServiceImplementation {
   deleteRescue: handleUnaryCall<DeleteRescueRequest, DeleteRescueResponse>;
   /**
    * Create a verified, active adopter account that can sign in to the client
-   * app straight away. The generated password is returned once.
+   * app straight away, or one in a sign-in edge-case state (see
+   * DemoAdopterState). The generated password is returned once.
    */
   createAdopter: handleUnaryCall<CreateAdopterRequest, CreateAdopterResponse>;
   /**
@@ -4106,6 +4787,18 @@ export interface DemoServiceServer extends UntypedServiceImplementation {
    * generated demo account.
    */
   deleteApplication: handleUnaryCall<DeleteApplicationRequest, DeleteApplicationResponse>;
+  /**
+   * Create a demo adopter who has favourited some of a rescue's pets and
+   * swiped on others, so matching and recommendations have data. The adopter's
+   * generated password is returned once in the response.
+   */
+  createEngagedAdopter: handleUnaryCall<CreateEngagedAdopterRequest, CreateEngagedAdopterResponse>;
+  /**
+   * Deactivate an adopter made by CreateEngagedAdopter and clear their
+   * favourites. Swipes cannot be removed. Refuses any account whose email is
+   * not a generated demo address.
+   */
+  deleteEngagedAdopter: handleUnaryCall<DeleteEngagedAdopterRequest, DeleteEngagedAdopterResponse>;
   /**
    * Create one login for every app in a single call: an adopter, a verified
    * rescue with its owner and sample pets, an admin and a moderator. Each
@@ -4148,7 +4841,8 @@ export interface DemoServiceServer extends UntypedServiceImplementation {
 
 export interface DemoServiceClient extends Client {
   /**
-   * Create a verified rescue with an active owner account and sample pets.
+   * Create a rescue (verified unless told otherwise) with an active owner
+   * account and sample pets.
    * The owner's generated password is returned once in the response.
    */
   createRescue(
@@ -4187,7 +4881,8 @@ export interface DemoServiceClient extends Client {
   ): ClientUnaryCall;
   /**
    * Create a verified, active adopter account that can sign in to the client
-   * app straight away. The generated password is returned once.
+   * app straight away, or one in a sign-in edge-case state (see
+   * DemoAdopterState). The generated password is returned once.
    */
   createAdopter(
     request: CreateAdopterRequest,
@@ -4297,6 +4992,46 @@ export interface DemoServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: DeleteApplicationResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Create a demo adopter who has favourited some of a rescue's pets and
+   * swiped on others, so matching and recommendations have data. The adopter's
+   * generated password is returned once in the response.
+   */
+  createEngagedAdopter(
+    request: CreateEngagedAdopterRequest,
+    callback: (error: ServiceError | null, response: CreateEngagedAdopterResponse) => void,
+  ): ClientUnaryCall;
+  createEngagedAdopter(
+    request: CreateEngagedAdopterRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateEngagedAdopterResponse) => void,
+  ): ClientUnaryCall;
+  createEngagedAdopter(
+    request: CreateEngagedAdopterRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateEngagedAdopterResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Deactivate an adopter made by CreateEngagedAdopter and clear their
+   * favourites. Swipes cannot be removed. Refuses any account whose email is
+   * not a generated demo address.
+   */
+  deleteEngagedAdopter(
+    request: DeleteEngagedAdopterRequest,
+    callback: (error: ServiceError | null, response: DeleteEngagedAdopterResponse) => void,
+  ): ClientUnaryCall;
+  deleteEngagedAdopter(
+    request: DeleteEngagedAdopterRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteEngagedAdopterResponse) => void,
+  ): ClientUnaryCall;
+  deleteEngagedAdopter(
+    request: DeleteEngagedAdopterRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteEngagedAdopterResponse) => void,
   ): ClientUnaryCall;
   /**
    * Create one login for every app in a single call: an adopter, a verified

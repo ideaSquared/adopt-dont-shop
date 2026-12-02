@@ -67,6 +67,7 @@ const AGE_GROUPS = ['PET_AGE_GROUP_YOUNG', 'PET_AGE_GROUP_ADULT', 'PET_AGE_GROUP
 const CreateRequestSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   petCount: z.number().int().min(0).max(MAX_PETS).optional(),
+  verified: z.boolean().optional(),
 });
 
 const DeleteRequestSchema = z.object({ rescueId: z.uuid() });
@@ -77,7 +78,7 @@ const parseRequest = <T>(schema: z.ZodType<T>, request: JsonObject): T => {
     throw new OpsError(
       'INVALID_ARGUMENT',
       `Invalid request: ${parsed.error.issues.map(i => `${i.path.join('.')} ${i.message}`).join('; ')}`,
-      `petCount is 0 to ${MAX_PETS}; rescueId is a UUID.`
+      `petCount is 0 to ${MAX_PETS}; verified is true or false; rescueId is a UUID.`
     );
   }
   return parsed.data;
@@ -189,6 +190,7 @@ export const createDemoRescue = async (
   const email = `demo-${id}@example.com`;
   const password = generatePassword();
   const rescueName = input.name ?? `Demo Rescue ${id.slice(0, 6)}`;
+  const verified = input.verified ?? true;
   const petCount = input.petCount ?? DEFAULT_PETS;
   const created: string[] = [];
 
@@ -245,6 +247,26 @@ export const createDemoRescue = async (
   }
   created.unshift(`rescue ${rescueId}`);
 
+  const signIn = 'Sign in to the rescue app with this email and password.';
+  const removeLater = `Remove it later with \`pnpm ops demo delete-rescue ${rescueId}\`.`;
+  const ownerLogin = {
+    rescueId,
+    rescueName,
+    ownerUserId,
+    ownerEmail: email,
+    ownerPassword: password,
+  };
+
+  // Left pending, the rescue waits in the admin verification queue. The pets
+  // service refuses pets for a rescue that is not verified, so none are made.
+  if (!verified) {
+    return {
+      ...ownerLogin,
+      petIds: [],
+      nextSteps: `${signIn} The rescue is pending verification: approve it in the admin app, and add pets with \`pnpm ops demo create-pets ${rescueId}\` once it is verified. ${removeLater}`,
+    };
+  }
+
   await withCreated(created, () =>
     call(
       'rescue.Verify',
@@ -260,13 +282,9 @@ export const createDemoRescue = async (
   const petIds = await createSamplePets(call, { rescueId, count: petCount, created });
 
   return {
-    rescueId,
-    rescueName,
-    ownerUserId,
-    ownerEmail: email,
-    ownerPassword: password,
+    ...ownerLogin,
     petIds,
-    nextSteps: `Sign in to the rescue app with this email and password. Remove it later with \`pnpm ops demo delete-rescue ${rescueId}\`.`,
+    nextSteps: `${signIn} ${removeLater}`,
   };
 };
 

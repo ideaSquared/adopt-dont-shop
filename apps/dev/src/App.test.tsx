@@ -43,6 +43,21 @@ const STAGING = catalog('staging', [
   command('get', { id: 'pets.get', group: 'pets', kind: 'read' }),
 ]);
 
+const FULL = catalog('dev', [
+  command('create-rescue'),
+  command('create-pets', {
+    fields: [{ name: 'rescueId', type: 'id', required: true, description: 'The rescue' }],
+  }),
+  command('create-something-new', { summary: 'Makes something new.' }),
+]);
+
+const RESCUE = {
+  rescueId: RESCUE_ID,
+  ownerUserId: 'u-owner',
+  ownerEmail: 'demo-owner@example.com',
+  ownerPassword: 'pw-owner',
+};
+
 const KIT = {
   rescueId: RESCUE_ID,
   rescueName: 'Demo rescue',
@@ -79,7 +94,7 @@ const answer = (results: Record<string, unknown>) => async (request: InvokeReque
 const invokeCalls = () => vi.mocked(opsService.invoke).mock.calls.map(([request]) => request);
 
 const createKit = async (user: ReturnType<typeof userEvent.setup>) => {
-  const card = await screen.findByRole('article', { name: 'Create kit' });
+  const card = await screen.findByRole('article', { name: 'Full test kit' });
   await user.click(within(card).getByRole('button', { name: 'Preview' }));
   await user.click(await within(card).findByRole('button', { name: 'Create' }));
   await within(card).findByRole('list', { name: 'Logins' });
@@ -102,8 +117,8 @@ describe('recipes', () => {
   it('lists the demo recipes that create something, for the environment the ops service is in', async () => {
     renderWithProviders(<App />);
 
-    expect(await screen.findByRole('article', { name: 'Create kit' })).toBeInTheDocument();
-    expect(screen.getByRole('article', { name: 'Create pets' })).toBeInTheDocument();
+    expect(await screen.findByRole('article', { name: 'Full test kit' })).toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'Pets for a rescue' })).toBeInTheDocument();
     expect(screen.queryByRole('article', { name: 'Delete kit' })).not.toBeInTheDocument();
     expect(screen.queryByRole('article', { name: 'Get' })).not.toBeInTheDocument();
     expect(screen.getByText('staging')).toBeInTheDocument();
@@ -134,12 +149,91 @@ describe('recipes', () => {
   });
 });
 
+describe('explaining each recipe', () => {
+  it('says what a recipe creates, what it needs and when to use it', async () => {
+    renderWithProviders(<App />);
+
+    const card = await screen.findByRole('article', { name: 'Pets for a rescue' });
+    expect(within(card).getByText(/search, filters, matching/)).toBeInTheDocument();
+    expect(within(card).getByText(/Available pets tagged "demo"/)).toBeInTheDocument();
+    expect(within(card).getByText(/A verified rescue made here/)).toBeInTheDocument();
+    expect(within(card).getByText('demo.create-pets')).toBeInTheDocument();
+  });
+
+  it("falls back to the catalog's summary for a recipe it does not know", async () => {
+    vi.mocked(opsService.catalog).mockResolvedValue(FULL);
+    renderWithProviders(<App />);
+
+    const card = await screen.findByRole('article', { name: 'Create something new' });
+    expect(within(card).getByText('Makes something new.')).toBeInTheDocument();
+  });
+});
+
+describe('quick start', () => {
+  beforeEach(() => {
+    vi.mocked(opsService.catalog).mockResolvedValue(FULL);
+    vi.mocked(opsService.invoke).mockImplementation(
+      answer({ 'demo.create-rescue': RESCUE, 'demo.create-pets': { rescueId: RESCUE_ID } })
+    );
+  });
+
+  it('generates a rescue in one click, with no preview, and shows its login', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    await user.click(await screen.findByRole('button', { name: 'Generate rescue' }));
+
+    const result = await screen.findByRole('region', { name: 'Generate rescue result' });
+    expect(within(result).getByText('pw-owner')).toBeInTheDocument();
+    expect(invokeCalls()).toEqual([{ command: 'demo.create-rescue', args: {}, mode: 'run' }]);
+    const created = screen.getByRole('region', { name: 'Created from this browser on dev' });
+    expect(within(created).getByText('demo-owner@example.com')).toBeInTheDocument();
+  });
+
+  it('offers only the presets the ops service has', async () => {
+    renderWithProviders(<App />);
+
+    await screen.findByRole('button', { name: 'Generate rescue' });
+    expect(screen.queryByRole('button', { name: 'Generate adopter' })).not.toBeInTheDocument();
+  });
+
+  it('adds pets to the latest rescue, once there is one', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    const addPets = await screen.findByRole('button', { name: 'Add pets' });
+    expect(addPets).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Generate rescue' }));
+    await waitFor(() => expect(addPets).toBeEnabled());
+    await user.click(addPets);
+
+    await waitFor(() =>
+      expect(invokeCalls()).toContainEqual({
+        command: 'demo.create-pets',
+        args: { rescueId: RESCUE_ID },
+        mode: 'run',
+      })
+    );
+  });
+
+  it("fills a recipe's rescue id with the latest rescue", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    await user.click(await screen.findByRole('button', { name: 'Generate rescue' }));
+
+    const card = screen.getByRole('article', { name: 'Pets for a rescue' });
+    await waitFor(() => expect(within(card).getByLabelText(/Rescue id/)).toHaveValue(RESCUE_ID));
+  });
+});
+
 describe('creating', () => {
   it('previews first, shows the warnings, and creates only when asked', async () => {
     const user = userEvent.setup();
     renderWithProviders(<App />);
 
-    const card = await screen.findByRole('article', { name: 'Create kit' });
+    const card = await screen.findByRole('article', { name: 'Full test kit' });
     await user.click(within(card).getByRole('button', { name: 'Preview' }));
 
     expect(await within(card).findByText('Creates real rows.')).toBeInTheDocument();
@@ -169,7 +263,7 @@ describe('creating', () => {
     const user = userEvent.setup();
     renderWithProviders(<App />);
 
-    const card = await screen.findByRole('article', { name: 'Create pets' });
+    const card = await screen.findByRole('article', { name: 'Pets for a rescue' });
     await user.click(within(card).getByRole('button', { name: 'Preview' }));
     expect(await within(card).findByText('Required')).toBeInTheDocument();
 
@@ -193,7 +287,7 @@ describe('creating', () => {
     const user = userEvent.setup();
     renderWithProviders(<App />);
 
-    const card = await screen.findByRole('article', { name: 'Create kit' });
+    const card = await screen.findByRole('article', { name: 'Full test kit' });
     await user.click(within(card).getByRole('button', { name: 'Preview' }));
 
     expect(await within(card).findByText('rescue is not verified')).toBeInTheDocument();

@@ -1,20 +1,24 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const page = style({
-  maxWidth: '60rem',
+  maxWidth: '76rem',
   margin: '0 auto',
-  padding: vars.spacing['6'],
+  padding: `${vars.spacing['6']} ${vars.spacing['4']}`,
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.spacing['8'],
+  gap: vars.spacing['6'],
   color: vars.text.primary,
+  '@media': {
+    [media.down('md')]: { padding: vars.spacing['3'], gap: vars.spacing['5'] },
+  },
 });
 
-export const header = style({
+export const pageHeader = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.spacing['2'],
+  maxWidth: '48rem',
 });
 
 export const titleRow = style({
@@ -26,7 +30,50 @@ export const titleRow = style({
 export const title = style({
   fontSize: vars.typography.size['3xl'],
   fontWeight: vars.typography.weight.bold,
+  lineHeight: vars.typography.lineHeight.tight,
   margin: 0,
+});
+
+export const lead = style({
+  fontSize: vars.typography.size.lg,
+  color: vars.text.secondary,
+  margin: 0,
+});
+
+// Main column and the created-list sidebar, side by side from lg up.
+export const layout = style({
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
+  gap: vars.spacing['5'],
+  alignItems: 'start',
+  '@media': {
+    [media.up('lg')]: { gridTemplateColumns: 'minmax(0, 1fr) 22rem' },
+  },
+});
+
+export const main = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['6'],
+  minWidth: 0,
+});
+
+export const aside = style({
+  '@media': {
+    [media.up('lg')]: { position: 'sticky', top: vars.spacing['4'] },
+  },
+});
+
+export const section = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['3'],
+});
+
+export const sectionHeader = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['1'],
 });
 
 export const sectionTitle = style({
@@ -40,29 +87,143 @@ export const muted = style({
   margin: 0,
 });
 
+export const mutedSmall = style({
+  color: vars.text.secondary,
+  fontSize: vars.typography.size.sm,
+  margin: 0,
+});
+
+export const stack = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['3'],
+});
+
+// Quick start tiles.
+export const tiles = style({
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(12rem, 1fr))',
+  gap: vars.spacing['3'],
+});
+
+export const tile = style({
+  backgroundColor: vars.background.surface,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
+  borderRadius: vars.border.radius.lg,
+  padding: vars.spacing['3'],
+  display: 'flex',
+  flexDirection: 'column',
+  justifyContent: 'space-between',
+  gap: vars.spacing['2'],
+  boxShadow: vars.shadows.sm,
+});
+
+export const result = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['3'],
+  padding: vars.spacing['3'],
+  borderRadius: vars.border.radius.lg,
+  backgroundColor: vars.colors.successBgSubtle,
+  border: `${vars.border.width.thin} solid ${vars.colors.successBorderSubtle}`,
+});
+
+// Recipe cards.
 export const list = style({
   listStyle: 'none',
   margin: 0,
   padding: 0,
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.spacing['4'],
+  gap: vars.spacing['3'],
 });
 
 export const card = style({
   backgroundColor: vars.background.surface,
   border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.lg,
-  padding: vars.spacing['5'],
+  padding: vars.spacing['4'],
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.spacing['4'],
+  gap: vars.spacing['3'],
+  boxShadow: vars.shadows.sm,
+});
+
+export const cardHeader = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'baseline',
+  justifyContent: 'space-between',
+  gap: vars.spacing['2'],
 });
 
 export const cardTitle = style({
   fontSize: vars.typography.size.lg,
   fontWeight: vars.typography.weight.semibold,
   margin: 0,
+});
+
+export const commandId = style({
+  fontFamily: vars.typography.family.mono,
+  fontSize: vars.typography.size.xs,
+  color: vars.text.tertiary,
+});
+
+export const why = style({
+  margin: 0,
+  color: vars.text.primary,
+});
+
+export const facts = style({
+  display: 'grid',
+  gridTemplateColumns: 'max-content 1fr',
+  columnGap: vars.spacing['3'],
+  rowGap: vars.spacing['2'],
+  margin: 0,
+  padding: vars.spacing['3'],
+  borderRadius: vars.border.radius.base,
+  backgroundColor: vars.background.muted,
+  fontSize: vars.typography.size.sm,
+});
+
+export const fact = style({ display: 'contents' });
+
+export const factName = style({
+  fontWeight: vars.typography.weight.semibold,
+  color: vars.text.secondary,
+});
+
+export const factValue = style({ margin: 0 });
+
+export const bullets = style({
+  margin: 0,
+  paddingLeft: vars.spacing['3'],
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['1'],
+});
+
+export const form = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['3'],
+});
+
+export const options = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['3'],
+});
+
+export const optionsSummary = style({
+  cursor: 'pointer',
+  fontSize: vars.typography.size.sm,
+  fontWeight: vars.typography.weight.medium,
+  color: vars.text.link,
+  marginBottom: vars.spacing['2'],
 });
 
 export const actions = style({
@@ -72,25 +233,113 @@ export const actions = style({
   alignItems: 'center',
 });
 
+// Logins and ids a recipe returned.
+export const logins = style({
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(18rem, 1fr))',
+  gap: vars.spacing['3'],
+});
+
+export const login = style({
+  backgroundColor: vars.background.surface,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
+  borderRadius: vars.border.radius.base,
+  padding: vars.spacing['3'],
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['2'],
+});
+
+export const loginHeader = style({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: vars.spacing['2'],
+});
+
+export const loginTitle = style({
+  fontSize: vars.typography.size.base,
+  fontWeight: vars.typography.weight.semibold,
+  margin: 0,
+});
+
 export const code = style({
   fontFamily: vars.typography.family.mono,
   fontSize: vars.typography.size.sm,
   wordBreak: 'break-all',
+  margin: 0,
 });
 
 export const ids = style({
   display: 'grid',
   gridTemplateColumns: 'max-content 1fr',
-  columnGap: vars.spacing['4'],
+  columnGap: vars.spacing['3'],
   rowGap: vars.spacing['1'],
   margin: 0,
+});
+
+export const idName = style({
+  fontSize: vars.typography.size.sm,
+  color: vars.text.secondary,
 });
 
 // Lets a <div> group a <dt>/<dd> pair without breaking the grid above.
 export const idRow = style({ display: 'contents' });
 
-export const form = style({
+// The created-list sidebar.
+export const panel = style({
+  backgroundColor: vars.background.surface,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
+  borderRadius: vars.border.radius.lg,
+  padding: vars.spacing['4'],
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.spacing['4'],
+  gap: vars.spacing['3'],
+});
+
+export const panelTitle = style({
+  fontSize: vars.typography.size.base,
+  fontWeight: vars.typography.weight.semibold,
+  margin: 0,
+});
+
+export const createdList = style({
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'flex',
+  flexDirection: 'column',
+});
+
+export const createdItem = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['1'],
+  padding: `${vars.spacing['3']} 0`,
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
+});
+
+export const createdHeader = style({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: vars.spacing['2'],
+});
+
+export const createdTitle = style({
+  fontSize: vars.typography.size.sm,
+  fontWeight: vars.typography.weight.semibold,
+  margin: 0,
+});
+
+export const emails = style({
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['1'],
 });

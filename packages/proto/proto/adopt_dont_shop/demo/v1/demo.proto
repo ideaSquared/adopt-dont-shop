@@ -11,7 +11,8 @@ import "proto/adopt_dont_shop/v1/options.proto";
 // request validation and response masking work exactly as for any other
 // command. service.ops refuses both RPCs in prod.
 service DemoService {
-  // Create a verified rescue with an active owner account and sample pets.
+  // Create a rescue (verified unless told otherwise) with an active owner
+  // account and sample pets.
   // The owner's generated password is returned once in the response.
   rpc CreateRescue(CreateRescueRequest) returns (CreateRescueResponse);
 
@@ -20,7 +21,8 @@ service DemoService {
   rpc DeleteRescue(DeleteRescueRequest) returns (DeleteRescueResponse);
 
   // Create a verified, active adopter account that can sign in to the client
-  // app straight away. The generated password is returned once.
+  // app straight away, or one in a sign-in edge-case state (see
+  // DemoAdopterState). The generated password is returned once.
   rpc CreateAdopter(CreateAdopterRequest) returns (CreateAdopterResponse);
 
   // Deactivate an adopter made by CreateAdopter. Refuses any account whose
@@ -43,6 +45,16 @@ service DemoService {
   // deactivate its demo adopter. Refuses applications whose adopter is not a
   // generated demo account.
   rpc DeleteApplication(DeleteApplicationRequest) returns (DeleteApplicationResponse);
+
+  // Create a demo adopter who has favourited some of a rescue's pets and
+  // swiped on others, so matching and recommendations have data. The adopter's
+  // generated password is returned once in the response.
+  rpc CreateEngagedAdopter(CreateEngagedAdopterRequest) returns (CreateEngagedAdopterResponse);
+
+  // Deactivate an adopter made by CreateEngagedAdopter and clear their
+  // favourites. Swipes cannot be removed. Refuses any account whose email is
+  // not a generated demo address.
+  rpc DeleteEngagedAdopter(DeleteEngagedAdopterRequest) returns (DeleteEngagedAdopterResponse);
 
   // Create one login for every app in a single call: an adopter, a verified
   // rescue with its owner and sample pets, an admin and a moderator. Each
@@ -81,6 +93,9 @@ message CreateRescueRequest {
   optional string name = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
   // Sample pets to add, 0 to 10. Defaults to 3.
   optional uint32 pet_count = 2;
+  // false leaves the rescue pending admin verification, with no pets (the
+  // pets service refuses pets for unverified rescues). Defaults to true.
+  optional bool verified = 3;
 }
 
 message CreateRescueResponse {
@@ -107,9 +122,24 @@ message DeleteRescueResponse {
   repeated string deactivated_user_ids = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
+// The account state CreateAdopter leaves the adopter in, for testing sign-in
+// edge cases. ACTIVE is a verified account that can sign in.
+enum DemoAdopterState {
+  DEMO_ADOPTER_STATE_UNSPECIFIED = 0;
+  DEMO_ADOPTER_STATE_ACTIVE = 1;
+  // Email not verified: left as sign-up made it.
+  DEMO_ADOPTER_STATE_UNVERIFIED = 2;
+  DEMO_ADOPTER_STATE_DEACTIVATED = 3;
+  // Locked out by an admin (auth.AdminLockAccount).
+  DEMO_ADOPTER_STATE_LOCKED = 4;
+  DEMO_ADOPTER_STATE_SUSPENDED = 5;
+}
+
 message CreateAdopterRequest {
   // Defaults to "Demo".
   optional string first_name = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+  // Defaults to ACTIVE.
+  optional DemoAdopterState state = 2;
 }
 
 message CreateAdopterResponse {
@@ -121,6 +151,8 @@ message CreateAdopterResponse {
   string password = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
   // Where to sign in and what to do next.
   string next_steps = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+  // The state the account was left in.
+  DemoAdopterState state = 5;
 }
 
 message DeleteAdopterRequest {
@@ -193,6 +225,41 @@ message DeleteApplicationResponse {
   string action = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
   string status = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
   repeated string deactivated_user_ids = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message CreateEngagedAdopterRequest {
+  // A rescue with available pets.
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Pets to favourite, 1 to 10. Defaults to 3.
+  optional uint32 favourite_count = 2;
+  // Pets to swipe on (likes and passes, alternating), 1 to 10. Defaults to 4.
+  // Favourites are taken first, so fewer pets than asked for may be used.
+  optional uint32 swipe_count = 3;
+}
+
+message CreateEngagedAdopterResponse {
+  string user_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // A generated demo-<id>@example.com address, not a real person's.
+  string email = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // The generated password. service.ops shows it once, in the execute
+  // result only.
+  string password = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  repeated string favourite_pet_ids = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  repeated string liked_pet_ids = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  repeated string passed_pet_ids = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Where to sign in and what to do next, including the delete command.
+  string next_steps = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+}
+
+message DeleteEngagedAdopterRequest {
+  string user_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message DeleteEngagedAdopterResponse {
+  string user_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The status the account was left in: "deactivated".
+  string status = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+  uint32 removed_favourite_count = 3;
 }
 
 message CreateKitRequest {}

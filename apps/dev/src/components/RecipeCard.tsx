@@ -5,33 +5,39 @@ import { useId, useState } from 'react';
 import * as styles from '../App.css';
 import { useInvoke } from '../hooks/useOps';
 import { parseArgs, type FormValue, type FormValues } from '../utils/args';
-import { cleanupFor } from '../utils/cleanup';
-import type { CreatedRecord } from '../utils/created-store';
-import { humanise } from '../utils/labels';
-import { findLogins } from '../utils/logins';
-import { findIds, previewWarnings } from '../utils/results';
-import { LoginList } from './LoginList';
+import { recordFor, type CreatedRecord } from '../utils/created-store';
+import { guideFor } from '../utils/recipe-guide';
+import { previewWarnings } from '../utils/results';
 import { RecipeField } from './RecipeField';
+import { RecipeResult } from './RecipeResult';
 
 type RecipeCardProps = {
   command: Command;
+  // Values a field starts with until it is edited, such as the latest rescue's id.
+  defaults: FormValues;
   onCreated: (record: CreatedRecord) => void;
 };
 
 type Planned = { args: Record<string, unknown>; warnings: string[] };
 
-// One demo recipe: fill in its fields, preview what it will do, then create.
-export const RecipeCard = ({ command, onCreated }: RecipeCardProps) => {
+// One demo recipe: what it makes and why, its fields, a preview, then create.
+export const RecipeCard = ({ command, defaults, onCreated }: RecipeCardProps) => {
   const idPrefix = useId();
-  const [values, setValues] = useState<FormValues>({});
+  const guide = guideFor(command);
+  const [edited, setEdited] = useState<FormValues>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [planned, setPlanned] = useState<Planned | null>(null);
   const [result, setResult] = useState<unknown>(null);
   const preview = useInvoke();
   const run = useInvoke();
 
+  const valueOf = (name: string): FormValue | undefined => edited[name] ?? defaults[name];
+  const values: FormValues = Object.fromEntries(
+    command.fields.map(field => [field.name, valueOf(field.name)])
+  );
+
   const setValue = (name: string) => (value: FormValue) => {
-    setValues(current => ({ ...current, [name]: value }));
+    setEdited(current => ({ ...current, [name]: value }));
     setPlanned(null);
     setErrors(({ [name]: _cleared, ...rest }) => rest);
   };
@@ -61,41 +67,70 @@ export const RecipeCard = ({ command, onCreated }: RecipeCardProps) => {
         onSuccess: response => {
           setPlanned(null);
           setResult(response.result);
-          onCreated({
-            id: crypto.randomUUID(),
-            label: humanise(command.name),
-            createdAt: new Date().toISOString(),
-            emails: findLogins(response.result).map(login => login.email),
-            cleanup: cleanupFor(command.id, plan.args, response.result),
-          });
-          toast.success(`${humanise(command.name)}: done`);
+          onCreated(recordFor(command.id, guide.title, plan.args, response.result));
+          toast.success(`${guide.title}: done`);
         },
       }
     );
   };
 
   const failure = preview.error ?? run.error;
-  const logins = findLogins(result);
-  const ids = findIds(result);
+  const required = command.fields.filter(field => field.required);
+  const optional = command.fields.filter(field => !field.required);
+  const renderField = (field: Command['fields'][number]) => (
+    <RecipeField
+      key={field.name}
+      field={field}
+      id={`${idPrefix}-${field.name}`}
+      value={values[field.name]}
+      error={errors[field.name]}
+      onChange={setValue(field.name)}
+    />
+  );
 
   return (
     <article className={styles.card} aria-labelledby={`${idPrefix}-title`}>
-      <h3 id={`${idPrefix}-title`} className={styles.cardTitle}>
-        {humanise(command.name)}
-      </h3>
-      <p className={styles.muted}>{command.summary}</p>
+      <header className={styles.cardHeader}>
+        <h3 id={`${idPrefix}-title`} className={styles.cardTitle}>
+          {guide.title}
+        </h3>
+        <code className={styles.commandId}>{command.id}</code>
+      </header>
+      <p className={styles.why}>{guide.why}</p>
+
+      {(guide.creates.length > 0 || guide.needs !== null) && (
+        <dl className={styles.facts}>
+          {guide.creates.length > 0 && (
+            <div className={styles.fact}>
+              <dt className={styles.factName}>Creates</dt>
+              <dd className={styles.factValue}>
+                <ul className={styles.bullets}>
+                  {guide.creates.map(item => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+          {guide.needs !== null && (
+            <div className={styles.fact}>
+              <dt className={styles.factName}>Needs</dt>
+              <dd className={styles.factValue}>{guide.needs}</dd>
+            </div>
+          )}
+        </dl>
+      )}
 
       <form className={styles.form} onSubmit={handlePreview} noValidate>
-        {command.fields.map(field => (
-          <RecipeField
-            key={field.name}
-            field={field}
-            id={`${idPrefix}-${field.name}`}
-            value={values[field.name]}
-            error={errors[field.name]}
-            onChange={setValue(field.name)}
-          />
-        ))}
+        {required.map(renderField)}
+        {optional.length > 0 && (
+          <details className={styles.options}>
+            <summary className={styles.optionsSummary}>
+              Settings ({optional.length} optional)
+            </summary>
+            <div className={styles.form}>{optional.map(renderField)}</div>
+          </details>
+        )}
         <div className={styles.actions}>
           <Button type='submit' variant='secondary' isLoading={preview.isPending}>
             Preview
@@ -110,7 +145,7 @@ export const RecipeCard = ({ command, onCreated }: RecipeCardProps) => {
       )}
 
       {planned !== null && (
-        <section aria-label='Preview' className={styles.header}>
+        <section aria-label='Preview' className={styles.stack}>
           {planned.warnings.length > 0 && (
             <Alert variant='warning' title='Before you create'>
               <ul>
@@ -131,21 +166,7 @@ export const RecipeCard = ({ command, onCreated }: RecipeCardProps) => {
         </section>
       )}
 
-      {result !== null && (
-        <section aria-label='Result' className={styles.header}>
-          {logins.length > 0 && <LoginList logins={logins} />}
-          {ids.length > 0 && (
-            <dl className={styles.ids}>
-              {ids.map(([name, value]) => (
-                <div key={name} className={styles.idRow}>
-                  <dt>{humanise(name)}</dt>
-                  <dd className={styles.code}>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </section>
-      )}
+      {result !== null && <RecipeResult label='Result' result={result} />}
     </article>
   );
 };
