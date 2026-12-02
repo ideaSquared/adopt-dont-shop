@@ -37,28 +37,21 @@ export const CreatedList = ({ environment, records, onRemoved }: CreatedListProp
   };
 
   return (
-    <section aria-labelledby='created-title' className={styles.header}>
-      <h2 id='created-title' className={styles.sectionTitle}>
-        Created from this browser on {environment}
-      </h2>
+    <section aria-labelledby='created-title' className={styles.panel}>
+      <div className={styles.sectionHeader}>
+        <h2 id='created-title' className={styles.panelTitle}>
+          Created from this browser on {environment}
+        </h2>
+        <p className={styles.mutedSmall}>Passwords are not kept: copy them when shown.</p>
+      </div>
       {records.length === 0 ? (
         <p className={styles.muted}>Nothing yet.</p>
       ) : (
-        <ul className={styles.list}>
+        <ul className={styles.createdList}>
           {records.map(record => (
-            <li key={record.id} className={styles.card}>
-              <h3 className={styles.cardTitle}>{record.label}</h3>
-              <p className={styles.muted}>{formatDateTime(record.createdAt)}</p>
-              {record.emails.length > 0 && (
-                <ul aria-label={`${record.label} logins`}>
-                  {record.emails.map(email => (
-                    <li key={email} className={styles.code}>
-                      {email}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div className={styles.actions}>
+            <li key={record.id} className={styles.createdItem}>
+              <div className={styles.createdHeader}>
+                <h3 className={styles.createdTitle}>{record.label}</h3>
                 <Button
                   variant={record.cleanup === null ? 'ghost' : 'danger'}
                   size='sm'
@@ -68,6 +61,16 @@ export const CreatedList = ({ environment, records, onRemoved }: CreatedListProp
                   {record.cleanup === null ? 'Forget' : 'Remove'}
                 </Button>
               </div>
+              <p className={styles.mutedSmall}>{formatDateTime(record.createdAt)}</p>
+              {record.emails.length > 0 && (
+                <ul aria-label={`${record.label} logins`} className={styles.emails}>
+                  {record.emails.map(email => (
+                    <li key={email} className={styles.code}>
+                      {email}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
         </ul>
