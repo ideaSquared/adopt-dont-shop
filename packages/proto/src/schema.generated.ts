@@ -6904,6 +6904,17 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: false,
           sensitivity: 'PII',
         },
+        {
+          name: 'role',
+          jsonName: 'role',
+          kind: 'enum',
+          typeName: 'adopt_dont_shop.auth.v1.UserRole',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment:
+            'The user_type a NEW account is created with: RESCUE_STAFF or\nRESCUE_VOLUNTEER, from the invitation. UNSPECIFIED means RESCUE_STAFF;\nany other role is INVALID_ARGUMENT. Ignored when the email already has an\naccount (it is attached as-is).',
+        },
       ],
     },
     'adopt_dont_shop.auth.v1.ProvisionInvitedUserResponse': {
@@ -24105,6 +24116,7 @@ export const PROTO_SCHEMA: ProtoSchema = {
         { name: 'USER_ROLE_MODERATOR', number: 4 },
         { name: 'USER_ROLE_SUPER_ADMIN', number: 5 },
         { name: 'USER_ROLE_SUPPORT_AGENT', number: 6 },
+        { name: 'USER_ROLE_RESCUE_VOLUNTEER', number: 7 },
       ],
     },
     'adopt_dont_shop.auth.v1.UserSanctionKind': {

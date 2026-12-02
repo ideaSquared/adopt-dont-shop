@@ -23,7 +23,11 @@
  * the live proto/row shapes those services actually return — treat them
  * as a starting point, not ground truth, until audited the same way.
  */
-import type { FieldAccessLevel, FieldPermissionConfig } from '../types/field-permissions.js';
+import type {
+  FieldAccessLevel,
+  FieldAccessMap,
+  FieldPermissionConfig,
+} from '../types/field-permissions.js';
 import type { UserRole } from '../types/index.js';
 
 /**
@@ -32,6 +36,21 @@ import type { UserRole } from '../types/index.js';
 const READ: FieldAccessLevel = 'read';
 const WRITE: FieldAccessLevel = 'write';
 const NONE: FieldAccessLevel = 'none';
+
+/**
+ * rescue_volunteer is a read-only rescue member: it sees what rescue_staff
+ * sees on the resources it may read, and can write nothing.
+ */
+const readOnly = (map: FieldAccessMap): FieldAccessMap =>
+  Object.fromEntries(
+    Object.entries(map).map(([field, level]) => [field, level === WRITE ? READ : level])
+  );
+
+/** Every role spelled out by hand; rescue_volunteer is derived in defaultFieldPermissions. */
+type HandWrittenFieldPermissions = Omit<
+  FieldPermissionConfig[keyof FieldPermissionConfig],
+  'rescue_volunteer'
+>;
 
 /**
  * User resource field permissions
@@ -92,6 +111,12 @@ const userRequestAliases: Record<UserRole, UserRequestAliases> = {
     phone_number: NONE,
     profile_image_url: READ,
   },
+  rescue_volunteer: {
+    first_name: READ,
+    last_name: READ,
+    phone_number: NONE,
+    profile_image_url: READ,
+  },
   adopter: {
     first_name: WRITE,
     last_name: WRITE,
@@ -106,7 +131,7 @@ const userRequestAliases: Record<UserRole, UserRequestAliases> = {
   },
 };
 
-const userFieldPermissions: FieldPermissionConfig['users'] = {
+const userFieldPermissions: HandWrittenFieldPermissions = {
   admin: {
     userId: READ,
     firstName: WRITE,
@@ -361,7 +386,7 @@ const userFieldPermissions: FieldPermissionConfig['users'] = {
  * Interview notes, home visit notes, and scoring are restricted.
  * Applicants see their own application data but not internal notes.
  */
-const applicationFieldPermissions: FieldPermissionConfig['applications'] = {
+const applicationFieldPermissions: HandWrittenFieldPermissions = {
   admin: {
     id: READ,
     petId: WRITE,
@@ -564,7 +589,7 @@ const applicationFieldPermissions: FieldPermissionConfig['applications'] = {
  * the request includes location parameters; it is never a DB column but
  * appears in the response so it needs a permission entry.
  */
-const petFieldPermissions: FieldPermissionConfig['pets'] = {
+const petFieldPermissions: HandWrittenFieldPermissions = {
   admin: {
     petId: READ,
     distance: READ,
@@ -953,7 +978,7 @@ const petFieldPermissions: FieldPermissionConfig['pets'] = {
  * Most rescue info is public. Internal settings and verification state
  * are restricted.
  */
-const rescueFieldPermissions: FieldPermissionConfig['rescues'] = {
+const rescueFieldPermissions: HandWrittenFieldPermissions = {
   admin: {
     rescueId: READ,
     readableId: READ,
@@ -1158,10 +1183,17 @@ const rescueFieldPermissions: FieldPermissionConfig['rescues'] = {
  * Complete default field permission configuration
  */
 export const defaultFieldPermissions: FieldPermissionConfig = {
-  users: userFieldPermissions,
-  applications: applicationFieldPermissions,
-  pets: petFieldPermissions,
-  rescues: rescueFieldPermissions,
+  users: {
+    ...userFieldPermissions,
+    rescue_volunteer: readOnly(userFieldPermissions.rescue_staff),
+  },
+  // A volunteer holds no applications permission, so it sees no application field.
+  applications: { ...applicationFieldPermissions, rescue_volunteer: {} },
+  pets: { ...petFieldPermissions, rescue_volunteer: readOnly(petFieldPermissions.rescue_staff) },
+  rescues: {
+    ...rescueFieldPermissions,
+    rescue_volunteer: readOnly(rescueFieldPermissions.rescue_staff),
+  },
 };
 
 /**

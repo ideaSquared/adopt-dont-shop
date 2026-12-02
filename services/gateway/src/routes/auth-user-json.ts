@@ -23,6 +23,7 @@ const ROLE_TO_API: Record<AuthV1.UserRole, string | undefined> = {
   [AuthV1.UserRole.USER_ROLE_MODERATOR]: 'moderator',
   [AuthV1.UserRole.USER_ROLE_SUPER_ADMIN]: 'super_admin',
   [AuthV1.UserRole.USER_ROLE_SUPPORT_AGENT]: 'support_agent',
+  [AuthV1.UserRole.USER_ROLE_RESCUE_VOLUNTEER]: 'rescue_volunteer',
   [AuthV1.UserRole.UNRECOGNIZED]: undefined,
 };
 

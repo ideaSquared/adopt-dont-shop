@@ -105,4 +105,23 @@ describe('field-permission defaults', () => {
       ]);
     });
   });
+
+  describe('rescue_volunteer', () => {
+    it('can write no field on any resource', () => {
+      const resources = ['users', 'applications', 'pets', 'rescues'] as const;
+      for (const r of resources) {
+        expect(Object.values(getFieldAccessMap(r, 'rescue_volunteer'))).not.toContain('write');
+      }
+    });
+
+    it('sees no application fields, since a volunteer holds no applications permission', () => {
+      expect(getDefaultFieldAccess('applications', 'rescue_volunteer', 'answers')).toBe('none');
+      expect(getDefaultFieldAccess('applications', 'rescue_volunteer', 'status')).toBe('none');
+    });
+
+    it('reads the pet and rescue fields rescue staff can see', () => {
+      expect(getDefaultFieldAccess('pets', 'rescue_volunteer', 'name')).toBe('read');
+      expect(getDefaultFieldAccess('rescues', 'rescue_volunteer', 'name')).toBe('read');
+    });
+  });
 });

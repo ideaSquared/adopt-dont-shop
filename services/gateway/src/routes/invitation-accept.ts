@@ -19,6 +19,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { NewPasswordSchema } from '@adopt-dont-shop/lib.validation';
+import { AuthV1 } from '@adopt-dont-shop/proto';
 
 import type { AuthClient } from '../grpc-clients/auth-client.js';
 import type { RescueClient } from '../grpc-clients/rescue-client.js';
@@ -149,7 +150,7 @@ export const registerInvitationAcceptRoutes = async (
 
         // 2. Create-or-find the auth user with the invitee's trusted email.
         const provisioned = await authClient.provisionInvitedUser(
-          { email, password, firstName, lastName },
+          { email, password, firstName, lastName, role: AuthV1.UserRole.USER_ROLE_RESCUE_STAFF },
           metadata
         );
         const userId = provisioned.user?.userId;

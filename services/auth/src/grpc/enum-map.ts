@@ -23,6 +23,7 @@ const ROLE_TO_DB: Record<AuthV1.UserRole, UserRoleDb | null> = {
   [AuthV1.UserRole.USER_ROLE_MODERATOR]: 'moderator',
   [AuthV1.UserRole.USER_ROLE_SUPER_ADMIN]: 'super_admin',
   [AuthV1.UserRole.USER_ROLE_SUPPORT_AGENT]: 'support_agent',
+  [AuthV1.UserRole.USER_ROLE_RESCUE_VOLUNTEER]: 'rescue_volunteer',
   [AuthV1.UserRole.UNRECOGNIZED]: null,
 };
 
@@ -33,6 +34,7 @@ const DB_TO_ROLE: Record<UserRoleDb, AuthV1.UserRole> = {
   moderator: AuthV1.UserRole.USER_ROLE_MODERATOR,
   super_admin: AuthV1.UserRole.USER_ROLE_SUPER_ADMIN,
   support_agent: AuthV1.UserRole.USER_ROLE_SUPPORT_AGENT,
+  rescue_volunteer: AuthV1.UserRole.USER_ROLE_RESCUE_VOLUNTEER,
 };
 
 export function roleToDb(proto: AuthV1.UserRole): UserRoleDb {
@@ -101,4 +103,5 @@ export const ALL_USER_ROLES_DB: ReadonlyArray<UserRoleDb> = [
   'moderator',
   'super_admin',
   'support_agent',
+  'rescue_volunteer',
 ];

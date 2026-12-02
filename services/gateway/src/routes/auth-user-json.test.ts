@@ -33,6 +33,7 @@ describe('userToApiJson', () => {
     [AuthV1.UserRole.USER_ROLE_MODERATOR, 'moderator'],
     [AuthV1.UserRole.USER_ROLE_SUPER_ADMIN, 'super_admin'],
     [AuthV1.UserRole.USER_ROLE_SUPPORT_AGENT, 'support_agent'],
+    [AuthV1.UserRole.USER_ROLE_RESCUE_VOLUNTEER, 'rescue_volunteer'],
   ])('maps role %s to %s', (role, expected) => {
     expect(userToApiJson({ ...baseUser, userType: role }).userType).toBe(expected);
   });
