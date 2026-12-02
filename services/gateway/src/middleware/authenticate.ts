@@ -251,10 +251,11 @@ export const registerAuthenticate = async (
       headers['x-user-permissions'] = principal.permissions.join(',');
       // ADS-863: resolve the rescue tenant key. The auth principal never
       // carries it (rescue membership lives in the rescue service), so for
-      // rescue staff we look it up (cached, fail-open). Gated on the role so
-      // non-rescue users never trigger the lookup.
+      // rescue members (staff and volunteers) we look it up (cached,
+      // fail-open). Gated on the role so non-rescue users never trigger the
+      // lookup.
       let rescueId = principal.rescueId || undefined;
-      if (!rescueId && rescueClient && roles.includes('rescue_staff')) {
+      if (!rescueId && rescueClient && roles.some(role => RESCUE_MEMBER_ROLES.has(role))) {
         rescueId =
           (await resolveRescueId(
             principal.userId,
@@ -339,6 +340,9 @@ export function extractBearerToken(req: FastifyRequest): string | undefined {
 // string the downstream services compare against (`adopter`,
 // `rescue_staff`, …). Defer the mapping to a tiny inline switch so
 // this file doesn't depend on @adopt-dont-shop/lib.types.
+// Roles whose holders belong to a rescue and so carry its tenant key.
+const RESCUE_MEMBER_ROLES = new Set(['rescue_staff', 'rescue_volunteer']);
+
 function stringifyRole(role: number): string {
   switch (role) {
     case 1:
@@ -353,6 +357,8 @@ function stringifyRole(role: number): string {
       return 'super_admin';
     case 6:
       return 'support_agent';
+    case 7:
+      return 'rescue_volunteer';
     default:
       return '';
   }
