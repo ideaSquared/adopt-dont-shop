@@ -63,7 +63,11 @@ One page (`src/App.tsx`):
 - **Recipes**: built from the ops catalog (`demo.create-*` commands, so a new recipe appears
   without a UI change). Each card says what the recipe creates, what it needs and when to use it
   (`guideFor` in `src/utils/recipe-guide.ts`, falling back to the catalog summary for a recipe it
-  does not know). A `rescueId` field starts filled with the latest rescue this browser made.
+  does not know). A `rescueId` field is a select of the rescues this browser made (latest
+  first, labelled with date and short id) with an "Enter an id…" option for any other; with none
+  known it stays a text input. A `petId` field becomes a select of the chosen rescue's pets
+  (plus "Any pet") when the catalog offers `pets.list` with a `rescueIdFilter` field; it is loaded
+  with a read-only `run`, and the field stays a text input if that is not offered or fails.
 - **Created from this browser**: the list of what this browser created. That
   list is kept in `localStorage` per environment, without passwords, which are shown once in a
   recipe's result.

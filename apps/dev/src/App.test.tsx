@@ -224,7 +224,179 @@ describe('quick start', () => {
     await user.click(await screen.findByRole('button', { name: 'Generate rescue' }));
 
     const card = screen.getByRole('article', { name: 'Pets for a rescue' });
-    await waitFor(() => expect(within(card).getByLabelText(/Rescue id/)).toHaveValue(RESCUE_ID));
+    await waitFor(() =>
+      expect(within(card).getByRole('combobox', { name: 'Rescue id' })).toHaveTextContent(
+        RESCUE_ID.slice(0, 8)
+      )
+    );
+  });
+});
+
+describe('choosing a rescue and a pet', () => {
+  const OLDER_RESCUE_ID = '55555555-5555-4555-8555-555555555555';
+  const PET_ID = '66666666-6666-4666-8666-666666666666';
+  const OTHER_PET_ID = '77777777-7777-4777-8777-777777777777';
+
+  const PETS_LIST = command('list', {
+    id: 'pets.list',
+    group: 'pets',
+    kind: 'read',
+    fields: [{ name: 'rescueIdFilter', type: 'string', required: false, description: 'Rescue' }],
+  });
+  const APPLICATION = command('create-application', {
+    fields: [
+      { name: 'rescueId', type: 'id', required: true, description: 'The rescue' },
+      { name: 'petId', type: 'id', required: false, description: 'The pet' },
+    ],
+  });
+  const WITH_LIST = catalog('dev', [command('create-rescue'), APPLICATION, PETS_LIST]);
+  const WITHOUT_LIST = catalog('dev', [command('create-rescue'), APPLICATION]);
+
+  const PETS = {
+    pets: [
+      { petId: PET_ID, name: 'Biscuit' },
+      { petId: OTHER_PET_ID, name: 'Mochi' },
+    ],
+  };
+
+  // Each generated rescue gets the next id, so the list holds two distinct rescues.
+  const makeRescues = async (
+    user: ReturnType<typeof userEvent.setup>,
+    { refusePets = false }: { refusePets?: boolean } = {}
+  ) => {
+    const ids = [OLDER_RESCUE_ID, RESCUE_ID];
+    vi.mocked(opsService.invoke).mockImplementation(async request => {
+      if (request.command === 'pets.list' && refusePets) {
+        throw new Error('pets.list refused');
+      }
+      return request.command === 'pets.list'
+        ? { command: request.command, mode: request.mode, result: PETS }
+        : {
+            command: request.command,
+            mode: request.mode,
+            result:
+              request.command === 'demo.create-rescue'
+                ? { ...RESCUE, rescueId: ids.shift() ?? RESCUE_ID }
+                : { applicationId: 'a-1' },
+          };
+    });
+    const generate = await screen.findByRole('button', { name: 'Generate rescue' });
+    const card = await screen.findByRole('article', { name: 'Application' });
+    const rescueSelect = () => within(card).getByRole('combobox', { name: 'Rescue id' });
+    await user.click(generate);
+    await waitFor(() => expect(rescueSelect()).toHaveTextContent(OLDER_RESCUE_ID.slice(0, 8)));
+    await user.click(generate);
+    await waitFor(() => expect(rescueSelect()).toHaveTextContent(RESCUE_ID.slice(0, 8)));
+    return card;
+  };
+
+  const choose = async (
+    user: ReturnType<typeof userEvent.setup>,
+    card: HTMLElement,
+    field: string,
+    option: string | RegExp
+  ) => {
+    await user.click(within(card).getByRole('combobox', { name: field }));
+    await user.click(await screen.findByRole('option', { name: option }));
+  };
+
+  const previewArgs = async (user: ReturnType<typeof userEvent.setup>, card: HTMLElement) => {
+    await user.click(within(card).getByRole('button', { name: 'Preview' }));
+    await waitFor(() =>
+      expect(invokeCalls().some(request => request.command === 'demo.create-application')).toBe(
+        true
+      )
+    );
+    return invokeCalls().find(request => request.command === 'demo.create-application')?.args;
+  };
+
+  beforeEach(() => {
+    vi.mocked(opsService.catalog).mockResolvedValue(WITH_LIST);
+  });
+
+  it('defaults to the latest rescue and lets you pick an earlier one, labelled with its short id', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+    const card = await makeRescues(user);
+
+    const select = within(card).getByRole('combobox', { name: 'Rescue id' });
+    expect(select).toHaveTextContent(RESCUE_ID.slice(0, 8));
+
+    await choose(user, card, 'Rescue id', new RegExp(OLDER_RESCUE_ID.slice(0, 8)));
+
+    expect(await previewArgs(user, card)).toEqual({ rescueId: OLDER_RESCUE_ID });
+  });
+
+  it('takes any other rescue id through Enter an id', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+    const card = await makeRescues(user);
+
+    await choose(user, card, 'Rescue id', 'Enter an id…');
+    await user.type(within(card).getByLabelText(/Rescue id/), 'nope');
+    await user.click(within(card).getByRole('button', { name: 'Preview' }));
+
+    expect(await within(card).findByText('Must be a UUID')).toBeInTheDocument();
+  });
+
+  it("offers the chosen rescue's pets by name, and sends the one picked", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+    const card = await makeRescues(user);
+
+    await waitFor(() =>
+      expect(within(card).getByRole('combobox', { name: 'Pet id' })).toBeInTheDocument()
+    );
+    expect(invokeCalls()).toContainEqual({
+      command: 'pets.list',
+      args: { rescueIdFilter: RESCUE_ID },
+      mode: 'run',
+    });
+    await choose(user, card, 'Pet id', 'Mochi');
+
+    expect(await previewArgs(user, card)).toEqual({ rescueId: RESCUE_ID, petId: OTHER_PET_ID });
+  });
+
+  it('sends no pet when Any pet is chosen', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+    const card = await makeRescues(user);
+
+    await waitFor(() =>
+      expect(within(card).getByRole('combobox', { name: 'Pet id' })).toBeInTheDocument()
+    );
+    await choose(user, card, 'Pet id', 'Biscuit');
+    await choose(user, card, 'Pet id', 'Any pet');
+
+    expect(await previewArgs(user, card)).toEqual({ rescueId: RESCUE_ID });
+  });
+
+  it('keeps a plain pet id input when the ops service offers no pet list', async () => {
+    vi.mocked(opsService.catalog).mockResolvedValue(WITHOUT_LIST);
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+    const card = await makeRescues(user);
+
+    expect(within(card).getByRole('textbox', { name: /Pet id/ })).toBeInTheDocument();
+    expect(invokeCalls().some(request => request.command === 'pets.list')).toBe(false);
+  });
+
+  it('keeps a plain pet id input when the pet list is refused', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+    const card = await makeRescues(user, { refusePets: true });
+
+    await waitFor(() =>
+      expect(invokeCalls().filter(request => request.command === 'pets.list')).not.toHaveLength(0)
+    );
+    expect(within(card).getByRole('textbox', { name: /Pet id/ })).toBeInTheDocument();
+  });
+
+  it('keeps a plain rescue id input when this browser has made no rescue', async () => {
+    renderWithProviders(<App />);
+
+    const card = await screen.findByRole('article', { name: 'Application' });
+    expect(within(card).getByRole('textbox', { name: /Rescue id/ })).toBeInTheDocument();
   });
 });
 

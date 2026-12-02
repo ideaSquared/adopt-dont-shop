@@ -16,7 +16,16 @@ const Recipes = ({ catalog }: { catalog: Catalog }) => {
   const recipes = catalog.commands.filter(
     command => command.group === 'demo' && command.name.startsWith('create-')
   );
-  const latestRescue = knownRescues(created.records)[0] ?? null;
+  const rescues = knownRescues(created.records);
+  const latestRescue = rescues[0] ?? null;
+  // Only a pet list that can be pinned to one rescue is usable for choosing a pet.
+  const petList =
+    catalog.commands.find(
+      command =>
+        command.id === 'pets.list' &&
+        command.kind === 'read' &&
+        command.fields.some(field => field.name === 'rescueIdFilter')
+    ) ?? null;
   const defaults = latestRescue === null ? {} : { rescueId: latestRescue.rescueId };
 
   if (recipes.length === 0) {
@@ -44,7 +53,13 @@ const Recipes = ({ catalog }: { catalog: Catalog }) => {
           <ul className={styles.list}>
             {recipes.map(command => (
               <li key={command.id}>
-                <RecipeCard command={command} defaults={defaults} onCreated={created.add} />
+                <RecipeCard
+                  command={command}
+                  defaults={defaults}
+                  rescues={rescues}
+                  petList={petList}
+                  onCreated={created.add}
+                />
               </li>
             ))}
           </ul>

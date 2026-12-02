@@ -6,22 +6,27 @@ import * as styles from '../App.css';
 import { useInvoke } from '../hooks/useOps';
 import { parseArgs, type FormValue, type FormValues } from '../utils/args';
 import { recordFor, type CreatedRecord } from '../utils/created-store';
-import { guideFor } from '../utils/recipe-guide';
+import { guideFor, type KnownRescue } from '../utils/recipe-guide';
 import { previewWarnings } from '../utils/results';
 import { RecipeField } from './RecipeField';
+import { PetPicker, RescuePicker } from './RecipePickers';
 import { RecipeResult } from './RecipeResult';
 
 type RecipeCardProps = {
   command: Command;
   // Values a field starts with until it is edited, such as the latest rescue's id.
   defaults: FormValues;
+  // The rescues this browser made, offered as a choice for a rescueId field.
+  rescues: readonly KnownRescue[];
+  // The ops catalog's pet-list command, or null when it offers none.
+  petList: Command | null;
   onCreated: (record: CreatedRecord) => void;
 };
 
 type Planned = { args: Record<string, unknown>; warnings: string[] };
 
 // One demo recipe: what it makes and why, its fields, a preview, then create.
-export const RecipeCard = ({ command, defaults, onCreated }: RecipeCardProps) => {
+export const RecipeCard = ({ command, defaults, rescues, petList, onCreated }: RecipeCardProps) => {
   const idPrefix = useId();
   const guide = guideFor(command);
   const [edited, setEdited] = useState<FormValues>({});
@@ -37,7 +42,12 @@ export const RecipeCard = ({ command, defaults, onCreated }: RecipeCardProps) =>
   );
 
   const setValue = (name: string) => (value: FormValue) => {
-    setEdited(current => ({ ...current, [name]: value }));
+    // A pet belongs to one rescue, so changing the rescue clears the pet.
+    setEdited(current => ({
+      ...current,
+      [name]: value,
+      ...(name === 'rescueId' ? { petId: '' } : {}),
+    }));
     setPlanned(null);
     setErrors(({ [name]: _cleared, ...rest }) => rest);
   };
@@ -77,16 +87,22 @@ export const RecipeCard = ({ command, defaults, onCreated }: RecipeCardProps) =>
   const failure = preview.error ?? run.error;
   const required = command.fields.filter(field => field.required);
   const optional = command.fields.filter(field => !field.required);
-  const renderField = (field: Command['fields'][number]) => (
-    <RecipeField
-      key={field.name}
-      field={field}
-      id={`${idPrefix}-${field.name}`}
-      value={values[field.name]}
-      error={errors[field.name]}
-      onChange={setValue(field.name)}
-    />
-  );
+  const renderField = (field: Command['fields'][number]) => {
+    const props = {
+      field,
+      id: `${idPrefix}-${field.name}`,
+      value: values[field.name],
+      error: errors[field.name],
+      onChange: setValue(field.name),
+    };
+    if (field.name === 'rescueId' && rescues.length > 0) {
+      return <RescuePicker key={field.name} rescues={rescues} {...props} />;
+    }
+    if (field.name === 'petId' && petList !== null) {
+      return <PetPicker key={field.name} petList={petList} rescueId={values.rescueId} {...props} />;
+    }
+    return <RecipeField key={field.name} {...props} />;
+  };
 
   return (
     <article className={styles.card} aria-labelledby={`${idPrefix}-title`}>
