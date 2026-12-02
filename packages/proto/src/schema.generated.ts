@@ -11142,6 +11142,17 @@ export const PROTO_SCHEMA: ProtoSchema = {
           sensitivity: null,
           comment: 'Sample pets to add, 0 to 10. Defaults to 3.',
         },
+        {
+          name: 'verified',
+          jsonName: 'verified',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: true,
+          sensitivity: null,
+          comment:
+            'false leaves the rescue pending admin verification, with no pets (the\npets service refuses pets for unverified rescues). Defaults to true.',
+        },
       ],
     },
     'adopt_dont_shop.demo.v1.CreateRescueResponse': {
@@ -25750,7 +25761,7 @@ export const PROTO_SCHEMA: ProtoSchema = {
           inputType: 'adopt_dont_shop.demo.v1.CreateRescueRequest',
           outputType: 'adopt_dont_shop.demo.v1.CreateRescueResponse',
           comment:
-            "Create a verified rescue with an active owner account and sample pets.\nThe owner's generated password is returned once in the response.",
+            "Create a rescue (verified unless told otherwise) with an active owner\naccount and sample pets.\nThe owner's generated password is returned once in the response.",
         },
         {
           name: 'DeleteRescue',
