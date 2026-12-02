@@ -239,6 +239,7 @@ const RescueSettings: React.FC = () => {
             content: (
               <AdoptionPolicyForm
                 policy={rescue?.adoptionPolicies || null}
+                rescueId={rescue?.rescueId}
                 onSave={handleSavePolicies}
                 loading={profileQuery.isFetching}
               />
