@@ -75,7 +75,9 @@ describe('StaffManagement invitations', () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('Invitation sent to new@rescue.org!')
     );
-    expect(invitationBodies).toEqual([{ email: 'new@rescue.org', title: '' }]);
+    expect(invitationBodies).toEqual([
+      { email: 'new@rescue.org', title: '', role: 'rescue_staff' },
+    ]);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

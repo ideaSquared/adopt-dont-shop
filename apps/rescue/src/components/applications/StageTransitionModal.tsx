@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Button, FormField, Input, Modal, TextArea, toast } from '@adopt-dont-shop/lib.components';
+import { useHasPermission } from '@adopt-dont-shop/lib.auth';
+import { APPLICATIONS_APPROVE, APPLICATIONS_REJECT } from '@adopt-dont-shop/lib.permissions';
 import {
   ApplicationStage,
   STAGE_CONFIG,
@@ -56,7 +58,25 @@ const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
   const [visitAt, setVisitAt] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const availableActions = STAGE_ACTIONS[currentStage] || [];
+  // Decisions need their own permissions on top of applications.review, which
+  // opens this modal; the backend refuses them otherwise. Hidden until loaded.
+  const approvePermission = useHasPermission(APPLICATIONS_APPROVE);
+  const rejectPermission = useHasPermission(APPLICATIONS_REJECT);
+  const canApprove = approvePermission.allowed && !approvePermission.isLoading;
+  const canReject = rejectPermission.allowed && !rejectPermission.isLoading;
+  const decisionChoices = DECISION_CHOICES.filter(option =>
+    option.value === 'approved' ? canApprove : canReject
+  );
+
+  const availableActions = (STAGE_ACTIONS[currentStage] || []).filter(action => {
+    if (action.type === 'MAKE_DECISION') {
+      return decisionChoices.length > 0;
+    }
+    if (action.type === 'REJECT') {
+      return canReject;
+    }
+    return true;
+  });
   // null = the selected action still needs its value; undefined = it needs none.
   const data = actionData(selectedAction?.type, choice, visitAt);
 
@@ -183,7 +203,7 @@ const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
                 aria-labelledby="stage-transition-choice"
               >
                 {(selectedAction.type === 'MAKE_DECISION'
-                  ? DECISION_CHOICES
+                  ? decisionChoices
                   : VISIT_OUTCOME_CHOICES
                 ).map(option => (
                   <button
