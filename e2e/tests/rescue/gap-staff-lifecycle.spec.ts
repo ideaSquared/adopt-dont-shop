@@ -154,10 +154,7 @@ test.describe('staff lifecycle', () => {
     }
   });
 
-  // App bug: a rescue manager gets 403 listing their own rescue's invitations
-  // (GET /api/v1/rescues/:id/invitations), so the "Pending Invitations" section
-  // never appears. Remove test.fail once managers can read their invitations.
-  test.fail('RES-041: a sent invitation is listed as pending', async ({ browser, apiAs }) => {
+  test('RES-041: a sent invitation is listed as pending', async ({ browser, apiAs }) => {
     const rescue = await createRescueWithOwner(await apiAs('admin'), 'InvitePending');
     const { manager, managerContext } = await openAsManager(browser, rescue);
     const inviteeEmail = uniqueEmail('res041-pending');
