@@ -10,7 +10,7 @@
 import type { Pet } from '@adopt-dont-shop/lib.pets';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithProviders, screen } from '../../test-utils/render';
+import { renderWithProviders, screen, within } from '../../test-utils/render';
 import PetCard from './PetCard';
 
 const buildPet = (overrides: Partial<Pet> = {}): Pet => {
@@ -85,6 +85,48 @@ describe('PetCard inline status edit (ADS-646)', () => {
 
     expect(onStatusChange).toHaveBeenCalledTimes(1);
     expect(onStatusChange).toHaveBeenCalledWith('pet-1', 'pending');
+  });
+
+  it('offers medical and behavioral hold instead of a generic hold the pets service rejects (RES-023)', () => {
+    renderWithProviders(
+      <PetCard
+        pet={buildPet({ status: 'available' })}
+        onStatusChange={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const dropdown = screen.getByRole('combobox', { name: /change status for buddy/i });
+    const optionLabels = within(dropdown)
+      .getAllByRole('option')
+      .map(option => option.textContent);
+
+    expect(optionLabels).toEqual(expect.arrayContaining(['Medical Hold', 'Behavioral Hold']));
+    expect(optionLabels).not.toContain('Hold');
+  });
+
+  it.each([
+    ['medical_hold', 'Medical Hold'],
+    ['behavioral_hold', 'Behavioral Hold'],
+  ])('sends %s when "%s" is chosen (RES-023)', async (status, label) => {
+    const user = userEvent.setup();
+    const onStatusChange = vi.fn();
+    renderWithProviders(
+      <PetCard
+        pet={buildPet({ status: 'available' })}
+        onStatusChange={onStatusChange}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /change status for buddy/i }),
+      screen.getByRole('option', { name: label })
+    );
+
+    expect(onStatusChange).toHaveBeenCalledWith('pet-1', status);
   });
 
   it('does not fire onStatusChange when the dropdown is left on the current status', async () => {

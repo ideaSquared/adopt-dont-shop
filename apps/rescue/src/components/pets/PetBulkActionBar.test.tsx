@@ -9,7 +9,7 @@
 
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithProviders, screen } from '../../test-utils/render';
+import { renderWithProviders, screen, within } from '../../test-utils/render';
 import PetBulkActionBar, { type PetBulkAction } from './PetBulkActionBar';
 
 describe('PetBulkActionBar (ADS-646)', () => {
@@ -52,6 +52,43 @@ describe('PetBulkActionBar (ADS-646)', () => {
     await user.click(screen.getByRole('button', { name: /apply status/i }));
 
     expect(onBulkAction).toHaveBeenCalledWith({ type: 'status', status: 'adopted' });
+  });
+
+  it('offers medical and behavioral hold instead of a generic hold the pets service rejects (RES-023)', () => {
+    renderWithProviders(
+      <PetBulkActionBar
+        selectedCount={2}
+        onClearSelection={vi.fn()}
+        onBulkAction={() => Promise.resolve()}
+      />
+    );
+
+    const optionLabels = within(screen.getByRole('combobox', { name: /set status to/i }))
+      .getAllByRole('option')
+      .map(option => option.textContent);
+
+    expect(optionLabels).toEqual(expect.arrayContaining(['Medical Hold', 'Behavioral Hold']));
+    expect(optionLabels).not.toContain('Hold');
+  });
+
+  it.each([
+    ['medical_hold', 'Medical Hold'],
+    ['behavioral_hold', 'Behavioral Hold'],
+  ])('dispatches %s when "%s" is applied (RES-023)', async (status, label) => {
+    const user = userEvent.setup();
+    const onBulkAction = vi.fn<(action: PetBulkAction) => Promise<void>>(() => Promise.resolve());
+
+    renderWithProviders(
+      <PetBulkActionBar selectedCount={2} onClearSelection={vi.fn()} onBulkAction={onBulkAction} />
+    );
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /set status to/i }),
+      screen.getByRole('option', { name: label })
+    );
+    await user.click(screen.getByRole('button', { name: /apply status/i }));
+
+    expect(onBulkAction).toHaveBeenCalledWith({ type: 'status', status });
   });
 
   it('dispatches an archive action when Archive is clicked', async () => {
