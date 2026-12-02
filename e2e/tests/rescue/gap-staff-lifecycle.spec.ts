@@ -161,8 +161,9 @@ test.describe('staff lifecycle', () => {
     try {
       await sendInvitation(manager, inviteeEmail);
 
-      await expect(manager.getByRole('heading', { name: 'Pending Invitations' })).toBeVisible();
-      await expect(manager.getByText(inviteeEmail)).toBeVisible();
+      const pending = manager.getByRole('region', { name: 'Pending Invitations' });
+      await expect(pending).toBeVisible();
+      await expect(pending.getByText(inviteeEmail)).toBeVisible();
     } finally {
       await managerContext.close();
     }
