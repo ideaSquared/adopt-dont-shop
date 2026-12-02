@@ -50,6 +50,19 @@ describe('deploy-release-images.sh', () => {
     expect(out).toBe('service-gateway app-client');
   });
 
+  it('keeps the staging-only simulator when the release published its staging image', () => {
+    const out = run(
+      [PREFIX, SHA, 'service-gateway', 'app-dev'],
+      `${PREFIX}/app-dev:${SHA}-staging`
+    );
+    expect(out).toBe('service-gateway app-dev');
+  });
+
+  it('drops the simulator for a release that predates it', () => {
+    const out = run([PREFIX, SHA, 'service-gateway', 'app-dev'], '');
+    expect(out).toBe('service-gateway');
+  });
+
   it('never drops a core image, even if its manifest is missing', () => {
     const out = run([PREFIX, SHA, 'service-gateway', 'service-auth'], '');
     expect(out).toBe('service-gateway service-auth');

@@ -51,6 +51,14 @@ export const SERVICES = [
 ];
 export const APPS = ['client', 'admin', 'rescue'];
 export const IMAGES = [...SERVICES.map(s => `service-${s}`), ...APPS.map(a => `app-${a}`)];
+// The simulator (apps/dev) is hosted on staging only: never built, signed or deployed for
+// production (ADR 0017, amendment 2026-12-02).
+export const STAGING_ONLY_APPS = ['dev'];
+// The images a release for `environment` is made of.
+export const imagesFor = environment => [
+  ...IMAGES,
+  ...(environment === 'staging' ? STAGING_ONLY_APPS.map(a => `app-${a}`) : []),
+];
 
 // Bumping this invalidates every key (forces a full rebuild).
 const KEY_VERSION = '1';
@@ -246,8 +254,10 @@ const writeOutput = (name, value) => {
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${line}\n`);
 };
 
-const selectedImages = env =>
-  (env.IMAGES ?? IMAGES.join(' ')).split(/\s+/).filter(i => IMAGES.includes(i));
+const selectedImages = env => {
+  const release = imagesFor(env.ENVIRONMENT);
+  return (env.IMAGES ?? release.join(' ')).split(/\s+/).filter(i => release.includes(i));
+};
 
 const resolve = () => {
   const env = process.env;

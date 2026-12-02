@@ -15,7 +15,7 @@
 // image and every image that calls it, directly or not, that changed in the
 // same deploy (a new caller may depend on the new server's contract).
 //
-//   node scripts/deploy-plan.mjs   writes tiers= and callers= to GITHUB_OUTPUT
+//   ENVIRONMENT=staging node scripts/deploy-plan.mjs   writes tiers= and callers= to GITHUB_OUTPUT
 //     tiers   'img img|img|img'           tiers in rollout order, '|'-separated
 //     callers 'img=c1,c2;img=;...'        every image's transitive callers
 
@@ -23,7 +23,7 @@ import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { APPS, SERVICES } from './image-keys.mjs';
+import { APPS, SERVICES, STAGING_ONLY_APPS } from './image-keys.mjs';
 
 const sourceFiles = dir =>
   readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -32,7 +32,8 @@ const sourceFiles = dir =>
     return /\.ts$/.test(entry.name) && !/\.(test|spec)\.ts$/.test(entry.name) ? [path] : [];
   });
 
-export const callGraph = root => {
+// `environment` adds the staging-only apps on staging; they are not in the production compose file.
+export const callGraph = (root, environment) => {
   const services = Object.fromEntries(
     SERVICES.map(svc => {
       const text = sourceFiles(join(root, 'services', svc, 'src'))
@@ -46,7 +47,12 @@ export const callGraph = root => {
       return [`service-${svc}`, callees];
     })
   );
-  const apps = Object.fromEntries(APPS.map(app => [`app-${app}`, ['service-gateway']]));
+  const apps = Object.fromEntries(
+    [...APPS, ...(environment === 'staging' ? STAGING_ONLY_APPS : [])].map(app => [
+      `app-${app}`,
+      ['service-gateway'],
+    ])
+  );
   return { ...services, ...apps };
 };
 
@@ -145,7 +151,7 @@ export const encodePlan = graph => {
 };
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const plan = encodePlan(callGraph(process.cwd()));
+  const plan = encodePlan(callGraph(process.cwd(), process.env.ENVIRONMENT));
   const text = `tiers=${plan.tiers}\ncallers=${plan.callers}\n`;
   process.stdout.write(text);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, text);

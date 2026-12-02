@@ -754,6 +754,14 @@ services:
     container_name: ads_staging_rescue
     <<: *app-common
 
+  # The simulator (apps/dev, ADR 0017 amendment 2026-12-02): staging only, never
+  # in docker-compose.prod.yml. The edge gateway serves it as
+  # staging-simulator.adoptdontshop.app (deploy/gateway/nginx.conf).
+  app-dev:
+    image: ghcr.io/ideasquared/adopt-dont-shop/app-dev:${APP_DEV_TAG:-${DEPLOY_SHA:?DEPLOY_SHA must be set to a specific git SHA}}-staging
+    container_name: ads_staging_simulator
+    <<: *app-common
+
 volumes:
   postgres_data:
   redis_data:

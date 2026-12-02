@@ -72,6 +72,13 @@ describe('the real call graph', () => {
     expect(tierOf('app-client')).toBeGreaterThan(tierOf('service-gateway'));
   });
 
+  it('rolls the staging-only simulator out after the gateway, on staging only', () => {
+    const staging = tiers(callGraph(join(import.meta.dirname, '..'), 'staging'));
+    const stagingTierOf = image => staging.findIndex(t => t.includes(image));
+    expect(stagingTierOf('app-dev')).toBeGreaterThan(stagingTierOf('service-gateway'));
+    expect(order.flat()).not.toContain('app-dev');
+  });
+
   it('reads service-to-service calls from the source', () => {
     expect(graph['service-notifications']).toEqual(
       expect.arrayContaining(['service-auth', 'service-rescue'])
