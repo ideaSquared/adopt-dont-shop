@@ -59,7 +59,7 @@ describe('signing in from the hosted simulator on staging', () => {
     const user = userEvent.setup();
     renderWithProviders(<App />);
 
-    const card = await screen.findByRole('article', { name: 'Create adopter' });
+    const card = await screen.findByRole('article', { name: 'Adopter' });
     await user.click(within(card).getByRole('button', { name: 'Preview' }));
     await user.click(await within(card).findByRole('button', { name: 'Create' }));
     const logins = await within(card).findByRole('list', { name: 'Logins' });
