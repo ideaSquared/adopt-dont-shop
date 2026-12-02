@@ -157,6 +157,18 @@ moves it on: `under_review`, `home_visit_scheduled`, `home_visit_completed`, `ap
 `rejected`. `delete-application` withdraws it and deactivates the adopter; it refuses an
 application whose adopter is not a generated `demo-…@example.com` account.
 
+```bash
+pnpm ops demo create-engaged-adopter <rescueId> -e staging --favourite-count 3 --swipe-count 4
+pnpm ops demo delete-engaged-adopter <userId> -e staging
+```
+
+`create-engaged-adopter` makes a demo adopter (login printed once) who has favourited 1 to 10
+(default 3) of the rescue's available pets and liked or passed on 1 to 10 (default 4) others, so
+matching and recommendations have data. Favourites are taken first, so a rescue with few available
+pets gets fewer swipes; it needs at least one. `delete-engaged-adopter` removes the adopter's
+favourites and deactivates the account; swipes have no delete RPC, so they stay with the
+deactivated account. It refuses any account without a generated `demo-…@example.com` address.
+
 How flags are built from the proto request message:
 
 - Field names become kebab-case flags: `includeArchived` is `--include-archived`.
