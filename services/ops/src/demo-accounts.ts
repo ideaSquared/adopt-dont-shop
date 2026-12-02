@@ -55,11 +55,17 @@ export const withAccountHint = (userId: string, email: string, err: unknown): Op
   );
 };
 
-// Create a verified, active adopter that can sign in to the client app. Throws
+// Create a verified, active adopter that can sign in to the client app (unless
+// `activate: false`, which skips the activation and verification). Throws
 // an OpsError whose hint names the account if a step fails after it exists.
 export const createDemoAdopter = async (
   call: CallDownstream,
-  options: { readonly firstName?: string; readonly lastName?: string } = {}
+  options: {
+    readonly firstName?: string;
+    readonly lastName?: string;
+    // false leaves the account as sign-up made it (pending, email unverified).
+    readonly activate?: boolean;
+  } = {}
 ): Promise<DemoAdopter> => {
   const firstName = options.firstName ?? 'Demo';
   const lastName = options.lastName ?? 'Adopter';
@@ -99,14 +105,16 @@ export const createDemoAdopter = async (
     );
   }
 
-  try {
-    await call(
-      'auth.AdminUpdateUser',
-      { userId, status: 'USER_STATUS_ACTIVE', emailVerified: true },
-      { permissions: [ADMIN_USERS_UPDATE] }
-    );
-  } catch (err) {
-    throw withAccountHint(userId, email, err);
+  if (options.activate !== false) {
+    try {
+      await call(
+        'auth.AdminUpdateUser',
+        { userId, status: 'USER_STATUS_ACTIVE', emailVerified: true },
+        { permissions: [ADMIN_USERS_UPDATE] }
+      );
+    } catch (err) {
+      throw withAccountHint(userId, email, err);
+    }
   }
 
   return { userId, email, password, firstName };
