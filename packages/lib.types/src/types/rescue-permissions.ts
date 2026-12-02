@@ -85,6 +85,7 @@ export const MESSAGES_SEND = 'messages.create' satisfies Permission;
 export const NOTIFICATIONS_VIEW = 'notifications.read' satisfies Permission;
 export const NOTIFICATIONS_CREATE = 'notifications.create' satisfies Permission;
 export const NOTIFICATIONS_UPDATE = 'notifications.update' satisfies Permission;
+export const NOTIFICATIONS_DELETE = 'notifications.delete' satisfies Permission;
 export const NOTIFICATIONS_BROADCAST = 'notifications.broadcast' satisfies Permission;
 
 /**

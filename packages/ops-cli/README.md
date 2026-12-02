@@ -153,6 +153,18 @@ moves it on: `under_review`, `home_visit_scheduled`, `home_visit_completed`, `ap
 `rejected`. `delete-application` withdraws it and deactivates the adopter; it refuses an
 application whose adopter is not a generated `demo-…@example.com` account.
 
+```bash
+pnpm ops demo create-notifications -e staging --count 5     # preview, then confirm
+pnpm ops demo delete-notifications <userId> -e staging
+```
+
+`create-notifications` makes a demo adopter (login printed once, like the owner above) with 1 to 6
+(default 5) in-app notifications of varied types and priorities, alternating unread and read, for
+testing the bell and the notifications list in the client app. Each notification is created for that
+one user id; nothing is broadcast to real users. `delete-notifications` deletes that adopter's
+notifications and deactivates the account; it refuses any account without a generated
+`demo-…@example.com` address, or that is not an adopter.
+
 How flags are built from the proto request message:
 
 - Field names become kebab-case flags: `includeArchived` is `--include-archived`.

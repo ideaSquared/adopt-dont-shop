@@ -215,6 +215,38 @@ export interface LatestEmailResponse {
   queuedAt: string;
 }
 
+export interface CreateNotificationsRequest {
+  /** Notifications to create, 1 to 6. Defaults to 5. */
+  count?: number | undefined;
+}
+
+export interface CreateNotificationsResponse {
+  userId: string;
+  /** A generated demo-<id>@example.com address, not a real person's. */
+  email: string;
+  /**
+   * The generated password. service.ops shows it once, in the execute
+   * result only.
+   */
+  password: string;
+  notificationIds: string[];
+  /** How many of the notifications were then marked read. */
+  readCount: number;
+  /** Where to sign in and what to do next, including the delete command. */
+  nextSteps: string;
+}
+
+export interface DeleteNotificationsRequest {
+  userId: string;
+}
+
+export interface DeleteNotificationsResponse {
+  userId: string;
+  deletedNotificationIds: string[];
+  /** The status the account was left in: "deactivated". */
+  status: string;
+}
+
 function createBaseCreateRescueRequest(): CreateRescueRequest {
   return { name: undefined, petCount: undefined };
 }
@@ -2748,6 +2780,420 @@ export const LatestEmailResponse: MessageFns<LatestEmailResponse> = {
   },
 };
 
+function createBaseCreateNotificationsRequest(): CreateNotificationsRequest {
+  return { count: undefined };
+}
+
+export const CreateNotificationsRequest: MessageFns<CreateNotificationsRequest> = {
+  encode(message: CreateNotificationsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.count !== undefined) {
+      writer.uint32(8).uint32(message.count);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateNotificationsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateNotificationsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.count = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateNotificationsRequest {
+    return { count: isSet(object.count) ? globalThis.Number(object.count) : undefined };
+  },
+
+  toJSON(message: CreateNotificationsRequest): unknown {
+    const obj: any = {};
+    if (message.count !== undefined) {
+      obj.count = Math.round(message.count);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateNotificationsRequest>, I>>(base?: I): CreateNotificationsRequest {
+    return CreateNotificationsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateNotificationsRequest>, I>>(object: I): CreateNotificationsRequest {
+    const message = createBaseCreateNotificationsRequest();
+    message.count = object.count ?? undefined;
+    return message;
+  },
+};
+
+function createBaseCreateNotificationsResponse(): CreateNotificationsResponse {
+  return { userId: "", email: "", password: "", notificationIds: [], readCount: 0, nextSteps: "" };
+}
+
+export const CreateNotificationsResponse: MessageFns<CreateNotificationsResponse> = {
+  encode(message: CreateNotificationsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.email !== "") {
+      writer.uint32(18).string(message.email);
+    }
+    if (message.password !== "") {
+      writer.uint32(26).string(message.password);
+    }
+    for (const v of message.notificationIds) {
+      writer.uint32(34).string(v!);
+    }
+    if (message.readCount !== 0) {
+      writer.uint32(40).uint32(message.readCount);
+    }
+    if (message.nextSteps !== "") {
+      writer.uint32(50).string(message.nextSteps);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateNotificationsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateNotificationsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.email = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.password = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.notificationIds.push(reader.string());
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.readCount = reader.uint32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.nextSteps = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateNotificationsResponse {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      email: isSet(object.email) ? globalThis.String(object.email) : "",
+      password: isSet(object.password) ? globalThis.String(object.password) : "",
+      notificationIds: globalThis.Array.isArray(object?.notificationIds)
+        ? object.notificationIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.notification_ids)
+        ? object.notification_ids.map((e: any) => globalThis.String(e))
+        : [],
+      readCount: isSet(object.readCount)
+        ? globalThis.Number(object.readCount)
+        : isSet(object.read_count)
+        ? globalThis.Number(object.read_count)
+        : 0,
+      nextSteps: isSet(object.nextSteps)
+        ? globalThis.String(object.nextSteps)
+        : isSet(object.next_steps)
+        ? globalThis.String(object.next_steps)
+        : "",
+    };
+  },
+
+  toJSON(message: CreateNotificationsResponse): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.email !== "") {
+      obj.email = message.email;
+    }
+    if (message.password !== "") {
+      obj.password = message.password;
+    }
+    if (message.notificationIds?.length) {
+      obj.notificationIds = message.notificationIds;
+    }
+    if (message.readCount !== 0) {
+      obj.readCount = Math.round(message.readCount);
+    }
+    if (message.nextSteps !== "") {
+      obj.nextSteps = message.nextSteps;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateNotificationsResponse>, I>>(base?: I): CreateNotificationsResponse {
+    return CreateNotificationsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateNotificationsResponse>, I>>(object: I): CreateNotificationsResponse {
+    const message = createBaseCreateNotificationsResponse();
+    message.userId = object.userId ?? "";
+    message.email = object.email ?? "";
+    message.password = object.password ?? "";
+    message.notificationIds = object.notificationIds?.map((e) => e) || [];
+    message.readCount = object.readCount ?? 0;
+    message.nextSteps = object.nextSteps ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteNotificationsRequest(): DeleteNotificationsRequest {
+  return { userId: "" };
+}
+
+export const DeleteNotificationsRequest: MessageFns<DeleteNotificationsRequest> = {
+  encode(message: DeleteNotificationsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteNotificationsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteNotificationsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteNotificationsRequest {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DeleteNotificationsRequest): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteNotificationsRequest>, I>>(base?: I): DeleteNotificationsRequest {
+    return DeleteNotificationsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteNotificationsRequest>, I>>(object: I): DeleteNotificationsRequest {
+    const message = createBaseDeleteNotificationsRequest();
+    message.userId = object.userId ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteNotificationsResponse(): DeleteNotificationsResponse {
+  return { userId: "", deletedNotificationIds: [], status: "" };
+}
+
+export const DeleteNotificationsResponse: MessageFns<DeleteNotificationsResponse> = {
+  encode(message: DeleteNotificationsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    for (const v of message.deletedNotificationIds) {
+      writer.uint32(18).string(v!);
+    }
+    if (message.status !== "") {
+      writer.uint32(26).string(message.status);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteNotificationsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteNotificationsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.deletedNotificationIds.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.status = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteNotificationsResponse {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      deletedNotificationIds: globalThis.Array.isArray(object?.deletedNotificationIds)
+        ? object.deletedNotificationIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.deleted_notification_ids)
+        ? object.deleted_notification_ids.map((e: any) => globalThis.String(e))
+        : [],
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+    };
+  },
+
+  toJSON(message: DeleteNotificationsResponse): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.deletedNotificationIds?.length) {
+      obj.deletedNotificationIds = message.deletedNotificationIds;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteNotificationsResponse>, I>>(base?: I): DeleteNotificationsResponse {
+    return DeleteNotificationsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteNotificationsResponse>, I>>(object: I): DeleteNotificationsResponse {
+    const message = createBaseDeleteNotificationsResponse();
+    message.userId = object.userId ?? "";
+    message.deletedNotificationIds = object.deletedNotificationIds?.map((e) => e) || [];
+    message.status = object.status ?? "";
+    return message;
+  },
+};
+
 /**
  * DemoService creates and removes throwaway rescues for testing in dev and
  * staging. No service process serves it over gRPC: service.ops handles it
@@ -2911,6 +3357,38 @@ export const DemoServiceService = {
     responseSerialize: (value: LatestEmailResponse): Buffer => Buffer.from(LatestEmailResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): LatestEmailResponse => LatestEmailResponse.decode(value),
   },
+  /**
+   * Create a demo adopter with a handful of in-app notifications of varied
+   * types, some read and some unread, for testing the bell and the
+   * notifications list. The adopter's generated password is returned once.
+   */
+  createNotifications: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/CreateNotifications" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CreateNotificationsRequest): Buffer =>
+      Buffer.from(CreateNotificationsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateNotificationsRequest => CreateNotificationsRequest.decode(value),
+    responseSerialize: (value: CreateNotificationsResponse): Buffer =>
+      Buffer.from(CreateNotificationsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateNotificationsResponse => CreateNotificationsResponse.decode(value),
+  },
+  /**
+   * Delete the in-app notifications of an adopter made by CreateNotifications
+   * (or CreateAdopter), then deactivate it. Refuses any account whose email is
+   * not a generated demo address.
+   */
+  deleteNotifications: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/DeleteNotifications" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DeleteNotificationsRequest): Buffer =>
+      Buffer.from(DeleteNotificationsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteNotificationsRequest => DeleteNotificationsRequest.decode(value),
+    responseSerialize: (value: DeleteNotificationsResponse): Buffer =>
+      Buffer.from(DeleteNotificationsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteNotificationsResponse => DeleteNotificationsResponse.decode(value),
+  },
 } as const;
 
 export interface DemoServiceServer extends UntypedServiceImplementation {
@@ -2971,6 +3449,18 @@ export interface DemoServiceServer extends UntypedServiceImplementation {
    * invitation link. Changes nothing.
    */
   latestEmail: handleUnaryCall<LatestEmailRequest, LatestEmailResponse>;
+  /**
+   * Create a demo adopter with a handful of in-app notifications of varied
+   * types, some read and some unread, for testing the bell and the
+   * notifications list. The adopter's generated password is returned once.
+   */
+  createNotifications: handleUnaryCall<CreateNotificationsRequest, CreateNotificationsResponse>;
+  /**
+   * Delete the in-app notifications of an adopter made by CreateNotifications
+   * (or CreateAdopter), then deactivate it. Refuses any account whose email is
+   * not a generated demo address.
+   */
+  deleteNotifications: handleUnaryCall<DeleteNotificationsRequest, DeleteNotificationsResponse>;
 }
 
 export interface DemoServiceClient extends Client {
@@ -3184,6 +3674,46 @@ export interface DemoServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: LatestEmailResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Create a demo adopter with a handful of in-app notifications of varied
+   * types, some read and some unread, for testing the bell and the
+   * notifications list. The adopter's generated password is returned once.
+   */
+  createNotifications(
+    request: CreateNotificationsRequest,
+    callback: (error: ServiceError | null, response: CreateNotificationsResponse) => void,
+  ): ClientUnaryCall;
+  createNotifications(
+    request: CreateNotificationsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateNotificationsResponse) => void,
+  ): ClientUnaryCall;
+  createNotifications(
+    request: CreateNotificationsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateNotificationsResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Delete the in-app notifications of an adopter made by CreateNotifications
+   * (or CreateAdopter), then deactivate it. Refuses any account whose email is
+   * not a generated demo address.
+   */
+  deleteNotifications(
+    request: DeleteNotificationsRequest,
+    callback: (error: ServiceError | null, response: DeleteNotificationsResponse) => void,
+  ): ClientUnaryCall;
+  deleteNotifications(
+    request: DeleteNotificationsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteNotificationsResponse) => void,
+  ): ClientUnaryCall;
+  deleteNotifications(
+    request: DeleteNotificationsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteNotificationsResponse) => void,
   ): ClientUnaryCall;
 }
 
