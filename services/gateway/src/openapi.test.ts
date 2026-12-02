@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { GatewayConfig } from './config.js';
 import { createServer } from './server.js';
+import { buildGatewaySpec, serialiseSpec } from '../scripts/generate-openapi.js';
 import { quietLogger } from '../test/helpers/test-logger.js';
 
 const baseConfig: GatewayConfig = {
@@ -139,5 +140,53 @@ describe('createServer — OpenAPI spec endpoint', () => {
       type: 'http',
       scheme: 'bearer',
     });
+  });
+});
+
+// The committed spec (packages/lib.api/openapi/gateway.json) is produced by
+// scripts/generate-openapi.ts; the frontend's typed client is generated from it.
+describe('buildGatewaySpec — the committed OpenAPI document', () => {
+  type Spec = {
+    paths: Record<
+      string,
+      Record<
+        string,
+        {
+          requestBody?: { content: Record<string, { schema: { properties?: object } }> };
+          responses: Record<string, { content?: Record<string, { schema: unknown }> }>;
+        }
+      >
+    >;
+  };
+
+  it('registers every route group, so routes beyond pets are listed too', async () => {
+    const spec = (await buildGatewaySpec()) as Spec;
+
+    expect(spec.paths).toHaveProperty('/api/v1/pets/{id}');
+    expect(spec.paths).toHaveProperty('/api/v1/pets/{id}/waitlist');
+    expect(spec.paths).toHaveProperty('/api/v1/applications');
+    expect(spec.paths).toHaveProperty('/api/v1/cms/content');
+  });
+
+  it('publishes the pets request and response schemas', async () => {
+    const spec = (await buildGatewaySpec()) as Spec;
+    const getPet = spec.paths['/api/v1/pets/{id}']?.get;
+    const status = spec.paths['/api/v1/pets/{id}/status']?.post;
+
+    expect(getPet?.responses['200']?.content?.['application/json']?.schema).toMatchObject({
+      required: ['success', 'data'],
+      properties: { data: { required: ['pet_id', 'name'] } },
+    });
+    expect(status?.requestBody?.content['application/json']?.schema).toMatchObject({
+      required: ['toStatus'],
+      properties: { toStatus: { type: 'string' }, reason: { type: 'string' } },
+    });
+  });
+
+  it('is deterministic, so the drift check only fails on a real change', async () => {
+    const first = serialiseSpec(await buildGatewaySpec());
+    const second = serialiseSpec(await buildGatewaySpec());
+
+    expect(second).toBe(first);
   });
 });

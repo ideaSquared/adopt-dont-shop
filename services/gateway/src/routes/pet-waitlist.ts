@@ -19,6 +19,15 @@ import type { ApplicationsClient } from '../grpc-clients/applications-client.js'
 import { handleGrpcError } from '../middleware/grpc-error.js';
 import { buildMetadata } from '../middleware/metadata.js';
 
+import {
+  ApplicationCapacityResponseSchema,
+  JoinWaitlistResponseSchema,
+  MyWaitlistPositionResponseSchema,
+  StaffWaitlistResponseSchema,
+  WaitlistPetParamsSchema,
+} from './pets.schemas.js';
+import { requestSchema, responseSchema } from './route-schema.js';
+
 export type PetWaitlistRoutesOptions = {
   client: ApplicationsClient;
 };
@@ -28,11 +37,7 @@ const RL_READ = { max: 120, timeWindow: '1 minute' } as const;
 
 type PetParams = { Params: { id: string } };
 
-const PARAMS_SCHEMA = {
-  type: 'object',
-  properties: { id: { type: 'string', minLength: 1, maxLength: 100 } },
-  required: ['id'],
-} as const;
+const PARAMS_SCHEMA = requestSchema(WaitlistPetParamsSchema);
 
 const W = ApplicationsV1.WaitlistEntryStatus;
 
@@ -43,22 +48,6 @@ const STATUS_TOKEN: ReadonlyMap<number, string> = new Map([
   [W.WAITLIST_ENTRY_STATUS_LEFT, 'left'],
   [W.WAITLIST_ENTRY_STATUS_EXPIRED, 'expired'],
 ]);
-
-const ENTRY_PROPERTIES = {
-  entry_id: { type: 'string' },
-  pet_id: { type: 'string' },
-  status: { type: 'string' },
-  created_at: { type: 'string' },
-  invited_at: { type: ['string', 'null'] },
-  invite_expires_at: { type: ['string', 'null'] },
-} as const;
-
-const ENTRY_SCHEMA = { type: 'object', properties: ENTRY_PROPERTIES } as const;
-
-const STAFF_ENTRY_SCHEMA = {
-  type: 'object',
-  properties: { ...ENTRY_PROPERTIES, user_id: { type: 'string' } },
-} as const;
 
 // The proto package index does not re-export the waitlist message types, so use the namespace.
 const entryToView = (e: ApplicationsV1.WaitlistEntry) => ({
@@ -85,10 +74,7 @@ export function registerPetWaitlistRoutes(
         summary: 'Whether a pet has stopped accepting applications',
         params: PARAMS_SCHEMA,
         response: {
-          200: {
-            type: 'object',
-            properties: { applications_paused: { type: 'boolean' } },
-          },
+          200: responseSchema(ApplicationCapacityResponseSchema),
         },
       },
     },
@@ -114,10 +100,7 @@ export function registerPetWaitlistRoutes(
         summary: 'Join the waitlist for a pet at its application cap',
         params: PARAMS_SCHEMA,
         response: {
-          201: {
-            type: 'object',
-            properties: { entry: ENTRY_SCHEMA, position: { type: 'integer' } },
-          },
+          201: responseSchema(JoinWaitlistResponseSchema),
         },
       },
     },
@@ -163,13 +146,7 @@ export function registerPetWaitlistRoutes(
         summary: "The caller's own waitlist entry and position for a pet",
         params: PARAMS_SCHEMA,
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              entry: { ...ENTRY_SCHEMA, nullable: true },
-              position: { type: 'integer' },
-            },
-          },
+          200: responseSchema(MyWaitlistPositionResponseSchema),
         },
       },
     },
@@ -198,15 +175,7 @@ export function registerPetWaitlistRoutes(
         summary: "List a pet's active waitlist entries (rescue staff)",
         params: PARAMS_SCHEMA,
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              entries: { type: 'array', items: STAFF_ENTRY_SCHEMA },
-              open_application_count: { type: 'integer' },
-              max_open_applications: { type: ['integer', 'null'] },
-              waitlist_length: { type: 'integer' },
-            },
-          },
+          200: responseSchema(StaffWaitlistResponseSchema),
         },
       },
     },

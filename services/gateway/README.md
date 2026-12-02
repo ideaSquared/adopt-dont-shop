@@ -37,6 +37,7 @@ pnpm start        # run the built server
 pnpm test         # Vitest (run mode)
 pnpm lint         # ESLint
 pnpm type-check   # TypeScript type-check
+pnpm openapi:generate  # write packages/lib.api/openapi/gateway.json (no network)
 ```
 
 ## Running locally
@@ -80,6 +81,17 @@ audit; `cms` → cms. Gateway-folded (in-process): `legal`, `config`,
 `users/me/erasure-request`. There is **no** catch-all monolith proxy — unowned
 `/api/*` paths return 404. The `/api/v1/*` prefix and the versioning policy are
 documented in [`docs/api-versioning.md`](../../docs/api-versioning.md).
+
+**OpenAPI** — each route's `schema` block feeds `@fastify/swagger`, served at
+`/openapi.json` and `/docs`. Route schemas are moving to Zod one domain at a
+time (pets first: [`src/routes/pets.schemas.ts`](src/routes/pets.schemas.ts)),
+converted to Fastify's JSON Schema by
+[`src/routes/route-schema.ts`](src/routes/route-schema.ts), so ajv and
+fast-json-stringify behave as before. A response schema is also the serialiser:
+an undeclared field is dropped and a missing `required` one is a 500. After
+changing a schema, run `pnpm openapi:generate` from the repo root and commit
+`packages/lib.api/openapi/gateway.json`; `pnpm check:openapi-fresh` fails CI
+otherwise.
 
 `/api/v1/test/*` is a test-only one-time-token peek seam (ADS-871) that is
 **not registered** unless `E2E_TOKEN_PEEK=true`; `loadConfig()` throws at boot
