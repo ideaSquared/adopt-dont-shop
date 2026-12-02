@@ -29,7 +29,14 @@ export interface CreateRescueRequest {
     | string
     | undefined;
   /** Sample pets to add, 0 to 10. Defaults to 3. */
-  petCount?: number | undefined;
+  petCount?:
+    | number
+    | undefined;
+  /**
+   * false leaves the rescue pending admin verification, with no pets (the
+   * pets service refuses pets for unverified rescues). Defaults to true.
+   */
+  verified?: boolean | undefined;
 }
 
 export interface CreateRescueResponse {
@@ -216,7 +223,7 @@ export interface LatestEmailResponse {
 }
 
 function createBaseCreateRescueRequest(): CreateRescueRequest {
-  return { name: undefined, petCount: undefined };
+  return { name: undefined, petCount: undefined, verified: undefined };
 }
 
 export const CreateRescueRequest: MessageFns<CreateRescueRequest> = {
@@ -226,6 +233,9 @@ export const CreateRescueRequest: MessageFns<CreateRescueRequest> = {
     }
     if (message.petCount !== undefined) {
       writer.uint32(16).uint32(message.petCount);
+    }
+    if (message.verified !== undefined) {
+      writer.uint32(24).bool(message.verified);
     }
     return writer;
   },
@@ -259,6 +269,14 @@ export const CreateRescueRequest: MessageFns<CreateRescueRequest> = {
             message.petCount = reader.uint32();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.verified = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -279,6 +297,7 @@ export const CreateRescueRequest: MessageFns<CreateRescueRequest> = {
         : isSet(object.pet_count)
         ? globalThis.Number(object.pet_count)
         : undefined,
+      verified: isSet(object.verified) ? globalThis.Boolean(object.verified) : undefined,
     };
   },
 
@@ -290,6 +309,9 @@ export const CreateRescueRequest: MessageFns<CreateRescueRequest> = {
     if (message.petCount !== undefined) {
       obj.petCount = Math.round(message.petCount);
     }
+    if (message.verified !== undefined) {
+      obj.verified = message.verified;
+    }
     return obj;
   },
 
@@ -300,6 +322,7 @@ export const CreateRescueRequest: MessageFns<CreateRescueRequest> = {
     const message = createBaseCreateRescueRequest();
     message.name = object.name ?? undefined;
     message.petCount = object.petCount ?? undefined;
+    message.verified = object.verified ?? undefined;
     return message;
   },
 };
@@ -2759,7 +2782,8 @@ export const LatestEmailResponse: MessageFns<LatestEmailResponse> = {
 export type DemoServiceService = typeof DemoServiceService;
 export const DemoServiceService = {
   /**
-   * Create a verified rescue with an active owner account and sample pets.
+   * Create a rescue (verified unless told otherwise) with an active owner
+   * account and sample pets.
    * The owner's generated password is returned once in the response.
    */
   createRescue: {
@@ -2915,7 +2939,8 @@ export const DemoServiceService = {
 
 export interface DemoServiceServer extends UntypedServiceImplementation {
   /**
-   * Create a verified rescue with an active owner account and sample pets.
+   * Create a rescue (verified unless told otherwise) with an active owner
+   * account and sample pets.
    * The owner's generated password is returned once in the response.
    */
   createRescue: handleUnaryCall<CreateRescueRequest, CreateRescueResponse>;
@@ -2975,7 +3000,8 @@ export interface DemoServiceServer extends UntypedServiceImplementation {
 
 export interface DemoServiceClient extends Client {
   /**
-   * Create a verified rescue with an active owner account and sample pets.
+   * Create a rescue (verified unless told otherwise) with an active owner
+   * account and sample pets.
    * The owner's generated password is returned once in the response.
    */
   createRescue(
