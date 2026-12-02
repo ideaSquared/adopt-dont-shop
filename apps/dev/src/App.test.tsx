@@ -2,6 +2,8 @@ import type { Catalog, Command, InvokeRequest, InvokeResponse } from '@ideasquar
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ApiError } from '@adopt-dont-shop/lib.api';
+
 import { App } from './App';
 import { opsService } from './services/opsService';
 import { signInService } from './services/signInService';
@@ -41,6 +43,13 @@ const STAGING = catalog('staging', [
     fields: [{ name: 'rescueId', type: 'id', required: true, description: 'The rescue' }],
   }),
   command('get', { id: 'pets.get', group: 'pets', kind: 'read' }),
+]);
+
+const WITH_EMAIL = catalog('staging', [
+  ...STAGING.commands,
+  command('latest-email', {
+    fields: [{ name: 'toEmail', type: 'string', required: true, description: 'Address' }],
+  }),
 ]);
 
 const FULL = catalog('dev', [
@@ -415,5 +424,110 @@ describe('cleaning up', () => {
       expect(within(created).getByRole('button', { name: 'Remove' })).toBeEnabled()
     );
     expect(within(created).getByText('demo-admin@example.com')).toBeInTheDocument();
+  });
+});
+
+describe('latest email', () => {
+  const EMAIL_RESULT = {
+    subject: 'Verify your email',
+    links: ['https://staging.example.com/verify?token=abc&x=1', 'https://staging.example.com/help'],
+    queuedAt: '2026-01-01T10:00:00.000Z',
+  };
+
+  const withEmail = (response: (request: InvokeRequest) => Promise<InvokeResponse>) => {
+    vi.mocked(opsService.catalog).mockResolvedValue(WITH_EMAIL);
+    vi.mocked(opsService.invoke).mockImplementation(request =>
+      request.command === 'demo.latest-email'
+        ? response(request)
+        : answer({ 'demo.create-kit': KIT })(request)
+    );
+  };
+
+  const emailFor = (address: string) => ({
+    command: 'demo.latest-email',
+    args: { toEmail: address },
+    mode: 'run',
+  });
+
+  it('shows the links of the latest email queued for a login, opening in a new tab', async () => {
+    const user = userEvent.setup();
+    withEmail(
+      async request =>
+        ({ command: request.command, mode: 'run', result: EMAIL_RESULT }) satisfies InvokeResponse
+    );
+    renderWithProviders(<App />);
+    const card = await createKit(user);
+
+    await user.click(
+      within(card).getByRole('button', { name: 'Latest email for demo-adopter@example.com' })
+    );
+
+    const link = await within(card).findByRole('link', {
+      name: 'https://staging.example.com/verify?token=abc&x=1',
+    });
+    expect(link).toHaveAttribute('href', 'https://staging.example.com/verify?token=abc&x=1');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    expect(within(card).getByText('Verify your email')).toBeInTheDocument();
+    expect(invokeCalls()).toContainEqual(emailFor('demo-adopter@example.com'));
+  });
+
+  it('says so when no email has been queued for the address', async () => {
+    const user = userEvent.setup();
+    withEmail(async () => {
+      throw new ApiError('no email has been queued for that address', 404);
+    });
+    renderWithProviders(<App />);
+    const card = await createKit(user);
+
+    await user.click(
+      within(card).getByRole('button', { name: 'Latest email for demo-admin@example.com' })
+    );
+
+    expect(await within(card).findByText('No email queued for this address')).toBeInTheDocument();
+  });
+
+  it("shows the ops service's reason when it fails otherwise", async () => {
+    const user = userEvent.setup();
+    withEmail(async () => {
+      throw new Error('queued emails can only be read where email delivery is switched off');
+    });
+    renderWithProviders(<App />);
+    const card = await createKit(user);
+
+    await user.click(
+      within(card).getByRole('button', { name: 'Latest email for demo-admin@example.com' })
+    );
+
+    expect(await within(card).findByText(/email delivery is switched off/)).toBeInTheDocument();
+  });
+
+  it('can also be read from the created list', async () => {
+    const user = userEvent.setup();
+    withEmail(
+      async request =>
+        ({ command: request.command, mode: 'run', result: EMAIL_RESULT }) satisfies InvokeResponse
+    );
+    renderWithProviders(<App />);
+    await createKit(user);
+
+    const created = screen.getByRole('region', { name: 'Created from this browser on staging' });
+    await user.click(
+      within(created).getByRole('button', { name: 'Latest email for demo-moderator@example.com' })
+    );
+
+    expect(
+      await within(created).findByRole('link', { name: 'https://staging.example.com/help' })
+    ).toBeInTheDocument();
+  });
+
+  it('is not offered when the ops service has no such command', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+    const card = await createKit(user);
+
+    expect(within(card).queryByRole('button', { name: /Latest email/ })).not.toBeInTheDocument();
+    const created = screen.getByRole('region', { name: 'Created from this browser on staging' });
+    expect(within(created).queryByRole('button', { name: /Latest email/ })).not.toBeInTheDocument();
   });
 });

@@ -11,6 +11,12 @@
     "incremental": false,
     "tsBuildInfoFile": null
   },
-  "include": ["src/**/*", "test/contracts/**/*", "test/helpers/**/*", "../../vitest-globals.d.ts"],
+  "include": [
+    "src/**/*",
+    "scripts/**/*",
+    "test/contracts/**/*",
+    "test/helpers/**/*",
+    "../../vitest-globals.d.ts"
+  ],
   "exclude": ["node_modules", "dist"]
 }

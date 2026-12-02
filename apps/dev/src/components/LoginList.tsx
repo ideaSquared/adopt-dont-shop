@@ -5,6 +5,7 @@ import * as styles from '../App.css';
 import { formatLogins } from '../utils/format-logins';
 import { APP_LABEL, appUrl, humanise, isHostedSimulator, stagingLoginUrl } from '../utils/labels';
 import type { AppName, Login } from '../utils/logins';
+import { LatestEmail } from './LatestEmail';
 
 const copy = (text: string, what: string) => {
   navigator.clipboard
@@ -13,10 +14,10 @@ const copy = (text: string, what: string) => {
     .catch(() => toast.error(`Could not copy the ${what.toLowerCase()}`));
 };
 
-type LoginListProps = { logins: Login[] };
+type LoginListProps = { logins: Login[]; canReadEmail: boolean };
 
 // The logins a recipe generated. Each password is shown here once and is not stored.
-export const LoginList = ({ logins }: LoginListProps) => {
+export const LoginList = ({ logins, canReadEmail }: LoginListProps) => {
   const signIn = useSignIn();
 
   const handleSignIn = (login: Login, app: AppName) => {
@@ -89,6 +90,7 @@ export const LoginList = ({ logins }: LoginListProps) => {
               <Button variant='outline' size='sm' onClick={() => copy(login.password, 'Password')}>
                 Copy password
               </Button>
+              {canReadEmail && <LatestEmail email={login.email} />}
             </div>
           </li>
         ))}
