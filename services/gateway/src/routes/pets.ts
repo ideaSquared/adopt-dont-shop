@@ -35,8 +35,41 @@ import type { PetsClient } from '../grpc-clients/pets-client.js';
 import type { RescueClient } from '../grpc-clients/rescue-client.js';
 
 import { isSafeImageUrl } from './image-url.js';
+import {
+  AddFavoriteResponseSchema,
+  AddPetImagesBodySchema,
+  BareErrorSchema,
+  BreedsResponseSchema,
+  BULK_PET_OPERATIONS,
+  BulkUpdatePetsBodySchema,
+  BulkUpdatePetsResponseSchema,
+  CreatePetBodySchema,
+  DeletePetResponseSchema,
+  FavoriteStatusResponseSchema,
+  ListPetsQuerySchema,
+  ListPetsResponseSchema,
+  MAX_BULK_PET_IDS,
+  PetBreedTypeParamsSchema,
+  PetEnvelopeSchema,
+  PetErrorSchema,
+  PetFacetsQuerySchema,
+  PetFacetsResponseSchema,
+  PetIdParamsSchema,
+  PetImagesResponseSchema,
+  PetListEnvelopeSchema,
+  PetStatsQuerySchema,
+  PetStatsResponseSchema,
+  RecordPetViewResponseSchema,
+  RemoveFavoriteResponseSchema,
+  RemovePetImageQuerySchema,
+  SimilarPetsQuerySchema,
+  UpdatePetBodySchema,
+  UpdatePetStatusBodySchema,
+  UserFavoritesResponseSchema,
+} from './pets.schemas.js';
 import { readUserLocation, withDistances } from './pets-distance.js';
 import { petToView, viewToCreateRequest, viewToUpdateRequest } from './pets-view.js';
+import { requestSchema, responseSchema } from './route-schema.js';
 import { mapWithConcurrency } from './reports.js';
 import type { ServiceLogger } from '../logger.js';
 import { buildMetadata } from '../middleware/metadata.js';
@@ -62,79 +95,6 @@ export type PetsRoutesOptions = {
 // Capacity lookups for /similar run a few at a time; the service caps the list at 24 pets.
 const CAPACITY_CHECK_CONCURRENCY = 6;
 
-// Shared pet view schema — the shape petToView() returns (snake_case,
-// lowercase enum tokens, optional long-tail fields from extra_json).
-const PET_VIEW_SCHEMA = {
-  type: 'object',
-  properties: {
-    pet_id: { type: 'string' },
-    name: { type: 'string' },
-    rescue_id: { type: 'string' },
-    // ADS-1186: rescue name enriched onto list rows. A response schema
-    // drops any undeclared property (ADS-1184), so declare it here.
-    rescue_name: { type: 'string' },
-    type: { type: 'string' },
-    status: { type: 'string' },
-    gender: { type: 'string' },
-    size: { type: 'string' },
-    age_group: { type: 'string' },
-    // Breed NAME the client renders (SwipeCard/PetCard read pet.breed). The
-    // proto carries only breed_id; the display name rides in extra_json.breed
-    // (the create body packs it there via pickExtra), so declare it or the
-    // response schema strips it. breed_id is still surfaced for relational use.
-    breed: { type: 'string' },
-    short_description: { type: 'string' },
-    long_description: { type: 'string' },
-    age_years: { type: 'number' },
-    age_months: { type: 'number' },
-    color: { type: 'string' },
-    archived: { type: 'boolean' },
-    featured: { type: 'boolean' },
-    priority_listing: { type: 'boolean' },
-    special_needs: { type: 'boolean' },
-    house_trained: { type: 'boolean' },
-    adoption_fee: { type: 'string' },
-    // Miles from the caller's ?lat&lng to the pet's rescue (search + detail).
-    distance: { type: 'number' },
-    temperament: { type: 'array', items: { type: 'string' } },
-    tags: { type: 'array', items: { type: 'string' } },
-    // Pet photos, derived by petToView from extra_json's URL list. Without
-    // this the response schema would strip the array and the browse/detail
-    // views would render no images (ADS: dev-seeder-strategy).
-    images: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          url: { type: 'string' },
-          is_primary: { type: 'boolean' },
-          order_index: { type: 'number' },
-        },
-      },
-    },
-    view_count: { type: 'number' },
-    favorite_count: { type: 'number' },
-    application_count: { type: 'number' },
-    // Staff-only (the service omits it for other readers) and only when a cap is set.
-    max_open_applications: { type: 'integer' },
-    available_since: { type: 'string' },
-    adopted_date: { type: 'string' },
-    created_at: { type: 'string' },
-    updated_at: { type: 'string' },
-  },
-} as const;
-
-// The image routes (ADS-1144) echo back the pet with its image_urls list.
-// A response schema drops any property it doesn't declare, and the base
-// view omits image_urls, so these routes serialise against this superset.
-const PET_VIEW_WITH_IMAGES_SCHEMA = {
-  type: 'object',
-  properties: {
-    ...PET_VIEW_SCHEMA.properties,
-    image_urls: { type: 'array', items: { type: 'string' } },
-  },
-} as const;
-
 // Per-route rate limits. Reads are chatty (SPA browse + per-pet view
 // counts); writes are far less frequent so the tighter caps apply
 // there. All keyed on req.ip via the plugin's default key generator.
@@ -148,42 +108,6 @@ const PETS_RATE_LIMITS = {
   delete: { max: 30, timeWindow: '1 minute' },
   images: { max: 30, timeWindow: '1 minute' },
   bulkUpdate: { max: 10, timeWindow: '1 minute' },
-} as const;
-
-// Bounds for the create/update bodies (ENG-1406). The body stays open
-// (no additionalProperties: false) because the frontend sends a long tail of
-// extra keys that pickExtra folds into extra_json.
-const PET_FIELD_BOUNDS = {
-  token: { type: 'string', maxLength: 100 },
-  name: { type: 'string', maxLength: 200 },
-  shortDescription: { type: 'string', maxLength: 500 },
-  longDescription: { type: 'string', maxLength: 10_000 },
-  breedName: { type: 'string', maxLength: 200 },
-  fee: { type: 'string', maxLength: 32 },
-  feeInput: { type: ['string', 'number'], maxLength: 32 },
-  list: { type: 'array', maxItems: 50, items: { type: 'string', maxLength: 100 } },
-  // Per-pet application cap: a positive integer. PATCH also takes null to remove it.
-  applicationCap: { type: 'integer', minimum: 1 },
-  applicationCapOrNull: { type: ['integer', 'null'], minimum: 1 },
-} as const;
-
-// Alias keys the pets-view adapter also reads. Without bounds on them an
-// over-cap value sent under the camelCase / fallback spelling skips the caps.
-const PET_ALIAS_BOUNDS = {
-  shortDescription: PET_FIELD_BOUNDS.shortDescription,
-  longDescription: PET_FIELD_BOUNDS.longDescription,
-  ageGroup: PET_FIELD_BOUNDS.token,
-  breed_id: PET_FIELD_BOUNDS.token,
-  breedId: PET_FIELD_BOUNDS.token,
-  secondary_breed_id: PET_FIELD_BOUNDS.token,
-  secondaryBreedId: PET_FIELD_BOUNDS.token,
-  breed: PET_FIELD_BOUNDS.breedName,
-  secondary_breed: PET_FIELD_BOUNDS.breedName,
-  secondaryBreed: PET_FIELD_BOUNDS.breedName,
-  adoptionFee: PET_FIELD_BOUNDS.feeInput,
-  adoption_fee_minor: PET_FIELD_BOUNDS.feeInput,
-  adoption_fee_currency: PET_FIELD_BOUNDS.token,
-  maxOpenApplications: PET_FIELD_BOUNDS.applicationCapOrNull,
 } as const;
 
 // The status route still takes a small bespoke body (the create/update
@@ -221,14 +145,14 @@ type BulkUpdateBody = {
   reason?: string;
 };
 
-const BULK_PET_OPERATIONS = ['update_status', 'archive', 'feature', 'delete'];
+// Widened to string[] so the handler can test an arbitrary body value.
+const BULK_PET_OPERATION_NAMES: readonly string[] = BULK_PET_OPERATIONS;
 
 // ADS-1323: petIds fanned out one gRPC call per id with no cap — an
 // unbounded array is a fan-out DoS vector, the same class of bug commit
 // 08dc01a fixed for reports/execute. Both the schema's maxItems (fails
-// fast on Fastify's body validation) and this runtime constant (used for
-// the bounded-concurrency worker pool below) share the one value.
-const MAX_BULK_PET_IDS = 100;
+// fast on Fastify's body validation) and the handler's backstop below share
+// MAX_BULK_PET_IDS (pets.schemas.ts).
 const BULK_PET_CONCURRENCY_LIMIT = 5;
 
 export const registerPetsRoutes = async (
@@ -246,60 +170,12 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'List pets with pagination and optional filters',
-        // Querystring is documented only — no `required`, no integer
-        // coercion (the existing handler does its own parseInt). Keeps
-        // OpenAPI useful for SDK generation without changing runtime
-        // validation behaviour.
-        querystring: {
-          type: 'object',
-          properties: {
-            cursor: { type: 'string' },
-            limit: { type: 'string' },
-            status: { type: 'string' },
-            type: { type: 'string' },
-            size: { type: 'string' },
-            rescueId: { type: 'string' },
-            featured: { type: 'string' },
-            page: { type: 'string' },
-            search: { type: 'string' },
-            breed: { type: 'string' },
-            gender: { type: 'string' },
-            ageGroup: { type: 'string' },
-            sortBy: { type: 'string' },
-            sortOrder: { type: 'string' },
-            // LEGACY: the caller's coordinates now arrive in the
-            // x-client-location header; these are only read for stale
-            // clients. Used in memory only; never logged or stored.
-            lat: { type: 'string' },
-            lng: { type: 'string' },
-          },
-        },
+        // Querystring is documented only — values stay strings, nothing is
+        // required (the handler does its own parsing).
+        querystring: requestSchema(ListPetsQuerySchema),
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: { type: 'array', items: PET_VIEW_SCHEMA },
-              pagination: {
-                type: 'object',
-                properties: {
-                  page: { type: 'number' },
-                  limit: { type: 'number' },
-                  total: { type: 'number' },
-                  totalPages: { type: 'number' },
-                  hasNext: { type: 'boolean' },
-                  hasPrev: { type: 'boolean' },
-                },
-              },
-            },
-          },
-          400: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
+          200: responseSchema(ListPetsResponseSchema),
+          400: responseSchema(PetErrorSchema),
         },
       },
     },
@@ -365,27 +241,10 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'Get pet statistics, optionally filtered by rescue',
-        querystring: {
-          type: 'object',
-          properties: {
-            rescueId: { type: 'string' },
-          },
-        },
+        querystring: requestSchema(PetStatsQuerySchema),
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: { type: 'object', additionalProperties: true },
-            },
-          },
-          400: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
+          200: responseSchema(PetStatsResponseSchema),
+          400: responseSchema(PetErrorSchema),
         },
       },
     },
@@ -411,50 +270,10 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'Get pet facet counts (type/size/status) for the current filter set',
-        querystring: {
-          type: 'object',
-          properties: {
-            status: { type: 'string' },
-            type: { type: 'string' },
-            size: { type: 'string' },
-            rescueId: { type: 'string' },
-          },
-        },
+        querystring: requestSchema(PetFacetsQuerySchema),
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: {
-                type: 'object',
-                properties: {
-                  facets: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        name: { type: 'string' },
-                        values: {
-                          type: 'array',
-                          items: {
-                            type: 'object',
-                            properties: {
-                              value: { type: 'string' },
-                              count: { type: 'number' },
-                            },
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-          400: {
-            type: 'object',
-            properties: { success: { type: 'boolean' }, error: { type: 'string' } },
-          },
+          200: responseSchema(PetFacetsResponseSchema),
+          400: responseSchema(PetErrorSchema),
         },
       },
     },
@@ -485,28 +304,8 @@ export const registerPetsRoutes = async (
         tags: ['pets'],
         summary: "List the authenticated user's favourite pets",
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: {
-                type: 'object',
-                properties: {
-                  pets: { type: 'array', items: PET_VIEW_SCHEMA },
-                  total: { type: 'number' },
-                  page: { type: 'number' },
-                  totalPages: { type: 'number' },
-                },
-              },
-            },
-          },
-          400: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
+          200: responseSchema(UserFavoritesResponseSchema),
+          400: responseSchema(PetErrorSchema),
         },
       },
     },
@@ -527,15 +326,9 @@ export const registerPetsRoutes = async (
   // Breed catalogue — static-prefixed so it wins over /:id in the router.
   // `GET /api/v1/pets/breeds` (all species) and `/api/v1/pets/breeds/:type`.
   const BREEDS_RESPONSE = {
-    200: {
-      type: 'object',
-      properties: {
-        success: { type: 'boolean' },
-        data: { type: 'array', items: { type: 'string' } },
-      },
-    },
-    400: { type: 'object', properties: { error: { type: 'string' } } },
-  } as const;
+    200: responseSchema(BreedsResponseSchema),
+    400: responseSchema(BareErrorSchema),
+  };
 
   app.get(
     '/api/v1/pets/breeds',
@@ -564,7 +357,7 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'List breed names for a species',
-        params: { type: 'object', properties: { type: { type: 'string' } }, required: ['type'] },
+        params: requestSchema(PetBreedTypeParamsSchema),
         response: BREEDS_RESPONSE,
       },
     },
@@ -586,17 +379,11 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'List pets similar to the given pet',
-        params: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
-        querystring: { type: 'object', properties: { limit: { type: 'string' } } },
+        params: requestSchema(PetIdParamsSchema),
+        querystring: requestSchema(SimilarPetsQuerySchema),
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: { type: 'array', items: PET_VIEW_SCHEMA },
-            },
-          },
-          400: { type: 'object', properties: { error: { type: 'string' } } },
+          200: responseSchema(PetListEnvelopeSchema),
+          400: responseSchema(BareErrorSchema),
         },
       },
     },
@@ -656,28 +443,10 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'Get a single pet by ID',
-        params: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-          },
-          required: ['id'],
-        },
+        params: requestSchema(PetIdParamsSchema),
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: PET_VIEW_SCHEMA,
-            },
-          },
-          400: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
+          200: responseSchema(PetEnvelopeSchema),
+          400: responseSchema(PetErrorSchema),
         },
       },
     },
@@ -716,26 +485,9 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'Record that the authenticated user viewed a pet detail page',
-        params: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-          },
-          required: ['id'],
-        },
+        params: requestSchema(PetIdParamsSchema),
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: {
-                type: 'object',
-                properties: {
-                  recorded: { type: 'boolean' },
-                },
-              },
-            },
-          },
+          200: responseSchema(RecordPetViewResponseSchema),
         },
       },
     },
@@ -756,54 +508,11 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'Create a new pet listing',
-        body: {
-          type: 'object',
-          properties: {
-            name: PET_FIELD_BOUNDS.name,
-            rescue_id: PET_FIELD_BOUNDS.token,
-            type: PET_FIELD_BOUNDS.token,
-            status: PET_FIELD_BOUNDS.token,
-            gender: PET_FIELD_BOUNDS.token,
-            size: PET_FIELD_BOUNDS.token,
-            age_group: PET_FIELD_BOUNDS.token,
-            short_description: PET_FIELD_BOUNDS.shortDescription,
-            long_description: PET_FIELD_BOUNDS.longDescription,
-            age_years: { type: 'number' },
-            age_months: { type: 'number' },
-            adoption_fee: PET_FIELD_BOUNDS.fee,
-            special_needs: { type: 'boolean' },
-            house_trained: { type: 'boolean' },
-            featured: { type: 'boolean' },
-            priority_listing: { type: 'boolean' },
-            max_open_applications: PET_FIELD_BOUNDS.applicationCap,
-            temperament: PET_FIELD_BOUNDS.list,
-            tags: PET_FIELD_BOUNDS.list,
-            ...PET_ALIAS_BOUNDS,
-            rescueId: PET_FIELD_BOUNDS.token,
-          },
-        },
+        body: requestSchema(CreatePetBodySchema),
         response: {
-          201: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: PET_VIEW_SCHEMA,
-            },
-          },
-          500: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
-          400: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
+          201: responseSchema(PetEnvelopeSchema),
+          500: responseSchema(PetErrorSchema),
+          400: responseSchema(PetErrorSchema),
         },
       },
     },
@@ -829,51 +538,11 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'Update an existing pet listing',
-        params: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-          },
-          required: ['id'],
-        },
-        body: {
-          type: 'object',
-          properties: {
-            name: PET_FIELD_BOUNDS.name,
-            status: PET_FIELD_BOUNDS.token,
-            gender: PET_FIELD_BOUNDS.token,
-            size: PET_FIELD_BOUNDS.token,
-            age_group: PET_FIELD_BOUNDS.token,
-            short_description: PET_FIELD_BOUNDS.shortDescription,
-            long_description: PET_FIELD_BOUNDS.longDescription,
-            age_years: { type: 'number' },
-            age_months: { type: 'number' },
-            adoption_fee: PET_FIELD_BOUNDS.fee,
-            special_needs: { type: 'boolean' },
-            house_trained: { type: 'boolean' },
-            featured: { type: 'boolean' },
-            priority_listing: { type: 'boolean' },
-            max_open_applications: PET_FIELD_BOUNDS.applicationCapOrNull,
-            temperament: PET_FIELD_BOUNDS.list,
-            tags: PET_FIELD_BOUNDS.list,
-            ...PET_ALIAS_BOUNDS,
-          },
-        },
+        params: requestSchema(PetIdParamsSchema),
+        body: requestSchema(UpdatePetBodySchema),
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: PET_VIEW_SCHEMA,
-            },
-          },
-          400: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
+          200: responseSchema(PetEnvelopeSchema),
+          400: responseSchema(PetErrorSchema),
         },
       },
     },
@@ -898,36 +567,11 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'Update the adoption status of a pet',
-        params: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-          },
-          required: ['id'],
-        },
-        body: {
-          type: 'object',
-          properties: {
-            toStatus: { type: 'string' },
-            reason: { type: 'string' },
-          },
-          required: ['toStatus'],
-        },
+        params: requestSchema(PetIdParamsSchema),
+        body: requestSchema(UpdatePetStatusBodySchema),
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: PET_VIEW_SCHEMA,
-            },
-          },
-          400: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
+          200: responseSchema(PetEnvelopeSchema),
+          400: responseSchema(PetErrorSchema),
         },
       },
     },
@@ -957,30 +601,10 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'Delete a pet listing',
-        params: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-          },
-          required: ['id'],
-        },
-        // The optional `{ reason?: string }` body is checked in the handler, not
-        // with a `body` schema: Fastify rejects a DELETE with no body against
-        // one, and a bodiless DELETE must stay valid.
+        params: requestSchema(PetIdParamsSchema),
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-            },
-          },
-          400: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
+          200: responseSchema(DeletePetResponseSchema),
+          400: responseSchema(PetErrorSchema),
         },
       },
     },
@@ -1018,36 +642,11 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'Append already-uploaded image URLs to a pet',
-        params: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-          },
-          required: ['id'],
-        },
-        body: {
-          type: 'object',
-          properties: {
-            images: { type: 'array', items: { type: 'string' } },
-            urls: { type: 'array', items: { type: 'string' } },
-            url: { type: 'string' },
-          },
-        },
+        params: requestSchema(PetIdParamsSchema),
+        body: requestSchema(AddPetImagesBodySchema),
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: PET_VIEW_WITH_IMAGES_SCHEMA,
-            },
-          },
-          400: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
+          200: responseSchema(PetImagesResponseSchema),
+          400: responseSchema(PetErrorSchema),
         },
       },
     },
@@ -1093,35 +692,11 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'Remove an image URL from a pet',
-        params: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-          },
-          required: ['id'],
-        },
-        querystring: {
-          type: 'object',
-          properties: {
-            imageUrl: { type: 'string' },
-            url: { type: 'string' },
-          },
-        },
+        params: requestSchema(PetIdParamsSchema),
+        querystring: requestSchema(RemovePetImageQuerySchema),
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: PET_VIEW_WITH_IMAGES_SCHEMA,
-            },
-          },
-          400: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
+          200: responseSchema(PetImagesResponseSchema),
+          400: responseSchema(PetErrorSchema),
         },
       },
     },
@@ -1163,62 +738,10 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'Bulk update pets (status / archive / feature / delete)',
-        body: {
-          type: 'object',
-          properties: {
-            petIds: {
-              type: 'array',
-              items: { type: 'string' },
-              maxItems: MAX_BULK_PET_IDS,
-            },
-            operation: {
-              type: 'string',
-              enum: ['update_status', 'archive', 'feature', 'delete'],
-            },
-            data: {
-              type: 'object',
-              properties: {
-                status: { type: 'string' },
-                // 'feature' only: false unfeatures. Defaults to true.
-                featured: { type: 'boolean' },
-              },
-            },
-            reason: { type: 'string' },
-          },
-          required: ['petIds', 'operation'],
-        },
+        body: requestSchema(BulkUpdatePetsBodySchema),
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              message: { type: 'string' },
-              data: {
-                type: 'object',
-                properties: {
-                  successCount: { type: 'number' },
-                  failedCount: { type: 'number' },
-                  errors: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        petId: { type: 'string' },
-                        error: { type: 'string' },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-          400: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
+          200: responseSchema(BulkUpdatePetsResponseSchema),
+          400: responseSchema(PetErrorSchema),
         },
       },
     },
@@ -1237,10 +760,10 @@ export const registerPetsRoutes = async (
           error: `petIds exceeds the maximum of ${MAX_BULK_PET_IDS}`,
         });
       }
-      if (!BULK_PET_OPERATIONS.includes(operation)) {
+      if (!BULK_PET_OPERATION_NAMES.includes(operation)) {
         return reply.code(400).send({
           success: false,
-          error: `operation must be one of ${BULK_PET_OPERATIONS.join(', ')}`,
+          error: `operation must be one of ${BULK_PET_OPERATION_NAMES.join(', ')}`,
         });
       }
 
@@ -1298,33 +821,10 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'Check whether the authenticated user has favourited a pet',
-        params: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-          },
-          required: ['id'],
-        },
+        params: requestSchema(PetIdParamsSchema),
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: {
-                type: 'object',
-                properties: {
-                  isFavorite: { type: 'boolean' },
-                },
-              },
-            },
-          },
-          400: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
+          200: responseSchema(FavoriteStatusResponseSchema),
+          400: responseSchema(PetErrorSchema),
         },
       },
     },
@@ -1344,40 +844,11 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'Add a pet to the authenticated user favourites',
-        params: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-          },
-          required: ['id'],
-        },
+        params: requestSchema(PetIdParamsSchema),
         response: {
-          201: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: {
-                type: 'object',
-                properties: {
-                  favorited: { type: 'boolean' },
-                },
-              },
-            },
-          },
-          500: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
-          400: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
+          201: responseSchema(AddFavoriteResponseSchema),
+          500: responseSchema(PetErrorSchema),
+          400: responseSchema(PetErrorSchema),
         },
       },
     },
@@ -1397,33 +868,10 @@ export const registerPetsRoutes = async (
       schema: {
         tags: ['pets'],
         summary: 'Remove a pet from the authenticated user favourites',
-        params: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-          },
-          required: ['id'],
-        },
+        params: requestSchema(PetIdParamsSchema),
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: {
-                type: 'object',
-                properties: {
-                  removed: { type: 'boolean' },
-                },
-              },
-            },
-          },
-          400: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              error: { type: 'string' },
-            },
-          },
+          200: responseSchema(RemoveFavoriteResponseSchema),
+          400: responseSchema(PetErrorSchema),
         },
       },
     },
