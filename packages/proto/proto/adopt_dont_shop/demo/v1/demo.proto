@@ -44,6 +44,15 @@ service DemoService {
   // generated demo account.
   rpc DeleteApplication(DeleteApplicationRequest) returns (DeleteApplicationResponse);
 
+  // Create a demo adopter who files moderation reports against a verified
+  // rescue's pets and the rescue itself, so the admin moderation queue has
+  // items. The reporter's generated password is returned once.
+  rpc CreateReports(CreateReportsRequest) returns (CreateReportsResponse);
+
+  // Dismiss reports made by CreateReports, then deactivate their demo
+  // reporter. Refuses reporters whose email is not a generated demo address.
+  rpc DeleteReports(DeleteReportsRequest) returns (DeleteReportsResponse);
+
   // Create one login for every app in a single call: an adopter, a verified
   // rescue with its owner and sample pets, an admin and a moderator. Each
   // generated password is returned once in the response.
@@ -177,6 +186,42 @@ message DeleteApplicationResponse {
   string action = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
   string status = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
   repeated string deactivated_user_ids = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message CreateReportsRequest {
+  // A verified rescue whose pets (and the rescue itself) get reported.
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Reports to file, 1 to 10. Defaults to 3. Capped at the rescue's available
+  // pets plus the rescue itself, because one reporter can only have one open
+  // report per target.
+  optional uint32 count = 2;
+}
+
+message CreateReportsResponse {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string reporter_user_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // A generated demo-<id>@example.com address, not a real person's.
+  string reporter_email = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // The reporter's generated password. service.ops shows it once, in the
+  // execute result only.
+  string reporter_password = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  repeated string report_ids = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Where to look and what to do next, including the delete-reports command.
+  string next_steps = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+}
+
+message DeleteReportsRequest {
+  // The demo reporter CreateReports returned.
+  string reporter_user_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The reports CreateReports returned for that reporter.
+  repeated string report_ids = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message DeleteReportsResponse {
+  string reporter_user_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Reports this call dismissed; reports already closed are left as they are.
+  repeated string dismissed_report_ids = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  repeated string deactivated_user_ids = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 message CreateKitRequest {}
