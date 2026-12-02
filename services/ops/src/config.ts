@@ -45,6 +45,8 @@ export type OpsConfig = {
   principalSigningKey: string;
   authMode: 'github' | 'local';
   github: { clientId: string; org: string; team: string } | null;
+  // Cloudflare Access sign-in for /ops/v1, used by the hosted simulator. Staging only; null when off.
+  access: { teamDomain: string; audience: string } | null;
   // ideasquared-bot's /alert endpoint and the secret that signs its requests.
   alertUrl: string | undefined;
   alertSecret: string | undefined;
@@ -106,6 +108,25 @@ const requireGithub = (env: NodeJS.ProcessEnv): NonNullable<OpsConfig['github']>
   return { clientId, org, team };
 };
 
+// The hosted simulator (apps/dev) runs only on staging, so Access sign-in is refused anywhere else: an Access
+// session can never reach production through this path.
+const loadAccess = (env: NodeJS.ProcessEnv, opsEnv: OpsEnv): OpsConfig['access'] => {
+  const teamDomain = clean(env.OPS_ACCESS_TEAM_DOMAIN);
+  const audience = clean(env.OPS_ACCESS_AUD);
+  if (teamDomain === undefined && audience === undefined) {
+    return null;
+  }
+  if (teamDomain === undefined || audience === undefined) {
+    throw new Error('OPS_ACCESS_TEAM_DOMAIN and OPS_ACCESS_AUD must be set together');
+  }
+  if (opsEnv !== 'staging') {
+    throw new Error(
+      'OPS_ACCESS_TEAM_DOMAIN and OPS_ACCESS_AUD are only allowed with OPS_ENV=staging'
+    );
+  }
+  return { teamDomain, audience };
+};
+
 const loadGrpcTargets = (env: NodeJS.ProcessEnv): Record<ServiceName, string> =>
   Object.fromEntries(
     SERVICE_NAMES.map(name => [
@@ -148,6 +169,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): OpsConfig => {
     principalSigningKey,
     authMode,
     github: authMode === 'github' ? requireGithub(env) : null,
+    access: loadAccess(env, opsEnv),
     alertUrl: clean(env.ALERT_URL),
     alertSecret: clean(readSecret('ALERT_SECRET', env)),
     sessionTtlHours: parseSessionTtlHours(env.OPS_SESSION_TTL_HOURS),

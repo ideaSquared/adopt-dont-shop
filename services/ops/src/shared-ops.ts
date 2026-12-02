@@ -22,6 +22,7 @@ import {
 } from '@adopt-dont-shop/ops-contract';
 import type { ProtoSchema } from '@adopt-dont-shop/proto';
 
+import { looksLikeJwt, type AccessVerifier } from './access.js';
 import { buildCatalog } from './catalog.js';
 import { OpsError } from './errors.js';
 import type { GithubClient } from './github.js';
@@ -268,6 +269,8 @@ export type SharedOpsDeps = {
   invoke: InvokeService;
   // null in OPS_AUTH_MODE=local, which config only allows with NODE_ENV=development and OPS_ENV=dev.
   github: GithubClient | null;
+  // Cloudflare Access sign-in for the hosted simulator; staging only (config refuses it elsewhere), null when off.
+  access: AccessVerifier | null;
   fetchFn: typeof fetch;
   now: () => Date;
   logger: OpsLogger;
@@ -380,13 +383,31 @@ export const createSharedOpsHandler = (deps: SharedOpsDeps): OpsHandler => {
     return remember(await deps.store.upsertLocalOperator({ login }, deps.now()));
   };
 
+  // The hosted simulator's caller: nginx forwards the token Access signed as the bearer token. The Access application's
+  // policy admits only the team, so a valid token is a team member. The operator is recorded by Access user id (the
+  // `sub` claim, a UUID, looked up in Zero Trust → Users), never by name or email.
+  const authorizeAccess = async (access: AccessVerifier, token: string): Promise<Access> => {
+    const identity = await access.verify(token);
+    const login = LocalLoginRequestSchema.shape.login.safeParse(identity?.subject);
+    if (!login.success) {
+      return { outcome: 'unauthenticated' };
+    }
+    return remember(await deps.store.upsertLocalOperator({ login: login.data }, deps.now()));
+  };
+
+  const authorize = (token: string): Promise<Access> => {
+    if (deps.access !== null && looksLikeJwt(token)) {
+      return authorizeAccess(deps.access, token);
+    }
+    return deps.github === null ? authorizeLocal(token) : authorizeGithub(deps.github, token);
+  };
+
   const { commands } = buildSharedCommands(deps, callerFor);
   return createOpsHandler({
     product: 'adopt-dont-shop',
     environment: deps.env,
     commands,
-    authorize: token =>
-      deps.github === null ? authorizeLocal(token) : authorizeGithub(deps.github, token),
+    authorize,
     fetch: deps.fetchFn,
     logger: deps.logger,
   });

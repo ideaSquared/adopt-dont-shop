@@ -61,6 +61,28 @@ describe('loadConfig', () => {
     });
   });
 
+  it('leaves Cloudflare Access sign-in off unless both settings are given', () => {
+    expect(loadConfig(base).access).toBeNull();
+    expect(
+      loadConfig({
+        ...base,
+        OPS_ACCESS_TEAM_DOMAIN: 'acme.cloudflareaccess.com',
+        OPS_ACCESS_AUD: 'aud-1',
+      }).access
+    ).toEqual({ teamDomain: 'acme.cloudflareaccess.com', audience: 'aud-1' });
+    expect(() => loadConfig({ ...base, OPS_ACCESS_AUD: 'aud-1' })).toThrow(/OPS_ACCESS_/);
+  });
+
+  it('refuses Cloudflare Access sign-in outside staging', () => {
+    const access = {
+      ...base,
+      OPS_ACCESS_TEAM_DOMAIN: 'acme.cloudflareaccess.com',
+      OPS_ACCESS_AUD: 'aud-1',
+    };
+    expect(() => loadConfig({ ...access, OPS_ENV: 'prod' })).toThrow(/staging/);
+    expect(() => loadConfig({ ...access, OPS_ENV: 'dev' })).toThrow(/staging/);
+  });
+
   it('requires GitHub settings in github mode', () => {
     expect(() => loadConfig({ ...base, OPS_GITHUB_TEAM: undefined })).toThrow(/OPS_GITHUB/);
   });
