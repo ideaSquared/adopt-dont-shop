@@ -1,4 +1,4 @@
-import { Button, toast } from '@adopt-dont-shop/lib.components';
+import { Badge, Button, toast } from '@adopt-dont-shop/lib.components';
 
 import { useSignIn } from '../hooks/useSignIn';
 import * as styles from '../App.css';
@@ -47,14 +47,17 @@ export const LoginList = ({ logins }: LoginListProps) => {
   const hosted = isHostedSimulator(window.location);
 
   return (
-    <ul className={styles.list} aria-label='Logins'>
+    <ul className={styles.logins} aria-label='Logins'>
       {logins.map(login => (
-        <li key={login.email} className={styles.card}>
-          <h4 className={styles.cardTitle}>{humanise(login.role)}</h4>
+        <li key={login.email} className={styles.login}>
+          <div className={styles.loginHeader}>
+            <h4 className={styles.loginTitle}>{humanise(login.role)}</h4>
+            {login.app !== null && <Badge variant='neutral'>{login.app} app</Badge>}
+          </div>
           <dl className={styles.ids}>
-            <dt>Email</dt>
+            <dt className={styles.idName}>Email</dt>
             <dd className={styles.code}>{login.email}</dd>
-            <dt>Password</dt>
+            <dt className={styles.idName}>Password</dt>
             <dd className={styles.code}>{login.password}</dd>
           </dl>
           <div className={styles.actions}>

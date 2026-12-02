@@ -3,45 +3,61 @@ import type { Catalog } from '@ideasquared/ops';
 
 import * as styles from './App.css';
 import { CreatedList } from './components/CreatedList';
+import { QuickStart } from './components/QuickStart';
 import { RecipeCard } from './components/RecipeCard';
 import { useCreatedRecords } from './hooks/useCreatedRecords';
 import { useCatalog } from './hooks/useOps';
 import { STAGING_INBOX_URL } from './utils/labels';
+import { knownRescues } from './utils/recipe-guide';
 
 const Recipes = ({ catalog }: { catalog: Catalog }) => {
   const created = useCreatedRecords(catalog.environment);
-  // The recipes that make something; their delete commands run from the list below.
+  // The recipes that make something; their delete commands run from the created list.
   const recipes = catalog.commands.filter(
     command => command.group === 'demo' && command.name.startsWith('create-')
   );
+  const latestRescue = knownRescues(created.records)[0] ?? null;
+  const defaults = latestRescue === null ? {} : { rescueId: latestRescue.rescueId };
+
+  if (recipes.length === 0) {
+    return (
+      <p className={styles.muted}>
+        The ops service offers no demo recipes on {catalog.environment}. They exist only in dev and
+        staging.
+      </p>
+    );
+  }
 
   return (
-    <>
-      <section aria-labelledby='recipes-title' className={styles.header}>
-        <h2 id='recipes-title' className={styles.sectionTitle}>
-          Recipes
-        </h2>
-        {recipes.length === 0 ? (
-          <p className={styles.muted}>
-            The ops service offers no demo recipes on {catalog.environment}. They exist only in dev
-            and staging.
-          </p>
-        ) : (
+    <div className={styles.layout}>
+      <div className={styles.main}>
+        <QuickStart commands={recipes} latestRescue={latestRescue} onCreated={created.add} />
+        <section aria-labelledby='recipes-title' className={styles.section}>
+          <div className={styles.sectionHeader}>
+            <h2 id='recipes-title' className={styles.sectionTitle}>
+              Recipes
+            </h2>
+            <p className={styles.muted}>
+              Choose settings, preview what will be created, then create it.
+            </p>
+          </div>
           <ul className={styles.list}>
             {recipes.map(command => (
               <li key={command.id}>
-                <RecipeCard command={command} onCreated={created.add} />
+                <RecipeCard command={command} defaults={defaults} onCreated={created.add} />
               </li>
             ))}
           </ul>
-        )}
-      </section>
-      <CreatedList
-        environment={catalog.environment}
-        records={created.records}
-        onRemoved={created.remove}
-      />
-    </>
+        </section>
+      </div>
+      <aside className={styles.aside}>
+        <CreatedList
+          environment={catalog.environment}
+          records={created.records}
+          onRemoved={created.remove}
+        />
+      </aside>
+    </div>
   );
 };
 
@@ -50,12 +66,12 @@ export const App = () => {
 
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
+      <header className={styles.pageHeader}>
         <div className={styles.titleRow}>
           <h1 className={styles.title}>Test data</h1>
           {catalog.data !== undefined && <Badge variant='info'>{catalog.data.environment}</Badge>}
         </div>
-        <p className={styles.muted}>
+        <p className={styles.lead}>
           Creates demo accounts with the ops service&apos;s recipes and signs you in as them.
           Signing in replaces the session in every app open on this machine.
         </p>
