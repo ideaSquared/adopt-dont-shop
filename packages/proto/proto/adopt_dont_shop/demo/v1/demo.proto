@@ -227,7 +227,7 @@ message DeleteKitResponse {
 message CreateVolumeRequest {
   // Rescues to create, 1 to 10. Defaults to 3.
   optional uint32 rescue_count = 1;
-  // Sample pets in each rescue, 1 to 50. Defaults to 40.
+  // Sample pets in each rescue, 1 to 25. Defaults to 20.
   optional uint32 pets_per_rescue = 2;
 }
 

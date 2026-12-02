@@ -83,16 +83,16 @@ describe('demo create-volume', () => {
     expect(h.grpc.calls).toHaveLength(0);
   });
 
-  it('creates 3 rescues of 40 pets by default and returns every rescue id as one string', async () => {
+  it('creates 3 rescues of 20 pets by default and returns every rescue id as one string', async () => {
     const h = await setup({ env: 'staging', grpc: createScript() });
     const result = resultOf(await h.previewThenExecute('demo.CreateVolume', {}));
 
     expect(h.grpc.calls.filter(c => c.rpc === 'rescue.Verify')).toHaveLength(3);
-    expect(h.grpc.calls.filter(c => c.rpc === 'pets.Create')).toHaveLength(120);
+    expect(h.grpc.calls.filter(c => c.rpc === 'pets.Create')).toHaveLength(60);
     expect(result).toMatchObject({
       rescueIds: [0, 1, 2].map(rescueIdAt).join(','),
       rescueCount: 3,
-      petCount: 120,
+      petCount: 60,
     });
     expect(String(result.nextSteps)).toContain(
       `pnpm ops demo delete-volume ${[0, 1, 2].map(rescueIdAt).join(',')}`
@@ -171,7 +171,7 @@ describe('demo create-volume', () => {
       { rescueCount: 0 },
       { rescueCount: 11 },
       { petsPerRescue: 0 },
-      { petsPerRescue: 51 },
+      { petsPerRescue: 26 },
     ];
     const codes = await Promise.all(
       bad.map(async request => errorOf(await h.invoke({ rpc: 'demo.CreateVolume', request })).code)

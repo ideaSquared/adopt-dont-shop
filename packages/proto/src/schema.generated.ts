@@ -11237,7 +11237,7 @@ export const PROTO_SCHEMA: ProtoSchema = {
           repeated: false,
           optional: true,
           sensitivity: null,
-          comment: 'Sample pets in each rescue, 1 to 50. Defaults to 40.',
+          comment: 'Sample pets in each rescue, 1 to 25. Defaults to 20.',
         },
       ],
     },

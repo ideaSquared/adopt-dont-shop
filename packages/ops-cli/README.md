@@ -139,14 +139,14 @@ available sample pets, tagged `demo`, to any existing verified rescue; `delete-p
 pets in that rescue carrying the `demo` tag. All four are refused in prod.
 
 ```bash
-pnpm ops demo create-volume -e staging --rescue-count 5 --pets-per-rescue 50   # preview, then confirm
+pnpm ops demo create-volume -e staging --rescue-count 5 --pets-per-rescue 25   # preview, then confirm
 pnpm ops demo delete-volume <rescueId>,<rescueId>,... -e staging
 ```
 
 `create-volume` is for testing pagination, search and performance. It makes 1 to 10 (default 3)
-verified rescues, each with 1 to 50 (default 40) `demo`-tagged pets whose type, size, gender, age and
+verified rescues, each with 1 to 25 (default 20) `demo`-tagged pets whose type, size, gender, age and
 name are varied so filters and search have a spread. Rescues and pets are created one call at a time,
-so the maximum (10 rescues, 500 pets) is slow but stays inside the CLI's 60 second request timeout. Only
+so the maximum (10 rescues, 250 pets) is slow but stays inside the CLI's 60 second request timeout. Only
 the first rescue's owner login is printed (once); the result lists every `rescueIds` value
 comma-separated, plus the counts, and the exact `delete-volume` command. If a step fails, the error
 names the rescues already finished and the one in progress. `delete-volume` removes each rescue as

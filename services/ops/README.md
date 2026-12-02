@@ -164,7 +164,7 @@ an existing RPC with its own principal holding only that handler's permissions.
   account, since auth refuses to deactivate an admin or moderator otherwise) for each listed
   account, then the DeleteRescue steps.
 - **CreateVolume / DeleteVolume** (`src/demo-volume.ts`): CreateVolume runs the CreateRescue steps
-  (`createVerifiedRescue`) then `pets.Create` for 1 to 10 rescues of 1 to 50 varied, `demo`-tagged
+  (`createVerifiedRescue`) then `pets.Create` for 1 to 10 rescues of 1 to 25 varied, `demo`-tagged
   pets, strictly one call at a time, and shows only the first rescue's owner login. DeleteVolume
   runs the DeleteRescue steps for each listed rescue in turn.
 - **LatestEmail** (`src/demo-email.ts`): `notifications.GetLatestQueuedEmail`

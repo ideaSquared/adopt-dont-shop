@@ -468,7 +468,7 @@ export const REGISTRY: Readonly<Record<string, RegistryEntry>> = {
     revealOnExecute: ['ownerEmail', 'ownerPassword'],
     summary: 'Create many verified demo rescues, each with many varied sample pets.',
     warnings: [
-      'Creates up to 10 rescues and 500 pets, one call at a time. Remove them with `pnpm ops demo delete-volume <rescueIds>`.',
+      'Creates up to 10 rescues and 250 pets, one call at a time. Remove them with `pnpm ops demo delete-volume <rescueIds>`.',
       'Only the first rescue owner login is shown, once, in the result. It is not stored by service.ops.',
     ],
   },

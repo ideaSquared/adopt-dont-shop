@@ -14,14 +14,14 @@ import type { CallDownstream, JsonObject } from './registry.js';
 // `pnpm ops demo create-volume` / `delete-volume`: many rescues with many
 // varied pets, for testing pagination, search and performance. Rescues are
 // made one after another and so are their pets, so dev is never flooded with
-// parallel writes. At the maxima that is 10 rescues and 500 pets, about 560
+// parallel writes. At the maxima that is 10 rescues and 250 pets, about 310
 // gRPC calls, comfortably inside the ops CLI's 60 second request timeout.
 // Nothing rolls back across services: a failure names what was already made.
 
 const MAX_RESCUES = 10;
 const DEFAULT_RESCUES = 3;
-const MAX_PETS_PER_RESCUE = 50;
-const DEFAULT_PETS_PER_RESCUE = 40;
+const MAX_PETS_PER_RESCUE = 25;
+const DEFAULT_PETS_PER_RESCUE = 20;
 
 const CreateRequestSchema = z.object({
   rescueCount: z.number().int().min(1).max(MAX_RESCUES).optional(),

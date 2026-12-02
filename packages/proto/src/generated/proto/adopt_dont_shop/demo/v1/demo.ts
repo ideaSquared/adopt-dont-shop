@@ -204,7 +204,7 @@ export interface CreateVolumeRequest {
   rescueCount?:
     | number
     | undefined;
-  /** Sample pets in each rescue, 1 to 50. Defaults to 40. */
+  /** Sample pets in each rescue, 1 to 25. Defaults to 20. */
   petsPerRescue?: number | undefined;
 }
 
