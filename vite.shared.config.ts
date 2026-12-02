@@ -119,6 +119,15 @@ export function getAppAliases(appDir: string) {
 }
 
 /**
+ * Navigations the PWA service worker (client and rescue) must never answer with the cached app
+ * shell. Cloudflare Access finishes a staging sign-in by sending the browser through
+ * /cdn-cgi/access/authorized on every hostname of the application, starting with
+ * staging.adoptdontshop.app; a service worker that served index.html there stopped the sign-in,
+ * so a hostname with no Access cookie yet (staging-simulator, staging-mail) could never be reached.
+ */
+export const PWA_NAVIGATE_FALLBACK_DENYLIST: RegExp[] = [/^\/cdn-cgi\//];
+
+/**
  * Keeps a plugin's `transform` hook away from node_modules. Wrap `vanillaExtractPlugin()` with it:
  * vanilla-extract claims every `*.css.js` file, and a dependency that ships plain modules under
  * that name (@sentry/feedback 11 does) fails the build with "Invalid exports".
