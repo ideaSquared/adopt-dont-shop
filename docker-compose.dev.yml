@@ -67,6 +67,7 @@ x-dev-volumes: &dev-volumes
   - /app/node_modules
   - /app/apps/admin/node_modules
   - /app/apps/client/node_modules
+  - /app/apps/dev/node_modules
   - /app/apps/rescue/node_modules
   - /app/e2e/node_modules
   - /app/packages/authz/node_modules

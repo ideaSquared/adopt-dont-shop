@@ -183,6 +183,7 @@ The table lists the scripts each package defines.
 | --- | --- |
 | `@adopt-dont-shop/app.admin` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `preview`, `test`, `test:coverage`, `test:ui`, `test:watch`, `type-check` |
 | `@adopt-dont-shop/app.client` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `preview`, `test`, `test:coverage`, `test:ui`, `test:watch`, `type-check` |
+| `@adopt-dont-shop/app.dev` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `preview`, `test`, `test:coverage`, `test:ui`, `test:watch`, `type-check` |
 | `@adopt-dont-shop/app.rescue` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `preview`, `test`, `test:coverage`, `test:ui`, `test:watch`, `type-check` |
 | `@adopt-dont-shop/authz` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `test`, `test:coverage`, `test:watch`, `type-check` |
 | `@adopt-dont-shop/config-secrets` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `test`, `test:coverage`, `test:watch`, `type-check` |

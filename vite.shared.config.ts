@@ -206,3 +206,22 @@ export function getDevProxy(env: NodeJS.ProcessEnv): Record<string, ProxyOptions
     ])
   );
 }
+
+/**
+ * The dev server's proxy to the ops service's shared contract (`/ops/v1`), used by apps/dev
+ * to run the demo recipes.
+ *
+ * Default: the local ops service on 127.0.0.1:4100, which in dev (OPS_AUTH_MODE=local) accepts
+ * any bearer token. With DEV_OPS_TARGET and DEV_OPS_TOKEN set (`pnpm dev:web:staging`), a deployed
+ * environment and the developer's GitHub token. The token is added here, on the dev server, so it
+ * never reaches the browser.
+ */
+export function getOpsProxy(env: NodeJS.ProcessEnv): Record<string, ProxyOptions> {
+  return {
+    '/ops/v1': {
+      target: env.DEV_OPS_TARGET ?? 'http://127.0.0.1:4100',
+      changeOrigin: true,
+      headers: { authorization: `Bearer ${env.DEV_OPS_TOKEN ?? 'local-dev'}` },
+    },
+  };
+}

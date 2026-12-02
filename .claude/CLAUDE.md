@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Adopt Don't Shop is a Turborepo + pnpm monorepo: three React apps, a Fastify gateway, ten gRPC
+Adopt Don't Shop is a Turborepo + pnpm monorepo: three React apps (plus a local-only test-data app), a Fastify gateway, ten gRPC
 microservices, and shared packages. This file is the dispatcher. It holds the rules that apply
 everywhere and points at the skill or doc that holds the rest. Skills under `.claude/skills/` are
 normative and load on demand; package READMEs are code-verified; docs under `docs/` are
@@ -27,6 +27,7 @@ adopt-dont-shop/
 ├── apps/                    # React 19 + Vite frontends
 │   ├── admin/               #   app.admin  — admin dashboard        (port 3001)
 │   ├── client/              #   app.client — public adoption portal (port 3000)
+│   ├── dev/                 #   app.dev    — local test-data tool   (port 3003, never deployed)
 │   └── rescue/              #   app.rescue — rescue org portal      (port 3002)
 ├── services/                # Fastify gateway + gRPC microservices
 │   ├── gateway/             #   REST/WS edge on port 4000 — the only public HTTP surface
@@ -80,7 +81,7 @@ pnpm dev                     # everything via Turbo (apps + gateway + services)
 pnpm dev:apps                # frontend apps only
 
 # Frontend against staging (no Docker, no local backend; needs cloudflared)
-pnpm dev:web:staging         # all three apps; or name one: client | admin | rescue
+pnpm dev:web:staging         # all four apps; or name one: client | admin | rescue | dev
 
 # Quality
 pnpm ci:local:quick          # format:check + lint + type-check (what the pre-push hook runs)

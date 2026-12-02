@@ -1,0 +1,83 @@
+import { Alert, Badge, Spinner } from '@adopt-dont-shop/lib.components';
+import type { Catalog } from '@ideasquared/ops';
+
+import * as styles from './App.css';
+import { CreatedList } from './components/CreatedList';
+import { RecipeCard } from './components/RecipeCard';
+import { useCreatedRecords } from './hooks/useCreatedRecords';
+import { useCatalog } from './hooks/useOps';
+import { STAGING_INBOX_URL } from './utils/labels';
+
+const Recipes = ({ catalog }: { catalog: Catalog }) => {
+  const created = useCreatedRecords(catalog.environment);
+  // The recipes that make something; their delete commands run from the list below.
+  const recipes = catalog.commands.filter(
+    command => command.group === 'demo' && command.name.startsWith('create-')
+  );
+
+  return (
+    <>
+      <section aria-labelledby='recipes-title' className={styles.header}>
+        <h2 id='recipes-title' className={styles.sectionTitle}>
+          Recipes
+        </h2>
+        {recipes.length === 0 ? (
+          <p className={styles.muted}>
+            The ops service offers no demo recipes on {catalog.environment}. They exist only in dev
+            and staging.
+          </p>
+        ) : (
+          <ul className={styles.list}>
+            {recipes.map(command => (
+              <li key={command.id}>
+                <RecipeCard command={command} onCreated={created.add} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <CreatedList
+        environment={catalog.environment}
+        records={created.records}
+        onRemoved={created.remove}
+      />
+    </>
+  );
+};
+
+export const App = () => {
+  const catalog = useCatalog();
+
+  return (
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <div className={styles.titleRow}>
+          <h1 className={styles.title}>Test data</h1>
+          {catalog.data !== undefined && <Badge variant='info'>{catalog.data.environment}</Badge>}
+        </div>
+        <p className={styles.muted}>
+          Creates demo accounts with the ops service&apos;s recipes and signs you in as them.
+          Signing in replaces the session in every app open on this machine.
+        </p>
+        {catalog.data?.environment === 'staging' && (
+          <p className={styles.muted}>
+            Staging sends no real email: verification and invitation links are in the{' '}
+            <a href={STAGING_INBOX_URL} target='_blank' rel='noreferrer'>
+              staging inbox
+            </a>
+            .
+          </p>
+        )}
+      </header>
+
+      {catalog.isPending && <Spinner label='Loading recipes' />}
+      {catalog.isError && (
+        <Alert variant='error' title='Cannot reach the ops service'>
+          {catalog.error.message}. Locally it runs with <code>pnpm docker:dev</code>; for staging,
+          start this app with <code>pnpm dev:web:staging dev</code>.
+        </Alert>
+      )}
+      {catalog.data !== undefined && <Recipes catalog={catalog.data} />}
+    </main>
+  );
+};

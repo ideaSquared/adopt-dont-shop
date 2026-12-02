@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `pnpm dev:web:staging [client] [admin] [rescue]` — run the frontend apps on this machine
+ * `pnpm dev:web:staging [client] [admin] [rescue] [dev]` — run the frontend apps on this machine
  * against the staging backend. No Docker, no local gateway, services or database.
  *
  * Each app's Vite dev server proxies its backend calls to that app's staging hostname (see
@@ -8,7 +8,11 @@
  * first gets your Access token from `cloudflared`, opening the GitHub login in a browser when
  * there is no valid one. The token lasts 24 hours; rerun the script when it expires.
  *
- * With no arguments it starts all three apps.
+ * The dev app (apps/dev) also runs the ops service's demo recipes through staging-api's
+ * `/ops/v1`, which checks a GitHub token instead of the Access session: the script reads yours
+ * with `gh auth token` (you need the GitHub CLI, logged in with the `read:org` scope).
+ *
+ * With no arguments it starts all four apps.
  */
 import { spawn, spawnSync } from 'child_process';
 import { dirname, join } from 'path';
@@ -20,7 +24,10 @@ const STAGING_ORIGINS = {
   client: 'https://staging.adoptdontshop.app',
   admin: 'https://staging-admin.adoptdontshop.app',
   rescue: 'https://staging-rescue.adoptdontshop.app',
+  dev: 'https://staging.adoptdontshop.app',
 };
+
+const STAGING_OPS_ORIGIN = 'https://staging-api.adoptdontshop.app';
 
 export function resolveApps(names) {
   const unknown = names.filter(name => !(name in STAGING_ORIGINS));
@@ -39,13 +46,16 @@ export function resolveApps(names) {
 
 // The empty VITE_* values override .env, which points the apps straight at the local
 // gateway: empty means same origin, i.e. through the Vite proxy.
-export function childEnv(baseEnv, origin, token) {
+export function childEnv(baseEnv, app, accessToken, githubToken) {
   return {
     ...baseEnv,
     VITE_API_BASE_URL: '',
     VITE_WS_BASE_URL: '',
-    DEV_PROXY_TARGET: origin,
-    DEV_PROXY_ACCESS_TOKEN: token,
+    DEV_PROXY_TARGET: app.origin,
+    DEV_PROXY_ACCESS_TOKEN: accessToken,
+    ...(app.name === 'dev'
+      ? { DEV_OPS_TARGET: STAGING_OPS_ORIGIN, DEV_OPS_TOKEN: githubToken }
+      : {}),
   };
 }
 
@@ -81,6 +91,17 @@ function accessToken(origin) {
   return fresh.trim();
 }
 
+function githubToken() {
+  const result = spawnSync('gh', ['auth', 'token'], { encoding: 'utf8' });
+  const token = result.stdout?.trim() ?? '';
+  if (result.error || token === '') {
+    throw new Error(
+      'The dev app needs your GitHub token. Install the GitHub CLI and run `gh auth login` (with the read:org scope).'
+    );
+  }
+  return token;
+}
+
 function main() {
   const apps = resolveApps(process.argv.slice(2));
 
@@ -90,13 +111,15 @@ function main() {
     );
   }
 
+  const opsToken = apps.some(app => app.name === 'dev') ? githubToken() : undefined;
+
   const children = apps.map(app =>
     spawn('pnpm', ['--filter', app.pkg, 'dev'], {
       cwd: ROOT,
       stdio: 'inherit',
       // pnpm is a .cmd shim on Windows, which spawn only finds through a shell.
       shell: process.platform === 'win32',
-      env: childEnv(process.env, app.origin, accessToken(app.origin)),
+      env: childEnv(process.env, app, accessToken(app.origin), opsToken),
     })
   );
 

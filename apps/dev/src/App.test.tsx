@@ -1,0 +1,287 @@
+import type { Catalog, Command, InvokeRequest, InvokeResponse } from '@ideasquared/ops';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { App } from './App';
+import { opsService } from './services/opsService';
+import { signInService } from './services/signInService';
+import { renderWithProviders, screen, waitFor, within } from './test-utils/render';
+
+vi.mock('./services/opsService', () => ({
+  opsService: { catalog: vi.fn(), invoke: vi.fn() },
+}));
+vi.mock('./services/signInService', () => ({
+  signInService: { signIn: vi.fn() },
+}));
+
+const RESCUE_ID = '44444444-4444-4444-8444-444444444444';
+
+const command = (name: string, overrides: Partial<Command> = {}): Command => ({
+  id: `demo.${name}`,
+  group: 'demo',
+  name,
+  summary: `Summary of ${name}`,
+  kind: 'write',
+  fields: [],
+  dryRun: true,
+  ...overrides,
+});
+
+const catalog = (environment: string, commands: Command[]): Catalog => ({
+  version: 1,
+  product: 'adopt-dont-shop',
+  environment,
+  commands,
+});
+
+const STAGING = catalog('staging', [
+  command('create-kit'),
+  command('delete-kit'),
+  command('create-pets', {
+    fields: [{ name: 'rescueId', type: 'id', required: true, description: 'The rescue' }],
+  }),
+  command('get', { id: 'pets.get', group: 'pets', kind: 'read' }),
+]);
+
+const KIT = {
+  rescueId: RESCUE_ID,
+  rescueName: 'Demo rescue',
+  adopterUserId: 'u-adopter',
+  adopterEmail: 'demo-adopter@example.com',
+  adopterPassword: 'pw-adopter',
+  rescueOwnerUserId: 'u-owner',
+  rescueOwnerEmail: 'demo-owner@example.com',
+  rescueOwnerPassword: 'pw-owner',
+  adminUserId: 'u-admin',
+  adminEmail: 'demo-admin@example.com',
+  adminPassword: 'pw-admin',
+  moderatorUserId: 'u-moderator',
+  moderatorEmail: 'demo-moderator@example.com',
+  moderatorPassword: 'pw-moderator',
+};
+
+// The ops service as /ops/v1 answers: a preview returns the dry run, a run returns the result.
+const answer = (results: Record<string, unknown>) => async (request: InvokeRequest) =>
+  ({
+    command: request.command,
+    mode: request.mode,
+    result:
+      request.mode === 'preview'
+        ? {
+            dryRun: 'preview-only',
+            request: request.args,
+            response: null,
+            warnings: ['Creates real rows.'],
+          }
+        : results[request.command],
+  }) satisfies InvokeResponse;
+
+const invokeCalls = () => vi.mocked(opsService.invoke).mock.calls.map(([request]) => request);
+
+const createKit = async (user: ReturnType<typeof userEvent.setup>) => {
+  const card = await screen.findByRole('article', { name: 'Create kit' });
+  await user.click(within(card).getByRole('button', { name: 'Preview' }));
+  await user.click(await within(card).findByRole('button', { name: 'Create' }));
+  await within(card).findByRole('list', { name: 'Logins' });
+  return card;
+};
+
+beforeEach(() => {
+  window.localStorage.clear();
+  vi.mocked(opsService.catalog).mockResolvedValue(STAGING);
+  vi.mocked(opsService.invoke).mockImplementation(
+    answer({ 'demo.create-kit': KIT, 'demo.delete-kit': { rescueId: RESCUE_ID } })
+  );
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('recipes', () => {
+  it('lists the demo recipes that create something, for the environment the ops service is in', async () => {
+    renderWithProviders(<App />);
+
+    expect(await screen.findByRole('article', { name: 'Create kit' })).toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'Create pets' })).toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: 'Delete kit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: 'Get' })).not.toBeInTheDocument();
+    expect(screen.getByText('staging')).toBeInTheDocument();
+  });
+
+  it('links to the staging inbox, since staging sends no real email', async () => {
+    renderWithProviders(<App />);
+
+    expect(await screen.findByRole('link', { name: 'staging inbox' })).toHaveAttribute(
+      'href',
+      'https://staging-mail.adoptdontshop.app'
+    );
+  });
+
+  it('says so when the environment has no recipes', async () => {
+    vi.mocked(opsService.catalog).mockResolvedValue(catalog('prod', [command('get')]));
+    renderWithProviders(<App />);
+
+    expect(await screen.findByText(/offers no demo recipes on prod/)).toBeInTheDocument();
+  });
+
+  it('explains how to start the ops service when it cannot be reached', async () => {
+    vi.mocked(opsService.catalog).mockRejectedValue(new Error('HTTP 502: Bad Gateway'));
+    renderWithProviders(<App />);
+
+    expect(await screen.findByText('Cannot reach the ops service')).toBeInTheDocument();
+    expect(screen.getByText(/HTTP 502: Bad Gateway/)).toBeInTheDocument();
+  });
+});
+
+describe('creating', () => {
+  it('previews first, shows the warnings, and creates only when asked', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    const card = await screen.findByRole('article', { name: 'Create kit' });
+    await user.click(within(card).getByRole('button', { name: 'Preview' }));
+
+    expect(await within(card).findByText('Creates real rows.')).toBeInTheDocument();
+    expect(invokeCalls()).toEqual([{ command: 'demo.create-kit', args: {}, mode: 'preview' }]);
+
+    await user.click(within(card).getByRole('button', { name: 'Create' }));
+
+    await waitFor(() =>
+      expect(invokeCalls()).toContainEqual({ command: 'demo.create-kit', args: {}, mode: 'run' })
+    );
+  });
+
+  it('shows every login the recipe made, with its password', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    const card = await createKit(user);
+    const logins = within(card).getByRole('list', { name: 'Logins' });
+
+    expect(within(logins).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(logins).getByText('demo-owner@example.com')).toBeInTheDocument();
+    expect(within(logins).getByText('pw-owner')).toBeInTheDocument();
+    expect(within(card).getByText(RESCUE_ID)).toBeInTheDocument();
+  });
+
+  it('checks the fields before asking the ops service', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    const card = await screen.findByRole('article', { name: 'Create pets' });
+    await user.click(within(card).getByRole('button', { name: 'Preview' }));
+    expect(await within(card).findByText('Required')).toBeInTheDocument();
+
+    await user.type(within(card).getByLabelText(/Rescue id/), 'nope');
+    await user.click(within(card).getByRole('button', { name: 'Preview' }));
+    expect(await within(card).findByText('Must be a UUID')).toBeInTheDocument();
+    expect(opsService.invoke).not.toHaveBeenCalled();
+
+    await user.clear(within(card).getByLabelText(/Rescue id/));
+    await user.type(within(card).getByLabelText(/Rescue id/), RESCUE_ID);
+    await user.click(within(card).getByRole('button', { name: 'Preview' }));
+    await waitFor(() =>
+      expect(invokeCalls()).toEqual([
+        { command: 'demo.create-pets', args: { rescueId: RESCUE_ID }, mode: 'preview' },
+      ])
+    );
+  });
+
+  it("shows the ops service's reason when it refuses", async () => {
+    vi.mocked(opsService.invoke).mockRejectedValue(new Error('rescue is not verified'));
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    const card = await screen.findByRole('article', { name: 'Create kit' });
+    await user.click(within(card).getByRole('button', { name: 'Preview' }));
+
+    expect(await within(card).findByText('rescue is not verified')).toBeInTheDocument();
+  });
+});
+
+describe('signing in', () => {
+  const openTab = () => {
+    const tab = { location: { href: '' }, close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+    return tab;
+  };
+
+  it('signs in as the account and opens the app it belongs to', async () => {
+    vi.mocked(signInService.signIn).mockResolvedValue();
+    const tab = openTab();
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    const card = await createKit(user);
+    await user.click(within(card).getByRole('button', { name: 'Sign in to the rescue app' }));
+
+    expect(signInService.signIn).toHaveBeenCalledWith('demo-owner@example.com', 'pw-owner');
+    await waitFor(() => expect(tab.location.href).toBe('http://localhost:3002/'));
+  });
+
+  it('closes the tab it opened when the sign-in fails', async () => {
+    vi.mocked(signInService.signIn).mockRejectedValue(new Error('Invalid credentials'));
+    const tab = openTab();
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    const card = await createKit(user);
+    await user.click(within(card).getByRole('button', { name: 'Sign in to the client app' }));
+
+    await waitFor(() => expect(tab.close).toHaveBeenCalled());
+    expect(tab.location.href).toBe('');
+  });
+});
+
+describe('cleaning up', () => {
+  it('lists what this browser created and removes it with the matching delete command', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    await createKit(user);
+    const created = screen.getByRole('region', { name: 'Created from this browser on staging' });
+    expect(within(created).getByText('demo-admin@example.com')).toBeInTheDocument();
+
+    await user.click(within(created).getByRole('button', { name: 'Remove' }));
+
+    await waitFor(() =>
+      expect(invokeCalls()).toContainEqual({
+        command: 'demo.delete-kit',
+        args: { rescueId: RESCUE_ID, userIds: 'u-adopter,u-admin,u-moderator' },
+        mode: 'run',
+      })
+    );
+    expect(await within(created).findByText('Nothing yet.')).toBeInTheDocument();
+  });
+
+  it('remembers what was created after a reload, without the passwords', async () => {
+    const user = userEvent.setup();
+    const first = renderWithProviders(<App />);
+    await createKit(user);
+    first.unmount();
+
+    expect(window.localStorage.getItem('ads-dev:created:staging')).not.toContain('pw-');
+
+    renderWithProviders(<App />);
+    const created = await screen.findByRole('region', {
+      name: 'Created from this browser on staging',
+    });
+    expect(await within(created).findByText('demo-adopter@example.com')).toBeInTheDocument();
+  });
+
+  it('keeps the record when the delete command fails', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+    await createKit(user);
+    vi.mocked(opsService.invoke).mockRejectedValue(new Error('not a demo rescue'));
+
+    const created = screen.getByRole('region', { name: 'Created from this browser on staging' });
+    await user.click(within(created).getByRole('button', { name: 'Remove' }));
+
+    await waitFor(() =>
+      expect(within(created).getByRole('button', { name: 'Remove' })).toBeEnabled()
+    );
+    expect(within(created).getByText('demo-admin@example.com')).toBeInTheDocument();
+  });
+});

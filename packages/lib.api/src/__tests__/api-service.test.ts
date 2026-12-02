@@ -458,6 +458,22 @@ describe('ApiService', () => {
       await expect(apiService.get('/nonexistent')).rejects.toThrow('Resource not found');
     });
 
+    // The shared ops contract (`/ops/v1`) answers `{ error: { code, message } }`.
+    it('surfaces the message of an error object rather than "[object Object]"', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        statusText: 'Bad Request',
+        headers: new Headers(),
+        json: () =>
+          Promise.resolve({
+            error: { code: 'invalid_argument', message: 'rescueId is a UUID' },
+          }),
+      } as Response);
+
+      await expect(apiService.get('/ops/v1/catalog')).rejects.toThrow('rescueId is a UUID');
+    });
+
     it('should handle network errors', async () => {
       mockFetch.mockRejectedValueOnce(new Error('Network error'));
 
