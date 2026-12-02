@@ -44,7 +44,7 @@ const setup = (opts: HarnessOptions = {}) => {
     });
   const invoke = (command: string, args: object, mode: 'run' | 'preview', token = 'good') =>
     ops('POST', '/invoke', token, { command, args, mode });
-  return { ...h, ops, invoke };
+  return { ...h, ops, invoke, fetchCalls: fake.calls };
 };
 
 const userScript = () =>
@@ -82,6 +82,53 @@ describe('authorisation', () => {
   it('in local mode accepts any token, as local login does', async () => {
     const h = setup({ authMode: 'local' });
     expect((await h.ops('GET', '/catalog', 'gho_whatever')).statusCode).toBe(200);
+  });
+});
+
+describe('Cloudflare Access sign-in (the hosted simulator, staging only)', () => {
+  const ACCESS_SUBJECT = '33333333-3333-4333-8333-333333333333';
+  const GOOD_JWT = 'eyJhbGciOi.eyJzdWIiOi.Z29vZA';
+  const FORGED_JWT = 'eyJhbGciOi.eyJzdWIiOi.Zm9yZ2Vk';
+  // The verifier itself is covered in access.test.ts; here it only says which token Access signed.
+  const access = {
+    verify: async (token: string) => (token === GOOD_JWT ? { subject: ACCESS_SUBJECT } : null),
+  };
+  const staging = () =>
+    setup({ env: 'staging', access, grpc: () => PetsV1.UpdatePetStatusResponse.fromPartial({}) });
+
+  it('serves the catalog to a token Access signed', async () => {
+    expect((await staging().ops('GET', '/catalog', GOOD_JWT)).statusCode).toBe(200);
+  });
+
+  it('refuses a token Access did not sign, without asking GitHub', async () => {
+    const h = staging();
+    expect((await h.ops('GET', '/catalog', FORGED_JWT)).statusCode).toBe(401);
+    expect(h.fetchCalls).toHaveLength(0);
+  });
+
+  it('records the Access user id, not a name or email, as the operator of a write', async () => {
+    const h = staging();
+    const res = await h.invoke(
+      'pets.update-status',
+      { petId: PET_ID, toStatus: 'PET_STATUS_ADOPTED' },
+      'run',
+      GOOD_JWT
+    );
+    expect(res.statusCode).toBe(200);
+    const executed = h.store.accessLog.find(e => e.mode === 'execute');
+    expect(executed).toMatchObject({ rpc: 'pets.UpdateStatus', outcome: 'ok' });
+    const history = await h.store.listHistory(executed?.operatorId ?? '', 10);
+    expect(history.length).toBeGreaterThan(0);
+    expect(h.store.loginOf(executed?.operatorId ?? '')).toBe(ACCESS_SUBJECT);
+  });
+
+  it('still accepts a team member GitHub token alongside it', async () => {
+    expect((await staging().ops('GET', '/catalog', 'good')).statusCode).toBe(200);
+  });
+
+  it('treats a JWT as a GitHub token when Access sign-in is off', async () => {
+    const h = setup({ env: 'staging' });
+    expect((await h.ops('GET', '/catalog', GOOD_JWT)).statusCode).toBe(401);
   });
 });
 

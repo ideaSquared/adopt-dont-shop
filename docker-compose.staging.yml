@@ -686,6 +686,12 @@ services:
       OPS_GITHUB_ORG: ${OPS_GITHUB_ORG:-}
       OPS_GITHUB_TEAM: ${OPS_GITHUB_TEAM:-}
       OPS_SESSION_TTL_HOURS: ${OPS_SESSION_TTL_HOURS:-8}
+      # Cloudflare Access sign-in for /ops/v1, used by the hosted simulator
+      # (staging-simulator.adoptdontshop.app, ADR 0017 amendment 2026-12-02).
+      # Off until OPS_ACCESS_AUD (the ads-staging application's AUD tag, not a
+      # secret) is in the host .env; the service sets both or neither.
+      OPS_ACCESS_TEAM_DOMAIN: ${OPS_ACCESS_AUD:+ideasquared.cloudflareaccess.com}
+      OPS_ACCESS_AUD: ${OPS_ACCESS_AUD:-}
       # Break-glass unlock alerts go through ideasquared-bot's /alert endpoint,
       # signed with alert_secret. An empty secrets/alert_secret disables unlocks
       # (fail closed: no alert channel, no unlock).

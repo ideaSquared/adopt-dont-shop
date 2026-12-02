@@ -12,6 +12,7 @@ import {
   runServiceShutdown,
 } from '@adopt-dont-shop/service-bootstrap';
 
+import { createAccessVerifier } from './access.js';
 import { createAuthService } from './auth.js';
 import { loadConfig } from './config.js';
 import { createGithubClient } from './github.js';
@@ -87,6 +88,10 @@ const main = async (): Promise<void> => {
         store,
         invoke,
         github,
+        access:
+          config.access === null
+            ? null
+            : createAccessVerifier({ fetchFn: fetch, ...config.access, now }),
         fetchFn: fetch,
         now,
         logger,
@@ -100,6 +105,7 @@ const main = async (): Promise<void> => {
       host: config.host,
       opsEnv: config.env,
       authMode: config.authMode,
+      accessSignIn: config.access !== null,
       unlocksEnabled:
         config.env === 'dev' || (config.alertUrl !== undefined && config.alertSecret !== undefined),
     });

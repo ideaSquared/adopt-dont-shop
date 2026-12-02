@@ -25,6 +25,7 @@ import { createInvokeService } from './invoke.js';
 import { createMethodResolver, type GrpcCall, type GrpcResult } from './proto-methods.js';
 import { createServer } from './server.js';
 import { createSharedOpsHandler } from './shared-ops.js';
+import type { AccessVerifier } from './access.js';
 import type {
   HistoryRecord,
   OperatorRecord,
@@ -47,6 +48,7 @@ export type FakeStore = OpsStore & {
   accessLog: ChainedEntry[];
   plans: Map<string, PlanRecord>;
   unlocks: UnlockRecord[];
+  loginOf: (operatorId: string) => string | undefined;
 };
 
 export const makeFakeStore = (): FakeStore => {
@@ -63,6 +65,7 @@ export const makeFakeStore = (): FakeStore => {
     accessLog,
     plans,
     unlocks,
+    loginOf: operatorId => operators.get(operatorId)?.login,
     async upsertGithubOperator(input) {
       const existing = githubIds.get(input.githubId);
       const record = { operatorId: existing ?? randomUUID(), login: input.login, name: input.name };
@@ -230,6 +233,7 @@ export type HarnessOptions = {
   grpc?: GrpcScript;
   honourDryRun?: boolean;
   clock?: { now: Date };
+  access?: AccessVerifier;
 };
 
 export const makeHarness = (opts: HarnessOptions = {}) => {
@@ -277,6 +281,7 @@ export const makeHarness = (opts: HarnessOptions = {}) => {
     store,
     invoke,
     github,
+    access: opts.access ?? null,
     fetchFn,
     now,
     logger: SILENT_LOGGER,

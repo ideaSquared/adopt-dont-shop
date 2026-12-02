@@ -14,6 +14,7 @@ export const LOG_FIELDS = [
   'subjectType',
   'opsEnv',
   'authMode',
+  'accessSignIn',
   'unlocksEnabled',
 ] as const;
 

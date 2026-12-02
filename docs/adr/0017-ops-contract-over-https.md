@@ -49,3 +49,13 @@ Worker, gated only by GitHub team membership. Agent Idea's logs work the same wa
 - `demo.latest-email` stays out: its only input is an email address, and this API takes no personal data in a request.
 - A repeated string field is offered as one comma-separated string, because the contract has no list type. Today that is only `demo.delete-kit`'s `userIds`.
 - New exposure: a GitHub token in the team can create staging accounts, including a demo admin and moderator, without SSH. The same token could already run every other staging write, and the team check, audit trail and rate limit are unchanged.
+
+## Amendment 2026-12-02: Cloudflare Access sign-in for the hosted simulator (staging only)
+
+The demo recipes are now also run from a hosted copy of `apps/dev`, the simulator, at `staging-simulator.adoptdontshop.app`, so a team member can create staging test data from a browser with no local setup. A static page cannot hold a GitHub token safely, so on staging `/ops/v1` also accepts the token Cloudflare Access signs for a signed-in user.
+
+- nginx on the simulator host forwards the `Cf-Access-Jwt-Assertion` header to `/ops/v1` as the bearer token. `service-ops` verifies it (`services/ops/src/access.ts`): RS256 against the team's published keys, issuer `https://ideasquared.cloudflareaccess.com`, the `ads-staging` application's AUD tag, and expiry. A token that fails any check is `unauthenticated`; GitHub is not asked.
+- The team check is the Access application's policy (GitHub team `AdoptDontShop`), not a GitHub API call. A valid token for that application means Access admitted a team member.
+- The operator is recorded by the token's `sub`, the Access user id (a UUID; Zero Trust → Users maps it to a person), never by name or email.
+- Staging only. `loadConfig` refuses `OPS_ACCESS_TEAM_DOMAIN` / `OPS_ACCESS_AUD` with any other `OPS_ENV`, so an Access session cannot reach production through this path. With `OPS_ACCESS_AUD` unset it is off, and `/ops/v1` behaves as before.
+- New exposure: anyone holding a valid Access session for `ads-staging` (a team member's browser) can run every staging write `/ops/v1` offers, not only the demo recipes. That is the same reach a team member's GitHub token already has on staging. The audit trail and rate limit are unchanged.
