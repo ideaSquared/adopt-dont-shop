@@ -367,6 +367,37 @@ describe('registerAuthenticate — rescueId enrichment (ADS-863)', () => {
     }
   });
 
+  it('stamps the role and resolves x-rescue-id for a rescue volunteer, so rescue-scoped checks work for them', async () => {
+    const { client, validateMock } = makeAuthClient();
+    validateMock.mockResolvedValueOnce({
+      principal: {
+        userId: 'usr-volunteer',
+        roles: [AuthV1.UserRole.USER_ROLE_RESCUE_VOLUNTEER],
+        permissions: ['pets.read'],
+        rescueId: '',
+      },
+      expiresAt: '2026-06-05T18:30:00Z',
+    });
+    const { client: rescueClient, mock } = makeRescueClient(async () => ({
+      staffMember: { rescueId: 'rsc-volunteer' },
+    }));
+    const app = await makeApp(client, undefined, rescueClient);
+    try {
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/echo',
+        headers: { authorization: 'Bearer good.token' },
+      });
+      expect(res.statusCode).toBe(200);
+      const body = res.json() as { roles: string | null; rescueId: string | null };
+      expect(body.roles).toBe('rescue_volunteer');
+      expect(body.rescueId).toBe('rsc-volunteer');
+      expect(mock).toHaveBeenCalledTimes(1);
+    } finally {
+      await app.close();
+    }
+  });
+
   it('does not call the rescue service for a non-rescue principal', async () => {
     const { client, validateMock } = makeAuthClient();
     validateMock.mockResolvedValueOnce({
