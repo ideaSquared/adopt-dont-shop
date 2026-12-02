@@ -2,7 +2,7 @@ import { Button, toast } from '@adopt-dont-shop/lib.components';
 
 import { useSignIn } from '../hooks/useSignIn';
 import * as styles from '../App.css';
-import { APP_LABEL, appUrl, humanise } from '../utils/labels';
+import { APP_LABEL, appUrl, humanise, isHostedSimulator, stagingLoginUrl } from '../utils/labels';
 import type { AppName, Login } from '../utils/logins';
 
 const copy = (text: string, what: string) => {
@@ -38,6 +38,14 @@ export const LoginList = ({ logins }: LoginListProps) => {
     );
   };
 
+  // Hosted on staging: hand over the password and open the app's sign-in page (see labels.ts).
+  const handleOpenSignIn = (login: Login, app: AppName) => {
+    window.open(stagingLoginUrl(app), '_blank', 'noopener');
+    copy(login.password, 'Password');
+  };
+
+  const hosted = isHostedSimulator(window.location);
+
   return (
     <ul className={styles.list} aria-label='Logins'>
       {logins.map(login => (
@@ -50,7 +58,12 @@ export const LoginList = ({ logins }: LoginListProps) => {
             <dd className={styles.code}>{login.password}</dd>
           </dl>
           <div className={styles.actions}>
-            {login.app !== null && (
+            {login.app !== null && hosted && (
+              <Button onClick={() => login.app !== null && handleOpenSignIn(login, login.app)}>
+                Copy password and open {APP_LABEL[login.app]}
+              </Button>
+            )}
+            {login.app !== null && !hosted && (
               <Button
                 isLoading={signIn.isPending && signIn.variables?.email === login.email}
                 onClick={() => login.app !== null && handleSignIn(login, login.app)}
