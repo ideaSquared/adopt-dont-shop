@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-import { ADMIN_USERS_DEACTIVATE, ADMIN_USERS_UPDATE } from '@adopt-dont-shop/lib.types';
+import { ADMIN_USERS_DEACTIVATE } from '@adopt-dont-shop/lib.types';
 
-import { createDemoAdopter, withAccountHint, type DemoAdopter } from './demo-accounts.js';
+import { createDemoAccountWithRole, createDemoAdopter } from './demo-accounts.js';
 import { createDemoRescue, deleteDemoRescue, str } from './demo-rescue.js';
 import { OpsError } from './errors.js';
 import type { CallDownstream, JsonObject } from './registry.js';
@@ -66,24 +66,6 @@ const withKitCleanup = async <T>(
   }
 };
 
-const createElevatedAccount = async (
-  call: CallDownstream,
-  lastName: string,
-  userType: 'USER_ROLE_ADMIN' | 'USER_ROLE_MODERATOR'
-): Promise<DemoAdopter> => {
-  const account = await createDemoAdopter(call, { lastName });
-  try {
-    await call(
-      'auth.AdminUpdateUser',
-      { userId: account.userId, userType },
-      { permissions: [ADMIN_USERS_UPDATE], superAdminOverUserId: account.userId }
-    );
-  } catch (err) {
-    throw withAccountHint(account.userId, account.email, err);
-  }
-  return account;
-};
-
 export const createDemoKit = async (
   request: JsonObject,
   call: CallDownstream
@@ -94,10 +76,10 @@ export const createDemoKit = async (
 
   const adopter = await withKitCleanup(rescueId, [], () => createDemoAdopter(call));
   const admin = await withKitCleanup(rescueId, [adopter.userId], () =>
-    createElevatedAccount(call, 'Admin', 'USER_ROLE_ADMIN')
+    createDemoAccountWithRole(call, 'Admin', 'USER_ROLE_ADMIN')
   );
   const moderator = await withKitCleanup(rescueId, [adopter.userId, admin.userId], () =>
-    createElevatedAccount(call, 'Moderator', 'USER_ROLE_MODERATOR')
+    createDemoAccountWithRole(call, 'Moderator', 'USER_ROLE_MODERATOR')
   );
 
   return {

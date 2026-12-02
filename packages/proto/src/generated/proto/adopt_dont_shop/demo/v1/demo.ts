@@ -86,6 +86,89 @@ export function demoAdopterStateToJSON(object: DemoAdopterState): string {
   }
 }
 
+/** The platform role a CreateStaff login gets. */
+export enum DemoStaffRole {
+  DEMO_STAFF_ROLE_UNSPECIFIED = 0,
+  DEMO_STAFF_ROLE_ADMIN = 1,
+  DEMO_STAFF_ROLE_MODERATOR = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function demoStaffRoleFromJSON(object: any): DemoStaffRole {
+  switch (object) {
+    case 0:
+    case "DEMO_STAFF_ROLE_UNSPECIFIED":
+      return DemoStaffRole.DEMO_STAFF_ROLE_UNSPECIFIED;
+    case 1:
+    case "DEMO_STAFF_ROLE_ADMIN":
+      return DemoStaffRole.DEMO_STAFF_ROLE_ADMIN;
+    case 2:
+    case "DEMO_STAFF_ROLE_MODERATOR":
+      return DemoStaffRole.DEMO_STAFF_ROLE_MODERATOR;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return DemoStaffRole.UNRECOGNIZED;
+  }
+}
+
+export function demoStaffRoleToJSON(object: DemoStaffRole): string {
+  switch (object) {
+    case DemoStaffRole.DEMO_STAFF_ROLE_UNSPECIFIED:
+      return "DEMO_STAFF_ROLE_UNSPECIFIED";
+    case DemoStaffRole.DEMO_STAFF_ROLE_ADMIN:
+      return "DEMO_STAFF_ROLE_ADMIN";
+    case DemoStaffRole.DEMO_STAFF_ROLE_MODERATOR:
+      return "DEMO_STAFF_ROLE_MODERATOR";
+    case DemoStaffRole.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/**
+ * The rescue-level role a CreateRescueStaff login gets: rescue_staff, or the
+ * read-only rescue_volunteer.
+ */
+export enum DemoRescueStaffRole {
+  DEMO_RESCUE_STAFF_ROLE_UNSPECIFIED = 0,
+  DEMO_RESCUE_STAFF_ROLE_STAFF = 1,
+  DEMO_RESCUE_STAFF_ROLE_VOLUNTEER = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function demoRescueStaffRoleFromJSON(object: any): DemoRescueStaffRole {
+  switch (object) {
+    case 0:
+    case "DEMO_RESCUE_STAFF_ROLE_UNSPECIFIED":
+      return DemoRescueStaffRole.DEMO_RESCUE_STAFF_ROLE_UNSPECIFIED;
+    case 1:
+    case "DEMO_RESCUE_STAFF_ROLE_STAFF":
+      return DemoRescueStaffRole.DEMO_RESCUE_STAFF_ROLE_STAFF;
+    case 2:
+    case "DEMO_RESCUE_STAFF_ROLE_VOLUNTEER":
+      return DemoRescueStaffRole.DEMO_RESCUE_STAFF_ROLE_VOLUNTEER;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return DemoRescueStaffRole.UNRECOGNIZED;
+  }
+}
+
+export function demoRescueStaffRoleToJSON(object: DemoRescueStaffRole): string {
+  switch (object) {
+    case DemoRescueStaffRole.DEMO_RESCUE_STAFF_ROLE_UNSPECIFIED:
+      return "DEMO_RESCUE_STAFF_ROLE_UNSPECIFIED";
+    case DemoRescueStaffRole.DEMO_RESCUE_STAFF_ROLE_STAFF:
+      return "DEMO_RESCUE_STAFF_ROLE_STAFF";
+    case DemoRescueStaffRole.DEMO_RESCUE_STAFF_ROLE_VOLUNTEER:
+      return "DEMO_RESCUE_STAFF_ROLE_VOLUNTEER";
+    case DemoRescueStaffRole.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export interface CreateRescueRequest {
   /** Rescue name. Defaults to "Demo Rescue <short id>". */
   name?:
@@ -275,6 +358,85 @@ export interface DeleteEngagedAdopterResponse {
   removedFavouriteCount: number;
 }
 
+export interface CreateConversationRequest {
+  /** The rescue the conversation is with. Its first available pet is the topic. */
+  rescueId: string;
+  /** Messages to post, alternating adopter then rescue, 1 to 10. Defaults to 4. */
+  messageCount?: number | undefined;
+}
+
+export interface CreateConversationResponse {
+  conversationId: string;
+  adopterUserId: string;
+  /** A generated demo-<id>@example.com address, not a real person's. */
+  adopterEmail: string;
+  /**
+   * The adopter's generated password. service.ops shows it once, in the
+   * execute result only.
+   */
+  adopterPassword: string;
+  petId: string;
+  messageCount: number;
+  /** Where to look and what to do next. */
+  nextSteps: string;
+}
+
+export interface DeleteConversationRequest {
+  conversationId: string;
+  /**
+   * The rescue the conversation is with. Needed because the chat service only
+   * shows a pet enquiry to staff scoped to its rescue.
+   */
+  rescueId: string;
+}
+
+export interface DeleteConversationResponse {
+  conversationId: string;
+  /** "deleted": the chat is soft-deleted, so it disappears for everyone. */
+  action: string;
+  deactivatedUserIds: string[];
+}
+
+export interface CreateReportsRequest {
+  /** A verified rescue whose pets (and the rescue itself) get reported. */
+  rescueId: string;
+  /**
+   * Reports to file, 1 to 10. Defaults to 3. Capped at the rescue's available
+   * pets plus the rescue itself, because one reporter can only have one open
+   * report per target.
+   */
+  count?: number | undefined;
+}
+
+export interface CreateReportsResponse {
+  rescueId: string;
+  reporterUserId: string;
+  /** A generated demo-<id>@example.com address, not a real person's. */
+  reporterEmail: string;
+  /**
+   * The reporter's generated password. service.ops shows it once, in the
+   * execute result only.
+   */
+  reporterPassword: string;
+  reportIds: string[];
+  /** Where to look and what to do next, including the delete-reports command. */
+  nextSteps: string;
+}
+
+export interface DeleteReportsRequest {
+  /** The demo reporter CreateReports returned. */
+  reporterUserId: string;
+  /** The reports CreateReports returned for that reporter. */
+  reportIds: string[];
+}
+
+export interface DeleteReportsResponse {
+  reporterUserId: string;
+  /** Reports this call dismissed; reports already closed are left as they are. */
+  dismissedReportIds: string[];
+  deactivatedUserIds: string[];
+}
+
 export interface CreateKitRequest {
 }
 
@@ -316,6 +478,42 @@ export interface DeleteKitResponse {
   deactivatedUserIds: string[];
 }
 
+export interface CreateVolumeRequest {
+  /** Rescues to create, 1 to 10. Defaults to 3. */
+  rescueCount?:
+    | number
+    | undefined;
+  /** Sample pets in each rescue, 1 to 25. Defaults to 20. */
+  petsPerRescue?: number | undefined;
+}
+
+export interface CreateVolumeResponse {
+  /** Every rescue's id, comma-separated, so one value feeds delete-volume. */
+  rescueIds: string;
+  rescueCount: number;
+  petCount: number;
+  /**
+   * The first rescue's owner login only. A generated demo-<id>@example.com
+   * address, not a real person's; service.ops shows both once, in the execute
+   * result only.
+   */
+  ownerEmail: string;
+  ownerPassword: string;
+  /** Where to sign in and the delete-volume command that removes it all. */
+  nextSteps: string;
+}
+
+export interface DeleteVolumeRequest {
+  /** The rescues CreateVolume made, 1 to 10. */
+  rescueIds: string[];
+}
+
+export interface DeleteVolumeResponse {
+  rescueIds: string[];
+  deletedPetCount: number;
+  deactivatedUserCount: number;
+}
+
 export interface LatestEmailRequest {
   /** The address the email was for. */
   toEmail: string;
@@ -330,6 +528,77 @@ export interface LatestEmailResponse {
   links: string[];
   /** ISO 8601: check it is the email you just triggered. */
   queuedAt: string;
+}
+
+export interface CreateStaffRequest {
+  /** Required: the platform role the login gets. */
+  role: DemoStaffRole;
+}
+
+export interface CreateStaffResponse {
+  /**
+   * Only the fields for the requested role are set. Every email is a
+   * generated demo-<id>@example.com address, not a real person's. service.ops
+   * shows the password once, in the execute result only.
+   */
+  adminUserId?: string | undefined;
+  adminEmail?: string | undefined;
+  adminPassword?: string | undefined;
+  moderatorUserId?: string | undefined;
+  moderatorEmail?: string | undefined;
+  moderatorPassword?:
+    | string
+    | undefined;
+  /** Where to sign in and the delete-staff command that removes the login. */
+  nextSteps: string;
+}
+
+export interface DeleteStaffRequest {
+  userId: string;
+}
+
+export interface DeleteStaffResponse {
+  userId: string;
+  /** The status the account was left in: "deactivated". */
+  status: string;
+}
+
+export interface CreateRescueStaffRequest {
+  /** A demo rescue (one whose staff are all demo accounts). */
+  rescueId: string;
+  /** Defaults to staff. */
+  role?: DemoRescueStaffRole | undefined;
+}
+
+export interface CreateRescueStaffResponse {
+  rescueId: string;
+  /**
+   * Only the fields for the role the login got are set. The email is a
+   * generated demo-<id>@example.com address, not a real person's. service.ops
+   * shows the password once, in the execute result only.
+   */
+  rescueStaffUserId?: string | undefined;
+  rescueStaffEmail?: string | undefined;
+  rescueStaffPassword?: string | undefined;
+  rescueVolunteerUserId?: string | undefined;
+  rescueVolunteerEmail?: string | undefined;
+  rescueVolunteerPassword?:
+    | string
+    | undefined;
+  /** Where to sign in and the delete-rescue-staff command that removes the login. */
+  nextSteps: string;
+}
+
+export interface DeleteRescueStaffRequest {
+  rescueId: string;
+  userId: string;
+}
+
+export interface DeleteRescueStaffResponse {
+  rescueId: string;
+  userId: string;
+  /** The status the account was left in: "deactivated". */
+  status: string;
 }
 
 export interface CreateNotificationsRequest {
@@ -2620,6 +2889,970 @@ export const DeleteEngagedAdopterResponse: MessageFns<DeleteEngagedAdopterRespon
   },
 };
 
+function createBaseCreateConversationRequest(): CreateConversationRequest {
+  return { rescueId: "", messageCount: undefined };
+}
+
+export const CreateConversationRequest: MessageFns<CreateConversationRequest> = {
+  encode(message: CreateConversationRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.messageCount !== undefined) {
+      writer.uint32(16).uint32(message.messageCount);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateConversationRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateConversationRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.messageCount = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateConversationRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      messageCount: isSet(object.messageCount)
+        ? globalThis.Number(object.messageCount)
+        : isSet(object.message_count)
+        ? globalThis.Number(object.message_count)
+        : undefined,
+    };
+  },
+
+  toJSON(message: CreateConversationRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.messageCount !== undefined) {
+      obj.messageCount = Math.round(message.messageCount);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateConversationRequest>, I>>(base?: I): CreateConversationRequest {
+    return CreateConversationRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateConversationRequest>, I>>(object: I): CreateConversationRequest {
+    const message = createBaseCreateConversationRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.messageCount = object.messageCount ?? undefined;
+    return message;
+  },
+};
+
+function createBaseCreateConversationResponse(): CreateConversationResponse {
+  return {
+    conversationId: "",
+    adopterUserId: "",
+    adopterEmail: "",
+    adopterPassword: "",
+    petId: "",
+    messageCount: 0,
+    nextSteps: "",
+  };
+}
+
+export const CreateConversationResponse: MessageFns<CreateConversationResponse> = {
+  encode(message: CreateConversationResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.conversationId !== "") {
+      writer.uint32(10).string(message.conversationId);
+    }
+    if (message.adopterUserId !== "") {
+      writer.uint32(18).string(message.adopterUserId);
+    }
+    if (message.adopterEmail !== "") {
+      writer.uint32(26).string(message.adopterEmail);
+    }
+    if (message.adopterPassword !== "") {
+      writer.uint32(34).string(message.adopterPassword);
+    }
+    if (message.petId !== "") {
+      writer.uint32(42).string(message.petId);
+    }
+    if (message.messageCount !== 0) {
+      writer.uint32(48).uint32(message.messageCount);
+    }
+    if (message.nextSteps !== "") {
+      writer.uint32(58).string(message.nextSteps);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateConversationResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateConversationResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.conversationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.adopterUserId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.adopterEmail = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.adopterPassword = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.petId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.messageCount = reader.uint32();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.nextSteps = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateConversationResponse {
+    return {
+      conversationId: isSet(object.conversationId)
+        ? globalThis.String(object.conversationId)
+        : isSet(object.conversation_id)
+        ? globalThis.String(object.conversation_id)
+        : "",
+      adopterUserId: isSet(object.adopterUserId)
+        ? globalThis.String(object.adopterUserId)
+        : isSet(object.adopter_user_id)
+        ? globalThis.String(object.adopter_user_id)
+        : "",
+      adopterEmail: isSet(object.adopterEmail)
+        ? globalThis.String(object.adopterEmail)
+        : isSet(object.adopter_email)
+        ? globalThis.String(object.adopter_email)
+        : "",
+      adopterPassword: isSet(object.adopterPassword)
+        ? globalThis.String(object.adopterPassword)
+        : isSet(object.adopter_password)
+        ? globalThis.String(object.adopter_password)
+        : "",
+      petId: isSet(object.petId)
+        ? globalThis.String(object.petId)
+        : isSet(object.pet_id)
+        ? globalThis.String(object.pet_id)
+        : "",
+      messageCount: isSet(object.messageCount)
+        ? globalThis.Number(object.messageCount)
+        : isSet(object.message_count)
+        ? globalThis.Number(object.message_count)
+        : 0,
+      nextSteps: isSet(object.nextSteps)
+        ? globalThis.String(object.nextSteps)
+        : isSet(object.next_steps)
+        ? globalThis.String(object.next_steps)
+        : "",
+    };
+  },
+
+  toJSON(message: CreateConversationResponse): unknown {
+    const obj: any = {};
+    if (message.conversationId !== "") {
+      obj.conversationId = message.conversationId;
+    }
+    if (message.adopterUserId !== "") {
+      obj.adopterUserId = message.adopterUserId;
+    }
+    if (message.adopterEmail !== "") {
+      obj.adopterEmail = message.adopterEmail;
+    }
+    if (message.adopterPassword !== "") {
+      obj.adopterPassword = message.adopterPassword;
+    }
+    if (message.petId !== "") {
+      obj.petId = message.petId;
+    }
+    if (message.messageCount !== 0) {
+      obj.messageCount = Math.round(message.messageCount);
+    }
+    if (message.nextSteps !== "") {
+      obj.nextSteps = message.nextSteps;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateConversationResponse>, I>>(base?: I): CreateConversationResponse {
+    return CreateConversationResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateConversationResponse>, I>>(object: I): CreateConversationResponse {
+    const message = createBaseCreateConversationResponse();
+    message.conversationId = object.conversationId ?? "";
+    message.adopterUserId = object.adopterUserId ?? "";
+    message.adopterEmail = object.adopterEmail ?? "";
+    message.adopterPassword = object.adopterPassword ?? "";
+    message.petId = object.petId ?? "";
+    message.messageCount = object.messageCount ?? 0;
+    message.nextSteps = object.nextSteps ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteConversationRequest(): DeleteConversationRequest {
+  return { conversationId: "", rescueId: "" };
+}
+
+export const DeleteConversationRequest: MessageFns<DeleteConversationRequest> = {
+  encode(message: DeleteConversationRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.conversationId !== "") {
+      writer.uint32(10).string(message.conversationId);
+    }
+    if (message.rescueId !== "") {
+      writer.uint32(18).string(message.rescueId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteConversationRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteConversationRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.conversationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteConversationRequest {
+    return {
+      conversationId: isSet(object.conversationId)
+        ? globalThis.String(object.conversationId)
+        : isSet(object.conversation_id)
+        ? globalThis.String(object.conversation_id)
+        : "",
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DeleteConversationRequest): unknown {
+    const obj: any = {};
+    if (message.conversationId !== "") {
+      obj.conversationId = message.conversationId;
+    }
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteConversationRequest>, I>>(base?: I): DeleteConversationRequest {
+    return DeleteConversationRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteConversationRequest>, I>>(object: I): DeleteConversationRequest {
+    const message = createBaseDeleteConversationRequest();
+    message.conversationId = object.conversationId ?? "";
+    message.rescueId = object.rescueId ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteConversationResponse(): DeleteConversationResponse {
+  return { conversationId: "", action: "", deactivatedUserIds: [] };
+}
+
+export const DeleteConversationResponse: MessageFns<DeleteConversationResponse> = {
+  encode(message: DeleteConversationResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.conversationId !== "") {
+      writer.uint32(10).string(message.conversationId);
+    }
+    if (message.action !== "") {
+      writer.uint32(18).string(message.action);
+    }
+    for (const v of message.deactivatedUserIds) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteConversationResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteConversationResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.conversationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.action = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.deactivatedUserIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteConversationResponse {
+    return {
+      conversationId: isSet(object.conversationId)
+        ? globalThis.String(object.conversationId)
+        : isSet(object.conversation_id)
+        ? globalThis.String(object.conversation_id)
+        : "",
+      action: isSet(object.action) ? globalThis.String(object.action) : "",
+      deactivatedUserIds: globalThis.Array.isArray(object?.deactivatedUserIds)
+        ? object.deactivatedUserIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.deactivated_user_ids)
+        ? object.deactivated_user_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: DeleteConversationResponse): unknown {
+    const obj: any = {};
+    if (message.conversationId !== "") {
+      obj.conversationId = message.conversationId;
+    }
+    if (message.action !== "") {
+      obj.action = message.action;
+    }
+    if (message.deactivatedUserIds?.length) {
+      obj.deactivatedUserIds = message.deactivatedUserIds;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteConversationResponse>, I>>(base?: I): DeleteConversationResponse {
+    return DeleteConversationResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteConversationResponse>, I>>(object: I): DeleteConversationResponse {
+    const message = createBaseDeleteConversationResponse();
+    message.conversationId = object.conversationId ?? "";
+    message.action = object.action ?? "";
+    message.deactivatedUserIds = object.deactivatedUserIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseCreateReportsRequest(): CreateReportsRequest {
+  return { rescueId: "", count: undefined };
+}
+
+export const CreateReportsRequest: MessageFns<CreateReportsRequest> = {
+  encode(message: CreateReportsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.count !== undefined) {
+      writer.uint32(16).uint32(message.count);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateReportsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateReportsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.count = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateReportsRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      count: isSet(object.count) ? globalThis.Number(object.count) : undefined,
+    };
+  },
+
+  toJSON(message: CreateReportsRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.count !== undefined) {
+      obj.count = Math.round(message.count);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateReportsRequest>, I>>(base?: I): CreateReportsRequest {
+    return CreateReportsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateReportsRequest>, I>>(object: I): CreateReportsRequest {
+    const message = createBaseCreateReportsRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.count = object.count ?? undefined;
+    return message;
+  },
+};
+
+function createBaseCreateReportsResponse(): CreateReportsResponse {
+  return { rescueId: "", reporterUserId: "", reporterEmail: "", reporterPassword: "", reportIds: [], nextSteps: "" };
+}
+
+export const CreateReportsResponse: MessageFns<CreateReportsResponse> = {
+  encode(message: CreateReportsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.reporterUserId !== "") {
+      writer.uint32(18).string(message.reporterUserId);
+    }
+    if (message.reporterEmail !== "") {
+      writer.uint32(26).string(message.reporterEmail);
+    }
+    if (message.reporterPassword !== "") {
+      writer.uint32(34).string(message.reporterPassword);
+    }
+    for (const v of message.reportIds) {
+      writer.uint32(42).string(v!);
+    }
+    if (message.nextSteps !== "") {
+      writer.uint32(50).string(message.nextSteps);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateReportsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateReportsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.reporterUserId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.reporterEmail = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.reporterPassword = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.reportIds.push(reader.string());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.nextSteps = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateReportsResponse {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      reporterUserId: isSet(object.reporterUserId)
+        ? globalThis.String(object.reporterUserId)
+        : isSet(object.reporter_user_id)
+        ? globalThis.String(object.reporter_user_id)
+        : "",
+      reporterEmail: isSet(object.reporterEmail)
+        ? globalThis.String(object.reporterEmail)
+        : isSet(object.reporter_email)
+        ? globalThis.String(object.reporter_email)
+        : "",
+      reporterPassword: isSet(object.reporterPassword)
+        ? globalThis.String(object.reporterPassword)
+        : isSet(object.reporter_password)
+        ? globalThis.String(object.reporter_password)
+        : "",
+      reportIds: globalThis.Array.isArray(object?.reportIds)
+        ? object.reportIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.report_ids)
+        ? object.report_ids.map((e: any) => globalThis.String(e))
+        : [],
+      nextSteps: isSet(object.nextSteps)
+        ? globalThis.String(object.nextSteps)
+        : isSet(object.next_steps)
+        ? globalThis.String(object.next_steps)
+        : "",
+    };
+  },
+
+  toJSON(message: CreateReportsResponse): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.reporterUserId !== "") {
+      obj.reporterUserId = message.reporterUserId;
+    }
+    if (message.reporterEmail !== "") {
+      obj.reporterEmail = message.reporterEmail;
+    }
+    if (message.reporterPassword !== "") {
+      obj.reporterPassword = message.reporterPassword;
+    }
+    if (message.reportIds?.length) {
+      obj.reportIds = message.reportIds;
+    }
+    if (message.nextSteps !== "") {
+      obj.nextSteps = message.nextSteps;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateReportsResponse>, I>>(base?: I): CreateReportsResponse {
+    return CreateReportsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateReportsResponse>, I>>(object: I): CreateReportsResponse {
+    const message = createBaseCreateReportsResponse();
+    message.rescueId = object.rescueId ?? "";
+    message.reporterUserId = object.reporterUserId ?? "";
+    message.reporterEmail = object.reporterEmail ?? "";
+    message.reporterPassword = object.reporterPassword ?? "";
+    message.reportIds = object.reportIds?.map((e) => e) || [];
+    message.nextSteps = object.nextSteps ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteReportsRequest(): DeleteReportsRequest {
+  return { reporterUserId: "", reportIds: [] };
+}
+
+export const DeleteReportsRequest: MessageFns<DeleteReportsRequest> = {
+  encode(message: DeleteReportsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.reporterUserId !== "") {
+      writer.uint32(10).string(message.reporterUserId);
+    }
+    for (const v of message.reportIds) {
+      writer.uint32(18).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteReportsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteReportsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.reporterUserId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.reportIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteReportsRequest {
+    return {
+      reporterUserId: isSet(object.reporterUserId)
+        ? globalThis.String(object.reporterUserId)
+        : isSet(object.reporter_user_id)
+        ? globalThis.String(object.reporter_user_id)
+        : "",
+      reportIds: globalThis.Array.isArray(object?.reportIds)
+        ? object.reportIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.report_ids)
+        ? object.report_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: DeleteReportsRequest): unknown {
+    const obj: any = {};
+    if (message.reporterUserId !== "") {
+      obj.reporterUserId = message.reporterUserId;
+    }
+    if (message.reportIds?.length) {
+      obj.reportIds = message.reportIds;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteReportsRequest>, I>>(base?: I): DeleteReportsRequest {
+    return DeleteReportsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteReportsRequest>, I>>(object: I): DeleteReportsRequest {
+    const message = createBaseDeleteReportsRequest();
+    message.reporterUserId = object.reporterUserId ?? "";
+    message.reportIds = object.reportIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseDeleteReportsResponse(): DeleteReportsResponse {
+  return { reporterUserId: "", dismissedReportIds: [], deactivatedUserIds: [] };
+}
+
+export const DeleteReportsResponse: MessageFns<DeleteReportsResponse> = {
+  encode(message: DeleteReportsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.reporterUserId !== "") {
+      writer.uint32(10).string(message.reporterUserId);
+    }
+    for (const v of message.dismissedReportIds) {
+      writer.uint32(18).string(v!);
+    }
+    for (const v of message.deactivatedUserIds) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteReportsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteReportsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.reporterUserId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.dismissedReportIds.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.deactivatedUserIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteReportsResponse {
+    return {
+      reporterUserId: isSet(object.reporterUserId)
+        ? globalThis.String(object.reporterUserId)
+        : isSet(object.reporter_user_id)
+        ? globalThis.String(object.reporter_user_id)
+        : "",
+      dismissedReportIds: globalThis.Array.isArray(object?.dismissedReportIds)
+        ? object.dismissedReportIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.dismissed_report_ids)
+        ? object.dismissed_report_ids.map((e: any) => globalThis.String(e))
+        : [],
+      deactivatedUserIds: globalThis.Array.isArray(object?.deactivatedUserIds)
+        ? object.deactivatedUserIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.deactivated_user_ids)
+        ? object.deactivated_user_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: DeleteReportsResponse): unknown {
+    const obj: any = {};
+    if (message.reporterUserId !== "") {
+      obj.reporterUserId = message.reporterUserId;
+    }
+    if (message.dismissedReportIds?.length) {
+      obj.dismissedReportIds = message.dismissedReportIds;
+    }
+    if (message.deactivatedUserIds?.length) {
+      obj.deactivatedUserIds = message.deactivatedUserIds;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteReportsResponse>, I>>(base?: I): DeleteReportsResponse {
+    return DeleteReportsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteReportsResponse>, I>>(object: I): DeleteReportsResponse {
+    const message = createBaseDeleteReportsResponse();
+    message.reporterUserId = object.reporterUserId ?? "";
+    message.dismissedReportIds = object.dismissedReportIds?.map((e) => e) || [];
+    message.deactivatedUserIds = object.deactivatedUserIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
 function createBaseCreateKitRequest(): CreateKitRequest {
   return {};
 }
@@ -3247,6 +4480,458 @@ export const DeleteKitResponse: MessageFns<DeleteKitResponse> = {
   },
 };
 
+function createBaseCreateVolumeRequest(): CreateVolumeRequest {
+  return { rescueCount: undefined, petsPerRescue: undefined };
+}
+
+export const CreateVolumeRequest: MessageFns<CreateVolumeRequest> = {
+  encode(message: CreateVolumeRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueCount !== undefined) {
+      writer.uint32(8).uint32(message.rescueCount);
+    }
+    if (message.petsPerRescue !== undefined) {
+      writer.uint32(16).uint32(message.petsPerRescue);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateVolumeRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateVolumeRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.rescueCount = reader.uint32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.petsPerRescue = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateVolumeRequest {
+    return {
+      rescueCount: isSet(object.rescueCount)
+        ? globalThis.Number(object.rescueCount)
+        : isSet(object.rescue_count)
+        ? globalThis.Number(object.rescue_count)
+        : undefined,
+      petsPerRescue: isSet(object.petsPerRescue)
+        ? globalThis.Number(object.petsPerRescue)
+        : isSet(object.pets_per_rescue)
+        ? globalThis.Number(object.pets_per_rescue)
+        : undefined,
+    };
+  },
+
+  toJSON(message: CreateVolumeRequest): unknown {
+    const obj: any = {};
+    if (message.rescueCount !== undefined) {
+      obj.rescueCount = Math.round(message.rescueCount);
+    }
+    if (message.petsPerRescue !== undefined) {
+      obj.petsPerRescue = Math.round(message.petsPerRescue);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateVolumeRequest>, I>>(base?: I): CreateVolumeRequest {
+    return CreateVolumeRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateVolumeRequest>, I>>(object: I): CreateVolumeRequest {
+    const message = createBaseCreateVolumeRequest();
+    message.rescueCount = object.rescueCount ?? undefined;
+    message.petsPerRescue = object.petsPerRescue ?? undefined;
+    return message;
+  },
+};
+
+function createBaseCreateVolumeResponse(): CreateVolumeResponse {
+  return { rescueIds: "", rescueCount: 0, petCount: 0, ownerEmail: "", ownerPassword: "", nextSteps: "" };
+}
+
+export const CreateVolumeResponse: MessageFns<CreateVolumeResponse> = {
+  encode(message: CreateVolumeResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueIds !== "") {
+      writer.uint32(10).string(message.rescueIds);
+    }
+    if (message.rescueCount !== 0) {
+      writer.uint32(16).uint32(message.rescueCount);
+    }
+    if (message.petCount !== 0) {
+      writer.uint32(24).uint32(message.petCount);
+    }
+    if (message.ownerEmail !== "") {
+      writer.uint32(34).string(message.ownerEmail);
+    }
+    if (message.ownerPassword !== "") {
+      writer.uint32(42).string(message.ownerPassword);
+    }
+    if (message.nextSteps !== "") {
+      writer.uint32(50).string(message.nextSteps);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateVolumeResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateVolumeResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueIds = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.rescueCount = reader.uint32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.petCount = reader.uint32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.ownerEmail = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.ownerPassword = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.nextSteps = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateVolumeResponse {
+    return {
+      rescueIds: isSet(object.rescueIds)
+        ? globalThis.String(object.rescueIds)
+        : isSet(object.rescue_ids)
+        ? globalThis.String(object.rescue_ids)
+        : "",
+      rescueCount: isSet(object.rescueCount)
+        ? globalThis.Number(object.rescueCount)
+        : isSet(object.rescue_count)
+        ? globalThis.Number(object.rescue_count)
+        : 0,
+      petCount: isSet(object.petCount)
+        ? globalThis.Number(object.petCount)
+        : isSet(object.pet_count)
+        ? globalThis.Number(object.pet_count)
+        : 0,
+      ownerEmail: isSet(object.ownerEmail)
+        ? globalThis.String(object.ownerEmail)
+        : isSet(object.owner_email)
+        ? globalThis.String(object.owner_email)
+        : "",
+      ownerPassword: isSet(object.ownerPassword)
+        ? globalThis.String(object.ownerPassword)
+        : isSet(object.owner_password)
+        ? globalThis.String(object.owner_password)
+        : "",
+      nextSteps: isSet(object.nextSteps)
+        ? globalThis.String(object.nextSteps)
+        : isSet(object.next_steps)
+        ? globalThis.String(object.next_steps)
+        : "",
+    };
+  },
+
+  toJSON(message: CreateVolumeResponse): unknown {
+    const obj: any = {};
+    if (message.rescueIds !== "") {
+      obj.rescueIds = message.rescueIds;
+    }
+    if (message.rescueCount !== 0) {
+      obj.rescueCount = Math.round(message.rescueCount);
+    }
+    if (message.petCount !== 0) {
+      obj.petCount = Math.round(message.petCount);
+    }
+    if (message.ownerEmail !== "") {
+      obj.ownerEmail = message.ownerEmail;
+    }
+    if (message.ownerPassword !== "") {
+      obj.ownerPassword = message.ownerPassword;
+    }
+    if (message.nextSteps !== "") {
+      obj.nextSteps = message.nextSteps;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateVolumeResponse>, I>>(base?: I): CreateVolumeResponse {
+    return CreateVolumeResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateVolumeResponse>, I>>(object: I): CreateVolumeResponse {
+    const message = createBaseCreateVolumeResponse();
+    message.rescueIds = object.rescueIds ?? "";
+    message.rescueCount = object.rescueCount ?? 0;
+    message.petCount = object.petCount ?? 0;
+    message.ownerEmail = object.ownerEmail ?? "";
+    message.ownerPassword = object.ownerPassword ?? "";
+    message.nextSteps = object.nextSteps ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteVolumeRequest(): DeleteVolumeRequest {
+  return { rescueIds: [] };
+}
+
+export const DeleteVolumeRequest: MessageFns<DeleteVolumeRequest> = {
+  encode(message: DeleteVolumeRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.rescueIds) {
+      writer.uint32(10).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteVolumeRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteVolumeRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteVolumeRequest {
+    return {
+      rescueIds: globalThis.Array.isArray(object?.rescueIds)
+        ? object.rescueIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.rescue_ids)
+        ? object.rescue_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: DeleteVolumeRequest): unknown {
+    const obj: any = {};
+    if (message.rescueIds?.length) {
+      obj.rescueIds = message.rescueIds;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteVolumeRequest>, I>>(base?: I): DeleteVolumeRequest {
+    return DeleteVolumeRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteVolumeRequest>, I>>(object: I): DeleteVolumeRequest {
+    const message = createBaseDeleteVolumeRequest();
+    message.rescueIds = object.rescueIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseDeleteVolumeResponse(): DeleteVolumeResponse {
+  return { rescueIds: [], deletedPetCount: 0, deactivatedUserCount: 0 };
+}
+
+export const DeleteVolumeResponse: MessageFns<DeleteVolumeResponse> = {
+  encode(message: DeleteVolumeResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.rescueIds) {
+      writer.uint32(10).string(v!);
+    }
+    if (message.deletedPetCount !== 0) {
+      writer.uint32(16).uint32(message.deletedPetCount);
+    }
+    if (message.deactivatedUserCount !== 0) {
+      writer.uint32(24).uint32(message.deactivatedUserCount);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteVolumeResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteVolumeResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueIds.push(reader.string());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.deletedPetCount = reader.uint32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.deactivatedUserCount = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteVolumeResponse {
+    return {
+      rescueIds: globalThis.Array.isArray(object?.rescueIds)
+        ? object.rescueIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.rescue_ids)
+        ? object.rescue_ids.map((e: any) => globalThis.String(e))
+        : [],
+      deletedPetCount: isSet(object.deletedPetCount)
+        ? globalThis.Number(object.deletedPetCount)
+        : isSet(object.deleted_pet_count)
+        ? globalThis.Number(object.deleted_pet_count)
+        : 0,
+      deactivatedUserCount: isSet(object.deactivatedUserCount)
+        ? globalThis.Number(object.deactivatedUserCount)
+        : isSet(object.deactivated_user_count)
+        ? globalThis.Number(object.deactivated_user_count)
+        : 0,
+    };
+  },
+
+  toJSON(message: DeleteVolumeResponse): unknown {
+    const obj: any = {};
+    if (message.rescueIds?.length) {
+      obj.rescueIds = message.rescueIds;
+    }
+    if (message.deletedPetCount !== 0) {
+      obj.deletedPetCount = Math.round(message.deletedPetCount);
+    }
+    if (message.deactivatedUserCount !== 0) {
+      obj.deactivatedUserCount = Math.round(message.deactivatedUserCount);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteVolumeResponse>, I>>(base?: I): DeleteVolumeResponse {
+    return DeleteVolumeResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteVolumeResponse>, I>>(object: I): DeleteVolumeResponse {
+    const message = createBaseDeleteVolumeResponse();
+    message.rescueIds = object.rescueIds?.map((e) => e) || [];
+    message.deletedPetCount = object.deletedPetCount ?? 0;
+    message.deactivatedUserCount = object.deactivatedUserCount ?? 0;
+    return message;
+  },
+};
+
 function createBaseLatestEmailRequest(): LatestEmailRequest {
   return { toEmail: "" };
 }
@@ -3421,6 +5106,949 @@ export const LatestEmailResponse: MessageFns<LatestEmailResponse> = {
     message.subject = object.subject ?? "";
     message.links = object.links?.map((e) => e) || [];
     message.queuedAt = object.queuedAt ?? "";
+    return message;
+  },
+};
+
+function createBaseCreateStaffRequest(): CreateStaffRequest {
+  return { role: 0 };
+}
+
+export const CreateStaffRequest: MessageFns<CreateStaffRequest> = {
+  encode(message: CreateStaffRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.role !== 0) {
+      writer.uint32(8).int32(message.role);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateStaffRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateStaffRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.role = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateStaffRequest {
+    return { role: isSet(object.role) ? demoStaffRoleFromJSON(object.role) : 0 };
+  },
+
+  toJSON(message: CreateStaffRequest): unknown {
+    const obj: any = {};
+    if (message.role !== 0) {
+      obj.role = demoStaffRoleToJSON(message.role);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateStaffRequest>, I>>(base?: I): CreateStaffRequest {
+    return CreateStaffRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateStaffRequest>, I>>(object: I): CreateStaffRequest {
+    const message = createBaseCreateStaffRequest();
+    message.role = object.role ?? 0;
+    return message;
+  },
+};
+
+function createBaseCreateStaffResponse(): CreateStaffResponse {
+  return {
+    adminUserId: undefined,
+    adminEmail: undefined,
+    adminPassword: undefined,
+    moderatorUserId: undefined,
+    moderatorEmail: undefined,
+    moderatorPassword: undefined,
+    nextSteps: "",
+  };
+}
+
+export const CreateStaffResponse: MessageFns<CreateStaffResponse> = {
+  encode(message: CreateStaffResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.adminUserId !== undefined) {
+      writer.uint32(10).string(message.adminUserId);
+    }
+    if (message.adminEmail !== undefined) {
+      writer.uint32(18).string(message.adminEmail);
+    }
+    if (message.adminPassword !== undefined) {
+      writer.uint32(26).string(message.adminPassword);
+    }
+    if (message.moderatorUserId !== undefined) {
+      writer.uint32(34).string(message.moderatorUserId);
+    }
+    if (message.moderatorEmail !== undefined) {
+      writer.uint32(42).string(message.moderatorEmail);
+    }
+    if (message.moderatorPassword !== undefined) {
+      writer.uint32(50).string(message.moderatorPassword);
+    }
+    if (message.nextSteps !== "") {
+      writer.uint32(58).string(message.nextSteps);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateStaffResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateStaffResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.adminUserId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.adminEmail = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.adminPassword = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.moderatorUserId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.moderatorEmail = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.moderatorPassword = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.nextSteps = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateStaffResponse {
+    return {
+      adminUserId: isSet(object.adminUserId)
+        ? globalThis.String(object.adminUserId)
+        : isSet(object.admin_user_id)
+        ? globalThis.String(object.admin_user_id)
+        : undefined,
+      adminEmail: isSet(object.adminEmail)
+        ? globalThis.String(object.adminEmail)
+        : isSet(object.admin_email)
+        ? globalThis.String(object.admin_email)
+        : undefined,
+      adminPassword: isSet(object.adminPassword)
+        ? globalThis.String(object.adminPassword)
+        : isSet(object.admin_password)
+        ? globalThis.String(object.admin_password)
+        : undefined,
+      moderatorUserId: isSet(object.moderatorUserId)
+        ? globalThis.String(object.moderatorUserId)
+        : isSet(object.moderator_user_id)
+        ? globalThis.String(object.moderator_user_id)
+        : undefined,
+      moderatorEmail: isSet(object.moderatorEmail)
+        ? globalThis.String(object.moderatorEmail)
+        : isSet(object.moderator_email)
+        ? globalThis.String(object.moderator_email)
+        : undefined,
+      moderatorPassword: isSet(object.moderatorPassword)
+        ? globalThis.String(object.moderatorPassword)
+        : isSet(object.moderator_password)
+        ? globalThis.String(object.moderator_password)
+        : undefined,
+      nextSteps: isSet(object.nextSteps)
+        ? globalThis.String(object.nextSteps)
+        : isSet(object.next_steps)
+        ? globalThis.String(object.next_steps)
+        : "",
+    };
+  },
+
+  toJSON(message: CreateStaffResponse): unknown {
+    const obj: any = {};
+    if (message.adminUserId !== undefined) {
+      obj.adminUserId = message.adminUserId;
+    }
+    if (message.adminEmail !== undefined) {
+      obj.adminEmail = message.adminEmail;
+    }
+    if (message.adminPassword !== undefined) {
+      obj.adminPassword = message.adminPassword;
+    }
+    if (message.moderatorUserId !== undefined) {
+      obj.moderatorUserId = message.moderatorUserId;
+    }
+    if (message.moderatorEmail !== undefined) {
+      obj.moderatorEmail = message.moderatorEmail;
+    }
+    if (message.moderatorPassword !== undefined) {
+      obj.moderatorPassword = message.moderatorPassword;
+    }
+    if (message.nextSteps !== "") {
+      obj.nextSteps = message.nextSteps;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateStaffResponse>, I>>(base?: I): CreateStaffResponse {
+    return CreateStaffResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateStaffResponse>, I>>(object: I): CreateStaffResponse {
+    const message = createBaseCreateStaffResponse();
+    message.adminUserId = object.adminUserId ?? undefined;
+    message.adminEmail = object.adminEmail ?? undefined;
+    message.adminPassword = object.adminPassword ?? undefined;
+    message.moderatorUserId = object.moderatorUserId ?? undefined;
+    message.moderatorEmail = object.moderatorEmail ?? undefined;
+    message.moderatorPassword = object.moderatorPassword ?? undefined;
+    message.nextSteps = object.nextSteps ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteStaffRequest(): DeleteStaffRequest {
+  return { userId: "" };
+}
+
+export const DeleteStaffRequest: MessageFns<DeleteStaffRequest> = {
+  encode(message: DeleteStaffRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteStaffRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteStaffRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteStaffRequest {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DeleteStaffRequest): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteStaffRequest>, I>>(base?: I): DeleteStaffRequest {
+    return DeleteStaffRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteStaffRequest>, I>>(object: I): DeleteStaffRequest {
+    const message = createBaseDeleteStaffRequest();
+    message.userId = object.userId ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteStaffResponse(): DeleteStaffResponse {
+  return { userId: "", status: "" };
+}
+
+export const DeleteStaffResponse: MessageFns<DeleteStaffResponse> = {
+  encode(message: DeleteStaffResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.status !== "") {
+      writer.uint32(18).string(message.status);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteStaffResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteStaffResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.status = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteStaffResponse {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+    };
+  },
+
+  toJSON(message: DeleteStaffResponse): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteStaffResponse>, I>>(base?: I): DeleteStaffResponse {
+    return DeleteStaffResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteStaffResponse>, I>>(object: I): DeleteStaffResponse {
+    const message = createBaseDeleteStaffResponse();
+    message.userId = object.userId ?? "";
+    message.status = object.status ?? "";
+    return message;
+  },
+};
+
+function createBaseCreateRescueStaffRequest(): CreateRescueStaffRequest {
+  return { rescueId: "", role: undefined };
+}
+
+export const CreateRescueStaffRequest: MessageFns<CreateRescueStaffRequest> = {
+  encode(message: CreateRescueStaffRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.role !== undefined) {
+      writer.uint32(16).int32(message.role);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateRescueStaffRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateRescueStaffRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.role = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateRescueStaffRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      role: isSet(object.role) ? demoRescueStaffRoleFromJSON(object.role) : undefined,
+    };
+  },
+
+  toJSON(message: CreateRescueStaffRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.role !== undefined) {
+      obj.role = demoRescueStaffRoleToJSON(message.role);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateRescueStaffRequest>, I>>(base?: I): CreateRescueStaffRequest {
+    return CreateRescueStaffRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateRescueStaffRequest>, I>>(object: I): CreateRescueStaffRequest {
+    const message = createBaseCreateRescueStaffRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.role = object.role ?? undefined;
+    return message;
+  },
+};
+
+function createBaseCreateRescueStaffResponse(): CreateRescueStaffResponse {
+  return {
+    rescueId: "",
+    rescueStaffUserId: undefined,
+    rescueStaffEmail: undefined,
+    rescueStaffPassword: undefined,
+    rescueVolunteerUserId: undefined,
+    rescueVolunteerEmail: undefined,
+    rescueVolunteerPassword: undefined,
+    nextSteps: "",
+  };
+}
+
+export const CreateRescueStaffResponse: MessageFns<CreateRescueStaffResponse> = {
+  encode(message: CreateRescueStaffResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.rescueStaffUserId !== undefined) {
+      writer.uint32(18).string(message.rescueStaffUserId);
+    }
+    if (message.rescueStaffEmail !== undefined) {
+      writer.uint32(26).string(message.rescueStaffEmail);
+    }
+    if (message.rescueStaffPassword !== undefined) {
+      writer.uint32(34).string(message.rescueStaffPassword);
+    }
+    if (message.rescueVolunteerUserId !== undefined) {
+      writer.uint32(42).string(message.rescueVolunteerUserId);
+    }
+    if (message.rescueVolunteerEmail !== undefined) {
+      writer.uint32(50).string(message.rescueVolunteerEmail);
+    }
+    if (message.rescueVolunteerPassword !== undefined) {
+      writer.uint32(58).string(message.rescueVolunteerPassword);
+    }
+    if (message.nextSteps !== "") {
+      writer.uint32(66).string(message.nextSteps);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateRescueStaffResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateRescueStaffResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.rescueStaffUserId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.rescueStaffEmail = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.rescueStaffPassword = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.rescueVolunteerUserId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.rescueVolunteerEmail = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.rescueVolunteerPassword = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.nextSteps = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateRescueStaffResponse {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      rescueStaffUserId: isSet(object.rescueStaffUserId)
+        ? globalThis.String(object.rescueStaffUserId)
+        : isSet(object.rescue_staff_user_id)
+        ? globalThis.String(object.rescue_staff_user_id)
+        : undefined,
+      rescueStaffEmail: isSet(object.rescueStaffEmail)
+        ? globalThis.String(object.rescueStaffEmail)
+        : isSet(object.rescue_staff_email)
+        ? globalThis.String(object.rescue_staff_email)
+        : undefined,
+      rescueStaffPassword: isSet(object.rescueStaffPassword)
+        ? globalThis.String(object.rescueStaffPassword)
+        : isSet(object.rescue_staff_password)
+        ? globalThis.String(object.rescue_staff_password)
+        : undefined,
+      rescueVolunteerUserId: isSet(object.rescueVolunteerUserId)
+        ? globalThis.String(object.rescueVolunteerUserId)
+        : isSet(object.rescue_volunteer_user_id)
+        ? globalThis.String(object.rescue_volunteer_user_id)
+        : undefined,
+      rescueVolunteerEmail: isSet(object.rescueVolunteerEmail)
+        ? globalThis.String(object.rescueVolunteerEmail)
+        : isSet(object.rescue_volunteer_email)
+        ? globalThis.String(object.rescue_volunteer_email)
+        : undefined,
+      rescueVolunteerPassword: isSet(object.rescueVolunteerPassword)
+        ? globalThis.String(object.rescueVolunteerPassword)
+        : isSet(object.rescue_volunteer_password)
+        ? globalThis.String(object.rescue_volunteer_password)
+        : undefined,
+      nextSteps: isSet(object.nextSteps)
+        ? globalThis.String(object.nextSteps)
+        : isSet(object.next_steps)
+        ? globalThis.String(object.next_steps)
+        : "",
+    };
+  },
+
+  toJSON(message: CreateRescueStaffResponse): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.rescueStaffUserId !== undefined) {
+      obj.rescueStaffUserId = message.rescueStaffUserId;
+    }
+    if (message.rescueStaffEmail !== undefined) {
+      obj.rescueStaffEmail = message.rescueStaffEmail;
+    }
+    if (message.rescueStaffPassword !== undefined) {
+      obj.rescueStaffPassword = message.rescueStaffPassword;
+    }
+    if (message.rescueVolunteerUserId !== undefined) {
+      obj.rescueVolunteerUserId = message.rescueVolunteerUserId;
+    }
+    if (message.rescueVolunteerEmail !== undefined) {
+      obj.rescueVolunteerEmail = message.rescueVolunteerEmail;
+    }
+    if (message.rescueVolunteerPassword !== undefined) {
+      obj.rescueVolunteerPassword = message.rescueVolunteerPassword;
+    }
+    if (message.nextSteps !== "") {
+      obj.nextSteps = message.nextSteps;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateRescueStaffResponse>, I>>(base?: I): CreateRescueStaffResponse {
+    return CreateRescueStaffResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateRescueStaffResponse>, I>>(object: I): CreateRescueStaffResponse {
+    const message = createBaseCreateRescueStaffResponse();
+    message.rescueId = object.rescueId ?? "";
+    message.rescueStaffUserId = object.rescueStaffUserId ?? undefined;
+    message.rescueStaffEmail = object.rescueStaffEmail ?? undefined;
+    message.rescueStaffPassword = object.rescueStaffPassword ?? undefined;
+    message.rescueVolunteerUserId = object.rescueVolunteerUserId ?? undefined;
+    message.rescueVolunteerEmail = object.rescueVolunteerEmail ?? undefined;
+    message.rescueVolunteerPassword = object.rescueVolunteerPassword ?? undefined;
+    message.nextSteps = object.nextSteps ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteRescueStaffRequest(): DeleteRescueStaffRequest {
+  return { rescueId: "", userId: "" };
+}
+
+export const DeleteRescueStaffRequest: MessageFns<DeleteRescueStaffRequest> = {
+  encode(message: DeleteRescueStaffRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(18).string(message.userId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteRescueStaffRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteRescueStaffRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteRescueStaffRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DeleteRescueStaffRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteRescueStaffRequest>, I>>(base?: I): DeleteRescueStaffRequest {
+    return DeleteRescueStaffRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteRescueStaffRequest>, I>>(object: I): DeleteRescueStaffRequest {
+    const message = createBaseDeleteRescueStaffRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.userId = object.userId ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteRescueStaffResponse(): DeleteRescueStaffResponse {
+  return { rescueId: "", userId: "", status: "" };
+}
+
+export const DeleteRescueStaffResponse: MessageFns<DeleteRescueStaffResponse> = {
+  encode(message: DeleteRescueStaffResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(18).string(message.userId);
+    }
+    if (message.status !== "") {
+      writer.uint32(26).string(message.status);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteRescueStaffResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteRescueStaffResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.status = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteRescueStaffResponse {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+    };
+  },
+
+  toJSON(message: DeleteRescueStaffResponse): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteRescueStaffResponse>, I>>(base?: I): DeleteRescueStaffResponse {
+    return DeleteRescueStaffResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteRescueStaffResponse>, I>>(object: I): DeleteRescueStaffResponse {
+    const message = createBaseDeleteRescueStaffResponse();
+    message.rescueId = object.rescueId ?? "";
+    message.userId = object.userId ?? "";
+    message.status = object.status ?? "";
     return message;
   },
 };
@@ -3995,6 +6623,67 @@ export const DemoServiceService = {
     responseDeserialize: (value: Buffer): DeleteEngagedAdopterResponse => DeleteEngagedAdopterResponse.decode(value),
   },
   /**
+   * Create a demo adopter and a chat about one of a rescue's available pets,
+   * with a few alternating messages from the adopter and the rescue. The
+   * adopter's generated password is returned once in the response.
+   */
+  createConversation: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/CreateConversation" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CreateConversationRequest): Buffer =>
+      Buffer.from(CreateConversationRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateConversationRequest => CreateConversationRequest.decode(value),
+    responseSerialize: (value: CreateConversationResponse): Buffer =>
+      Buffer.from(CreateConversationResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateConversationResponse => CreateConversationResponse.decode(value),
+  },
+  /**
+   * Remove a conversation made by CreateConversation: delete the chat, then
+   * deactivate its demo adopter. Refuses chats whose adopter is not a
+   * generated demo account.
+   */
+  deleteConversation: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/DeleteConversation" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DeleteConversationRequest): Buffer =>
+      Buffer.from(DeleteConversationRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteConversationRequest => DeleteConversationRequest.decode(value),
+    responseSerialize: (value: DeleteConversationResponse): Buffer =>
+      Buffer.from(DeleteConversationResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteConversationResponse => DeleteConversationResponse.decode(value),
+  },
+  /**
+   * Create a demo adopter who files moderation reports against a verified
+   * rescue's pets and the rescue itself, so the admin moderation queue has
+   * items. The reporter's generated password is returned once.
+   */
+  createReports: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/CreateReports" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CreateReportsRequest): Buffer => Buffer.from(CreateReportsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateReportsRequest => CreateReportsRequest.decode(value),
+    responseSerialize: (value: CreateReportsResponse): Buffer =>
+      Buffer.from(CreateReportsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateReportsResponse => CreateReportsResponse.decode(value),
+  },
+  /**
+   * Dismiss reports made by CreateReports, then deactivate their demo
+   * reporter. Refuses reporters whose email is not a generated demo address.
+   */
+  deleteReports: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/DeleteReports" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DeleteReportsRequest): Buffer => Buffer.from(DeleteReportsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteReportsRequest => DeleteReportsRequest.decode(value),
+    responseSerialize: (value: DeleteReportsResponse): Buffer =>
+      Buffer.from(DeleteReportsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteReportsResponse => DeleteReportsResponse.decode(value),
+  },
+  /**
    * Create one login for every app in a single call: an adopter, a verified
    * rescue with its owner and sample pets, an admin and a moderator. Each
    * generated password is returned once in the response.
@@ -4021,6 +6710,91 @@ export const DemoServiceService = {
     requestDeserialize: (value: Buffer): DeleteKitRequest => DeleteKitRequest.decode(value),
     responseSerialize: (value: DeleteKitResponse): Buffer => Buffer.from(DeleteKitResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): DeleteKitResponse => DeleteKitResponse.decode(value),
+  },
+  /**
+   * Create several verified rescues, each with many varied sample pets, to
+   * test pagination, search and performance. Only the first rescue's owner
+   * login is returned (once), to keep the result small.
+   */
+  createVolume: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/CreateVolume" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CreateVolumeRequest): Buffer => Buffer.from(CreateVolumeRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateVolumeRequest => CreateVolumeRequest.decode(value),
+    responseSerialize: (value: CreateVolumeResponse): Buffer =>
+      Buffer.from(CreateVolumeResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateVolumeResponse => CreateVolumeResponse.decode(value),
+  },
+  /**
+   * Remove rescues made by CreateVolume, one at a time, as DeleteRescue does.
+   * Refuses any rescue that is not a demo rescue.
+   */
+  deleteVolume: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/DeleteVolume" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DeleteVolumeRequest): Buffer => Buffer.from(DeleteVolumeRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteVolumeRequest => DeleteVolumeRequest.decode(value),
+    responseSerialize: (value: DeleteVolumeResponse): Buffer =>
+      Buffer.from(DeleteVolumeResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteVolumeResponse => DeleteVolumeResponse.decode(value),
+  },
+  /**
+   * Create one verified, active admin or moderator login, with nothing else
+   * made around it. The generated password is returned once.
+   */
+  createStaff: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/CreateStaff" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CreateStaffRequest): Buffer => Buffer.from(CreateStaffRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateStaffRequest => CreateStaffRequest.decode(value),
+    responseSerialize: (value: CreateStaffResponse): Buffer => Buffer.from(CreateStaffResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateStaffResponse => CreateStaffResponse.decode(value),
+  },
+  /**
+   * Deactivate a login made by CreateStaff. Refuses any account whose email is
+   * not a generated demo address.
+   */
+  deleteStaff: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/DeleteStaff" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DeleteStaffRequest): Buffer => Buffer.from(DeleteStaffRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteStaffRequest => DeleteStaffRequest.decode(value),
+    responseSerialize: (value: DeleteStaffResponse): Buffer => Buffer.from(DeleteStaffResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteStaffResponse => DeleteStaffResponse.decode(value),
+  },
+  /**
+   * Create a verified, active login and add it as staff (not owner) of an
+   * existing demo rescue. The generated password is returned once.
+   */
+  createRescueStaff: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/CreateRescueStaff" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CreateRescueStaffRequest): Buffer =>
+      Buffer.from(CreateRescueStaffRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateRescueStaffRequest => CreateRescueStaffRequest.decode(value),
+    responseSerialize: (value: CreateRescueStaffResponse): Buffer =>
+      Buffer.from(CreateRescueStaffResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateRescueStaffResponse => CreateRescueStaffResponse.decode(value),
+  },
+  /**
+   * Remove a login made by CreateRescueStaff from its rescue and deactivate
+   * it. Refuses any account whose email is not a generated demo address.
+   */
+  deleteRescueStaff: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/DeleteRescueStaff" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DeleteRescueStaffRequest): Buffer =>
+      Buffer.from(DeleteRescueStaffRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteRescueStaffRequest => DeleteRescueStaffRequest.decode(value),
+    responseSerialize: (value: DeleteRescueStaffResponse): Buffer =>
+      Buffer.from(DeleteRescueStaffResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteRescueStaffResponse => DeleteRescueStaffResponse.decode(value),
   },
   /**
    * Show the links from the most recent email queued for an address. Staging
@@ -4125,6 +6899,29 @@ export interface DemoServiceServer extends UntypedServiceImplementation {
    */
   deleteEngagedAdopter: handleUnaryCall<DeleteEngagedAdopterRequest, DeleteEngagedAdopterResponse>;
   /**
+   * Create a demo adopter and a chat about one of a rescue's available pets,
+   * with a few alternating messages from the adopter and the rescue. The
+   * adopter's generated password is returned once in the response.
+   */
+  createConversation: handleUnaryCall<CreateConversationRequest, CreateConversationResponse>;
+  /**
+   * Remove a conversation made by CreateConversation: delete the chat, then
+   * deactivate its demo adopter. Refuses chats whose adopter is not a
+   * generated demo account.
+   */
+  deleteConversation: handleUnaryCall<DeleteConversationRequest, DeleteConversationResponse>;
+  /**
+   * Create a demo adopter who files moderation reports against a verified
+   * rescue's pets and the rescue itself, so the admin moderation queue has
+   * items. The reporter's generated password is returned once.
+   */
+  createReports: handleUnaryCall<CreateReportsRequest, CreateReportsResponse>;
+  /**
+   * Dismiss reports made by CreateReports, then deactivate their demo
+   * reporter. Refuses reporters whose email is not a generated demo address.
+   */
+  deleteReports: handleUnaryCall<DeleteReportsRequest, DeleteReportsResponse>;
+  /**
    * Create one login for every app in a single call: an adopter, a verified
    * rescue with its owner and sample pets, an admin and a moderator. Each
    * generated password is returned once in the response.
@@ -4136,6 +6933,37 @@ export interface DemoServiceServer extends UntypedServiceImplementation {
    * generated demo address.
    */
   deleteKit: handleUnaryCall<DeleteKitRequest, DeleteKitResponse>;
+  /**
+   * Create several verified rescues, each with many varied sample pets, to
+   * test pagination, search and performance. Only the first rescue's owner
+   * login is returned (once), to keep the result small.
+   */
+  createVolume: handleUnaryCall<CreateVolumeRequest, CreateVolumeResponse>;
+  /**
+   * Remove rescues made by CreateVolume, one at a time, as DeleteRescue does.
+   * Refuses any rescue that is not a demo rescue.
+   */
+  deleteVolume: handleUnaryCall<DeleteVolumeRequest, DeleteVolumeResponse>;
+  /**
+   * Create one verified, active admin or moderator login, with nothing else
+   * made around it. The generated password is returned once.
+   */
+  createStaff: handleUnaryCall<CreateStaffRequest, CreateStaffResponse>;
+  /**
+   * Deactivate a login made by CreateStaff. Refuses any account whose email is
+   * not a generated demo address.
+   */
+  deleteStaff: handleUnaryCall<DeleteStaffRequest, DeleteStaffResponse>;
+  /**
+   * Create a verified, active login and add it as staff (not owner) of an
+   * existing demo rescue. The generated password is returned once.
+   */
+  createRescueStaff: handleUnaryCall<CreateRescueStaffRequest, CreateRescueStaffResponse>;
+  /**
+   * Remove a login made by CreateRescueStaff from its rescue and deactivate
+   * it. Refuses any account whose email is not a generated demo address.
+   */
+  deleteRescueStaff: handleUnaryCall<DeleteRescueStaffRequest, DeleteRescueStaffResponse>;
   /**
    * Show the links from the most recent email queued for an address. Staging
    * sends no email, so this is how a tester follows a verification, reset or
@@ -4351,6 +7179,85 @@ export interface DemoServiceClient extends Client {
     callback: (error: ServiceError | null, response: DeleteEngagedAdopterResponse) => void,
   ): ClientUnaryCall;
   /**
+   * Create a demo adopter and a chat about one of a rescue's available pets,
+   * with a few alternating messages from the adopter and the rescue. The
+   * adopter's generated password is returned once in the response.
+   */
+  createConversation(
+    request: CreateConversationRequest,
+    callback: (error: ServiceError | null, response: CreateConversationResponse) => void,
+  ): ClientUnaryCall;
+  createConversation(
+    request: CreateConversationRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateConversationResponse) => void,
+  ): ClientUnaryCall;
+  createConversation(
+    request: CreateConversationRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateConversationResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Remove a conversation made by CreateConversation: delete the chat, then
+   * deactivate its demo adopter. Refuses chats whose adopter is not a
+   * generated demo account.
+   */
+  deleteConversation(
+    request: DeleteConversationRequest,
+    callback: (error: ServiceError | null, response: DeleteConversationResponse) => void,
+  ): ClientUnaryCall;
+  deleteConversation(
+    request: DeleteConversationRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteConversationResponse) => void,
+  ): ClientUnaryCall;
+  deleteConversation(
+    request: DeleteConversationRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteConversationResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Create a demo adopter who files moderation reports against a verified
+   * rescue's pets and the rescue itself, so the admin moderation queue has
+   * items. The reporter's generated password is returned once.
+   */
+  createReports(
+    request: CreateReportsRequest,
+    callback: (error: ServiceError | null, response: CreateReportsResponse) => void,
+  ): ClientUnaryCall;
+  createReports(
+    request: CreateReportsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateReportsResponse) => void,
+  ): ClientUnaryCall;
+  createReports(
+    request: CreateReportsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateReportsResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Dismiss reports made by CreateReports, then deactivate their demo
+   * reporter. Refuses reporters whose email is not a generated demo address.
+   */
+  deleteReports(
+    request: DeleteReportsRequest,
+    callback: (error: ServiceError | null, response: DeleteReportsResponse) => void,
+  ): ClientUnaryCall;
+  deleteReports(
+    request: DeleteReportsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteReportsResponse) => void,
+  ): ClientUnaryCall;
+  deleteReports(
+    request: DeleteReportsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteReportsResponse) => void,
+  ): ClientUnaryCall;
+  /**
    * Create one login for every app in a single call: an adopter, a verified
    * rescue with its owner and sample pets, an admin and a moderator. Each
    * generated password is returned once in the response.
@@ -4389,6 +7296,121 @@ export interface DemoServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: DeleteKitResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Create several verified rescues, each with many varied sample pets, to
+   * test pagination, search and performance. Only the first rescue's owner
+   * login is returned (once), to keep the result small.
+   */
+  createVolume(
+    request: CreateVolumeRequest,
+    callback: (error: ServiceError | null, response: CreateVolumeResponse) => void,
+  ): ClientUnaryCall;
+  createVolume(
+    request: CreateVolumeRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateVolumeResponse) => void,
+  ): ClientUnaryCall;
+  createVolume(
+    request: CreateVolumeRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateVolumeResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Remove rescues made by CreateVolume, one at a time, as DeleteRescue does.
+   * Refuses any rescue that is not a demo rescue.
+   */
+  deleteVolume(
+    request: DeleteVolumeRequest,
+    callback: (error: ServiceError | null, response: DeleteVolumeResponse) => void,
+  ): ClientUnaryCall;
+  deleteVolume(
+    request: DeleteVolumeRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteVolumeResponse) => void,
+  ): ClientUnaryCall;
+  deleteVolume(
+    request: DeleteVolumeRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteVolumeResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Create one verified, active admin or moderator login, with nothing else
+   * made around it. The generated password is returned once.
+   */
+  createStaff(
+    request: CreateStaffRequest,
+    callback: (error: ServiceError | null, response: CreateStaffResponse) => void,
+  ): ClientUnaryCall;
+  createStaff(
+    request: CreateStaffRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateStaffResponse) => void,
+  ): ClientUnaryCall;
+  createStaff(
+    request: CreateStaffRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateStaffResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Deactivate a login made by CreateStaff. Refuses any account whose email is
+   * not a generated demo address.
+   */
+  deleteStaff(
+    request: DeleteStaffRequest,
+    callback: (error: ServiceError | null, response: DeleteStaffResponse) => void,
+  ): ClientUnaryCall;
+  deleteStaff(
+    request: DeleteStaffRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteStaffResponse) => void,
+  ): ClientUnaryCall;
+  deleteStaff(
+    request: DeleteStaffRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteStaffResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Create a verified, active login and add it as staff (not owner) of an
+   * existing demo rescue. The generated password is returned once.
+   */
+  createRescueStaff(
+    request: CreateRescueStaffRequest,
+    callback: (error: ServiceError | null, response: CreateRescueStaffResponse) => void,
+  ): ClientUnaryCall;
+  createRescueStaff(
+    request: CreateRescueStaffRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateRescueStaffResponse) => void,
+  ): ClientUnaryCall;
+  createRescueStaff(
+    request: CreateRescueStaffRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateRescueStaffResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Remove a login made by CreateRescueStaff from its rescue and deactivate
+   * it. Refuses any account whose email is not a generated demo address.
+   */
+  deleteRescueStaff(
+    request: DeleteRescueStaffRequest,
+    callback: (error: ServiceError | null, response: DeleteRescueStaffResponse) => void,
+  ): ClientUnaryCall;
+  deleteRescueStaff(
+    request: DeleteRescueStaffRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteRescueStaffResponse) => void,
+  ): ClientUnaryCall;
+  deleteRescueStaff(
+    request: DeleteRescueStaffRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteRescueStaffResponse) => void,
   ): ClientUnaryCall;
   /**
    * Show the links from the most recent email queued for an address. Staging
