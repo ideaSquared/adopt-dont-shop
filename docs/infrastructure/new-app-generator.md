@@ -38,11 +38,17 @@ The generator only scaffolds React apps under `app.*`. Backend services are not 
 
 ### Templates
 
-| Template     | Description                               | Pre-installed libraries                                                                                                                                                                 |
-| ------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `minimal`    | Basic React app with auth and routing     | `lib.components`, `lib.auth`                                                                                                                                                            |
-| `standard`   | Full-featured app with data fetching      | `lib.components`, `lib.auth`, `lib.api`, `@tanstack/react-query`                                                                                                                        |
-| `enterprise` | Complete enterprise app with all features | `lib.components`, `lib.auth`, `lib.api`, `lib.feature-flags`, `lib.notifications`, `lib.permissions`, `lib.discovery`, `lib.search`, `@statsig/react-bindings`, `@tanstack/react-query` |
+| Template     | Description                               | Pre-installed libraries                                                                                                                          |
+| ------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `minimal`    | Basic React app with routing              | `lib.components`                                                                                                                                 |
+| `standard`   | Full-featured app with data fetching      | `lib.components`, `lib.api`, `@tanstack/react-query`                                                                                             |
+| `enterprise` | Complete enterprise app with all features | `lib.components`, `lib.api`, `lib.feature-flags`, `lib.notifications`, `lib.permissions`, `lib.discovery`, `lib.search`, `@tanstack/react-query` |
+
+No template wires up auth. Add lib.auth's `AuthProvider` when the app needs a signed-in user; tokens
+are HttpOnly cookies (ADS-919), so never read or store them in `localStorage`.
+
+The generator runs Prettier over the output and copies `engines.node` from the root `package.json`,
+so a fresh app passes its own `lint`, `type-check`, `test` and `build`, plus `pnpm check:catalog`.
 
 ## Examples
 
@@ -66,15 +72,15 @@ Files written into `apps/<slug>/` (a `common/` layer plus the chosen template):
 apps/{slug}/
 ├── index.html                       # from common/
 ├── package.json                     # from the template (deps per template)
+├── eslint.config.js                 # extends @adopt-dont-shop/eslint-config-react
 ├── tsconfig.json  tsconfig.node.json
 ├── vite-env.d.ts
-├── vite.config.ts                   # imports getLibraryAliases; proxies /api to the gateway
+├── vite.config.ts                   # getLibraryAliases, skipNodeModules, getDevProxy
 ├── vitest.config.ts
 ├── README.md
 ├── src/
-│   ├── App.tsx  main.tsx            # from the template
-│   ├── components/dev/DevLoginPanel.{tsx,css.ts}
-│   ├── contexts/AuthContext.tsx     # (+ Notifications/Permissions/Statsig for enterprise)
+│   ├── App.tsx  main.tsx            # from the template (enterprise wraps lib.feature-flags' StatsigWrapper)
+│   ├── App.test.tsx  setup-tests.ts # one behaviour test so `vitest run` has something to run
 │   ├── pages/HomePage.{tsx,css.ts}
 │   ├── hooks/  services/  utils/  types/  test-utils/  __tests__/   # empty scaffolding dirs
 │   └── ...
@@ -188,10 +194,10 @@ then overlays the chosen template:
 ```
 scripts/templates/
 ├── app/
-│   ├── common/       # copied into every app (config, HomePage, DevLoginPanel, AuthContext)
+│   ├── common/       # copied into every app (config, HomePage, App.test.tsx)
 │   ├── minimal/      # + package.json, App.tsx, main.tsx
 │   ├── standard/     # + data-fetching deps
-│   └── enterprise/   # + FeatureFlags/Notifications/Permissions/Statsig contexts
+│   └── enterprise/   # + feature-flags/notifications/permissions deps, StatsigWrapper
 └── lib/
     ├── common/  service/  utility/   # used by the lib generator, not this one
 ```

@@ -9,11 +9,12 @@
 // hermetic and fast.
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import * as prettier from 'prettier';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -24,6 +25,8 @@ import { isWorkspaceCovered } from './lib/template-engine.mjs';
 import { addDevVolume, addViteAlias } from './lib/wire-new-lib.mjs';
 
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = join(SCRIPTS_DIR, '..');
+const APP_TEMPLATES = ['minimal', 'standard', 'enterprise'];
 
 // The canonical README section headings scripts/check-readmes.mjs enforces per
 // workspace family. A freshly-scaffolded package must ship all of them so
@@ -99,6 +102,10 @@ const COMPOSE_FIXTURE = [
 
 const aliasKeys = source =>
   [...source.matchAll(/^ {4}'(@adopt-dont-shop\/lib\.[^']+)':/gm)].map(m => m[1]);
+const listFiles = dir =>
+  readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => join(entry.parentPath, entry.name));
 const volumeMounts = source => [...source.matchAll(/^ {2}- (\/app\/\S+)$/gm)].map(m => m[1]);
 
 let root;
@@ -149,6 +156,67 @@ describe('pnpm new-app (create-new-app.js)', () => {
     for (const heading of APP_README_HEADINGS) {
       expect(readme).toContain(heading);
     }
+  });
+});
+
+describe.each(APP_TEMPLATES)('pnpm new-app --template %s', template => {
+  const appDir = () => join(root, 'apps', 'dashboard');
+  const generate = () =>
+    runGenerator('create-new-app.js', ['app.dashboard', '--template', template]);
+
+  it('writes Prettier-formatted files, so the app lint passes first time', async () => {
+    generate();
+
+    const config = join(REPO_ROOT, '.prettierrc');
+    const unformatted = [];
+    for (const file of listFiles(appDir())) {
+      const { inferredParser } = await prettier.getFileInfo(file);
+      if (!inferredParser) {
+        continue;
+      }
+      const options = await prettier.resolveConfig(file, { config });
+      const formatted = await prettier.check(readFileSync(file, 'utf8'), {
+        ...options,
+        filepath: file,
+      });
+      if (!formatted) {
+        unformatted.push(file.slice(appDir().length + 1));
+      }
+    }
+    expect(unformatted).toEqual([]);
+  });
+
+  it("declares the root package.json's engines.node, as check:catalog requires", () => {
+    generate();
+
+    const rootPkg = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8'));
+    const pkg = JSON.parse(readFileSync(join(appDir(), 'package.json'), 'utf8'));
+    expect(pkg.engines.node).toBe(rootPkg.engines.node);
+  });
+
+  it('ships a test, so vitest run does not exit with "No test files found"', () => {
+    generate();
+
+    const tests = listFiles(join(appDir(), 'src')).filter(file => /\.test\.tsx?$/.test(file));
+    expect(tests.length).toBeGreaterThan(0);
+  });
+
+  it('uses the shared library aliases and dev proxy from vite.shared.config', () => {
+    generate();
+
+    const vite = readFileSync(join(appDir(), 'vite.config.ts'), 'utf8');
+    expect(vite).toContain('getLibraryAliases(__dirname, mode)');
+    expect(vite).toContain('skipNodeModules(vanillaExtractPlugin())');
+    expect(vite).toContain('proxy: getDevProxy(process.env)');
+  });
+
+  it('keeps tokens out of localStorage and logs nothing to the console (ADS-919)', () => {
+    generate();
+
+    const offenders = listFiles(join(appDir(), 'src')).filter(file =>
+      /localStorage|console\./.test(readFileSync(file, 'utf8'))
+    );
+    expect(offenders).toEqual([]);
   });
 });
 

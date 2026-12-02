@@ -24,14 +24,15 @@ keeps the full name `@adopt-dont-shop/app.dashboard`.
 
 **Templates** (dependency lists live in each template's `package.json`):
 
-| Template     | What it includes                                                                                               |
-| ------------ | -------------------------------------------------------------------------------------------------------------- |
-| `minimal`    | React, `lib.auth`, React Router, vanilla-extract                                                               |
-| `standard`   | Minimal + React Query, `lib.api`, Error Boundaries                                                             |
-| `enterprise` | Standard + `lib.feature-flags`, `lib.notifications`, `lib.permissions`, `lib.discovery`, `lib.search`, Statsig |
+| Template     | What it includes                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `minimal`    | React, `lib.components`, React Router, vanilla-extract                                                                   |
+| `standard`   | Minimal + React Query, `lib.api`                                                                                         |
+| `enterprise` | Standard + `lib.feature-flags` (`StatsigWrapper`), `lib.notifications`, `lib.permissions`, `lib.discovery`, `lib.search` |
 
 Default is `standard`. Use `enterprise` for the full permission/notification stack; `minimal` for
-simple internal tools.
+simple internal tools. No template wires up auth: add lib.auth's `AuthProvider` when the app needs a
+signed-in user. Tokens are HttpOnly cookies (ADS-919); never read or store them in `localStorage`.
 
 ```bash
 pnpm new-app app.dashboard
@@ -39,46 +40,54 @@ pnpm new-app app.staff --template enterprise
 ```
 
 The generator already does a lot for you (see the [`new-app-generator` doc](../../../docs/infrastructure/new-app-generator.md)):
-it creates `apps/<slug>/` from `common/` + the template, creates the empty scaffolding dirs, and
-registers the workspace (`pnpm-workspace.yaml` already globs `apps/*`). It prints a reminder about
-the Docker dev-volume mount (step 4 below).
+it creates `apps/<slug>/` from `common/` + the template, runs Prettier over the output, copies
+`engines.node` from the root `package.json`, creates the empty scaffolding dirs, and registers the
+workspace (`pnpm-workspace.yaml` already globs `apps/*`). It prints a reminder about the Docker
+dev-volume mount (step 6 below). A fresh app passes its own `lint`, `type-check`, `test` and
+`build`, plus `pnpm check:catalog`; `scripts/generators.test.mjs` guards that.
 
 ## Step 2 — Verify the generated structure
 
 ```
 apps/<slug>/
-├── package.json          # @adopt-dont-shop/app.<slug>
+├── package.json          # @adopt-dont-shop/app.<slug>, engines.node from the root
+├── eslint.config.js      # extends @adopt-dont-shop/eslint-config-react
 ├── tsconfig.json  tsconfig.node.json
-├── vite.config.ts        # imports getLibraryAliases; proxies /api to the gateway
+├── vite.config.ts        # getLibraryAliases, skipNodeModules, getDevProxy
 ├── vitest.config.ts      # Vitest, not Jest — there is no jest.config
 ├── index.html
 ├── README.md
 └── src/
-    ├── main.tsx  App.tsx
-    ├── vite-env.d.ts
-    ├── components/dev/DevLoginPanel.{tsx,css.ts}
-    ├── contexts/AuthContext.tsx      # + Notifications/Permissions/Statsig (enterprise)
+    ├── main.tsx  App.tsx              # enterprise wraps lib.feature-flags' StatsigWrapper
+    ├── App.test.tsx  setup-tests.ts   # one behaviour test: the home page renders at /
     ├── pages/HomePage.{tsx,css.ts}
     └── hooks/ services/ utils/ types/ test-utils/ __tests__/   # empty scaffolding dirs
 ```
 
-Note: the generator does **not** create a `src/services/libraryServices.ts` — you add it (step 3) if
+Note: the generator does **not** create a `src/services/libraryServices.ts` — you add it (step 4) if
 the app talks to the backend.
 
 ## Step 3 — Vite proxy and library aliases (already wired)
 
-The generated `vite.config.ts` already imports `getLibraryAliases` from `../../vite.shared.config`
-and proxies `/api`, `/health`, `/monitoring` to the gateway. Just confirm it matches the other apps —
-do **not** hand-roll per-lib aliases or the proxy block:
+The generated `vite.config.ts` already uses the shared helpers from `../../vite.shared.config`, as
+the other apps do (see `apps/rescue/vite.config.ts`). Do **not** hand-roll per-lib aliases or a
+proxy block:
 
 ```typescript
-import { getLibraryAliases } from '../../vite.shared.config';
+import { getDevProxy, getLibraryAliases, skipNodeModules } from '../../vite.shared.config';
 
-const isDocker = process.env.DOCKER_ENV === 'true' || process.env.NODE_ENV === 'production';
-const backendHost = isDocker ? 'service-gateway' : '127.0.0.1'; // 127.0.0.1, NOT localhost (IPv6)
-const backendPort = 4000;
-const libraryAliases = getLibraryAliases(__dirname, mode);
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), ...skipNodeModules(vanillaExtractPlugin())],
+  resolve: {
+    alias: { '@': resolve(__dirname, './src'), ...getLibraryAliases(__dirname, mode) },
+  },
+  server: { host: true, port: 3000, proxy: getDevProxy(process.env) },
+}));
 ```
+
+`getDevProxy` targets the gateway (`service-gateway:4000` in Docker, `127.0.0.1:4000` natively) and
+staging under `pnpm dev:web:staging`. `skipNodeModules` keeps vanilla-extract away from
+dependencies that ship `*.css.js` files.
 
 Adding a new `lib.*` for every app is a one-line edit in `vite.shared.config.ts` — never a per-app
 alias list.
