@@ -55,6 +55,18 @@ export const withAccountHint = (userId: string, email: string, err: unknown): Op
   );
 };
 
+export type DemoUserType =
+  | 'USER_ROLE_ADMIN'
+  | 'USER_ROLE_MODERATOR'
+  | 'USER_ROLE_RESCUE_STAFF'
+  | 'USER_ROLE_RESCUE_VOLUNTEER';
+
+// Only a super admin may hand these out; the step is one over that one demo account.
+const ELEVATED_USER_TYPES: ReadonlySet<DemoUserType> = new Set([
+  'USER_ROLE_ADMIN',
+  'USER_ROLE_MODERATOR',
+]);
+
 // Create a verified, active adopter that can sign in to the client app. Throws
 // an OpsError whose hint names the account if a step fails after it exists.
 export const createDemoAdopter = async (
@@ -110,4 +122,28 @@ export const createDemoAdopter = async (
   }
 
   return { userId, email, password, firstName };
+};
+
+// A demo adopter given another role. Admin and moderator are promoted by a step
+// that is a super admin over that one account; service.ops refuses that unless
+// the account has a generated demo email.
+export const createDemoAccountWithRole = async (
+  call: CallDownstream,
+  lastName: string,
+  userType: DemoUserType
+): Promise<DemoAdopter> => {
+  const account = await createDemoAdopter(call, { lastName });
+  try {
+    await call(
+      'auth.AdminUpdateUser',
+      { userId: account.userId, userType },
+      {
+        permissions: [ADMIN_USERS_UPDATE],
+        ...(ELEVATED_USER_TYPES.has(userType) ? { superAdminOverUserId: account.userId } : {}),
+      }
+    );
+  } catch (err) {
+    throw withAccountHint(account.userId, account.email, err);
+  }
+  return account;
 };
