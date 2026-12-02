@@ -136,7 +136,7 @@ describe('demo create-volume', () => {
 
   it('spreads type, size, gender, age and name so search and filters have variety', async () => {
     const h = await setup({ grpc: createScript() });
-    await h.previewThenExecute('demo.CreateVolume', { rescueCount: 2, petsPerRescue: 30 });
+    await h.previewThenExecute('demo.CreateVolume', { rescueCount: 3, petsPerRescue: 20 });
     const pets = h.grpc.calls.filter(c => c.rpc === 'pets.Create').map(requestOf);
     const distinct = (key: string) => new Set(pets.map(p => p[key]));
 
