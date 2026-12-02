@@ -35,10 +35,16 @@ describe('042_add_rescue_volunteer_role', () => {
     );
   });
 
-  it('grants only the read-only volunteer permissions: no staff, application or chat access', async () => {
+  it('grants only read-only permissions: the team list, but no staff management, applications or chat', async () => {
     const { pgm, calls } = makePgm();
     await up(pgm as never);
-    expect(grantedPermissions(calls)).toEqual(['admin.reports', 'notifications.read', 'pets.read']);
+    expect(grantedPermissions(calls)).toEqual([
+      'admin.reports',
+      'notifications.read',
+      'pets.read',
+      'staff.list',
+      'staff.read',
+    ]);
   });
 
   it('down removes the grants but leaves the enum value, which Postgres cannot drop', async () => {
