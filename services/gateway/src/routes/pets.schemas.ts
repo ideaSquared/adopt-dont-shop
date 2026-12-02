@@ -39,9 +39,6 @@ const PetImageSchema = z.object({
   order_index: z.number(),
 });
 
-// The shape petToView() returns, after the serialiser has dropped the
-// extra_json long tail it does not declare. pet_id and name are always set
-// (proto strings); everything else is pruned when absent.
 // The lowercase tokens petToView emits for a proto enum: each member name with
 // the prefix stripped, minus UNSPECIFIED / UNRECOGNIZED (which petToView omits).
 // Derived from the proto so the published enum cannot drift from the adapter.
@@ -58,6 +55,10 @@ const tokenEnum = (protoEnum: Record<string, string | number>, prefix: string) =
   return z.enum([first, ...rest]);
 };
 
+// The shape petToView() returns, after the serialiser has dropped the
+// extra_json long tail it does not declare. pet_id, name, created_at and
+// updated_at are always set (non-optional proto strings); everything else is
+// pruned when absent.
 const petViewShape = {
   pet_id: z.string(),
   name: z.string(),
@@ -96,8 +97,9 @@ const petViewShape = {
   max_open_applications: z.int().optional(),
   available_since: z.string().optional(),
   adopted_date: z.string().optional(),
-  created_at: z.string().optional(),
-  updated_at: z.string().optional(),
+  // Proto strings, so always set.
+  created_at: z.string(),
+  updated_at: z.string(),
 };
 
 export const PetViewSchema = z.object(petViewShape);

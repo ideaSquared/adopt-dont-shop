@@ -177,7 +177,7 @@ describe('buildGatewaySpec — the committed OpenAPI document', () => {
 
     expect(getPet?.responses['200']?.content?.['application/json']?.schema).toMatchObject({
       required: ['success', 'data'],
-      properties: { data: { required: ['pet_id', 'name'] } },
+      properties: { data: { required: ['pet_id', 'name', 'created_at', 'updated_at'] } },
     });
     expect(status?.requestBody?.content['application/json']?.schema).toMatchObject({
       required: ['toStatus'],

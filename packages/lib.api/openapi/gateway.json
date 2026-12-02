@@ -7321,7 +7321,9 @@
                         },
                         "required": [
                           "pet_id",
-                          "name"
+                          "name",
+                          "created_at",
+                          "updated_at"
                         ],
                         "additionalProperties": false
                       }
@@ -7741,7 +7743,9 @@
                       },
                       "required": [
                         "pet_id",
-                        "name"
+                        "name",
+                        "created_at",
+                        "updated_at"
                       ],
                       "additionalProperties": false
                     }
@@ -8212,7 +8216,9 @@
                             },
                             "required": [
                               "pet_id",
-                              "name"
+                              "name",
+                              "created_at",
+                              "updated_at"
                             ],
                             "additionalProperties": false
                           }
@@ -8587,7 +8593,9 @@
                         },
                         "required": [
                           "pet_id",
-                          "name"
+                          "name",
+                          "created_at",
+                          "updated_at"
                         ],
                         "additionalProperties": false
                       }
@@ -8817,7 +8825,9 @@
                       },
                       "required": [
                         "pet_id",
-                        "name"
+                        "name",
+                        "created_at",
+                        "updated_at"
                       ],
                       "additionalProperties": false
                     }
@@ -9202,7 +9212,9 @@
                       },
                       "required": [
                         "pet_id",
-                        "name"
+                        "name",
+                        "created_at",
+                        "updated_at"
                       ],
                       "additionalProperties": false
                     }
@@ -9563,7 +9575,9 @@
                       },
                       "required": [
                         "pet_id",
-                        "name"
+                        "name",
+                        "created_at",
+                        "updated_at"
                       ],
                       "additionalProperties": false
                     }
@@ -9828,7 +9842,9 @@
                       },
                       "required": [
                         "pet_id",
-                        "name"
+                        "name",
+                        "created_at",
+                        "updated_at"
                       ],
                       "additionalProperties": false
                     }
@@ -10080,7 +10096,9 @@
                       },
                       "required": [
                         "pet_id",
-                        "name"
+                        "name",
+                        "created_at",
+                        "updated_at"
                       ],
                       "additionalProperties": false
                     }
