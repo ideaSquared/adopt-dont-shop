@@ -16,6 +16,10 @@ declare global {
   };
 }
 
+// The platform fetch, kept so MSW-backed tests can put it back: MSW intercepts
+// below fetch, so it needs the real one in place to see the request.
+const realFetch = globalThis.fetch;
+
 // Mock fetch globally
 const mockFetch = vi.fn();
 (global as any).fetch = mockFetch;
@@ -69,4 +73,4 @@ afterEach(() => {
 });
 
 // Export for use in individual test files if needed
-export { mockFetch, mockLocalStorage };
+export { mockFetch, mockLocalStorage, realFetch };
