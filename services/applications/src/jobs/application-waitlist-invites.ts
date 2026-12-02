@@ -3,7 +3,9 @@
 // The reject / withdraw / approve handlers invite the next waitlisted adopter the moment a slot
 // opens. This job covers what they cannot:
 //   1. an invite nobody took within its 48 hours is marked `expired`, and
-//   2. every capped pet that still has free slots and waiting adopters gets them invited, which
+//   2. a pet nobody can apply for any more (adopted, not available, deceased, archived) has its
+//      waitlist closed: waiting entries and open invites are expired, and nobody is invited, and
+//   3. every capped pet that still has free slots and waiting adopters gets them invited, which
 //      passes an expired invite on to the next person and also catches a slot a handler missed
 //      (for example when service.pets was unreachable at decline time).
 // Both reuse the handlers' routine (inviteWaitingEntries), so the invite, its event and its
@@ -16,7 +18,7 @@ import type { HandlerDeps } from '../grpc/adapter.js';
 import { readPetCapacity } from '../grpc/application-capacity.js';
 import { waitlistActionTaken } from '../grpc/audit.js';
 import type { PetsClient } from '../grpc/pets-client.js';
-import { expireAudit, inviteWaitingEntries } from '../grpc/waitlist-invites.js';
+import { closeWaitlist, expireAudit, inviteWaitingEntries } from '../grpc/waitlist-invites.js';
 import type { ServiceLogger } from '../logger.js';
 
 export type WaitlistInviteResult = {
@@ -52,6 +54,7 @@ export async function processWaitlistInvites(
   );
 
   let invitedCount = 0;
+  let closedCount = 0;
   for (const { pet_id: petId } of pets) {
     // The cap lives on service.pets, so it is read before the transaction (and the per-pet lock
     // inside it). One unreachable or deleted pet must not stop the rest of the run.
@@ -59,6 +62,12 @@ export async function processWaitlistInvites(
       logger.warn('waitlist invite skipped, pet cap lookup failed', { petId }, err);
       return undefined;
     });
+    if (pet?.closed) {
+      closedCount += await withTransaction(deps, ({ client, publish }) =>
+        closeWaitlist(client, publish, petId)
+      );
+      continue;
+    }
     const cap = pet?.maxOpenApplications ?? null;
     if (cap === null) {
       continue;
@@ -68,5 +77,5 @@ export async function processWaitlistInvites(
     );
   }
 
-  return { expiredCount, invitedCount };
+  return { expiredCount: expiredCount + closedCount, invitedCount };
 }

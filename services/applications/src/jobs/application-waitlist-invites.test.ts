@@ -2,6 +2,7 @@ import type { Pool } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createLogger, memorySink } from '@adopt-dont-shop/observability';
+import { PetsV1 } from '@adopt-dont-shop/proto';
 import { makeNatsDouble } from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from '../grpc/adapter.js';
@@ -36,9 +37,28 @@ const entry = (petId: string, n: number, over: Partial<Entry> = {}): Entry => ({
 
 type World = { entries: Entry[]; openApplications: Record<string, number> };
 
-function setup(world: World, caps: Record<string, number | undefined | 'fail'>) {
+type PetState = { status?: number; archived?: boolean };
+
+function setup(
+  world: World,
+  caps: Record<string, number | undefined | 'fail'>,
+  pets: Record<string, PetState> = {}
+) {
   const nats = makeNatsDouble();
   const query = vi.fn(async (text: string, params: unknown[] = []) => {
+    if (
+      text.includes("status IN ('waiting', 'invited')") &&
+      text.includes("SET status = 'expired'")
+    ) {
+      const petId = String(params[0]);
+      const closed = world.entries.filter(
+        e => e.petId === petId && (e.status === 'waiting' || e.status === 'invited')
+      );
+      closed.forEach(e => {
+        e.status = 'expired';
+      });
+      return { rows: closed.map(e => ({ entry_id: e.entryId, rescue_id: RESCUE })) };
+    }
     if (text.includes("SET status = 'expired'")) {
       const stale = world.entries.filter(e => e.status === 'invited' && e.expired);
       stale.forEach(e => {
@@ -97,7 +117,7 @@ function setup(world: World, caps: Record<string, number | undefined | 'fail'>) 
       if (cap === 'fail') {
         throw Object.assign(new Error('down'), { code: 14 });
       }
-      return { pet: { rescueId: RESCUE, maxOpenApplications: cap } };
+      return { pet: { rescueId: RESCUE, maxOpenApplications: cap, ...pets[petId] } };
     }),
     close: vi.fn(),
   } as unknown as PetsClient;
@@ -218,5 +238,37 @@ describe('processWaitlistInvites', () => {
       invitedCount: 0,
     });
     expect(invitedIds()).toEqual([]);
+  });
+
+  it.each([
+    ['adopted', { status: PetsV1.PetStatus.PET_STATUS_ADOPTED }],
+    ['not available', { status: PetsV1.PetStatus.PET_STATUS_NOT_AVAILABLE }],
+    ['deceased', { status: PetsV1.PetStatus.PET_STATUS_DECEASED }],
+    ['archived', { status: PetsV1.PetStatus.PET_STATUS_AVAILABLE, archived: true }],
+  ])('closes the waitlist of a pet that is %s instead of inviting', async (_label, pet) => {
+    const world: World = {
+      entries: [entry('pet-1', 1, { status: 'invited' }), entry('pet-1', 2), entry('pet-1', 3)],
+      openApplications: { 'pet-1': 0 },
+    };
+    const { deps, petsClient, logger, invitedIds, audits } = setup(
+      world,
+      { 'pet-1': 3 },
+      { 'pet-1': pet }
+    );
+
+    const result = await processWaitlistInvites(deps, petsClient, logger);
+
+    expect(result).toEqual({ expiredCount: 3, invitedCount: 0 });
+    expect(world.entries.map(e => e.status)).toEqual(['expired', 'expired', 'expired']);
+    expect(invitedIds()).toEqual([]);
+    expect(
+      audits()
+        .filter(a => a.aggregateType === 'application_waitlist_entry')
+        .map(a => [a.aggregateId, a.action])
+    ).toEqual([
+      ['pet-1-entry-1', 'expire'],
+      ['pet-1-entry-2', 'expire'],
+      ['pet-1-entry-3', 'expire'],
+    ]);
   });
 });

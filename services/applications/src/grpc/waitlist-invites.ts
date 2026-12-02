@@ -91,6 +91,26 @@ export const expireAudit = (petId: string, rescueId: string): WaitlistAudit => (
   details: { petId, rescueId, status: 'expired' },
 });
 
+// Ends the waitlist of a pet nobody can apply for any more (adopted, not available, deceased or
+// archived): every waiting entry and open invite is expired, so no adopter is invited to a pet
+// they cannot see. Returns the number of entries expired.
+export async function closeWaitlist(
+  client: PoolClient,
+  publish: Publish,
+  petId: string
+): Promise<number> {
+  const { rows } = await client.query<{ entry_id: string; rescue_id: string }>(
+    `UPDATE application_waitlist_entries SET status = 'expired'
+      WHERE pet_id = $1 AND status IN ('waiting', 'invited')
+      RETURNING entry_id, rescue_id`,
+    [petId]
+  );
+  rows.forEach(row =>
+    publish(waitlistActionTaken(row.entry_id, expireAudit(petId, row.rescue_id)))
+  );
+  return rows.length;
+}
+
 // The decision handlers' hook (reject, withdraw, approve): a slot may just have opened, so hand
 // it to the oldest waiting adopter. Runs inside the decision's transaction.
 //
@@ -116,7 +136,14 @@ export async function inviteOnSlotFreed(
     deps.logger.warn('waitlist invite skipped, pet cap lookup failed', { petId }, err);
     return undefined;
   });
-  if (pet === undefined || pet.maxOpenApplications === null) {
+  if (pet === undefined) {
+    return;
+  }
+  if (pet.closed) {
+    await closeWaitlist(client, publish, petId);
+    return;
+  }
+  if (pet.maxOpenApplications === null) {
     return;
   }
 

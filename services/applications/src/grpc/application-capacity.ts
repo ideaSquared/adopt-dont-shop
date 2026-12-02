@@ -12,6 +12,8 @@
 import { status, type Metadata } from '@grpc/grpc-js';
 import type { PoolClient } from 'pg';
 
+import { PetsV1 } from '@adopt-dont-shop/proto';
+
 import { HandlerError } from './adapter.js';
 import type { Queryable } from './event-store.js';
 import type { PetsClient } from './pets-client.js';
@@ -35,7 +37,19 @@ const petReadError = (err: unknown, internalMessage: string): HandlerError =>
     ? new HandlerError('NOT_FOUND', 'pet not found')
     : new HandlerError('INTERNAL', internalMessage);
 
-export type PetCapacityInfo = { rescueId: string; maxOpenApplications: number | null };
+// A pet in one of these statuses, or archived, is gone from public view (service.pets hides it),
+// so nobody can apply for it and its waitlist is over.
+const CLOSED_PET_STATUSES: ReadonlySet<PetsV1.PetStatus> = new Set([
+  PetsV1.PetStatus.PET_STATUS_ADOPTED,
+  PetsV1.PetStatus.PET_STATUS_NOT_AVAILABLE,
+  PetsV1.PetStatus.PET_STATUS_DECEASED,
+]);
+
+export type PetCapacityInfo = {
+  rescueId: string;
+  maxOpenApplications: number | null;
+  closed: boolean;
+};
 
 export type SlotUsage = { openApplications: number; openInvites: number };
 
@@ -67,6 +81,9 @@ export async function readPetCapacity(
   return {
     rescueId: res.pet?.rescueId ?? '',
     maxOpenApplications: res.pet?.maxOpenApplications ?? null,
+    closed:
+      res.pet?.archived === true ||
+      CLOSED_PET_STATUSES.has(res.pet?.status ?? PetsV1.PetStatus.PET_STATUS_UNSPECIFIED),
   };
 }
 
