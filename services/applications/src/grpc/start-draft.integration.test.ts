@@ -126,7 +126,6 @@ describe.skipIf(!process.env.DATABASE_URL)('startDraft (real Postgres)', () => {
   });
 
   it('does not hand one adopter another adopter’s draft for the same pet', async () => {
-    const { pool } = db;
     const alice = makeAdopter();
     const bob = makeAdopter();
     const petId = randomUUID();
