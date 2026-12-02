@@ -142,6 +142,21 @@ make. `create-pets` adds 1 to 25 (default 5) available sample pets, tagged `demo
 verified rescue; `delete-pets` deletes only the pets in that rescue carrying the `demo` tag. All
 four are refused in prod.
 
+```bash
+pnpm ops demo create-volume -e staging --rescue-count 5 --pets-per-rescue 25   # preview, then confirm
+pnpm ops demo delete-volume <rescueId>,<rescueId>,... -e staging
+```
+
+`create-volume` is for testing pagination, search and performance. It makes 1 to 10 (default 3)
+verified rescues, each with 1 to 25 (default 20) `demo`-tagged pets whose type, size, gender, age and
+name are varied so filters and search have a spread. Rescues and pets are created one call at a time,
+so the maximum (10 rescues, 250 pets) is slow but stays inside the CLI's 60 second request timeout. Only
+the first rescue's owner login is printed (once); the result lists every `rescueIds` value
+comma-separated, plus the counts, and the exact `delete-volume` command. If a step fails, the error
+names the rescues already finished and the one in progress. `delete-volume` removes each rescue as
+`delete-rescue` does and refuses any rescue the `demo` commands did not make; if it stops part-way, it
+names what was already removed. Both are refused in prod.
+
 `create-adopter` makes a verified, active adopter (generated `demo-…@example.com` login, password
 printed once) that can sign in to the client app straight away. `delete-adopter` deactivates it
 (there is no user soft-delete RPC) and refuses any account without a demo address.
@@ -173,6 +188,33 @@ matching and recommendations have data. Favourites are taken first, so a rescue 
 pets gets fewer swipes; it needs at least one. `delete-engaged-adopter` removes the adopter's
 favourites and deactivates the account; swipes have no delete RPC, so they stay with the
 deactivated account. It refuses any account without a generated `demo-…@example.com` address.
+
+```bash
+pnpm ops demo create-conversation <rescueId> -e staging --message-count 6
+pnpm ops demo delete-conversation <conversationId> --rescue-id <rescueId> -e staging
+```
+
+`create-conversation` makes a demo adopter (login printed once) and a chat between them and the
+rescue about its first available pet, then posts `--message-count` (1 to 10, default 4) fixed
+`[Demo]` messages, alternating adopter then rescue. The adopter's messages are sent as the adopter;
+the rescue's are sent as staff scoped to the rescue, so they appear under the operator running the
+command, not the rescue's owner. `delete-conversation` deletes the chat and deactivates the adopter;
+it refuses any chat that is not a single-adopter pet enquiry of that rescue with a generated
+`demo-…@example.com` adopter. Both are refused in prod.
+
+```bash
+pnpm ops demo create-staff --role moderator -e staging       # admin or moderator
+pnpm ops demo delete-staff <userId> -e staging
+pnpm ops demo create-rescue-staff <rescueId> --role volunteer -e staging   # staff (default) or volunteer
+pnpm ops demo delete-rescue-staff <rescueId> <userId> -e staging
+```
+
+`create-staff` makes one verified, active admin or moderator login (generated `demo-…@example.com`
+address and password, printed once) for the admin app. `create-rescue-staff` adds a login to a
+demo rescue as `staff` (default) or the read-only `volunteer`, never as owner; it refuses a rescue
+`create-rescue` did not make. The two `delete-*` commands deactivate the account, and
+`delete-rescue-staff` also removes the rescue membership (it refuses the rescue's last staff member:
+use `delete-rescue`). All four refuse any account without a demo address and are refused in prod.
 
 ```bash
 pnpm ops demo create-reports <rescueId> -e staging --count 5

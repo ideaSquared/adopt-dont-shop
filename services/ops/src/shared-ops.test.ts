@@ -354,6 +354,10 @@ describe('demo recipes', () => {
         'demo.create-adopter',
         'demo.create-pets',
         'demo.create-application',
+        'demo.create-staff',
+        'demo.delete-staff',
+        'demo.create-rescue-staff',
+        'demo.delete-rescue-staff',
       ])
     );
     expect(await demoIds('dev')).toEqual(staging);
