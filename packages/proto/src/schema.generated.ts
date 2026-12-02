@@ -10760,6 +10760,16 @@ export const PROTO_SCHEMA: ProtoSchema = {
           sensitivity: 'PUBLIC',
           comment: 'Defaults to "Demo".',
         },
+        {
+          name: 'state',
+          jsonName: 'state',
+          kind: 'enum',
+          typeName: 'adopt_dont_shop.demo.v1.DemoAdopterState',
+          repeated: false,
+          optional: true,
+          sensitivity: null,
+          comment: 'Defaults to ACTIVE.',
+        },
       ],
     },
     'adopt_dont_shop.demo.v1.CreateAdopterResponse': {
@@ -10804,6 +10814,16 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: false,
           sensitivity: 'PUBLIC',
           comment: 'Where to sign in and what to do next.',
+        },
+        {
+          name: 'state',
+          jsonName: 'state',
+          kind: 'enum',
+          typeName: 'adopt_dont_shop.demo.v1.DemoAdopterState',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment: 'The state the account was left in.',
         },
       ],
     },
@@ -24353,6 +24373,17 @@ export const PROTO_SCHEMA: ProtoSchema = {
         { name: 'CONTENT_TYPE_HELP_ARTICLE', number: 3 },
       ],
     },
+    'adopt_dont_shop.demo.v1.DemoAdopterState': {
+      fullName: 'adopt_dont_shop.demo.v1.DemoAdopterState',
+      values: [
+        { name: 'DEMO_ADOPTER_STATE_UNSPECIFIED', number: 0 },
+        { name: 'DEMO_ADOPTER_STATE_ACTIVE', number: 1 },
+        { name: 'DEMO_ADOPTER_STATE_UNVERIFIED', number: 2 },
+        { name: 'DEMO_ADOPTER_STATE_DEACTIVATED', number: 3 },
+        { name: 'DEMO_ADOPTER_STATE_LOCKED', number: 4 },
+        { name: 'DEMO_ADOPTER_STATE_SUSPENDED', number: 5 },
+      ],
+    },
     'adopt_dont_shop.matching.v1.DeviceType': {
       fullName: 'adopt_dont_shop.matching.v1.DeviceType',
       values: [
@@ -25930,7 +25961,7 @@ export const PROTO_SCHEMA: ProtoSchema = {
           inputType: 'adopt_dont_shop.demo.v1.CreateAdopterRequest',
           outputType: 'adopt_dont_shop.demo.v1.CreateAdopterResponse',
           comment:
-            'Create a verified, active adopter account that can sign in to the client\napp straight away. The generated password is returned once.',
+            'Create a verified, active adopter account that can sign in to the client\napp straight away, or one in a sign-in edge-case state (see\nDemoAdopterState). The generated password is returned once.',
         },
         {
           name: 'DeleteAdopter',
