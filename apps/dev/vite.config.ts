@@ -10,9 +10,9 @@ import {
   skipNodeModules,
 } from '../../vite.shared.config';
 
-// Local-only: this app is never built into an image or deployed (docker-bake.hcl and the deploy
-// workflows list client, admin and rescue only). It talks to the backend only through this dev
-// server: /api to the gateway (for signing in) and /ops/v1 to the ops service (for the recipes).
+// Run locally, this app talks to the backend only through this dev server: /api to the gateway
+// (for signing in) and /ops/v1 to the ops service (for the recipes). On staging it is also built
+// as the app-dev image (the simulator, staging only) and the edge gateway proxies the same paths.
 export default defineConfig(({ mode }) => ({
   plugins: [react(), ...skipNodeModules(vanillaExtractPlugin())],
   envDir: resolve(__dirname, '../..'),

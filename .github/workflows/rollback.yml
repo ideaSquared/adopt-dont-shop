@@ -71,6 +71,9 @@ jobs:
             service-rescue service-applications service-chat service-moderation
             service-matching service-audit service-cms service-ops
             app-client app-admin app-rescue"
+          # The simulator is staging only; deploy-release-images.sh leaves it out
+          # for a SHA from before it existed.
+          if [ "$ENVIRONMENT" = "staging" ]; then ALL_IMAGES="$ALL_IMAGES app-dev"; fi
           # A SHA from before service-ops existed has no service-ops image to
           # verify; every image the release did publish is still verified.
           # shellcheck disable=SC2086
@@ -203,6 +206,8 @@ jobs:
               service-rescue service-applications service-chat service-moderation
               service-matching service-audit service-cms service-ops
               app-client app-admin app-rescue"
+            # The simulator is staging only (docker-compose.prod.yml has no app-dev).
+            if [ "$ENV" = "staging" ]; then ALL_IMAGES="$ALL_IMAGES app-dev"; fi
             # A SHA from before service-ops existed has no service-ops image;
             # scripts/deploy-release-images.sh leaves it out for such a SHA.
             chmod +x scripts/deploy-release-images.sh

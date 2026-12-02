@@ -329,6 +329,7 @@ jobs:
 
       # Build once, deploy many: docker.yml's publish-images job pushes (and
       # cosign-signs) the 12 service images as <sha> and the 3 frontend images
+      # (plus the staging-only simulator, app-dev)
       # as <sha>-staging for every commit on main. Per image, reuse a signed
       # image with the same content key (its inputs, and for a frontend its
       # VITE_*/SENTRY_* build values, did not change, see scripts/image-keys.mjs;
@@ -487,6 +488,8 @@ jobs:
             service-rescue service-applications service-chat service-moderation
             service-matching service-audit service-cms service-ops
             app-client app-admin app-rescue"
+          # The simulator is staging only (scripts/image-keys.mjs imagesFor).
+          if [ "$ENVIRONMENT" = "staging" ]; then IMAGES="$IMAGES app-dev"; fi
           # Frontend images are baked per environment, so their tag carries
           # the target environment (app-*:<sha>-<environment>); backend
           # service images keep the bare <sha>. Same rule as the deploy step.
@@ -731,6 +734,9 @@ jobs:
       # (each service's <NAME>_GRPC_URL reads) — see scripts/deploy-plan.mjs.
       - name: Plan the rollout order
         id: plan
+        env:
+          # Adds the staging-only simulator (app-dev) to a staging plan.
+          ENVIRONMENT: ${{ inputs.environment }}
         run: node scripts/deploy-plan.mjs
 
       - name: Deploy to server
@@ -826,6 +832,8 @@ jobs:
               service-rescue service-applications service-chat service-moderation
               service-matching service-audit service-cms service-ops
               app-client app-admin app-rescue"
+            # The simulator is staging only: docker-compose.prod.yml has no app-dev.
+            if [ "$ENV" = "staging" ]; then IMAGES="$IMAGES app-dev"; fi
 
             # Frontend images are baked per environment (VITE_* build args come
             # from <environment>-vars), so their tag is <sha>-<environment>;

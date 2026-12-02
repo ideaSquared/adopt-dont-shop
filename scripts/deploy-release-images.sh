@@ -9,9 +9,13 @@
 # OPTIONAL_IMAGES is printed only when its manifest exists for <sha>; every
 # other image is always printed, so a missing core image still fails loudly
 # at signature-verification / pull time. Output: one space-separated line.
+#
+# app-dev (the simulator, ADR 0017 amendment 2026-12-02) is optional for the
+# same reason. It is staging only, and a frontend image is tagged
+# <sha>-<environment>, so its manifest is looked up as <sha>-staging.
 set -euo pipefail
 
-OPTIONAL_IMAGES="service-ops"
+OPTIONAL_IMAGES="service-ops app-dev"
 
 if [ "$#" -lt 3 ]; then
   echo "usage: $0 <image-prefix> <sha> <image>..." >&2
@@ -29,9 +33,16 @@ is_optional() {
   return 1
 }
 
+tag_for() {
+  case "$1" in
+    app-dev) printf '%s-staging' "$sha" ;;
+    *) printf '%s' "$sha" ;;
+  esac
+}
+
 images=()
 for image in "$@"; do
-  if is_optional "$image" && ! docker manifest inspect "$prefix/$image:$sha" > /dev/null 2>&1; then
+  if is_optional "$image" && ! docker manifest inspect "$prefix/$image:$(tag_for "$image")" > /dev/null 2>&1; then
     echo "note: $image:$sha was never published (the release predates it) - leaving it out" >&2
     continue
   fi

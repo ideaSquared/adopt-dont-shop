@@ -699,7 +699,9 @@ jobs:
   #   - the 3 frontend images as app-<name>:<sha>-staging, baked with the
   #     `staging-vars` environment's VITE_*/Sentry values (a frontend image
   #     carries its environment's values, so production frontends are still
-  #     built by deploy.yml from `production-vars`).
+  #     built by deploy.yml from `production-vars`);
+  #   - the staging-only simulator as app-dev:<sha>-staging (never built for
+  #     production; scripts/image-keys.mjs imagesFor).
   # deploy.yml verifies the signatures, then pulls these instead of building,
   # and falls back to building whichever image is missing.
   #

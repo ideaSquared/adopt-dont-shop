@@ -4,6 +4,7 @@ import {
   IMAGES,
   appArgs,
   bakeTarget,
+  imagesFor,
   buildInputs,
   contentKey,
   isoWeek,
@@ -159,6 +160,21 @@ describe('tags', () => {
 describe('IMAGES', () => {
   it('lists the 12 services and 3 apps', () => {
     expect(IMAGES).toHaveLength(15);
+  });
+});
+
+describe('imagesFor', () => {
+  it('adds the staging-only simulator for staging', () => {
+    expect(imagesFor('staging')).toEqual([...IMAGES, 'app-dev']);
+  });
+
+  it('never builds or deploys the simulator for production', () => {
+    expect(imagesFor('production')).toEqual(IMAGES);
+    expect(imagesFor(undefined)).toEqual(IMAGES);
+  });
+
+  it('builds the simulator from its own release target', () => {
+    expect(bakeTarget('app-dev')).toBe('release-app-dev');
   });
 });
 

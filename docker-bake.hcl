@@ -155,6 +155,9 @@ target "release-apps" {
       { name = "client", sentry_project = SENTRY_PROJECT_CLIENT },
       { name = "admin", sentry_project = SENTRY_PROJECT_ADMIN },
       { name = "rescue", sentry_project = SENTRY_PROJECT_RESCUE },
+      # The simulator (apps/dev): staging only. scripts/image-keys.mjs asks for
+      # release-app-dev only when ENVIRONMENT=staging; it sends no errors to Sentry.
+      { name = "dev", sentry_project = "" },
     ]
   }
   context    = "."
