@@ -1,4 +1,4 @@
-import { Button, toast } from '@adopt-dont-shop/lib.components';
+import { Button, ConfirmDialog, toast, useConfirm } from '@adopt-dont-shop/lib.components';
 import { formatDateTime } from '@adopt-dont-shop/lib.utils';
 import { useState } from 'react';
 
@@ -23,6 +23,8 @@ export const CreatedList = ({
 }: CreatedListProps) => {
   const invoke = useInvoke();
   const [removing, setRemoving] = useState<string | null>(null);
+  const [removingAll, setRemovingAll] = useState(false);
+  const { confirm, confirmProps } = useConfirm();
 
   const handleRemove = (record: CreatedRecord) => {
     if (record.cleanup === null) {
@@ -43,6 +45,52 @@ export const CreatedList = ({
     );
   };
 
+  // One at a time, newest first (the list order), so a kit's rescue goes before older records.
+  // A record leaves the list as soon as its delete succeeds; failures stay.
+  const removeOne = async (record: CreatedRecord): Promise<boolean> => {
+    if (record.cleanup === null) {
+      onRemoved(record.id);
+      return true;
+    }
+    try {
+      await invoke.mutateAsync({
+        command: record.cleanup.command,
+        args: record.cleanup.args,
+        mode: 'run',
+      });
+      onRemoved(record.id);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleRemoveAll = async () => {
+    const confirmed = await confirm({
+      title: 'Remove everything?',
+      message: `This runs the delete command for all ${records.length} records created from this browser on ${environment}.`,
+      confirmText: 'Remove all',
+      variant: 'danger',
+    });
+    if (!confirmed) {
+      return;
+    }
+    setRemovingAll(true);
+    const outcomes = await records.reduce<Promise<boolean[]>>(
+      async (previous, record) => [...(await previous), await removeOne(record)],
+      Promise.resolve([])
+    );
+    setRemovingAll(false);
+    const removed = outcomes.filter(Boolean).length;
+    const failed = outcomes.length - removed;
+    const summary = `Removed ${removed}, ${failed} failed`;
+    if (failed > 0) {
+      toast.error(summary);
+      return;
+    }
+    toast.success(summary);
+  };
+
   return (
     <section aria-labelledby='created-title' className={styles.panel}>
       <div className={styles.sectionHeader}>
@@ -50,7 +98,20 @@ export const CreatedList = ({
           Created from this browser on {environment}
         </h2>
         <p className={styles.mutedSmall}>Passwords are not kept: copy them when shown.</p>
+        {records.length >= 2 && (
+          <div>
+            <Button
+              variant='danger'
+              size='sm'
+              isLoading={removingAll}
+              onClick={() => void handleRemoveAll()}
+            >
+              Remove everything
+            </Button>
+          </div>
+        )}
       </div>
+      <ConfirmDialog {...confirmProps} />
       {records.length === 0 ? (
         <p className={styles.muted}>Nothing yet.</p>
       ) : (
@@ -63,6 +124,7 @@ export const CreatedList = ({
                   variant={record.cleanup === null ? 'ghost' : 'danger'}
                   size='sm'
                   isLoading={removing === record.id}
+                  disabled={removingAll}
                   onClick={() => handleRemove(record)}
                 >
                   {record.cleanup === null ? 'Forget' : 'Remove'}
