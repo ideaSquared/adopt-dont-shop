@@ -57,6 +57,12 @@ import { buildPaginationEnvelope, parsePagination } from '../middleware/paginati
 import { BODY_BOUNDS } from './body-bounds.js';
 import { mapWithConcurrency } from './reports.js';
 import { rescueToView } from './rescue-view.js';
+import {
+  STAFF_ROLE_API_VALUES,
+  staffRoleFromApi,
+  staffRoleToApi,
+  type StaffRoleApi,
+} from './staff-role.js';
 
 // ADS-1323: rescueIds fanned out one gRPC call per id with no cap — an
 // unbounded array is a fan-out DoS vector, the same class of bug commit
@@ -138,6 +144,7 @@ const invitationToView = (inv: RescueV1.Invitation): Record<string, unknown> => 
     rescueId: inv.rescueId,
     email: inv.email,
     title: inv.title,
+    role: staffRoleToApi(inv.role),
     status: expired ? 'expired' : 'pending',
     invitedBy: inv.invitedBy,
     createdAt: inv.createdAt,
@@ -901,7 +908,10 @@ export const registerRescueAdminRoutes = async (
   );
 
   // POST /api/v1/rescues/:rescueId/invitations — invite a staff member.
-  app.post<{ Params: { rescueId: string }; Body: { email?: string; title?: string } }>(
+  app.post<{
+    Params: { rescueId: string };
+    Body: { email?: string; title?: string; role?: StaffRoleApi };
+  }>(
     '/api/v1/rescues/:rescueId/invitations',
     {
       config: { rateLimit: RL_WRITE },
@@ -915,7 +925,11 @@ export const registerRescueAdminRoutes = async (
         },
         body: {
           type: 'object',
-          properties: { email: BODY_BOUNDS.email, title: BODY_BOUNDS.name },
+          properties: {
+            email: BODY_BOUNDS.email,
+            title: BODY_BOUNDS.name,
+            role: { type: 'string', enum: [...STAFF_ROLE_API_VALUES] },
+          },
         },
         response: {
           201: {
@@ -946,6 +960,7 @@ export const registerRescueAdminRoutes = async (
         rescueId: req.params.rescueId,
         email: body.email,
         title: body.title,
+        role: staffRoleFromApi(body.role),
       };
       try {
         const res = await client.inviteStaff(grpcReq, buildMetadata(req));

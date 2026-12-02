@@ -22115,6 +22115,16 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: false,
           sensitivity: 'INTERNAL',
         },
+        {
+          name: 'role',
+          jsonName: 'role',
+          kind: 'enum',
+          typeName: 'adopt_dont_shop.rescue.v1.StaffRole',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment: 'The role the invitee joins with.',
+        },
       ],
     },
     'adopt_dont_shop.rescue.v1.InviteStaffRequest': {
@@ -22156,6 +22166,17 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: true,
           sensitivity: null,
           comment: 'Optional TTL override; defaults to 7 days when omitted.',
+        },
+        {
+          name: 'role',
+          jsonName: 'role',
+          kind: 'enum',
+          typeName: 'adopt_dont_shop.rescue.v1.StaffRole',
+          repeated: false,
+          optional: true,
+          sensitivity: null,
+          comment:
+            'The role the invitee joins with; unset means STAFF. Re-inviting a\npending email replaces the role along with the title.',
         },
       ],
     },
@@ -24668,6 +24689,14 @@ export const PROTO_SCHEMA: ProtoSchema = {
         { name: 'RESCUE_VERIFICATION_SOURCE_COMPANIES_HOUSE', number: 1 },
         { name: 'RESCUE_VERIFICATION_SOURCE_CHARITY_COMMISSION', number: 2 },
         { name: 'RESCUE_VERIFICATION_SOURCE_MANUAL', number: 3 },
+      ],
+    },
+    'adopt_dont_shop.rescue.v1.StaffRole': {
+      fullName: 'adopt_dont_shop.rescue.v1.StaffRole',
+      values: [
+        { name: 'STAFF_ROLE_UNSPECIFIED', number: 0 },
+        { name: 'STAFF_ROLE_STAFF', number: 1 },
+        { name: 'STAFF_ROLE_VOLUNTEER', number: 2 },
       ],
     },
     'adopt_dont_shop.v1.Sensitivity': {

@@ -125,6 +125,52 @@ export function rescueVerificationSourceToJSON(object: RescueVerificationSource)
   }
 }
 
+/**
+ * Invitation mirrors the rescue.invitations row — the pending-staff
+ * invitation surfaced to the inviter for revocation / resend.
+ * The access a staff invitation grants. Mirrors the two rescue values of
+ * auth.UserRole: STAFF is rescue_staff, VOLUNTEER is the read-only
+ * rescue_volunteer.
+ */
+export enum StaffRole {
+  STAFF_ROLE_UNSPECIFIED = 0,
+  STAFF_ROLE_STAFF = 1,
+  STAFF_ROLE_VOLUNTEER = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function staffRoleFromJSON(object: any): StaffRole {
+  switch (object) {
+    case 0:
+    case "STAFF_ROLE_UNSPECIFIED":
+      return StaffRole.STAFF_ROLE_UNSPECIFIED;
+    case 1:
+    case "STAFF_ROLE_STAFF":
+      return StaffRole.STAFF_ROLE_STAFF;
+    case 2:
+    case "STAFF_ROLE_VOLUNTEER":
+      return StaffRole.STAFF_ROLE_VOLUNTEER;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return StaffRole.UNRECOGNIZED;
+  }
+}
+
+export function staffRoleToJSON(object: StaffRole): string {
+  switch (object) {
+    case StaffRole.STAFF_ROLE_UNSPECIFIED:
+      return "STAFF_ROLE_UNSPECIFIED";
+    case StaffRole.STAFF_ROLE_STAFF:
+      return "STAFF_ROLE_STAFF";
+    case StaffRole.STAFF_ROLE_VOLUNTEER:
+      return "STAFF_ROLE_VOLUNTEER";
+    case StaffRole.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export enum FosterPlacementStatus {
   FOSTER_PLACEMENT_STATUS_UNSPECIFIED = 0,
   FOSTER_PLACEMENT_STATUS_ACTIVE = 1,
@@ -463,10 +509,6 @@ export interface Rescue {
   donationUrl?: string | undefined;
 }
 
-/**
- * Invitation mirrors the rescue.invitations row — the pending-staff
- * invitation surfaced to the inviter for revocation / resend.
- */
 export interface Invitation {
   invitationId: string;
   email: string;
@@ -477,6 +519,8 @@ export interface Invitation {
   expiration: string;
   used: boolean;
   createdAt: string;
+  /** The role the invitee joins with. */
+  role: StaffRole;
 }
 
 export interface CreateRescueRequest {
@@ -678,7 +722,14 @@ export interface InviteStaffRequest {
     | string
     | undefined;
   /** Optional TTL override; defaults to 7 days when omitted. */
-  expiresInSeconds?: number | undefined;
+  expiresInSeconds?:
+    | number
+    | undefined;
+  /**
+   * The role the invitee joins with; unset means STAFF. Re-inviting a
+   * pending email replaces the role along with the title.
+   */
+  role?: StaffRole | undefined;
 }
 
 export interface InviteStaffResponse {
@@ -1834,6 +1885,7 @@ function createBaseInvitation(): Invitation {
     expiration: "",
     used: false,
     createdAt: "",
+    role: 0,
   };
 }
 
@@ -1865,6 +1917,9 @@ export const Invitation: MessageFns<Invitation> = {
     }
     if (message.createdAt !== "") {
       writer.uint32(74).string(message.createdAt);
+    }
+    if (message.role !== 0) {
+      writer.uint32(80).int32(message.role);
     }
     return writer;
   },
@@ -1954,6 +2009,14 @@ export const Invitation: MessageFns<Invitation> = {
             message.createdAt = reader.string();
             continue;
           }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.role = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1997,6 +2060,7 @@ export const Invitation: MessageFns<Invitation> = {
         : isSet(object.created_at)
         ? globalThis.String(object.created_at)
         : "",
+      role: isSet(object.role) ? staffRoleFromJSON(object.role) : 0,
     };
   },
 
@@ -2029,6 +2093,9 @@ export const Invitation: MessageFns<Invitation> = {
     if (message.createdAt !== "") {
       obj.createdAt = message.createdAt;
     }
+    if (message.role !== 0) {
+      obj.role = staffRoleToJSON(message.role);
+    }
     return obj;
   },
 
@@ -2046,6 +2113,7 @@ export const Invitation: MessageFns<Invitation> = {
     message.expiration = object.expiration ?? "";
     message.used = object.used ?? false;
     message.createdAt = object.createdAt ?? "";
+    message.role = object.role ?? 0;
     return message;
   },
 };
@@ -4221,7 +4289,7 @@ export const DeleteRescueResponse: MessageFns<DeleteRescueResponse> = {
 };
 
 function createBaseInviteStaffRequest(): InviteStaffRequest {
-  return { rescueId: "", email: "", title: undefined, expiresInSeconds: undefined };
+  return { rescueId: "", email: "", title: undefined, expiresInSeconds: undefined, role: undefined };
 }
 
 export const InviteStaffRequest: MessageFns<InviteStaffRequest> = {
@@ -4237,6 +4305,9 @@ export const InviteStaffRequest: MessageFns<InviteStaffRequest> = {
     }
     if (message.expiresInSeconds !== undefined) {
       writer.uint32(32).uint32(message.expiresInSeconds);
+    }
+    if (message.role !== undefined) {
+      writer.uint32(40).int32(message.role);
     }
     return writer;
   },
@@ -4286,6 +4357,14 @@ export const InviteStaffRequest: MessageFns<InviteStaffRequest> = {
             message.expiresInSeconds = reader.uint32();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.role = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4312,6 +4391,7 @@ export const InviteStaffRequest: MessageFns<InviteStaffRequest> = {
         : isSet(object.expires_in_seconds)
         ? globalThis.Number(object.expires_in_seconds)
         : undefined,
+      role: isSet(object.role) ? staffRoleFromJSON(object.role) : undefined,
     };
   },
 
@@ -4329,6 +4409,9 @@ export const InviteStaffRequest: MessageFns<InviteStaffRequest> = {
     if (message.expiresInSeconds !== undefined) {
       obj.expiresInSeconds = Math.round(message.expiresInSeconds);
     }
+    if (message.role !== undefined) {
+      obj.role = staffRoleToJSON(message.role);
+    }
     return obj;
   },
 
@@ -4341,6 +4424,7 @@ export const InviteStaffRequest: MessageFns<InviteStaffRequest> = {
     message.email = object.email ?? "";
     message.title = object.title ?? undefined;
     message.expiresInSeconds = object.expiresInSeconds ?? undefined;
+    message.role = object.role ?? undefined;
     return message;
   },
 };

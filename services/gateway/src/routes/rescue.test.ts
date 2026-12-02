@@ -591,6 +591,7 @@ describe('POST /api/v1/rescue/:id/invitations', () => {
           expiration: '2026-06-08T00:00:00Z',
           used: false,
           createdAt: '2026-06-01T00:00:00Z',
+          role: RescueV1.StaffRole.STAFF_ROLE_STAFF,
         },
         token: 'a'.repeat(64),
       };

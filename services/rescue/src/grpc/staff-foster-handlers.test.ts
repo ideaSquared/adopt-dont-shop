@@ -141,6 +141,7 @@ const invitationRow = (overrides: Record<string, unknown> = {}) => ({
   expiration: new Date('2026-12-01T00:00:00Z'),
   used: false,
   created_at: new Date('2026-06-01T00:00:00Z'),
+  role: 'rescue_staff',
   ...overrides,
 });
 
@@ -947,6 +948,7 @@ describe('getInvitationByToken', () => {
     expiration: new Date(Date.now() + 86_400_000),
     used: false,
     created_at: new Date('2026-06-01T00:00:00Z'),
+    role: 'rescue_staff',
     ...overrides,
   });
 
@@ -961,6 +963,12 @@ describe('getInvitationByToken', () => {
     const res = await getInvitationByToken(mocks.deps, null, { token: 'tok-abc' });
     expect(res.invitation?.email).toBe('invitee@example.com');
     expect(res.invitation?.rescueId).toBe(RESCUE_ID);
+  });
+
+  it('returns the role the invitation grants', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [invRow({ role: 'rescue_volunteer' })] });
+    const res = await getInvitationByToken(mocks.deps, null, { token: 'tok-abc' });
+    expect(res.invitation?.role).toBe(RescueV1.StaffRole.STAFF_ROLE_VOLUNTEER);
   });
 
   it('returns NOT_FOUND for a used invitation', async () => {
@@ -998,6 +1006,7 @@ describe('acceptInvitation', () => {
     expiration: new Date(Date.now() + 86_400_000),
     used: false,
     created_at: new Date('2026-06-01T00:00:00Z'),
+    role: 'rescue_staff',
     ...overrides,
   });
 

@@ -19,7 +19,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { NewPasswordSchema } from '@adopt-dont-shop/lib.validation';
-import { AuthV1 } from '@adopt-dont-shop/proto';
 
 import type { AuthClient } from '../grpc-clients/auth-client.js';
 import type { RescueClient } from '../grpc-clients/rescue-client.js';
@@ -27,6 +26,7 @@ import { buildMetadata } from '../middleware/metadata.js';
 import { handleGrpcError } from '../middleware/grpc-error.js';
 
 import type { EmailRateLimiter } from './email-rate-limiter.js';
+import { staffRoleToUserRole } from './staff-role.js';
 
 // Per-IP cap (ADS-961) — mirrors AUTH_RATE_LIMITS.redeemInvitation in
 // auth.ts, which carries identical account-provisioning weight.
@@ -150,7 +150,13 @@ export const registerInvitationAcceptRoutes = async (
 
         // 2. Create-or-find the auth user with the invitee's trusted email.
         const provisioned = await authClient.provisionInvitedUser(
-          { email, password, firstName, lastName, role: AuthV1.UserRole.USER_ROLE_RESCUE_STAFF },
+          {
+            email,
+            password,
+            firstName,
+            lastName,
+            role: staffRoleToUserRole(details.invitation?.role),
+          },
           metadata
         );
         const userId = provisioned.user?.userId;
