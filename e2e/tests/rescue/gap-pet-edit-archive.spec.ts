@@ -4,6 +4,7 @@ import { test, expect } from '../../fixtures';
 import { openAdopterBrowser } from '../../helpers/adopter-browser';
 import { dismissCookieBannerWhenShown } from '../../helpers/cookie-banner';
 import { uniqueText } from '../../helpers/factories';
+import { chooseSelectOption } from '../../helpers/radix-select';
 import { createAvailablePet } from '../../helpers/seeds';
 
 // The pet's whole card: the nearest block around its name that holds the select checkbox.
@@ -48,7 +49,7 @@ test.describe('editing and archiving a pet', () => {
     await expect(card.getByText(shortDescription)).toBeVisible();
 
     // Change the status from the card.
-    await card.getByLabel(`Change status for ${name}`).selectOption('pending');
+    await chooseSelectOption(page, card.getByLabel(`Change status for ${name}`), 'Pending');
     await expect(card.getByRole('status', { name: 'Pending', exact: true })).toBeVisible();
 
     // Both survive a reload.
@@ -83,7 +84,7 @@ test.describe('editing and archiving a pet', () => {
     const card = petCard(page, name);
     await expect(card).toBeVisible({ timeout: 30_000 });
 
-    await card.getByLabel(`Change status for ${name}`).selectOption('on_hold');
+    await chooseSelectOption(page, card.getByLabel(`Change status for ${name}`), 'Hold');
 
     await expect(card.getByText('On Hold', { exact: true })).toBeVisible();
     await expect(page.getByText('to_status is required')).toBeHidden();
@@ -109,7 +110,11 @@ test.describe('editing and archiving a pet', () => {
       // The rescue archives it from the bulk-action bar.
       await page.goto(`/pets?search=${encodeURIComponent(name)}`);
       await dismissCookieBannerWhenShown(page);
-      await page.getByLabel(`Select ${name} for bulk action`).check({ timeout: 30_000 });
+      // CheckboxInput hides the native input at zero size behind a styled box,
+      // so Playwright cannot click it; dispatch the click on the input itself.
+      const selectBox = page.getByLabel(`Select ${name} for bulk action`);
+      await selectBox.dispatchEvent('click', undefined, { timeout: 30_000 });
+      await expect(selectBox).toBeChecked();
       await page
         .getByRole('region', { name: 'Bulk pet actions' })
         .getByRole('button', { name: 'Archive' })
