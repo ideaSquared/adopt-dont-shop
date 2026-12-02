@@ -17,6 +17,7 @@ import { RecipeResult } from './RecipeResult';
 type ScenariosProps = {
   commands: readonly Command[];
   onCreated: (record: CreatedRecord) => void;
+  canReadEmail: boolean;
 };
 
 type Progress = { scenario: Scenario; stepNumber: number; command: string };
@@ -24,7 +25,7 @@ type Progress = { scenario: Scenario; stepNumber: number; command: string };
 type Finished = { scenario: Scenario; steps: readonly StepDone[]; failure: ScenarioFailure | null };
 
 // Presets that run several recipes in turn, each fed by the ones before it.
-export const Scenarios = ({ commands, onCreated }: ScenariosProps) => {
+export const Scenarios = ({ commands, onCreated, canReadEmail }: ScenariosProps) => {
   const invoke = useInvoke();
   const [progress, setProgress] = useState<Progress | null>(null);
   const [finished, setFinished] = useState<Finished | null>(null);
@@ -101,6 +102,7 @@ export const Scenarios = ({ commands, onCreated }: ScenariosProps) => {
               key={step.title}
               label={`Step ${index + 1}: ${step.title}`}
               result={step.result}
+              canReadEmail={canReadEmail}
             />
           ))}
         </section>

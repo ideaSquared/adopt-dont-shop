@@ -3,6 +3,7 @@ import type { Catalog } from '@ideasquared/ops';
 
 import * as styles from './App.css';
 import { CreatedList } from './components/CreatedList';
+import { LATEST_EMAIL_COMMAND } from './components/LatestEmail';
 import { QuickStart } from './components/QuickStart';
 import { RecipeCard } from './components/RecipeCard';
 import { Scenarios } from './components/Scenarios';
@@ -17,6 +18,7 @@ const Recipes = ({ catalog }: { catalog: Catalog }) => {
   const recipes = catalog.commands.filter(
     command => command.group === 'demo' && command.name.startsWith('create-')
   );
+  const canReadEmail = catalog.commands.some(command => command.id === LATEST_EMAIL_COMMAND);
   const latestRescue = knownRescues(created.records)[0] ?? null;
   const defaults = latestRescue === null ? {} : { rescueId: latestRescue.rescueId };
 
@@ -32,8 +34,13 @@ const Recipes = ({ catalog }: { catalog: Catalog }) => {
   return (
     <div className={styles.layout}>
       <div className={styles.main}>
-        <QuickStart commands={recipes} latestRescue={latestRescue} onCreated={created.add} />
-        <Scenarios commands={recipes} onCreated={created.add} />
+        <QuickStart
+          commands={recipes}
+          latestRescue={latestRescue}
+          onCreated={created.add}
+          canReadEmail={canReadEmail}
+        />
+        <Scenarios commands={recipes} onCreated={created.add} canReadEmail={canReadEmail} />
         <section aria-labelledby='recipes-title' className={styles.section}>
           <div className={styles.sectionHeader}>
             <h2 id='recipes-title' className={styles.sectionTitle}>
@@ -46,7 +53,12 @@ const Recipes = ({ catalog }: { catalog: Catalog }) => {
           <ul className={styles.list}>
             {recipes.map(command => (
               <li key={command.id}>
-                <RecipeCard command={command} defaults={defaults} onCreated={created.add} />
+                <RecipeCard
+                  command={command}
+                  defaults={defaults}
+                  onCreated={created.add}
+                  canReadEmail={canReadEmail}
+                />
               </li>
             ))}
           </ul>
@@ -57,6 +69,7 @@ const Recipes = ({ catalog }: { catalog: Catalog }) => {
           environment={catalog.environment}
           records={created.records}
           onRemoved={created.remove}
+          canReadEmail={canReadEmail}
         />
       </aside>
     </div>

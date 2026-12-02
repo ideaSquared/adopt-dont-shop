@@ -16,12 +16,13 @@ type RecipeCardProps = {
   // Values a field starts with until it is edited, such as the latest rescue's id.
   defaults: FormValues;
   onCreated: (record: CreatedRecord) => void;
+  canReadEmail: boolean;
 };
 
 type Planned = { args: Record<string, unknown>; warnings: string[] };
 
 // One demo recipe: what it makes and why, its fields, a preview, then create.
-export const RecipeCard = ({ command, defaults, onCreated }: RecipeCardProps) => {
+export const RecipeCard = ({ command, defaults, onCreated, canReadEmail }: RecipeCardProps) => {
   const idPrefix = useId();
   const guide = guideFor(command);
   const [edited, setEdited] = useState<FormValues>({});
@@ -166,7 +167,9 @@ export const RecipeCard = ({ command, defaults, onCreated }: RecipeCardProps) =>
         </section>
       )}
 
-      {result !== null && <RecipeResult label='Result' result={result} />}
+      {result !== null && (
+        <RecipeResult label='Result' result={result} canReadEmail={canReadEmail} />
+      )}
     </article>
   );
 };
