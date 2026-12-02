@@ -42,6 +42,9 @@ export type ThrowawayRescue = {
   owner: Account;
 };
 
+/** The access an invitation grants; the gateway defaults to full staff. */
+export type StaffRole = 'rescue_staff' | 'rescue_volunteer';
+
 /**
  * Invite a new email to a rescue as the admin and read the emailed token
  * through the peek seam. Nothing is accepted yet.
@@ -49,12 +52,13 @@ export type ThrowawayRescue = {
 export async function inviteStaff(
   adminApi: ApiClient,
   rescueId: string,
-  options: { title: string; label: string }
+  options: { title: string; label: string; role?: StaffRole }
 ): Promise<{ email: string; token: string }> {
   const email = uniqueEmail(options.label);
   const invited = await postWithCsrf(adminApi.context, `/api/v1/rescues/${rescueId}/invitations`, {
     email,
     title: options.title,
+    role: options.role,
   });
   await expectOk(invited, `invite ${email}`);
   const token = await peekInvitationToken(email, rescueId);
@@ -71,7 +75,7 @@ export async function inviteStaff(
 export async function inviteAndAcceptStaff(
   adminApi: ApiClient,
   rescueId: string,
-  options: { title: string; label: string; firstName?: string }
+  options: { title: string; label: string; firstName?: string; role?: StaffRole }
 ): Promise<Account> {
   const { email, token } = await inviteStaff(adminApi, rescueId, options);
   const firstName = options.firstName ?? 'Staffer';
