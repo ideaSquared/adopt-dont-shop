@@ -153,6 +153,19 @@ moves it on: `under_review`, `home_visit_scheduled`, `home_visit_completed`, `ap
 `rejected`. `delete-application` withdraws it and deactivates the adopter; it refuses an
 application whose adopter is not a generated `demo-…@example.com` account.
 
+```bash
+pnpm ops demo create-conversation <rescueId> -e staging --message-count 6
+pnpm ops demo delete-conversation <conversationId> --rescue-id <rescueId> -e staging
+```
+
+`create-conversation` makes a demo adopter (login printed once) and a chat between them and the
+rescue about its first available pet, then posts `--message-count` (1 to 10, default 4) fixed
+`[Demo]` messages, alternating adopter then rescue. The adopter's messages are sent as the adopter;
+the rescue's are sent as staff scoped to the rescue, so they appear under the operator running the
+command, not the rescue's owner. `delete-conversation` deletes the chat and deactivates the adopter;
+it refuses any chat that is not a single-adopter pet enquiry of that rescue with a generated
+`demo-…@example.com` adopter. Both are refused in prod.
+
 How flags are built from the proto request message:
 
 - Field names become kebab-case flags: `includeArchived` is `--include-archived`.
