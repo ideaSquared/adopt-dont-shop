@@ -175,6 +175,104 @@ describe('demo create-adopter', () => {
   });
 });
 
+describe('demo create-adopter account states', () => {
+  const run = async (state: string, override: Record<string, (call: GrpcCall) => unknown> = {}) => {
+    const h = await setup({
+      grpc: createScript({
+        'auth.DeactivateUser': () => AuthV1.DeactivateUserResponse.fromPartial({}),
+        'auth.AdminLockAccount': () => AuthV1.AdminLockAccountResponse.fromPartial({}),
+        ...override,
+      }),
+    });
+    const res = await h.previewThenExecute('demo.CreateAdopter', { state });
+    const body = res.statusCode < 400 ? bodyOf(res) : undefined;
+    const result = (body?.kind === 'result' ? body.response : {}) as Record<string, unknown>;
+    return { h, res, result };
+  };
+  const permissionsOf = (h: Awaited<ReturnType<typeof run>>['h'], rpc: string) =>
+    h.grpc.calls.find(c => c.rpc === rpc)?.headers['x-user-permissions'];
+
+  it('leaves an unverified adopter as freshly signed up and still shows the login', async () => {
+    const { h, result } = await run('DEMO_ADOPTER_STATE_UNVERIFIED');
+    expect(h.grpc.calls.map(c => c.rpc)).toEqual(['auth.Register', 'auth.SearchUsers']);
+    expect(result).toMatchObject({ userId: USER_ID, state: 'DEMO_ADOPTER_STATE_UNVERIFIED' });
+    expect(result.email).toMatch(/^demo-[a-z0-9]{10}@example\.com$/);
+    expect(typeof result.password).toBe('string');
+  });
+
+  it('deactivates a deactivated adopter after activating it', async () => {
+    const { h, result } = await run('DEMO_ADOPTER_STATE_DEACTIVATED');
+    expect(h.grpc.calls.map(c => c.rpc)).toEqual([
+      'auth.Register',
+      'auth.SearchUsers',
+      'auth.AdminUpdateUser',
+      'auth.DeactivateUser',
+    ]);
+    expect(requestOf(h.grpc.calls[3])).toMatchObject({ userId: USER_ID });
+    expect(permissionsOf(h, 'auth.DeactivateUser')).toBe('admin.users.deactivate');
+    expect(result).toMatchObject({ userId: USER_ID, state: 'DEMO_ADOPTER_STATE_DEACTIVATED' });
+    expect(result.password).toBeDefined();
+  });
+
+  it('locks a locked adopter with the security permission', async () => {
+    const { h, result } = await run('DEMO_ADOPTER_STATE_LOCKED');
+    expect(h.grpc.calls.map(c => c.rpc).slice(2)).toEqual([
+      'auth.AdminUpdateUser',
+      'auth.AdminLockAccount',
+    ]);
+    expect(requestOf(h.grpc.calls[3])).toMatchObject({ userId: USER_ID });
+    expect(permissionsOf(h, 'auth.AdminLockAccount')).toBe('admin.security.manage');
+    expect(result).toMatchObject({ state: 'DEMO_ADOPTER_STATE_LOCKED' });
+    expect(result.email).toBeDefined();
+    expect(result.password).toBeDefined();
+  });
+
+  it('suspends a suspended adopter by setting its status', async () => {
+    const { h, result } = await run('DEMO_ADOPTER_STATE_SUSPENDED');
+    expect(h.grpc.calls.map(c => c.rpc).slice(2)).toEqual([
+      'auth.AdminUpdateUser',
+      'auth.AdminUpdateUser',
+    ]);
+    expect(requestOf(h.grpc.calls[3])).toMatchObject({
+      userId: USER_ID,
+      status: AuthV1.UserStatus.USER_STATUS_SUSPENDED,
+    });
+    expect(permissionsOf(h, 'auth.AdminUpdateUser')).toBe('admin.users.update');
+    expect(result).toMatchObject({ state: 'DEMO_ADOPTER_STATE_SUSPENDED' });
+    expect(result.password).toBeDefined();
+  });
+
+  it('keeps the existing behaviour when no state is given', async () => {
+    const h = await setup({ grpc: createScript() });
+    const body = bodyOf(await h.previewThenExecute('demo.CreateAdopter', {}));
+    expect(h.grpc.calls.map(c => c.rpc)).toEqual([
+      'auth.Register',
+      'auth.SearchUsers',
+      'auth.AdminUpdateUser',
+    ]);
+    expect(body.kind === 'result' && body.response).toMatchObject({
+      state: 'DEMO_ADOPTER_STATE_ACTIVE',
+    });
+  });
+
+  it('names the account and cleanup command when the state step fails', async () => {
+    const { res } = await run('DEMO_ADOPTER_STATE_LOCKED', {
+      'auth.AdminLockAccount': () => {
+        throw Object.assign(new Error('boom'), { code: 13, details: 'boom' });
+      },
+    });
+    expect(errorOf(res).hint).toContain(USER_ID);
+    expect(errorOf(res).hint).toContain('pnpm ops demo delete-adopter');
+  });
+
+  it('rejects an unknown state before planning', async () => {
+    const h = await setup({ grpc: createScript() });
+    const res = await h.invoke({ rpc: 'demo.CreateAdopter', request: { state: 'banned' } });
+    expect(errorOf(res).code).toBe('INVALID_ARGUMENT');
+    expect(h.store.plans.size).toBe(0);
+  });
+});
+
 describe('demo delete-adopter', () => {
   const deleteScript =
     (email: string) =>
