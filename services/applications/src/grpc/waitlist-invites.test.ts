@@ -9,7 +9,7 @@ import {
   type UserId,
 } from '@adopt-dont-shop/lib.types';
 import { createLogger, memorySink } from '@adopt-dont-shop/observability';
-import { ApplicationsV1 } from '@adopt-dont-shop/proto';
+import { ApplicationsV1, PetsV1 } from '@adopt-dont-shop/proto';
 import { makeNatsDouble, testPrincipal } from '@adopt-dont-shop/test-utils';
 
 import { LOG_FIELDS } from '../logger.js';
@@ -29,7 +29,7 @@ const RESCUE = 'rescue-1';
 type Entry = {
   entryId: string;
   userId: string;
-  status: 'waiting' | 'invited' | 'left';
+  status: 'waiting' | 'invited' | 'left' | 'expired';
   createdAt: Date;
   inviteExpiresAt: Date | null;
 };
@@ -82,6 +82,13 @@ function setup(world: World, nats = makeNatsDouble()) {
           },
         ],
       };
+    }
+    if (text.includes("SET status = 'expired'")) {
+      const closed = world.entries.filter(e => e.status === 'waiting' || e.status === 'invited');
+      closed.forEach(e => {
+        e.status = 'expired';
+      });
+      return { rows: closed.map(e => ({ entry_id: e.entryId, rescue_id: RESCUE })) };
     }
     if (text.includes("SET status = 'invited'")) {
       const limit = Number(params[1]);
@@ -194,6 +201,27 @@ describe('inviting the next waitlisted adopter when a slot opens', () => {
 
     expect(world.entries[0].status).toBe('invited');
     expect(published(nats, 'applications.waitlistInvited')).toHaveLength(1);
+  });
+
+  it('approving after the pet is adopted closes the waitlist instead of inviting', async () => {
+    const world: World = { openApplications: 0, entries: [waitingEntry(1), waitingEntry(2)] };
+    const { deps, nats } = setup(world);
+    const petsClient = {
+      getPet: vi.fn().mockResolvedValue({
+        pet: {
+          rescueId: RESCUE,
+          maxOpenApplications: 1,
+          status: PetsV1.PetStatus.PET_STATUS_ADOPTED,
+        },
+      }),
+      close: vi.fn(),
+    } as unknown as PetsClient;
+    const { slotFreed } = makeSlotFreed(petsClient);
+
+    await approve(deps, STAFF, { applicationId: 'app-1' }, slotFreed);
+
+    expect(world.entries.map(e => e.status)).toEqual(['expired', 'expired']);
+    expect(published(nats, 'applications.waitlistInvited')).toHaveLength(0);
   });
 
   it('three declines invite three people, in the order they joined', async () => {
