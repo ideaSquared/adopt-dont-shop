@@ -67,6 +67,8 @@ One page (`src/App.tsx`):
 - **Created from this browser**: the list of what this browser created. That
   list is kept in `localStorage` per environment, without passwords, which are shown once in a
   recipe's result.
+- **Copy all logins**: when a result has two or more logins, one button copies them all as plain
+  text, one line each (`formatLogins` in `src/utils/format-logins.ts`).
 
 ## Environment variables consumed
 

@@ -2,6 +2,7 @@ import { Badge, Button, toast } from '@adopt-dont-shop/lib.components';
 
 import { useSignIn } from '../hooks/useSignIn';
 import * as styles from '../App.css';
+import { formatLogins } from '../utils/format-logins';
 import { APP_LABEL, appUrl, humanise, isHostedSimulator, stagingLoginUrl } from '../utils/labels';
 import type { AppName, Login } from '../utils/logins';
 
@@ -47,42 +48,51 @@ export const LoginList = ({ logins }: LoginListProps) => {
   const hosted = isHostedSimulator(window.location);
 
   return (
-    <ul className={styles.logins} aria-label='Logins'>
-      {logins.map(login => (
-        <li key={login.email} className={styles.login}>
-          <div className={styles.loginHeader}>
-            <h4 className={styles.loginTitle}>{humanise(login.role)}</h4>
-            {login.app !== null && <Badge variant='neutral'>{login.app} app</Badge>}
-          </div>
-          <dl className={styles.ids}>
-            <dt className={styles.idName}>Email</dt>
-            <dd className={styles.code}>{login.email}</dd>
-            <dt className={styles.idName}>Password</dt>
-            <dd className={styles.code}>{login.password}</dd>
-          </dl>
-          <div className={styles.actions}>
-            {login.app !== null && hosted && (
-              <Button onClick={() => login.app !== null && handleOpenSignIn(login, login.app)}>
-                Copy password and open {APP_LABEL[login.app]}
+    <>
+      {logins.length > 1 && (
+        <div className={styles.actions}>
+          <Button variant='outline' size='sm' onClick={() => copy(formatLogins(logins), 'Logins')}>
+            Copy all logins
+          </Button>
+        </div>
+      )}
+      <ul className={styles.logins} aria-label='Logins'>
+        {logins.map(login => (
+          <li key={login.email} className={styles.login}>
+            <div className={styles.loginHeader}>
+              <h4 className={styles.loginTitle}>{humanise(login.role)}</h4>
+              {login.app !== null && <Badge variant='neutral'>{login.app} app</Badge>}
+            </div>
+            <dl className={styles.ids}>
+              <dt className={styles.idName}>Email</dt>
+              <dd className={styles.code}>{login.email}</dd>
+              <dt className={styles.idName}>Password</dt>
+              <dd className={styles.code}>{login.password}</dd>
+            </dl>
+            <div className={styles.actions}>
+              {login.app !== null && hosted && (
+                <Button onClick={() => login.app !== null && handleOpenSignIn(login, login.app)}>
+                  Copy password and open {APP_LABEL[login.app]}
+                </Button>
+              )}
+              {login.app !== null && !hosted && (
+                <Button
+                  isLoading={signIn.isPending && signIn.variables?.email === login.email}
+                  onClick={() => login.app !== null && handleSignIn(login, login.app)}
+                >
+                  Sign in to {APP_LABEL[login.app]}
+                </Button>
+              )}
+              <Button variant='outline' size='sm' onClick={() => copy(login.email, 'Email')}>
+                Copy email
               </Button>
-            )}
-            {login.app !== null && !hosted && (
-              <Button
-                isLoading={signIn.isPending && signIn.variables?.email === login.email}
-                onClick={() => login.app !== null && handleSignIn(login, login.app)}
-              >
-                Sign in to {APP_LABEL[login.app]}
+              <Button variant='outline' size='sm' onClick={() => copy(login.password, 'Password')}>
+                Copy password
               </Button>
-            )}
-            <Button variant='outline' size='sm' onClick={() => copy(login.email, 'Email')}>
-              Copy email
-            </Button>
-            <Button variant='outline' size='sm' onClick={() => copy(login.password, 'Password')}>
-              Copy password
-            </Button>
-          </div>
-        </li>
-      ))}
-    </ul>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 };
