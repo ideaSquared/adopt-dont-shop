@@ -67,6 +67,7 @@ const AGE_GROUPS = ['PET_AGE_GROUP_YOUNG', 'PET_AGE_GROUP_ADULT', 'PET_AGE_GROUP
 const CreateRequestSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   petCount: z.number().int().min(0).max(MAX_PETS).optional(),
+  verified: z.boolean().optional(),
 });
 
 const DeleteRequestSchema = z.object({ rescueId: z.uuid() });
@@ -77,7 +78,7 @@ const parseRequest = <T>(schema: z.ZodType<T>, request: JsonObject): T => {
     throw new OpsError(
       'INVALID_ARGUMENT',
       `Invalid request: ${parsed.error.issues.map(i => `${i.path.join('.')} ${i.message}`).join('; ')}`,
-      `petCount is 0 to ${MAX_PETS}; rescueId is a UUID.`
+      `petCount is 0 to ${MAX_PETS}; verified is true or false; rescueId is a UUID.`
     );
   }
   return parsed.data;
@@ -189,6 +190,7 @@ export const createDemoRescue = async (
   const email = `demo-${id}@example.com`;
   const password = generatePassword();
   const rescueName = input.name ?? `Demo Rescue ${id.slice(0, 6)}`;
+  const verified = input.verified ?? true;
   const petCount = input.petCount ?? DEFAULT_PETS;
   const created: string[] = [];
 
@@ -245,6 +247,26 @@ export const createDemoRescue = async (
   }
   created.unshift(`rescue ${rescueId}`);
 
+  const signIn = 'Sign in to the rescue app with this email and password.';
+  const removeLater = `Remove it later with \`pnpm ops demo delete-rescue ${rescueId}\`.`;
+  const ownerLogin = {
+    rescueId,
+    rescueName,
+    ownerUserId,
+    ownerEmail: email,
+    ownerPassword: password,
+  };
+
+  // Left pending, the rescue waits in the admin verification queue. The pets
+  // service refuses pets for a rescue that is not verified, so none are made.
+  if (!verified) {
+    return {
+      ...ownerLogin,
+      petIds: [],
+      nextSteps: `${signIn} The rescue is pending verification: approve it in the admin app, and add pets with \`pnpm ops demo create-pets ${rescueId}\` once it is verified. ${removeLater}`,
+    };
+  }
+
   await withCreated(created, () =>
     call(
       'rescue.Verify',
@@ -260,13 +282,9 @@ export const createDemoRescue = async (
   const petIds = await createSamplePets(call, { rescueId, count: petCount, created });
 
   return {
-    rescueId,
-    rescueName,
-    ownerUserId,
-    ownerEmail: email,
-    ownerPassword: password,
+    ...ownerLogin,
     petIds,
-    nextSteps: `Sign in to the rescue app with this email and password. Remove it later with \`pnpm ops demo delete-rescue ${rescueId}\`.`,
+    nextSteps: `${signIn} ${removeLater}`,
   };
 };
 
@@ -292,16 +310,16 @@ export const listAllPets = async (
 const listAllPetIds = async (call: CallDownstream, rescueId: string): Promise<string[]> =>
   (await listAllPets(call, rescueId)).flatMap(p => str(p.petId) ?? []);
 
-export const deleteDemoRescue = async (
-  request: JsonObject,
-  call: CallDownstream
-): Promise<JsonObject> => {
-  const { rescueId } = parseRequest(DeleteRequestSchema, request);
-
-  // A demo rescue is one whose staff are all demo accounts. The rescue's own
-  // email can't be checked: rescue.Get zeroes every field for an operator
-  // principal, which carries no roles. Staff are read before the rescue is
-  // deleted, since staff lookups need it.
+// A demo rescue is one whose staff are all demo accounts. The rescue's own
+// email can't be checked: rescue.Get zeroes every field for an operator
+// principal, which carries no roles. Returns the staff user ids; throws unless
+// the rescue is a demo rescue. Staff lookups need the rescue, so read them
+// before it is deleted.
+export const demoRescueStaffUserIds = async (
+  call: CallDownstream,
+  rescueId: string,
+  refusalHint: string
+): Promise<string[]> => {
   const staff = await call(
     'rescue.ListStaffMembers',
     { rescueId },
@@ -314,13 +332,22 @@ export const deleteDemoRescue = async (
     return [...emails, str(objectAt(user, 'user').email) ?? ''];
   }, Promise.resolve([]));
   if (staffEmails.length === 0 || !staffEmails.every(email => DEMO_EMAIL_PATTERN.test(email))) {
-    throw new OpsError(
-      'INVALID_ARGUMENT',
-      `Rescue ${rescueId} is not a demo rescue`,
-      'delete-rescue only removes rescues made by `pnpm ops demo create-rescue`, whose staff are all demo accounts.'
-    );
+    throw new OpsError('INVALID_ARGUMENT', `Rescue ${rescueId} is not a demo rescue`, refusalHint);
   }
-  const demoUserIds = staffUserIds;
+  return staffUserIds;
+};
+
+export const deleteDemoRescue = async (
+  request: JsonObject,
+  call: CallDownstream
+): Promise<JsonObject> => {
+  const { rescueId } = parseRequest(DeleteRequestSchema, request);
+
+  const demoUserIds = await demoRescueStaffUserIds(
+    call,
+    rescueId,
+    'delete-rescue only removes rescues made by `pnpm ops demo create-rescue`, whose staff are all demo accounts.'
+  );
 
   // Pets live in their own schema and do not see the rescue's soft delete, so
   // each is soft-deleted to take it off public listings.
