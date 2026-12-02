@@ -21,7 +21,6 @@
 
 import rateLimit from '@fastify/rate-limit';
 import type { FastifyInstance } from 'fastify';
-import { z } from 'zod';
 
 import {
   PetsV1,
@@ -44,6 +43,9 @@ import {
   BulkUpdatePetsBodySchema,
   BulkUpdatePetsResponseSchema,
   CreatePetBodySchema,
+  DeletePetBodySchema,
+  DeletePetReasonSchema,
+  type DeletePetReason,
   DeletePetResponseSchema,
   FavoriteStatusResponseSchema,
   ListPetsQuerySchema,
@@ -72,6 +74,7 @@ import { petToView, viewToCreateRequest, viewToUpdateRequest } from './pets-view
 import { requestSchema, responseSchema } from './route-schema.js';
 import { mapWithConcurrency } from './reports.js';
 import type { ServiceLogger } from '../logger.js';
+import { OPTIONAL_BODY } from '../openapi-optional-body.js';
 import { buildMetadata } from '../middleware/metadata.js';
 import { GRPC_TO_HTTP, handleGrpcError } from '../middleware/grpc-error.js';
 import {
@@ -116,24 +119,6 @@ type UpdateStatusBody = {
   toStatus?: string;
   reason?: string;
 };
-
-// The pets service enforces the same cap.
-const PET_DELETION_REASON_MAX_LENGTH = 500;
-
-// DELETE /api/v1/pets/:id takes an optional `{ reason?: string }` body. The
-// reason is trimmed, and a blank one is no reason.
-const DeletePetBodySchema = z
-  .object({
-    reason: z
-      .string()
-      .trim()
-      .max(
-        PET_DELETION_REASON_MAX_LENGTH,
-        `reason must be at most ${PET_DELETION_REASON_MAX_LENGTH} characters`
-      )
-      .optional(),
-  })
-  .nullish();
 
 // Admin Pets-page bulk actions. Each operation fans out to the matching
 // per-pet RPC (so each pet gets full validation + its own authz), and the
@@ -594,7 +579,7 @@ export const registerPetsRoutes = async (
     }
   );
 
-  app.delete<{ Params: { id: string }; Body: unknown }>(
+  app.delete<{ Params: { id: string }; Body: DeletePetReason }>(
     '/api/v1/pets/:id',
     {
       config: { rateLimit: PETS_RATE_LIMITS.delete },
@@ -602,21 +587,33 @@ export const registerPetsRoutes = async (
         tags: ['pets'],
         summary: 'Delete a pet listing',
         params: requestSchema(PetIdParamsSchema),
+        // Keyed by content type so a bodiless DELETE, which carries no
+        // Content-Type, skips body validation and stays valid; OPTIONAL_BODY
+        // publishes it as optional.
+        body: {
+          content: { 'application/json': { schema: requestSchema(DeletePetBodySchema) } },
+        },
+        [OPTIONAL_BODY]: true,
         response: {
           200: responseSchema(DeletePetResponseSchema),
           400: responseSchema(PetErrorSchema),
         },
       },
+      // Checks the body as sent, before ajv's type coercion would turn a
+      // non-string reason into a string, and leaves the reason trimmed.
+      preValidation: async (req, reply) => {
+        const parsed = DeletePetReasonSchema.safeParse(req.body);
+        if (!parsed.success) {
+          return reply.code(400).send({
+            success: false,
+            error: parsed.error.issues[0]?.message ?? 'invalid body',
+          });
+        }
+        req.body = parsed.data;
+      },
     },
     async (req, reply) => {
-      const parsed = DeletePetBodySchema.safeParse(req.body);
-      if (!parsed.success) {
-        return reply.code(400).send({
-          success: false,
-          error: parsed.error.issues[0]?.message ?? 'invalid body',
-        });
-      }
-      const reason = parsed.data?.reason || undefined;
+      const reason = req.body?.reason || undefined;
       try {
         await client.delete({ petId: req.params.id, reason }, buildMetadata(req));
         return reply.send({ success: true });

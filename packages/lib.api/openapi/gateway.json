@@ -9254,6 +9254,22 @@
         "tags": [
           "pets"
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "description": "Why the pet was deleted. Trimmed; a blank reason is no reason; at most 500 characters after trimming.",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
         "parameters": [
           {
             "schema": {
