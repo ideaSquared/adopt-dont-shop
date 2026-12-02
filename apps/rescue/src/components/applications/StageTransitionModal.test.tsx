@@ -5,7 +5,7 @@
  * Cancel button. Backdrop must be presentational.
  */
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('./StageTransitionModal.css', () => {
@@ -51,7 +51,23 @@ vi.mock('@adopt-dont-shop/lib.components', async () => {
   };
 });
 
+// Every permission granted unless a test narrows it.
+const mockedUseHasPermission = vi.fn();
+vi.mock('@adopt-dont-shop/lib.auth', () => ({
+  useHasPermission: (permission: string) => mockedUseHasPermission(permission),
+}));
+const grantOnly = (granted: string[]) =>
+  mockedUseHasPermission.mockImplementation((permission: string) => ({
+    allowed: granted.includes(permission),
+    isLoading: false,
+    error: null,
+  }));
+
 import StageTransitionModal from './StageTransitionModal';
+
+beforeEach(() => {
+  mockedUseHasPermission.mockReturnValue({ allowed: true, isLoading: false, error: null });
+});
 
 describe('StageTransitionModal backdrop accessibility', () => {
   it('does not expose a "Close modal" button role on the backdrop', () => {
@@ -165,5 +181,41 @@ describe('StageTransitionModal actions that need a value', () => {
       expect.objectContaining({ type: 'COMPLETE_VISIT', data: { outcome: 'passed' } }),
       undefined
     );
+  });
+});
+
+describe("StageTransitionModal decision options follow the reviewer's permissions", () => {
+  const renderAt = (currentStage: 'PENDING' | 'REVIEWING' | 'DECIDING') =>
+    render(
+      <StageTransitionModal
+        currentStage={currentStage}
+        onClose={vi.fn()}
+        onTransition={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+
+  it('offers no decision to a reviewer who can neither approve nor reject', () => {
+    grantOnly(['applications.review']);
+    renderAt('REVIEWING');
+
+    expect(screen.getByRole('button', { name: /schedule home visit/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /make final decision/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /reject application/i })).toBeNull();
+  });
+
+  it('offers only a rejection to a reviewer who can reject but not approve', () => {
+    grantOnly(['applications.review', 'applications.reject']);
+    renderAt('DECIDING');
+    fireEvent.click(screen.getByRole('button', { name: /make final decision/i }));
+
+    expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+  });
+
+  it('offers only an approval to a reviewer who can approve but not reject', () => {
+    grantOnly(['applications.review', 'applications.approve']);
+    renderAt('PENDING');
+
+    expect(screen.queryByRole('button', { name: /reject application/i })).toBeNull();
   });
 });
