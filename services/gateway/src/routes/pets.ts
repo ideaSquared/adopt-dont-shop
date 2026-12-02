@@ -21,6 +21,7 @@
 
 import rateLimit from '@fastify/rate-limit';
 import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
 
 import {
   PetsV1,
@@ -191,6 +192,24 @@ type UpdateStatusBody = {
   toStatus?: string;
   reason?: string;
 };
+
+// The pets service enforces the same cap.
+const PET_DELETION_REASON_MAX_LENGTH = 500;
+
+// DELETE /api/v1/pets/:id takes an optional `{ reason?: string }` body. The
+// reason is trimmed, and a blank one is no reason.
+const DeletePetBodySchema = z
+  .object({
+    reason: z
+      .string()
+      .trim()
+      .max(
+        PET_DELETION_REASON_MAX_LENGTH,
+        `reason must be at most ${PET_DELETION_REASON_MAX_LENGTH} characters`
+      )
+      .optional(),
+  })
+  .nullish();
 
 // Admin Pets-page bulk actions. Each operation fans out to the matching
 // per-pet RPC (so each pet gets full validation + its own authz), and the
@@ -931,7 +950,7 @@ export const registerPetsRoutes = async (
     }
   );
 
-  app.delete<{ Params: { id: string } }>(
+  app.delete<{ Params: { id: string }; Body: unknown }>(
     '/api/v1/pets/:id',
     {
       config: { rateLimit: PETS_RATE_LIMITS.delete },
@@ -945,6 +964,9 @@ export const registerPetsRoutes = async (
           },
           required: ['id'],
         },
+        // The optional `{ reason?: string }` body is checked in the handler, not
+        // with a `body` schema: Fastify rejects a DELETE with no body against
+        // one, and a bodiless DELETE must stay valid.
         response: {
           200: {
             type: 'object',
@@ -963,8 +985,16 @@ export const registerPetsRoutes = async (
       },
     },
     async (req, reply) => {
+      const parsed = DeletePetBodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          success: false,
+          error: parsed.error.issues[0]?.message ?? 'invalid body',
+        });
+      }
+      const reason = parsed.data?.reason || undefined;
       try {
-        await client.delete({ petId: req.params.id }, buildMetadata(req));
+        await client.delete({ petId: req.params.id, reason }, buildMetadata(req));
         return reply.send({ success: true });
       } catch (err) {
         return handleGrpcError(err, reply);
