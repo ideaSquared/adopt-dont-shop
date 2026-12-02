@@ -651,7 +651,7 @@ jobs:
           username: deploy
           key: ${{ secrets.NETCUP_SSH_KEY }}
           fingerprint: ${{ secrets.NETCUP_HOST_FINGERPRINT }}
-          source: 'scripts/wait-for-services.sh,scripts/deploy-secrets.sh,scripts/deploy-check-alert-secret.sh,scripts/deploy-pin-env.sh,scripts/deploy-keep-tags.sh,scripts/deploy-rollout.sh,scripts/deploy-overlay-args.sh,scripts/deploy-glitchtip-secrets.sh,scripts/deploy-reload-prometheus.sh,scripts/deploy-probe-targets.sh,docker-compose.prod.yml,docker-compose.staging.yml,docker-compose.observability.yml,docker-compose.glitchtip.yml,nginx,observability,infra/prometheus/rules'
+          source: 'scripts/wait-for-services.sh,scripts/deploy-secrets.sh,scripts/deploy-check-alert-secret.sh,scripts/deploy-pin-env.sh,scripts/deploy-keep-tags.sh,scripts/deploy-rollout.sh,scripts/deploy-overlay-args.sh,scripts/deploy-glitchtip-secrets.sh,scripts/deploy-reload-prometheus.sh,scripts/deploy-probe-targets.sh,scripts/deploy-free-disk.sh,docker-compose.prod.yml,docker-compose.staging.yml,docker-compose.observability.yml,docker-compose.glitchtip.yml,nginx,observability,infra/prometheus/rules'
           target: /opt/ads/${{ inputs.environment }}
           overwrite: true
 
@@ -837,6 +837,11 @@ jobs:
                 *) printf '%s' "$2" ;;
               esac
             }
+
+            # Free disk first: the end-of-deploy prune never runs once a full
+            # disk fails a deploy mid-pull — see scripts/deploy-free-disk.sh.
+            chmod +x scripts/deploy-free-disk.sh
+            scripts/deploy-free-disk.sh
 
             # Pull new images.
             for image in $IMAGES; do
