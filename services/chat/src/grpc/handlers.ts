@@ -952,8 +952,8 @@ export async function markRead(
 
   // Verify the message belongs to the chat (caller bug or stale UI
   // shouldn't allow drifting reads onto an unrelated chat).
-  const target = await deps.pool.query<{ created_at: Date }>(
-    `SELECT created_at FROM messages WHERE message_id = $1 AND chat_id = $2 LIMIT 1`,
+  const target = await deps.pool.query<{ ok: number }>(
+    `SELECT 1 AS ok FROM messages WHERE message_id = $1 AND chat_id = $2 LIMIT 1`,
     [req.upToMessageId, req.chatId]
   );
   if (!target.rows[0]) {
@@ -967,6 +967,9 @@ export async function markRead(
     // Insert read receipts for every message in the chat created at or
     // before the target's timestamp that the user hasn't already read.
     // ON CONFLICT DO NOTHING preserves idempotency without serialising.
+    // The bound is the target's created_at read in SQL, never a JS Date:
+    // Postgres keeps microseconds and a Date only milliseconds, so a Date
+    // bound falls just below the target and leaves it unread.
     await client.query(
       `
       INSERT INTO message_reads (read_id, message_id, user_id, read_at)
@@ -974,10 +977,10 @@ export async function markRead(
       FROM messages m
       WHERE m.chat_id = $2
         AND m.deleted_at IS NULL
-        AND m.created_at <= $3
+        AND m.created_at <= (SELECT created_at FROM messages WHERE message_id = $3)
       ON CONFLICT (message_id, user_id) DO NOTHING
       `,
-      [principal.userId, req.chatId, target.rows[0].created_at]
+      [principal.userId, req.chatId, req.upToMessageId]
     );
 
     // Advance the participant's last_read_at watermark to the TARGET
@@ -988,10 +991,14 @@ export async function markRead(
     await client.query(
       `
       UPDATE chat_participants
-      SET last_read_at = GREATEST(last_read_at, $3), updated_at = now()
+      SET last_read_at = GREATEST(
+            last_read_at,
+            (SELECT created_at FROM messages WHERE message_id = $3)
+          ),
+          updated_at = now()
       WHERE chat_id = $1 AND participant_id = $2
       `,
-      [req.chatId, principal.userId, target.rows[0].created_at]
+      [req.chatId, principal.userId, req.upToMessageId]
     );
 
     const participantUserIds = await loadChatParticipantsTx(client, req.chatId);
