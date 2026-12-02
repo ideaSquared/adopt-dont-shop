@@ -36,6 +36,11 @@ export enum UserRole {
   USER_ROLE_MODERATOR = 4,
   USER_ROLE_SUPER_ADMIN = 5,
   USER_ROLE_SUPPORT_AGENT = 6,
+  /**
+   * USER_ROLE_RESCUE_VOLUNTEER - A rescue member with read-only access (no staff management, no
+   * application decisions). Invited explicitly; never self-registered.
+   */
+  USER_ROLE_RESCUE_VOLUNTEER = 7,
   UNRECOGNIZED = -1,
 }
 
@@ -62,6 +67,9 @@ export function userRoleFromJSON(object: any): UserRole {
     case 6:
     case "USER_ROLE_SUPPORT_AGENT":
       return UserRole.USER_ROLE_SUPPORT_AGENT;
+    case 7:
+    case "USER_ROLE_RESCUE_VOLUNTEER":
+      return UserRole.USER_ROLE_RESCUE_VOLUNTEER;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -85,6 +93,8 @@ export function userRoleToJSON(object: UserRole): string {
       return "USER_ROLE_SUPER_ADMIN";
     case UserRole.USER_ROLE_SUPPORT_AGENT:
       return "USER_ROLE_SUPPORT_AGENT";
+    case UserRole.USER_ROLE_RESCUE_VOLUNTEER:
+      return "USER_ROLE_RESCUE_VOLUNTEER";
     case UserRole.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -624,6 +634,13 @@ export interface ProvisionInvitedUserRequest {
   password: string;
   firstName: string;
   lastName: string;
+  /**
+   * The user_type a NEW account is created with: RESCUE_STAFF or
+   * RESCUE_VOLUNTEER, from the invitation. UNSPECIFIED means RESCUE_STAFF;
+   * any other role is INVALID_ARGUMENT. Ignored when the email already has an
+   * account (it is attached as-is).
+   */
+  role: UserRole;
 }
 
 export interface ProvisionInvitedUserResponse {
@@ -3709,7 +3726,7 @@ export const RegisterResponse: MessageFns<RegisterResponse> = {
 };
 
 function createBaseProvisionInvitedUserRequest(): ProvisionInvitedUserRequest {
-  return { email: "", password: "", firstName: "", lastName: "" };
+  return { email: "", password: "", firstName: "", lastName: "", role: 0 };
 }
 
 export const ProvisionInvitedUserRequest: MessageFns<ProvisionInvitedUserRequest> = {
@@ -3725,6 +3742,9 @@ export const ProvisionInvitedUserRequest: MessageFns<ProvisionInvitedUserRequest
     }
     if (message.lastName !== "") {
       writer.uint32(34).string(message.lastName);
+    }
+    if (message.role !== 0) {
+      writer.uint32(40).int32(message.role);
     }
     return writer;
   },
@@ -3774,6 +3794,14 @@ export const ProvisionInvitedUserRequest: MessageFns<ProvisionInvitedUserRequest
             message.lastName = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.role = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3800,6 +3828,7 @@ export const ProvisionInvitedUserRequest: MessageFns<ProvisionInvitedUserRequest
         : isSet(object.last_name)
         ? globalThis.String(object.last_name)
         : "",
+      role: isSet(object.role) ? userRoleFromJSON(object.role) : 0,
     };
   },
 
@@ -3817,6 +3846,9 @@ export const ProvisionInvitedUserRequest: MessageFns<ProvisionInvitedUserRequest
     if (message.lastName !== "") {
       obj.lastName = message.lastName;
     }
+    if (message.role !== 0) {
+      obj.role = userRoleToJSON(message.role);
+    }
     return obj;
   },
 
@@ -3829,6 +3861,7 @@ export const ProvisionInvitedUserRequest: MessageFns<ProvisionInvitedUserRequest
     message.password = object.password ?? "";
     message.firstName = object.firstName ?? "";
     message.lastName = object.lastName ?? "";
+    message.role = object.role ?? 0;
     return message;
   },
 };

@@ -444,6 +444,9 @@ enum UserRole {
   USER_ROLE_MODERATOR = 4;
   USER_ROLE_SUPER_ADMIN = 5;
   USER_ROLE_SUPPORT_AGENT = 6;
+  // A rescue member with read-only access (no staff management, no
+  // application decisions). Invited explicitly; never self-registered.
+  USER_ROLE_RESCUE_VOLUNTEER = 7;
 }
 
 // UserStatus mirrors the auth.user_status Postgres enum. SUSPENDED and
@@ -658,6 +661,11 @@ message ProvisionInvitedUserRequest {
   string password = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
   string first_name = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
   string last_name = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // The user_type a NEW account is created with: RESCUE_STAFF or
+  // RESCUE_VOLUNTEER, from the invitation. UNSPECIFIED means RESCUE_STAFF;
+  // any other role is INVALID_ARGUMENT. Ignored when the email already has an
+  // account (it is attached as-is).
+  UserRole role = 5;
 }
 
 message ProvisionInvitedUserResponse {

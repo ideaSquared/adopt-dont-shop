@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Principal } from '@adopt-dont-shop/authz';
 import type { Permission, UserId } from '@adopt-dont-shop/lib.types';
+import { AuthV1 } from '@adopt-dont-shop/proto';
 
 import {
   changePassword,
@@ -297,6 +298,44 @@ describe('provisionInvitedUser', () => {
     const insertSql = String(realQueries(mocks.clientMock.query)[0][0]);
     expect(insertSql).toContain('INSERT INTO auth.users');
     expect(mocks.natsMock.publish).toHaveBeenCalled();
+  });
+
+  it('creates the account as rescue_staff when the invitation names no role', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [] });
+    mocks.hasherMock.hash.mockResolvedValue('$2b$10$hashed');
+    mocks.clientScript([userRowFixture({ user_type: 'rescue_staff' })]);
+
+    await provisionInvitedUser(mocks.deps, null, PROVISION_REQ);
+
+    const [, params] = realQueries(mocks.clientMock.query)[0];
+    expect(params).toContain('rescue_staff');
+    expect(params).not.toContain('rescue_volunteer');
+  });
+
+  it('creates the account as rescue_volunteer when invited as a volunteer', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [] });
+    mocks.hasherMock.hash.mockResolvedValue('$2b$10$hashed');
+    mocks.clientScript([userRowFixture({ user_id: 'usr-vol', user_type: 'rescue_volunteer' })]);
+
+    const res = await provisionInvitedUser(mocks.deps, null, {
+      ...PROVISION_REQ,
+      role: AuthV1.UserRole.USER_ROLE_RESCUE_VOLUNTEER,
+    });
+
+    expect(res.user?.userType).toBe(AuthV1.UserRole.USER_ROLE_RESCUE_VOLUNTEER);
+    const [, params] = realQueries(mocks.clientMock.query)[0];
+    expect(params).toContain('rescue_volunteer');
+  });
+
+  it('refuses to provision a non-rescue role from an invitation and writes nothing', async () => {
+    await expect(
+      provisionInvitedUser(mocks.deps, null, {
+        ...PROVISION_REQ,
+        role: AuthV1.UserRole.USER_ROLE_ADMIN,
+      })
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+    expect(mocks.poolMock.query).not.toHaveBeenCalled();
+    expect(mocks.clientMock.query).not.toHaveBeenCalled();
   });
 
   it('attaches the raced row on a unique-violation', async () => {

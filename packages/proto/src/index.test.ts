@@ -202,17 +202,18 @@ describe('@adopt-dont-shop/proto', () => {
       expect(typeof AuthV1.AuthServiceClient).toBe('function');
     });
 
-    it('UserRole enum covers all six lib.types.UserRole values', () => {
+    it('UserRole enum covers all seven lib.types.UserRole values', () => {
       // Counts only the populated (>0) variants — CAD lesson #X around
       // ts-proto's UNRECOGNIZED = -1 sentinel inflating naive counts.
       const populated = Object.values(AuthV1.UserRole).filter(v => typeof v === 'number' && v > 0);
-      expect(populated).toHaveLength(6);
+      expect(populated).toHaveLength(7);
       expect(AuthV1.UserRole.USER_ROLE_ADOPTER).toBe(1);
       expect(AuthV1.UserRole.USER_ROLE_RESCUE_STAFF).toBe(2);
       expect(AuthV1.UserRole.USER_ROLE_ADMIN).toBe(3);
       expect(AuthV1.UserRole.USER_ROLE_MODERATOR).toBe(4);
       expect(AuthV1.UserRole.USER_ROLE_SUPER_ADMIN).toBe(5);
       expect(AuthV1.UserRole.USER_ROLE_SUPPORT_AGENT).toBe(6);
+      expect(AuthV1.UserRole.USER_ROLE_RESCUE_VOLUNTEER).toBe(7);
     });
 
     it('UserStatus enum covers all five auth.user_status values', () => {

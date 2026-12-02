@@ -21,29 +21,30 @@ import { withTransaction } from '@adopt-dont-shop/events';
 import { NewPasswordSchema } from '@adopt-dont-shop/lib.validation';
 
 import type { Principal } from '@adopt-dont-shop/authz';
-import type {
-  ChangePasswordRequest,
-  ChangePasswordResponse,
-  DeleteUnverifiedRescueOwnerRequest,
-  DeleteUnverifiedRescueOwnerResponse,
-  ForgotPasswordRequest,
-  ForgotPasswordResponse,
-  ProvisionInvitedUserRequest,
-  ProvisionInvitedUserResponse,
-  RedeemInvitationRequest,
-  RedeemInvitationResponse,
-  RegisterRequest,
-  RegisterResponse,
-  RegisterRescueOwnerRequest,
-  RegisterRescueOwnerResponse,
-  ResendVerificationRequest,
-  ResendVerificationResponse,
-  ResetPasswordRequest,
-  ResetPasswordResponse,
-  UpdateAccountRequest,
-  UpdateAccountResponse,
-  VerifyEmailRequest,
-  VerifyEmailResponse,
+import {
+  AuthV1,
+  type ChangePasswordRequest,
+  type ChangePasswordResponse,
+  type DeleteUnverifiedRescueOwnerRequest,
+  type DeleteUnverifiedRescueOwnerResponse,
+  type ForgotPasswordRequest,
+  type ForgotPasswordResponse,
+  type ProvisionInvitedUserRequest,
+  type ProvisionInvitedUserResponse,
+  type RedeemInvitationRequest,
+  type RedeemInvitationResponse,
+  type RegisterRequest,
+  type RegisterResponse,
+  type RegisterRescueOwnerRequest,
+  type RegisterRescueOwnerResponse,
+  type ResendVerificationRequest,
+  type ResendVerificationResponse,
+  type ResetPasswordRequest,
+  type ResetPasswordResponse,
+  type UpdateAccountRequest,
+  type UpdateAccountResponse,
+  type VerifyEmailRequest,
+  type VerifyEmailResponse,
 } from '@adopt-dont-shop/proto';
 
 import { roleToDb } from './enum-map.js';
@@ -199,6 +200,23 @@ export async function register(
 const REGISTERED_RESPONSE: RegisterResponse = { permissions: [] };
 
 // --- ProvisionInvitedUser -------------------------------------------
+
+// An invitation can only make someone a rescue member: full staff (the
+// default, so an invitation that names no role keeps its old meaning) or a
+// read-only volunteer. Anything else would let an invitation mint an admin.
+const INVITED_USER_TYPES: Partial<Record<AuthV1.UserRole, 'rescue_staff' | 'rescue_volunteer'>> = {
+  [AuthV1.UserRole.USER_ROLE_UNSPECIFIED]: 'rescue_staff',
+  [AuthV1.UserRole.USER_ROLE_RESCUE_STAFF]: 'rescue_staff',
+  [AuthV1.UserRole.USER_ROLE_RESCUE_VOLUNTEER]: 'rescue_volunteer',
+};
+
+function invitedUserType(role: AuthV1.UserRole | undefined): 'rescue_staff' | 'rescue_volunteer' {
+  const userType = INVITED_USER_TYPES[role ?? AuthV1.UserRole.USER_ROLE_UNSPECIFIED];
+  if (!userType) {
+    throw new HandlerError('INVALID_ARGUMENT', 'an invitation can only grant a rescue role');
+  }
+  return userType;
+}
 //
 // Create-or-find for the invite-acceptance orchestration. The gateway
 // has already validated the invitation token (so the email is trusted);
@@ -216,6 +234,7 @@ export async function provisionInvitedUser(
   if (!req.firstName || !req.lastName) {
     throw new HandlerError('INVALID_ARGUMENT', 'first_name and last_name are required');
   }
+  const userType = invitedUserType(req.role);
 
   // Attach an existing account as-is — never error on a known email.
   const existing = await deps.pool.query<UserRow>(
@@ -242,13 +261,13 @@ export async function provisionInvitedUser(
         )
         VALUES (
           gen_random_uuid(), $1, $2, $3, $4,
-          'active', 'rescue_staff', true, false,
+          'active', $5, true, false,
           false, now(), now(),
           0, now(), now()
         )
         RETURNING *
         `,
-        [req.email, password, req.firstName, req.lastName]
+        [req.email, password, req.firstName, req.lastName, userType]
       );
       const user = insertRes.rows[0];
       publish({
