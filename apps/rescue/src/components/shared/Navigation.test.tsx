@@ -121,6 +121,7 @@ type RenderNavOptions = {
   unreadMessageCount?: number;
   initialEntries?: string[];
   logout?: () => Promise<void>;
+  userType?: string;
 };
 
 const renderNav = ({
@@ -128,9 +129,10 @@ const renderNav = ({
   unreadMessageCount = 0,
   initialEntries = ['/'],
   logout = vi.fn(),
+  userType = 'rescue_staff',
 }: RenderNavOptions) => {
   mockedUseAuth.mockReturnValue({
-    user: { userId: 'u1', firstName: 'Test', lastName: 'User', userType: 'rescue_staff' },
+    user: { userId: 'u1', firstName: 'Test', lastName: 'User', userType },
     logout,
     isLoading: false,
   });
@@ -284,6 +286,12 @@ describe('rescue Navigation [ADS-645 / A7 ADS-1077]', () => {
 
     expect(screen.getByRole('img', { name: 'Avatar for Test User' })).toBeInTheDocument();
     expect(screen.getByText('Rescue Staff')).toBeInTheDocument();
+  });
+
+  it('labels a rescue volunteer as a Volunteer', () => {
+    renderNav({ permissions: RESCUE_VOLUNTEER_PERMS, userType: 'rescue_volunteer' });
+
+    expect(screen.getByText('Volunteer')).toBeInTheDocument();
   });
 
   it('opens and closes the mobile drawer via the hamburger and close controls', async () => {

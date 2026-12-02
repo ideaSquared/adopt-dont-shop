@@ -155,6 +155,12 @@ vi.mock('./StageTransitionModal', () => ({
   default: () => null,
 }));
 
+// Every permission granted unless a test narrows it.
+const mockedUseHasPermission = vi.fn();
+vi.mock('@adopt-dont-shop/lib.auth', () => ({
+  useHasPermission: (permission: string) => mockedUseHasPermission(permission),
+}));
+
 // Real-enough useConfirm + ConfirmDialog so we can observe the dialog being
 // invoked. The global lib.components mock in setup-tests.ts does not export
 // these.
@@ -259,6 +265,10 @@ vi.mock('@adopt-dont-shop/lib.components', async importOriginal => {
 });
 
 import ApplicationReview from './ApplicationReview';
+
+beforeEach(() => {
+  mockedUseHasPermission.mockReturnValue({ allowed: true, isLoading: false, error: null });
+});
 
 type RenderProps = {
   onStatusUpdate?: ReturnType<typeof vi.fn>;
@@ -773,5 +783,22 @@ describe('ApplicationReview tabs', () => {
     const references = screen.getByRole('tab', { name: /references/i });
     expect(references).toHaveAttribute('aria-selected', 'true');
     expect(references).toHaveFocus();
+  });
+});
+
+describe('ApplicationReview - Transition Stage', () => {
+  it('offers Transition Stage to someone who can review applications', () => {
+    renderReview();
+    expect(screen.getByRole('button', { name: 'Transition Stage' })).toBeInTheDocument();
+  });
+
+  it('hides Transition Stage from someone without applications.review', () => {
+    mockedUseHasPermission.mockImplementation((permission: string) => ({
+      allowed: permission !== 'applications.review',
+      isLoading: false,
+      error: null,
+    }));
+    renderReview();
+    expect(screen.queryByRole('button', { name: 'Transition Stage' })).toBeNull();
   });
 });
