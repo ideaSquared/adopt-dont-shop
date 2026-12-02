@@ -310,16 +310,16 @@ export const listAllPets = async (
 const listAllPetIds = async (call: CallDownstream, rescueId: string): Promise<string[]> =>
   (await listAllPets(call, rescueId)).flatMap(p => str(p.petId) ?? []);
 
-export const deleteDemoRescue = async (
-  request: JsonObject,
-  call: CallDownstream
-): Promise<JsonObject> => {
-  const { rescueId } = parseRequest(DeleteRequestSchema, request);
-
-  // A demo rescue is one whose staff are all demo accounts. The rescue's own
-  // email can't be checked: rescue.Get zeroes every field for an operator
-  // principal, which carries no roles. Staff are read before the rescue is
-  // deleted, since staff lookups need it.
+// A demo rescue is one whose staff are all demo accounts. The rescue's own
+// email can't be checked: rescue.Get zeroes every field for an operator
+// principal, which carries no roles. Returns the staff user ids; throws unless
+// the rescue is a demo rescue. Staff lookups need the rescue, so read them
+// before it is deleted.
+export const demoRescueStaffUserIds = async (
+  call: CallDownstream,
+  rescueId: string,
+  refusalHint: string
+): Promise<string[]> => {
   const staff = await call(
     'rescue.ListStaffMembers',
     { rescueId },
@@ -332,13 +332,22 @@ export const deleteDemoRescue = async (
     return [...emails, str(objectAt(user, 'user').email) ?? ''];
   }, Promise.resolve([]));
   if (staffEmails.length === 0 || !staffEmails.every(email => DEMO_EMAIL_PATTERN.test(email))) {
-    throw new OpsError(
-      'INVALID_ARGUMENT',
-      `Rescue ${rescueId} is not a demo rescue`,
-      'delete-rescue only removes rescues made by `pnpm ops demo create-rescue`, whose staff are all demo accounts.'
-    );
+    throw new OpsError('INVALID_ARGUMENT', `Rescue ${rescueId} is not a demo rescue`, refusalHint);
   }
-  const demoUserIds = staffUserIds;
+  return staffUserIds;
+};
+
+export const deleteDemoRescue = async (
+  request: JsonObject,
+  call: CallDownstream
+): Promise<JsonObject> => {
+  const { rescueId } = parseRequest(DeleteRequestSchema, request);
+
+  const demoUserIds = await demoRescueStaffUserIds(
+    call,
+    rescueId,
+    'delete-rescue only removes rescues made by `pnpm ops demo create-rescue`, whose staff are all demo accounts.'
+  );
 
   // Pets live in their own schema and do not see the rescue's soft delete, so
   // each is soft-deleted to take it off public listings.
