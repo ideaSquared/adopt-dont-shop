@@ -2,6 +2,8 @@ import { status } from '@grpc/grpc-js';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AuthV1, RescueV1 } from '@adopt-dont-shop/proto';
+
 import type { AuthClient } from '../grpc-clients/auth-client.js';
 import type { RescueClient } from '../grpc-clients/rescue-client.js';
 
@@ -62,6 +64,48 @@ describe('POST /api/v1/invitations/accept', () => {
   afterEach(async () => {
     await app.close();
     vi.resetAllMocks();
+  });
+
+  it('creates a volunteer invitee as rescue_volunteer', async () => {
+    m.getInvitationByTokenMock.mockResolvedValueOnce({
+      invitation: {
+        email: 'invitee@example.com',
+        rescueId: 'rsc-1',
+        role: RescueV1.StaffRole.STAFF_ROLE_VOLUNTEER,
+      },
+    });
+    m.provisionInvitedUserMock.mockResolvedValueOnce({
+      user: { userId: 'usr-new' },
+      created: true,
+    });
+    m.acceptInvitationMock.mockResolvedValueOnce({ staffMember: { staffMemberId: 'stf-1' } });
+
+    await app.inject({ method: 'POST', url: '/api/v1/invitations/accept', payload: VALID_BODY });
+
+    expect(m.provisionInvitedUserMock.mock.calls[0][0]).toMatchObject({
+      role: AuthV1.UserRole.USER_ROLE_RESCUE_VOLUNTEER,
+    });
+  });
+
+  it('creates a staff invitee as rescue_staff', async () => {
+    m.getInvitationByTokenMock.mockResolvedValueOnce({
+      invitation: {
+        email: 'invitee@example.com',
+        rescueId: 'rsc-1',
+        role: RescueV1.StaffRole.STAFF_ROLE_STAFF,
+      },
+    });
+    m.provisionInvitedUserMock.mockResolvedValueOnce({
+      user: { userId: 'usr-new' },
+      created: true,
+    });
+    m.acceptInvitationMock.mockResolvedValueOnce({ staffMember: { staffMemberId: 'stf-1' } });
+
+    await app.inject({ method: 'POST', url: '/api/v1/invitations/accept', payload: VALID_BODY });
+
+    expect(m.provisionInvitedUserMock.mock.calls[0][0]).toMatchObject({
+      role: AuthV1.UserRole.USER_ROLE_RESCUE_STAFF,
+    });
   });
 
   it('orchestrates validate → provision → accept and returns 201', async () => {
