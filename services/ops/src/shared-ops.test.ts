@@ -354,9 +354,23 @@ describe('demo recipes', () => {
         'demo.create-adopter',
         'demo.create-pets',
         'demo.create-application',
+        'demo.create-staff',
+        'demo.delete-staff',
+        'demo.create-rescue-staff',
+        'demo.delete-rescue-staff',
       ])
     );
     expect(await demoIds('dev')).toEqual(staging);
+  });
+
+  it('offers create-rescue a checkbox for leaving the rescue unverified', async () => {
+    const res = await setup({ env: 'staging' }).ops('GET', '/catalog', 'good');
+    const command = res
+      .json<{ commands: { id: string; fields: { name: string; type: string }[] }[] }>()
+      .commands.find(c => c.id === 'demo.create-rescue');
+    expect(command?.fields).toContainEqual(
+      expect.objectContaining({ name: 'verified', type: 'boolean' })
+    );
   });
 
   it('offers none of them in prod', async () => {
