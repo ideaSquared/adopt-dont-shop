@@ -31,7 +31,33 @@ describe('InviteStaffModal', () => {
     await user.click(screen.getByRole('button', { name: 'Send Invitation' }));
 
     await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith({ email: 'new@example.com', title: 'Coordinator' })
+      expect(onSubmit).toHaveBeenCalledWith({
+        email: 'new@example.com',
+        title: 'Coordinator',
+        role: 'rescue_staff',
+      })
+    );
+  });
+
+  it('invites as full staff unless volunteer access is chosen', () => {
+    render(<InviteStaffModal onSubmit={vi.fn()} onCancel={vi.fn()} />);
+
+    expect(screen.getByLabelText(/access/i)).toHaveValue('rescue_staff');
+  });
+
+  it('invites someone as a read-only volunteer', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<InviteStaffModal onSubmit={onSubmit} onCancel={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/email address/i), 'helper@example.com');
+    await user.selectOptions(screen.getByLabelText(/access/i), 'rescue_volunteer');
+    await user.click(screen.getByRole('button', { name: 'Send Invitation' }));
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ email: 'helper@example.com', role: 'rescue_volunteer' })
+      )
     );
   });
 

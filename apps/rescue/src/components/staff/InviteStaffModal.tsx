@@ -1,7 +1,15 @@
-import { InvitationPayload } from '@adopt-dont-shop/lib.invitations';
-import { Button, FormField, Input, Modal } from '@adopt-dont-shop/lib.components';
+import { InvitationPayload, type InvitationRole } from '@adopt-dont-shop/lib.invitations';
+import { Button, FormField, Input, Modal, SelectInput } from '@adopt-dont-shop/lib.components';
 import React, { useState } from 'react';
 import * as styles from './InviteStaffModal.css';
+
+const ROLE_OPTIONS: { value: InvitationRole; label: string }[] = [
+  { value: 'rescue_staff', label: 'Staff: full access' },
+  { value: 'rescue_volunteer', label: 'Volunteer: read-only' },
+];
+
+const isInvitationRole = (value: string): value is InvitationRole =>
+  ROLE_OPTIONS.some(option => option.value === value);
 
 interface InviteStaffModalProps {
   onSubmit: (invitation: InvitationPayload) => Promise<void>;
@@ -19,6 +27,7 @@ const InviteStaffModal: React.FC<InviteStaffModalProps> = ({
   const [formData, setFormData] = useState<InvitationPayload>({
     email: '',
     title: '',
+    role: 'rescue_staff',
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -121,6 +130,25 @@ const InviteStaffModal: React.FC<InviteStaffModalProps> = ({
             disabled={loading}
             maxLength={100}
             aria-invalid={!!errors.title}
+          />
+        </FormField>
+
+        <FormField
+          label="Access"
+          htmlFor="invite-role"
+          description="Staff can manage the team and decide applications. Volunteers can only view."
+        >
+          <SelectInput
+            data-testid="invite-role"
+            options={ROLE_OPTIONS}
+            value={formData.role}
+            onChange={next => {
+              if (typeof next === 'string' && isInvitationRole(next)) {
+                setFormData(prev => ({ ...prev, role: next }));
+              }
+            }}
+            disabled={loading}
+            fullWidth
           />
         </FormField>
 

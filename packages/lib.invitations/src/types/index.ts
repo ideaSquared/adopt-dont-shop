@@ -4,11 +4,18 @@ export type InvitationsServiceConfig = ServiceConfig;
 export type InvitationsServiceOptions = ServiceOptions;
 
 /**
+ * The access an invitation grants: full staff, or a read-only volunteer.
+ * Omitted means full staff.
+ */
+export type InvitationRole = 'rescue_staff' | 'rescue_volunteer';
+
+/**
  * Payload for sending an invitation
  */
 export interface InvitationPayload {
   email: string;
   title?: string;
+  role?: InvitationRole;
 }
 
 /**

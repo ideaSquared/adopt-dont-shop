@@ -139,6 +139,8 @@ const Navigation: React.FC = () => {
     switch (userType) {
       case 'rescue_staff':
         return 'Rescue Staff';
+      case 'rescue_volunteer':
+        return 'Volunteer';
       case 'admin':
         return 'Administrator';
       case 'moderator':
