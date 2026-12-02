@@ -189,6 +189,20 @@ pets gets fewer swipes; it needs at least one. `delete-engaged-adopter` removes 
 favourites and deactivates the account; swipes have no delete RPC, so they stay with the
 deactivated account. It refuses any account without a generated `demo-…@example.com` address.
 
+```bash
+pnpm ops demo create-staff --role moderator -e staging       # admin or moderator
+pnpm ops demo delete-staff <userId> -e staging
+pnpm ops demo create-rescue-staff <rescueId> --role volunteer -e staging   # staff (default) or volunteer
+pnpm ops demo delete-rescue-staff <rescueId> <userId> -e staging
+```
+
+`create-staff` makes one verified, active admin or moderator login (generated `demo-…@example.com`
+address and password, printed once) for the admin app. `create-rescue-staff` adds a login to a
+demo rescue as `staff` (default) or the read-only `volunteer`, never as owner; it refuses a rescue
+`create-rescue` did not make. The two `delete-*` commands deactivate the account, and
+`delete-rescue-staff` also removes the rescue membership (it refuses the rescue's last staff member:
+use `delete-rescue`). All four refuse any account without a demo address and are refused in prod.
+
 How flags are built from the proto request message:
 
 - Field names become kebab-case flags: `includeArchived` is `--include-archived`.
