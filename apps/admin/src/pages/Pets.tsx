@@ -82,7 +82,8 @@ const BULK_ACTION_COPY: Record<
 };
 
 // Text users see today; the colour comes from the shared pet status variant.
-const PET_STATUS_LABELS: Record<PetStatus, string> = {
+// Statuses without a label here fall back to 'Unavailable' below.
+const PET_STATUS_LABELS: Partial<Record<PetStatus, string>> = {
   available: 'Available',
   adopted: 'Adopted',
   foster: 'Foster',

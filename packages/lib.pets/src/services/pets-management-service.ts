@@ -1,6 +1,11 @@
-import { ApiService, ApiResponse } from '@adopt-dont-shop/lib.api';
+import {
+  ApiService,
+  ApiResponse,
+  createGatewayClient,
+  type GatewayClient,
+} from '@adopt-dont-shop/lib.api';
 import { Pet, PetCreateData, PetUpdateData, PetStatus, PetsServiceConfig } from '../types';
-import { PETS_ENDPOINTS } from '../constants/endpoints';
+import { PETS_ENDPOINTS, PETS_PATHS } from '../constants/endpoints';
 
 // Mirrors the return shape of the pets service's bulk-update endpoint
 // (services/pets/). `errors` is a list of per-pet failures so the UI can
@@ -10,6 +15,11 @@ export type BulkPetOperationResult = {
   failedCount: number;
   errors: { petId: string; error: string }[];
 };
+
+// The gateway's 2xx envelopes declare no `message` (a refusal arrives as an
+// ApiError), but a body that says `success: false` may still carry one.
+const messageOf = (response: object): string | undefined =>
+  'message' in response && typeof response.message === 'string' ? response.message : undefined;
 
 /**
  * Pet Management Service
@@ -26,10 +36,13 @@ export type BulkPetOperationResult = {
  */
 export class PetManagementService {
   private apiService: ApiService;
+  // Typed over the same ApiService instance, so config changes apply to both.
+  private gateway: GatewayClient;
   private config: PetsServiceConfig;
 
   constructor(apiService?: ApiService, config: PetsServiceConfig = {}) {
     this.apiService = apiService || new ApiService();
+    this.gateway = createGatewayClient(this.apiService);
     this.config = {
       debug: false,
       ...config,
@@ -53,15 +66,12 @@ export class PetManagementService {
     try {
       const transformedData = this.transformPetDataForAPI(petData);
 
-      const response = await this.apiService.post<ApiResponse<Pet>>(
-        PETS_ENDPOINTS.PETS,
-        transformedData
-      );
+      const response = await this.gateway.post(PETS_PATHS.PETS, { body: transformedData });
 
       if (response.success && response.data) {
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to create pet');
+        throw new Error(messageOf(response) || 'Failed to create pet');
       }
     } catch (error) {
       if (this.config.debug) {
@@ -76,15 +86,15 @@ export class PetManagementService {
    */
   async updatePet(petId: string, petData: PetUpdateData): Promise<Pet> {
     try {
-      const response = await this.apiService.patch<ApiResponse<Pet>>(
-        PETS_ENDPOINTS.PET_BY_ID(petId),
-        this.transformPetDataForAPI(petData)
-      );
+      const response = await this.gateway.patch(PETS_PATHS.PET_BY_ID, {
+        path: { id: petId },
+        body: this.transformPetDataForAPI(petData),
+      });
 
       if (response.success && response.data) {
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to update pet');
+        throw new Error(messageOf(response) || 'Failed to update pet');
       }
     } catch (error) {
       if (this.config.debug) {
@@ -96,6 +106,11 @@ export class PetManagementService {
 
   /**
    * Delete a pet (soft delete)
+   *
+   * Not on the typed gateway client: DELETE /api/v1/pets/{id} takes no body
+   * and answers `{ success }` with no `data`, so the `reason` sent here is
+   * ignored and the `data` read below is never set. Moving it would change
+   * what this method does, so it stays on ApiService until that is settled.
    */
   async deletePet(petId: string, reason?: string): Promise<{ success: boolean; message: string }> {
     try {
@@ -121,15 +136,15 @@ export class PetManagementService {
    */
   async updatePetStatus(petId: string, status: PetStatus, notes?: string): Promise<Pet> {
     try {
-      const response = await this.apiService.post<ApiResponse<Pet>>(
-        `${PETS_ENDPOINTS.PET_BY_ID(petId)}/status`,
-        { toStatus: status, reason: notes }
-      );
+      const response = await this.gateway.post(PETS_PATHS.PET_STATUS, {
+        path: { id: petId },
+        body: { toStatus: status, reason: notes },
+      });
 
       if (response.success && response.data) {
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to update pet status');
+        throw new Error(messageOf(response) || 'Failed to update pet status');
       }
     } catch (error) {
       if (this.config.debug) {
@@ -144,15 +159,15 @@ export class PetManagementService {
    */
   async uploadPetImages(petId: string, images: string[]): Promise<Pet> {
     try {
-      const response = await this.apiService.post<ApiResponse<Pet>>(
-        `${PETS_ENDPOINTS.PET_BY_ID(petId)}/images`,
-        { images }
-      );
+      const response = await this.gateway.post(PETS_PATHS.PET_IMAGES, {
+        path: { id: petId },
+        body: { images },
+      });
 
       if (response.success && response.data) {
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to upload pet images');
+        throw new Error(messageOf(response) || 'Failed to upload pet images');
       }
     } catch (error) {
       if (this.config.debug) {
@@ -167,13 +182,15 @@ export class PetManagementService {
    */
   async removePetImage(petId: string, imageUrl: string): Promise<Pet> {
     try {
-      const url = `${PETS_ENDPOINTS.PET_BY_ID(petId)}/images?imageUrl=${encodeURIComponent(imageUrl)}`;
-      const response = await this.apiService.delete<ApiResponse<Pet>>(url);
+      const response = await this.gateway.delete(PETS_PATHS.PET_IMAGES, {
+        path: { id: petId },
+        query: { imageUrl },
+      });
 
       if (response.success && response.data) {
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to remove pet image');
+        throw new Error(messageOf(response) || 'Failed to remove pet image');
       }
     } catch (error) {
       if (this.config.debug) {
@@ -219,17 +236,7 @@ export class PetManagementService {
         ...filters,
       };
 
-      const response = await this.apiService.get<{
-        success: boolean;
-        data: Pet[];
-        pagination: {
-          page: number;
-          total: number;
-          totalPages: number;
-          hasNext: boolean;
-          hasPrev: boolean;
-        };
-      }>(PETS_ENDPOINTS.PETS, params);
+      const response = await this.gateway.get(PETS_PATHS.PETS, { query: params });
 
       if (response.success && response.data && response.pagination) {
         return {
@@ -284,17 +291,7 @@ export class PetManagementService {
         ...filters,
       };
 
-      const response = await this.apiService.get<{
-        success: boolean;
-        data: Pet[];
-        pagination: {
-          page: number;
-          total: number;
-          totalPages: number;
-          hasNext: boolean;
-          hasPrev: boolean;
-        };
-      }>(PETS_ENDPOINTS.PETS, params);
+      const response = await this.gateway.get(PETS_PATHS.PETS, { query: params });
 
       if (response.success && response.data && response.pagination) {
         return {
@@ -333,20 +330,19 @@ export class PetManagementService {
     reason?: string
   ): Promise<BulkPetOperationResult> {
     try {
-      const response = await this.apiService.post<ApiResponse<BulkPetOperationResult>>(
-        `${PETS_ENDPOINTS.PETS}/bulk-update`,
-        {
+      const response = await this.gateway.post(PETS_PATHS.BULK_UPDATE, {
+        body: {
           petIds,
           operation: 'update_status',
           data: { status },
           reason,
-        }
-      );
+        },
+      });
 
       if (response.success && response.data) {
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to bulk update pet status');
+        throw new Error(messageOf(response) || 'Failed to bulk update pet status');
       }
     } catch (error) {
       if (this.config.debug) {
@@ -365,19 +361,18 @@ export class PetManagementService {
    */
   async bulkArchivePets(petIds: string[], reason?: string): Promise<BulkPetOperationResult> {
     try {
-      const response = await this.apiService.post<ApiResponse<BulkPetOperationResult>>(
-        `${PETS_ENDPOINTS.PETS}/bulk-update`,
-        {
+      const response = await this.gateway.post(PETS_PATHS.BULK_UPDATE, {
+        body: {
           petIds,
           operation: 'archive',
           reason,
-        }
-      );
+        },
+      });
 
       if (response.success && response.data) {
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to bulk archive pets');
+        throw new Error(messageOf(response) || 'Failed to bulk archive pets');
       }
     } catch (error) {
       if (this.config.debug) {
@@ -389,6 +384,11 @@ export class PetManagementService {
 
   /**
    * Get pet statistics for rescue dashboard
+   *
+   * Not on the typed gateway client: GET /api/v1/pets/stats sends the proto
+   * counts (total, available, pending, adopted, foster, medicalHold, …), not the
+   * onHold / byType / byStatus / avgTimeToAdoption shape declared here. Moving
+   * it would force that mismatch to be resolved, so it stays on ApiService.
    */
   async getPetStatistics(rescueId: string): Promise<{
     total: number;
