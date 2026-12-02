@@ -54,10 +54,19 @@ pnpm type-check   # TypeScript type-check
 
 ## Public surface
 
-One page (`src/App.tsx`): the recipe list, built from the ops catalog (`demo.create-*` commands,
-so a new recipe appears without a UI change), and the list of what this browser created. That
-list is kept in `localStorage` per environment, without passwords, which are shown once in a
-recipe's result.
+One page (`src/App.tsx`):
+
+- **Quick start**: one-click presets (generate everything, a rescue, an adopter, pets or an
+  application for the latest rescue) that run a recipe at once with default settings, no preview.
+  Only presets whose recipe the catalog offers are shown (`QUICK_ACTIONS` in
+  `src/utils/recipe-guide.ts`).
+- **Recipes**: built from the ops catalog (`demo.create-*` commands, so a new recipe appears
+  without a UI change). Each card says what the recipe creates, what it needs and when to use it
+  (`guideFor` in `src/utils/recipe-guide.ts`, falling back to the catalog summary for a recipe it
+  does not know). A `rescueId` field starts filled with the latest rescue this browser made.
+- **Created from this browser**: the list of what this browser created. That
+  list is kept in `localStorage` per environment, without passwords, which are shown once in a
+  recipe's result.
 
 ## Environment variables consumed
 
