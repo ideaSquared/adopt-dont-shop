@@ -64,6 +64,9 @@ One page (`src/App.tsx`):
   without a UI change). Each card says what the recipe creates, what it needs and when to use it
   (`guideFor` in `src/utils/recipe-guide.ts`, falling back to the catalog summary for a recipe it
   does not know). A `rescueId` field starts filled with the latest rescue this browser made.
+- **Latest email**: a button on each login and on each email in the created list, shown when the
+  catalog offers `demo.latest-email`. It lists the links of the latest email queued for that
+  address (staging sends none), or says none is queued.
 - **Created from this browser**: the list of what this browser created. That
   list is kept in `localStorage` per environment, without passwords, which are shown once in a
   recipe's result.
