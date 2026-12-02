@@ -23,6 +23,69 @@ export const protobufPackage = "adopt_dont_shop.demo.v1";
 
 export const protobufFileName = "proto/adopt_dont_shop/demo/v1/demo.proto";
 
+/**
+ * The account state CreateAdopter leaves the adopter in, for testing sign-in
+ * edge cases. ACTIVE is a verified account that can sign in.
+ */
+export enum DemoAdopterState {
+  DEMO_ADOPTER_STATE_UNSPECIFIED = 0,
+  DEMO_ADOPTER_STATE_ACTIVE = 1,
+  /** DEMO_ADOPTER_STATE_UNVERIFIED - Email not verified: left as sign-up made it. */
+  DEMO_ADOPTER_STATE_UNVERIFIED = 2,
+  DEMO_ADOPTER_STATE_DEACTIVATED = 3,
+  /** DEMO_ADOPTER_STATE_LOCKED - Locked out by an admin (auth.AdminLockAccount). */
+  DEMO_ADOPTER_STATE_LOCKED = 4,
+  DEMO_ADOPTER_STATE_SUSPENDED = 5,
+  UNRECOGNIZED = -1,
+}
+
+export function demoAdopterStateFromJSON(object: any): DemoAdopterState {
+  switch (object) {
+    case 0:
+    case "DEMO_ADOPTER_STATE_UNSPECIFIED":
+      return DemoAdopterState.DEMO_ADOPTER_STATE_UNSPECIFIED;
+    case 1:
+    case "DEMO_ADOPTER_STATE_ACTIVE":
+      return DemoAdopterState.DEMO_ADOPTER_STATE_ACTIVE;
+    case 2:
+    case "DEMO_ADOPTER_STATE_UNVERIFIED":
+      return DemoAdopterState.DEMO_ADOPTER_STATE_UNVERIFIED;
+    case 3:
+    case "DEMO_ADOPTER_STATE_DEACTIVATED":
+      return DemoAdopterState.DEMO_ADOPTER_STATE_DEACTIVATED;
+    case 4:
+    case "DEMO_ADOPTER_STATE_LOCKED":
+      return DemoAdopterState.DEMO_ADOPTER_STATE_LOCKED;
+    case 5:
+    case "DEMO_ADOPTER_STATE_SUSPENDED":
+      return DemoAdopterState.DEMO_ADOPTER_STATE_SUSPENDED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return DemoAdopterState.UNRECOGNIZED;
+  }
+}
+
+export function demoAdopterStateToJSON(object: DemoAdopterState): string {
+  switch (object) {
+    case DemoAdopterState.DEMO_ADOPTER_STATE_UNSPECIFIED:
+      return "DEMO_ADOPTER_STATE_UNSPECIFIED";
+    case DemoAdopterState.DEMO_ADOPTER_STATE_ACTIVE:
+      return "DEMO_ADOPTER_STATE_ACTIVE";
+    case DemoAdopterState.DEMO_ADOPTER_STATE_UNVERIFIED:
+      return "DEMO_ADOPTER_STATE_UNVERIFIED";
+    case DemoAdopterState.DEMO_ADOPTER_STATE_DEACTIVATED:
+      return "DEMO_ADOPTER_STATE_DEACTIVATED";
+    case DemoAdopterState.DEMO_ADOPTER_STATE_LOCKED:
+      return "DEMO_ADOPTER_STATE_LOCKED";
+    case DemoAdopterState.DEMO_ADOPTER_STATE_SUSPENDED:
+      return "DEMO_ADOPTER_STATE_SUSPENDED";
+    case DemoAdopterState.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export interface CreateRescueRequest {
   /** Rescue name. Defaults to "Demo Rescue <short id>". */
   name?:
@@ -60,7 +123,11 @@ export interface DeleteRescueResponse {
 
 export interface CreateAdopterRequest {
   /** Defaults to "Demo". */
-  firstName?: string | undefined;
+  firstName?:
+    | string
+    | undefined;
+  /** Defaults to ACTIVE. */
+  state?: DemoAdopterState | undefined;
 }
 
 export interface CreateAdopterResponse {
@@ -74,6 +141,8 @@ export interface CreateAdopterResponse {
   password: string;
   /** Where to sign in and what to do next. */
   nextSteps: string;
+  /** The state the account was left in. */
+  state: DemoAdopterState;
 }
 
 export interface DeleteAdopterRequest {
@@ -692,13 +761,16 @@ export const DeleteRescueResponse: MessageFns<DeleteRescueResponse> = {
 };
 
 function createBaseCreateAdopterRequest(): CreateAdopterRequest {
-  return { firstName: undefined };
+  return { firstName: undefined, state: undefined };
 }
 
 export const CreateAdopterRequest: MessageFns<CreateAdopterRequest> = {
   encode(message: CreateAdopterRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.firstName !== undefined) {
       writer.uint32(10).string(message.firstName);
+    }
+    if (message.state !== undefined) {
+      writer.uint32(16).int32(message.state);
     }
     return writer;
   },
@@ -724,6 +796,14 @@ export const CreateAdopterRequest: MessageFns<CreateAdopterRequest> = {
             message.firstName = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.state = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -743,6 +823,7 @@ export const CreateAdopterRequest: MessageFns<CreateAdopterRequest> = {
         : isSet(object.first_name)
         ? globalThis.String(object.first_name)
         : undefined,
+      state: isSet(object.state) ? demoAdopterStateFromJSON(object.state) : undefined,
     };
   },
 
@@ -750,6 +831,9 @@ export const CreateAdopterRequest: MessageFns<CreateAdopterRequest> = {
     const obj: any = {};
     if (message.firstName !== undefined) {
       obj.firstName = message.firstName;
+    }
+    if (message.state !== undefined) {
+      obj.state = demoAdopterStateToJSON(message.state);
     }
     return obj;
   },
@@ -760,12 +844,13 @@ export const CreateAdopterRequest: MessageFns<CreateAdopterRequest> = {
   fromPartial<I extends Exact<DeepPartial<CreateAdopterRequest>, I>>(object: I): CreateAdopterRequest {
     const message = createBaseCreateAdopterRequest();
     message.firstName = object.firstName ?? undefined;
+    message.state = object.state ?? undefined;
     return message;
   },
 };
 
 function createBaseCreateAdopterResponse(): CreateAdopterResponse {
-  return { userId: "", email: "", password: "", nextSteps: "" };
+  return { userId: "", email: "", password: "", nextSteps: "", state: 0 };
 }
 
 export const CreateAdopterResponse: MessageFns<CreateAdopterResponse> = {
@@ -781,6 +866,9 @@ export const CreateAdopterResponse: MessageFns<CreateAdopterResponse> = {
     }
     if (message.nextSteps !== "") {
       writer.uint32(34).string(message.nextSteps);
+    }
+    if (message.state !== 0) {
+      writer.uint32(40).int32(message.state);
     }
     return writer;
   },
@@ -830,6 +918,14 @@ export const CreateAdopterResponse: MessageFns<CreateAdopterResponse> = {
             message.nextSteps = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.state = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -856,6 +952,7 @@ export const CreateAdopterResponse: MessageFns<CreateAdopterResponse> = {
         : isSet(object.next_steps)
         ? globalThis.String(object.next_steps)
         : "",
+      state: isSet(object.state) ? demoAdopterStateFromJSON(object.state) : 0,
     };
   },
 
@@ -873,6 +970,9 @@ export const CreateAdopterResponse: MessageFns<CreateAdopterResponse> = {
     if (message.nextSteps !== "") {
       obj.nextSteps = message.nextSteps;
     }
+    if (message.state !== 0) {
+      obj.state = demoAdopterStateToJSON(message.state);
+    }
     return obj;
   },
 
@@ -885,6 +985,7 @@ export const CreateAdopterResponse: MessageFns<CreateAdopterResponse> = {
     message.email = object.email ?? "";
     message.password = object.password ?? "";
     message.nextSteps = object.nextSteps ?? "";
+    message.state = object.state ?? 0;
     return message;
   },
 };
@@ -2788,7 +2889,8 @@ export const DemoServiceService = {
   },
   /**
    * Create a verified, active adopter account that can sign in to the client
-   * app straight away. The generated password is returned once.
+   * app straight away, or one in a sign-in edge-case state (see
+   * DemoAdopterState). The generated password is returned once.
    */
   createAdopter: {
     path: "/adopt_dont_shop.demo.v1.DemoService/CreateAdopter" as const,
@@ -2926,7 +3028,8 @@ export interface DemoServiceServer extends UntypedServiceImplementation {
   deleteRescue: handleUnaryCall<DeleteRescueRequest, DeleteRescueResponse>;
   /**
    * Create a verified, active adopter account that can sign in to the client
-   * app straight away. The generated password is returned once.
+   * app straight away, or one in a sign-in edge-case state (see
+   * DemoAdopterState). The generated password is returned once.
    */
   createAdopter: handleUnaryCall<CreateAdopterRequest, CreateAdopterResponse>;
   /**
@@ -3014,7 +3117,8 @@ export interface DemoServiceClient extends Client {
   ): ClientUnaryCall;
   /**
    * Create a verified, active adopter account that can sign in to the client
-   * app straight away. The generated password is returned once.
+   * app straight away, or one in a sign-in edge-case state (see
+   * DemoAdopterState). The generated password is returned once.
    */
   createAdopter(
     request: CreateAdopterRequest,

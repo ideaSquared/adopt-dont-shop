@@ -310,16 +310,23 @@ export const REGISTRY: Readonly<Record<string, RegistryEntry>> = {
   },
   'demo.CreateAdopter': {
     kind: 'write',
-    permissions: [ADMIN_USERS_SEARCH, ADMIN_USERS_UPDATE],
+    permissions: [
+      ADMIN_USERS_SEARCH,
+      ADMIN_USERS_UPDATE,
+      ADMIN_USERS_DEACTIVATE,
+      ADMIN_SECURITY_MANAGE,
+    ],
     // preview-only: sign-up and activation are separate writes in auth.
     dryRun: 'preview-only',
     envs: ['dev', 'staging'],
     validate: validateCreateAdopterRequest,
     local: createDemoAdopterAccount,
     revealOnExecute: ['email', 'password'],
-    summary: 'Create a verified, active demo adopter login for the client app.',
+    summary:
+      'Create a demo adopter login for the client app: verified and active by default, or in a sign-in edge-case state (unverified, deactivated, locked, suspended).',
     warnings: [
       'Creates a real account in auth. Remove it with `pnpm ops demo delete-adopter <userId>`.',
+      '`state` unverified skips email verification; deactivated, locked and suspended accounts cannot sign in.',
       'The password is shown once, in the result. It is not stored by service.ops.',
     ],
   },

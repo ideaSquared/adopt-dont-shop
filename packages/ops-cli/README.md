@@ -142,6 +142,11 @@ pets in that rescue carrying the `demo` tag. All four are refused in prod.
 printed once) that can sign in to the client app straight away. `delete-adopter` deactivates it
 (there is no user soft-delete RPC) and refuses any account without a demo address.
 
+For sign-in edge cases, `create-adopter --state <state>` leaves the adopter in one of
+`DEMO_ADOPTER_STATE_ACTIVE` (default), `_UNVERIFIED` (email not verified, as sign-up leaves it),
+`_DEACTIVATED`, `_LOCKED` (admin lock, so sign-in is refused even with the right password) or
+`_SUSPENDED`. The email and password are printed in every state, and `delete-adopter` works on each.
+
 ```bash
 pnpm ops demo create-application <rescueId> -e staging --stage under_review
 pnpm ops demo delete-application <applicationId> --rescue-id <rescueId> -e staging
