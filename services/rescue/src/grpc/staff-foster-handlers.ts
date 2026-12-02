@@ -67,6 +67,7 @@ import { HandlerError, type HandlerDeps } from './handlers.js';
 import { lockUserMembership } from './membership-lock.js';
 import type { PetsClient } from './pets-client.js';
 import { principalToMetadata } from './principal.js';
+import { staffRoleFromDb } from './staff-role.js';
 
 // grpc-js status codes service.pets can return on Get.
 const PETS_GRPC_NOT_FOUND = 5;
@@ -111,6 +112,7 @@ type InvitationRow = {
   expiration: Date;
   used: boolean;
   created_at: Date;
+  role: string;
 };
 
 // --- Row → proto -----------------------------------------------------
@@ -180,6 +182,7 @@ const invitationRowToProto = (row: InvitationRow) => ({
   expiration: row.expiration.toISOString(),
   used: row.used,
   createdAt: row.created_at.toISOString(),
+  role: staffRoleFromDb(row.role),
 });
 
 const STAFF_SELECT = `
@@ -533,7 +536,7 @@ export async function listRescueInvitations(
 
   const res = await deps.pool.query<InvitationRow>(
     `SELECT invitation_id, email, rescue_id, user_id, title, invited_by,
-            expiration, used, created_at
+            expiration, used, created_at, role
      FROM rescue.invitations
      WHERE rescue_id = $1 AND used = false
      ORDER BY created_at DESC
@@ -928,7 +931,7 @@ export async function getInvitationByToken(
   }
   const res = await deps.pool.query<InvitationRow>(
     `SELECT invitation_id, email, rescue_id, user_id, title, invited_by,
-            expiration, used, created_at
+            expiration, used, created_at, role
      FROM rescue.invitations
      WHERE token_hash = $1
      LIMIT 1`,
@@ -973,7 +976,7 @@ export async function acceptInvitation(
     // the validity check and double-insert a membership.
     const invRes = await client.query<InvitationRow>(
       `SELECT invitation_id, email, rescue_id, user_id, title, invited_by,
-              expiration, used, created_at
+              expiration, used, created_at, role
        FROM rescue.invitations
        WHERE token_hash = $1
        FOR UPDATE`,

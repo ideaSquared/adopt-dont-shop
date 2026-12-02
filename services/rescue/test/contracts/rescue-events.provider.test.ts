@@ -145,6 +145,7 @@ async function provideStaffInvited(): Promise<unknown> {
     expiration: new Date('2026-06-25T10:00:00.000Z'),
     used: false,
     created_at: new Date('2026-06-18T10:00:00.000Z'),
+    role: 'rescue_staff',
   });
   await inviteStaff(
     deps,

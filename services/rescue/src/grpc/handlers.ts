@@ -87,6 +87,7 @@ import {
 import { rescueActionTaken } from './audit.js';
 import { DONATION_URL_MAX_LENGTH, isValidDonationUrl } from './donation-url.js';
 import { lockUserMembership } from './membership-lock.js';
+import { staffRoleFromDb, staffRoleToDb } from './staff-role.js';
 import { isLegalTransition } from './status-machine.js';
 import type { Coordinates, Geocoder } from '../geocode.js';
 
@@ -177,6 +178,7 @@ type InvitationRow = {
   expiration: Date;
   used: boolean;
   created_at: Date;
+  role: string;
 };
 
 function rowToProto(row: RescueRow): Rescue {
@@ -296,6 +298,7 @@ function invitationRowToProto(row: InvitationRow): Invitation {
     expiration: row.expiration.toISOString(),
     used: row.used,
     createdAt: row.created_at.toISOString(),
+    role: staffRoleFromDb(row.role),
   };
 }
 
@@ -1204,6 +1207,10 @@ export async function inviteStaff(
   if (!req.email) {
     throw new HandlerError('INVALID_ARGUMENT', 'email is required');
   }
+  const role = staffRoleToDb(req.role);
+  if (!role) {
+    throw new HandlerError('INVALID_ARGUMENT', 'role must be staff or volunteer');
+  }
   // Rescue-portal staff with `staff.create` scoped to this rescue, OR a
   // platform admin with `admin.security.manage` (the admin StaffTab acts
   // cross-rescue — see GetRescueStatistics for the same admin gate).
@@ -1241,19 +1248,20 @@ export async function inviteStaff(
       `
       INSERT INTO rescue.invitations (
         invitation_id, email, token_hash, rescue_id, title, invited_by,
-        expiration, used, created_by, version, created_at, updated_at
+        expiration, used, created_by, version, created_at, updated_at, role
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, false, $6, 0, now(), now())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, false, $6, 0, now(), now(), $8)
       ON CONFLICT (rescue_id, lower(email)) WHERE used = false
       DO UPDATE SET
         token_hash = EXCLUDED.token_hash,
         expiration = EXCLUDED.expiration,
         title = EXCLUDED.title,
+        role = EXCLUDED.role,
         invited_by = EXCLUDED.invited_by,
         updated_by = EXCLUDED.invited_by,
         version = rescue.invitations.version + 1,
         updated_at = now()
-      RETURNING invitation_id, email, rescue_id, user_id, title, invited_by, expiration, used, created_at
+      RETURNING invitation_id, email, rescue_id, user_id, title, invited_by, expiration, used, created_at, role
       `,
       [
         invitationId,
@@ -1263,6 +1271,7 @@ export async function inviteStaff(
         req.title ?? null,
         principal.userId,
         expiration,
+        role,
       ]
     );
     inserted = result.rows[0];
