@@ -16,6 +16,8 @@
 
 import { z } from 'zod';
 
+import { PetsV1 } from '@adopt-dont-shop/proto';
+
 // --- Shared ----------------------------------------------------------------
 
 export const PetIdParamsSchema = z.object({ id: z.string() });
@@ -40,17 +42,35 @@ const PetImageSchema = z.object({
 // The shape petToView() returns, after the serialiser has dropped the
 // extra_json long tail it does not declare. pet_id and name are always set
 // (proto strings); everything else is pruned when absent.
+// The lowercase tokens petToView emits for a proto enum: each member name with
+// the prefix stripped, minus UNSPECIFIED / UNRECOGNIZED (which petToView omits).
+// Derived from the proto so the published enum cannot drift from the adapter.
+const protoTokens = (protoEnum: Record<string, string | number>, prefix: string) =>
+  Object.keys(protoEnum)
+    .filter(key => key.startsWith(prefix) && key !== `${prefix}UNSPECIFIED`)
+    .map(key => key.slice(prefix.length).toLowerCase());
+
+const tokenEnum = (protoEnum: Record<string, string | number>, prefix: string) => {
+  const [first, ...rest] = protoTokens(protoEnum, prefix);
+  if (first === undefined) {
+    throw new Error(`proto enum ${prefix}* has no members`);
+  }
+  return z.enum([first, ...rest]);
+};
+
 const petViewShape = {
   pet_id: z.string(),
   name: z.string(),
   rescue_id: z.string().optional(),
   // ADS-1186: rescue name enriched onto list rows.
   rescue_name: z.string().optional(),
-  type: z.string().optional(),
-  status: z.string().optional(),
-  gender: z.string().optional(),
-  size: z.string().optional(),
-  age_group: z.string().optional(),
+  // Lowercase proto enum tokens. The serialiser does not check `enum`, so
+  // declaring the set only documents it.
+  type: tokenEnum(PetsV1.PetType, 'PET_TYPE_').optional(),
+  status: tokenEnum(PetsV1.PetStatus, 'PET_STATUS_').optional(),
+  gender: tokenEnum(PetsV1.PetGender, 'PET_GENDER_').optional(),
+  size: tokenEnum(PetsV1.PetSize, 'PET_SIZE_').optional(),
+  age_group: tokenEnum(PetsV1.PetAgeGroup, 'PET_AGE_GROUP_').optional(),
   // Breed NAME the client renders; it rides in extra_json.breed.
   breed: z.string().optional(),
   short_description: z.string().optional(),

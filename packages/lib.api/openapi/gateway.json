@@ -7168,19 +7168,57 @@
                             "type": "string"
                           },
                           "type": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "dog",
+                              "cat",
+                              "rabbit",
+                              "bird",
+                              "reptile",
+                              "small_mammal",
+                              "fish",
+                              "other"
+                            ]
                           },
                           "status": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "available",
+                              "pending",
+                              "adopted",
+                              "foster",
+                              "medical_hold",
+                              "behavioral_hold",
+                              "not_available",
+                              "deceased"
+                            ]
                           },
                           "gender": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "male",
+                              "female",
+                              "unknown"
+                            ]
                           },
                           "size": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "extra_small",
+                              "small",
+                              "medium",
+                              "large",
+                              "extra_large"
+                            ]
                           },
                           "age_group": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "baby",
+                              "young",
+                              "adult",
+                              "senior"
+                            ]
                           },
                           "breed": {
                             "type": "string"
@@ -7550,19 +7588,57 @@
                           "type": "string"
                         },
                         "type": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "dog",
+                            "cat",
+                            "rabbit",
+                            "bird",
+                            "reptile",
+                            "small_mammal",
+                            "fish",
+                            "other"
+                          ]
                         },
                         "status": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "available",
+                            "pending",
+                            "adopted",
+                            "foster",
+                            "medical_hold",
+                            "behavioral_hold",
+                            "not_available",
+                            "deceased"
+                          ]
                         },
                         "gender": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "male",
+                            "female",
+                            "unknown"
+                          ]
                         },
                         "size": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "extra_small",
+                            "small",
+                            "medium",
+                            "large",
+                            "extra_large"
+                          ]
                         },
                         "age_group": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "baby",
+                            "young",
+                            "adult",
+                            "senior"
+                          ]
                         },
                         "breed": {
                           "type": "string"
@@ -7983,19 +8059,57 @@
                                 "type": "string"
                               },
                               "type": {
-                                "type": "string"
+                                "type": "string",
+                                "enum": [
+                                  "dog",
+                                  "cat",
+                                  "rabbit",
+                                  "bird",
+                                  "reptile",
+                                  "small_mammal",
+                                  "fish",
+                                  "other"
+                                ]
                               },
                               "status": {
-                                "type": "string"
+                                "type": "string",
+                                "enum": [
+                                  "available",
+                                  "pending",
+                                  "adopted",
+                                  "foster",
+                                  "medical_hold",
+                                  "behavioral_hold",
+                                  "not_available",
+                                  "deceased"
+                                ]
                               },
                               "gender": {
-                                "type": "string"
+                                "type": "string",
+                                "enum": [
+                                  "male",
+                                  "female",
+                                  "unknown"
+                                ]
                               },
                               "size": {
-                                "type": "string"
+                                "type": "string",
+                                "enum": [
+                                  "extra_small",
+                                  "small",
+                                  "medium",
+                                  "large",
+                                  "extra_large"
+                                ]
                               },
                               "age_group": {
-                                "type": "string"
+                                "type": "string",
+                                "enum": [
+                                  "baby",
+                                  "young",
+                                  "adult",
+                                  "senior"
+                                ]
                               },
                               "breed": {
                                 "type": "string"
@@ -8320,19 +8434,57 @@
                             "type": "string"
                           },
                           "type": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "dog",
+                              "cat",
+                              "rabbit",
+                              "bird",
+                              "reptile",
+                              "small_mammal",
+                              "fish",
+                              "other"
+                            ]
                           },
                           "status": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "available",
+                              "pending",
+                              "adopted",
+                              "foster",
+                              "medical_hold",
+                              "behavioral_hold",
+                              "not_available",
+                              "deceased"
+                            ]
                           },
                           "gender": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "male",
+                              "female",
+                              "unknown"
+                            ]
                           },
                           "size": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "extra_small",
+                              "small",
+                              "medium",
+                              "large",
+                              "extra_large"
+                            ]
                           },
                           "age_group": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "baby",
+                              "young",
+                              "adult",
+                              "senior"
+                            ]
                           },
                           "breed": {
                             "type": "string"
@@ -8512,19 +8664,57 @@
                           "type": "string"
                         },
                         "type": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "dog",
+                            "cat",
+                            "rabbit",
+                            "bird",
+                            "reptile",
+                            "small_mammal",
+                            "fish",
+                            "other"
+                          ]
                         },
                         "status": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "available",
+                            "pending",
+                            "adopted",
+                            "foster",
+                            "medical_hold",
+                            "behavioral_hold",
+                            "not_available",
+                            "deceased"
+                          ]
                         },
                         "gender": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "male",
+                            "female",
+                            "unknown"
+                          ]
                         },
                         "size": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "extra_small",
+                            "small",
+                            "medium",
+                            "large",
+                            "extra_large"
+                          ]
                         },
                         "age_group": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "baby",
+                            "young",
+                            "adult",
+                            "senior"
+                          ]
                         },
                         "breed": {
                           "type": "string"
@@ -8859,19 +9049,57 @@
                           "type": "string"
                         },
                         "type": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "dog",
+                            "cat",
+                            "rabbit",
+                            "bird",
+                            "reptile",
+                            "small_mammal",
+                            "fish",
+                            "other"
+                          ]
                         },
                         "status": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "available",
+                            "pending",
+                            "adopted",
+                            "foster",
+                            "medical_hold",
+                            "behavioral_hold",
+                            "not_available",
+                            "deceased"
+                          ]
                         },
                         "gender": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "male",
+                            "female",
+                            "unknown"
+                          ]
                         },
                         "size": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "extra_small",
+                            "small",
+                            "medium",
+                            "large",
+                            "extra_large"
+                          ]
                         },
                         "age_group": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "baby",
+                            "young",
+                            "adult",
+                            "senior"
+                          ]
                         },
                         "breed": {
                           "type": "string"
@@ -9182,19 +9410,57 @@
                           "type": "string"
                         },
                         "type": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "dog",
+                            "cat",
+                            "rabbit",
+                            "bird",
+                            "reptile",
+                            "small_mammal",
+                            "fish",
+                            "other"
+                          ]
                         },
                         "status": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "available",
+                            "pending",
+                            "adopted",
+                            "foster",
+                            "medical_hold",
+                            "behavioral_hold",
+                            "not_available",
+                            "deceased"
+                          ]
                         },
                         "gender": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "male",
+                            "female",
+                            "unknown"
+                          ]
                         },
                         "size": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "extra_small",
+                            "small",
+                            "medium",
+                            "large",
+                            "extra_large"
+                          ]
                         },
                         "age_group": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "baby",
+                            "young",
+                            "adult",
+                            "senior"
+                          ]
                         },
                         "breed": {
                           "type": "string"
@@ -9403,19 +9669,57 @@
                           "type": "string"
                         },
                         "type": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "dog",
+                            "cat",
+                            "rabbit",
+                            "bird",
+                            "reptile",
+                            "small_mammal",
+                            "fish",
+                            "other"
+                          ]
                         },
                         "status": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "available",
+                            "pending",
+                            "adopted",
+                            "foster",
+                            "medical_hold",
+                            "behavioral_hold",
+                            "not_available",
+                            "deceased"
+                          ]
                         },
                         "gender": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "male",
+                            "female",
+                            "unknown"
+                          ]
                         },
                         "size": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "extra_small",
+                            "small",
+                            "medium",
+                            "large",
+                            "extra_large"
+                          ]
                         },
                         "age_group": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "baby",
+                            "young",
+                            "adult",
+                            "senior"
+                          ]
                         },
                         "breed": {
                           "type": "string"
@@ -9617,19 +9921,57 @@
                           "type": "string"
                         },
                         "type": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "dog",
+                            "cat",
+                            "rabbit",
+                            "bird",
+                            "reptile",
+                            "small_mammal",
+                            "fish",
+                            "other"
+                          ]
                         },
                         "status": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "available",
+                            "pending",
+                            "adopted",
+                            "foster",
+                            "medical_hold",
+                            "behavioral_hold",
+                            "not_available",
+                            "deceased"
+                          ]
                         },
                         "gender": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "male",
+                            "female",
+                            "unknown"
+                          ]
                         },
                         "size": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "extra_small",
+                            "small",
+                            "medium",
+                            "large",
+                            "extra_large"
+                          ]
                         },
                         "age_group": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "baby",
+                            "young",
+                            "adult",
+                            "senior"
+                          ]
                         },
                         "breed": {
                           "type": "string"

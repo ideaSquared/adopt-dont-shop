@@ -146,6 +146,8 @@ describe('createServer — OpenAPI spec endpoint', () => {
 // The committed spec (packages/lib.api/openapi/gateway.json) is produced by
 // scripts/generate-openapi.ts; the frontend's typed client is generated from it.
 describe('buildGatewaySpec — the committed OpenAPI document', () => {
+  // The document is untyped JSON; these tests read it through the slice of the
+  // OpenAPI shape they assert on (casts below), as the /openapi.json tests do.
   type Spec = {
     paths: Record<
       string,
@@ -181,6 +183,26 @@ describe('buildGatewaySpec — the committed OpenAPI document', () => {
       required: ['toStatus'],
       properties: { toStatus: { type: 'string' }, reason: { type: 'string' } },
     });
+  });
+
+  it('publishes the pet view enums as the lowercase proto tokens petToView emits', async () => {
+    const spec = (await buildGatewaySpec()) as Spec;
+    const schema = spec.paths['/api/v1/pets/{id}']?.get?.responses['200']?.content?.[
+      'application/json'
+    ]?.schema as { properties: { data: { properties: Record<string, { enum?: string[] }> } } };
+    const view = schema.properties.data.properties;
+
+    expect(view.status?.enum).toEqual([
+      'available',
+      'pending',
+      'adopted',
+      'foster',
+      'medical_hold',
+      'behavioral_hold',
+      'not_available',
+      'deceased',
+    ]);
+    expect(view.gender?.enum).toEqual(['male', 'female', 'unknown']);
   });
 
   it('is deterministic, so the drift check only fails on a real change', async () => {
