@@ -1,5 +1,6 @@
 import { test, expect, type ApiClient } from '../../fixtures';
 import { dismissCookieBannerWhenShown } from '../../helpers/cookie-banner';
+import { chooseSelectOption } from '../../helpers/radix-select';
 import { createAvailablePet, getMyRescueId, postWithCsrf } from '../../helpers/seeds';
 
 /**
@@ -105,9 +106,10 @@ test.describe('foster coordination', () => {
     await dialog.getByPlaceholder('Search pets by name or breed...').fill(name);
     const petSelect = dialog.getByRole('combobox').first();
     const fosterSelect = dialog.getByRole('combobox').nth(1);
-    // The search narrowed the list to this one pet (option 0 is the placeholder).
-    await petSelect.selectOption({ index: 1 });
-    await fosterSelect.selectOption({ label: 'Sarah Johnson (sarah.johnson@pawsrescue.dev)' });
+    // The pet option's label is the name plus the breed, so match on the unique name.
+    await petSelect.click();
+    await page.getByRole('option', { name }).click();
+    await chooseSelectOption(page, fosterSelect, 'Sarah Johnson (sarah.johnson@pawsrescue.dev)');
     await dialog.getByLabel('Start date').fill('2030-06-15');
     await dialog.getByRole('button', { name: 'Create' }).click();
 
