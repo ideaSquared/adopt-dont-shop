@@ -1098,6 +1098,15 @@ export async function updatePetStatus(
 
 // --- Delete (soft) ---------------------------------------------------
 
+// The gateway enforces the same cap on DELETE /api/v1/pets/:id.
+const PET_DELETION_REASON_MAX_LENGTH = 500;
+
+// Trimmed reason, or null when it is missing or blank.
+const normaliseDeletionReason = (reason: string | undefined): string | null => {
+  const trimmed = reason?.trim() ?? '';
+  return trimmed === '' ? null : trimmed;
+};
+
 export async function deletePet(
   deps: HandlerDeps,
   principal: Principal,
@@ -1105,6 +1114,13 @@ export async function deletePet(
 ): Promise<DeletePetResponse> {
   if (!req.petId) {
     throw new HandlerError('INVALID_ARGUMENT', 'pet_id is required');
+  }
+  const reason = normaliseDeletionReason(req.reason);
+  if (reason !== null && reason.length > PET_DELETION_REASON_MAX_LENGTH) {
+    throw new HandlerError(
+      'INVALID_ARGUMENT',
+      `reason must be at most ${PET_DELETION_REASON_MAX_LENGTH} characters`
+    );
   }
 
   const existing = await fetchPet(deps, req.petId);
@@ -1118,8 +1134,10 @@ export async function deletePet(
 
   await withTransaction(deps, async ({ client, publish }) => {
     await client.query(
-      `UPDATE pets.pets SET deleted_at = now(), updated_at = now(), updated_by = $1 WHERE pet_id = $2`,
-      [principal.userId, req.petId]
+      `UPDATE pets.pets
+          SET deleted_at = now(), updated_at = now(), updated_by = $1, deletion_reason = $2
+        WHERE pet_id = $3`,
+      [principal.userId, reason, req.petId]
     );
     publish({
       type: 'pets.deleted',
@@ -1131,7 +1149,7 @@ export async function deletePet(
         action: 'delete',
         petId: req.petId,
         actorUserId: principal.userId,
-        details: { rescueId: existing.rescue_id },
+        details: { rescueId: existing.rescue_id, reason },
       })
     );
   });
