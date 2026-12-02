@@ -1,11 +1,10 @@
 import { ThemeProvider } from '@adopt-dont-shop/lib.components';
+import { StatsigWrapper } from '@adopt-dont-shop/lib.feature-flags';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import App from './App';
-import { AuthProvider } from '@/contexts/AuthContext';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { StatsigWrapper } from '@/contexts/StatsigContext';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -16,17 +15,21 @@ const queryClient = new QueryClient({
   },
 });
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root');
+if (root === null) {
+  throw new Error('index.html has no #root element');
+}
+
+// Pass the signed-in user to StatsigWrapper once the app has auth (see lib.auth's AuthProvider).
+ReactDOM.createRoot(root).render(
   <React.StrictMode>
-    <StatsigWrapper>
+    <StatsigWrapper app="{{APP_SLUG}}" clientKey={import.meta.env.VITE_STATSIG_CLIENT_KEY} user={null}>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <ThemeProvider>
-            <BrowserRouter>
-              <App />
-            </BrowserRouter>
-          </ThemeProvider>
-        </AuthProvider>
+        <ThemeProvider>
+          <BrowserRouter>
+            <App />
+          </BrowserRouter>
+        </ThemeProvider>
       </QueryClientProvider>
     </StatsigWrapper>
   </React.StrictMode>

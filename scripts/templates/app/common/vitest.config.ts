@@ -1,30 +1,29 @@
 import react from '@vitejs/plugin-react';
-import path from 'path';
+import { resolve } from 'path';
 import { defineConfig } from 'vitest/config';
 
+import { getLibraryAliases, veCssMock } from '../../vite.shared.config';
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), veCssMock],
   test: {
     globals: true,
     environment: 'jsdom',
-    include: ['src/**/*.{test,spec}.{ts,tsx}', 'src/**/__tests__/**/*.{ts,tsx}'],
+    setupFiles: ['./src/setup-tests.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'json', 'html'],
+      // json-summary is read by scripts/lib/coverage-delta-core.mjs for the PR coverage comment.
+      reporter: ['text', 'json', 'html', 'json-summary'],
       include: ['src/**/*.{ts,tsx}'],
-      exclude: [
-        'src/**/*.d.ts',
-        'src/main.tsx',
-        'src/vite-env.d.ts',
-        'src/**/__tests__/**',
-        'src/**/*.test.{ts,tsx}',
-        'src/**/*.spec.{ts,tsx}',
-      ],
+      exclude: ['src/**/*.d.ts', 'src/main.tsx', 'src/**/*.test.{ts,tsx}'],
     },
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': resolve(__dirname, './src'),
+      '@adopt-dont-shop/lib.components/theme': `${__dirname}/../../packages/lib.components/src/theme.ts`,
+      ...getLibraryAliases(__dirname, 'development'),
     },
   },
 });

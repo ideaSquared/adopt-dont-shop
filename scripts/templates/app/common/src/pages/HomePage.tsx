@@ -13,8 +13,8 @@ export const HomePage = () => {
       </section>
 
       <div className={styles.featuresGrid}>
-        {{{TEMPLATE_FEATURES_JSON}}.map((feature, index) => (
-          <div className={styles.featureCard} key={index}>
+        {{{TEMPLATE_FEATURES_JSON}}.map(feature => (
+          <div className={styles.featureCard} key={feature}>
             <div className={styles.featureIcon}>✨</div>
             <h3 className={styles.featureTitle}>{feature}</h3>
             <p className={styles.featureDescription}>
