@@ -541,7 +541,7 @@ describe('removeStaffMember', () => {
   });
 });
 
-// --- ListRescueInvitations (admin) ----------------------------------
+// --- ListRescueInvitations ------------------------------------------
 
 describe('listRescueInvitations', () => {
   let mocks: ReturnType<typeof makeMocks>;
@@ -555,10 +555,26 @@ describe('listRescueInvitations', () => {
     });
   });
 
-  it('rejects callers without admin.security.manage', async () => {
+  it('rejects callers with neither staff.read nor admin.security.manage', async () => {
     await expect(
       listRescueInvitations(mocks.deps, STAFF_MANAGER, { rescueId: RESCUE_ID })
     ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+    expect(mocks.poolMock.query).not.toHaveBeenCalled();
+  });
+
+  it('lets staff of the rescue list its pending invitations', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [invitationRow()] });
+
+    const res = await listRescueInvitations(mocks.deps, STAFF, { rescueId: RESCUE_ID });
+
+    expect(res.invitations.map(i => i.email)).toEqual(['invitee@example.com']);
+  });
+
+  it("refuses staff of another rescue that rescue's invitations", async () => {
+    await expect(
+      listRescueInvitations(mocks.deps, STAFF, { rescueId: 'rsc-other' })
+    ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+    expect(mocks.poolMock.query).not.toHaveBeenCalled();
   });
 
   it('returns the rescue’s pending invitations (token never selected)', async () => {
