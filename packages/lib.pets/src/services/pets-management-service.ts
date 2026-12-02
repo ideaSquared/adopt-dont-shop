@@ -107,12 +107,18 @@ export class PetManagementService {
   /**
    * Delete a pet (soft delete). Resolves once the gateway confirms it.
    *
-   * The gateway answers `{ success }` with no `data`, and takes no body, so
-   * there is nothing to send beyond the pet id.
+   * A reason is sent trimmed as `{ reason }`; a missing or blank one sends no
+   * body at all. The gateway answers `{ success }` with no `data`.
    */
-  async deletePet(petId: string): Promise<void> {
+  async deletePet(petId: string, reason?: string): Promise<void> {
     try {
-      const response = await this.gateway.delete(PETS_PATHS.PET_BY_ID, { path: { id: petId } });
+      const trimmedReason = reason?.trim();
+      const response = await this.gateway.delete(
+        PETS_PATHS.PET_BY_ID,
+        trimmedReason
+          ? { path: { id: petId }, body: { reason: trimmedReason } }
+          : { path: { id: petId } }
+      );
 
       if (!response.success) {
         throw new Error(messageOf(response) || 'Failed to delete pet');

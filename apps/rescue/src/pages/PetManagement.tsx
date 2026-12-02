@@ -178,7 +178,8 @@ const PetManagement: React.FC = () => {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (petId: string) => petManagementService.deletePet(petId),
+    mutationFn: ({ petId, reason }: { petId: string; reason?: string }) =>
+      petManagementService.deletePet(petId, reason),
     onSettled: refreshPets,
     onError: () => undefined,
   });
@@ -218,11 +219,9 @@ const PetManagement: React.FC = () => {
     setEditingPet(pet);
   };
 
-  // The delete modal still asks for an optional reason, but the gateway's
-  // DELETE /api/v1/pets/{id} has nowhere to record it yet, so only the id is sent.
-  const handleDeletePet = async (petId: string) => {
+  const handleDeletePet = async (petId: string, reason?: string) => {
     try {
-      await deleteMutation.mutateAsync(petId);
+      await deleteMutation.mutateAsync({ petId, reason });
       // Clear any previous errors
       setActionError(null);
     } catch (err) {

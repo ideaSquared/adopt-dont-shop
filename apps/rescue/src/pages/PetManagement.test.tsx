@@ -156,7 +156,7 @@ describe('PetManagement deep link', () => {
 });
 
 describe('PetManagement delete', () => {
-  it('deletes the pet by id and shows no error once the delete succeeds', async () => {
+  it('deletes the pet with the given reason and shows no error once the delete succeeds', async () => {
     vi.mocked(petManagementService.getMyRescuePets).mockResolvedValue({
       // PetCard reads only these fields; the full Pet type has dozens more
       // that the delete path never touches.
@@ -181,7 +181,9 @@ describe('PetManagement delete', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Delete Pet' }));
 
-    await waitFor(() => expect(petManagementService.deletePet).toHaveBeenCalledWith('pet-1'));
+    await waitFor(() =>
+      expect(petManagementService.deletePet).toHaveBeenCalledWith('pet-1', 'Duplicate listing')
+    );
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: /delete pet: buddy/i })).not.toBeInTheDocument()
     );
