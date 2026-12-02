@@ -32,7 +32,7 @@ interface PetCardProps {
   onToggleSelect?: (petId: string) => void;
 }
 
-// ADS-646: inline status edit. The four primary lifecycle statuses are
+// ADS-646: inline status edit. The primary lifecycle statuses are
 // surfaced as a quick-edit dropdown directly on the card so staff can
 // switch a pet's status without opening a modal. The rarer transitional
 // statuses (foster, medical_care, etc.) still live on the full Edit modal.
@@ -40,7 +40,8 @@ const INLINE_STATUS_OPTIONS: { value: PetStatus; label: string }[] = [
   { value: 'available' as PetStatus, label: 'Available' },
   { value: 'pending' as PetStatus, label: 'Pending' },
   { value: 'adopted' as PetStatus, label: 'Adopted' },
-  { value: 'on_hold' as PetStatus, label: 'Hold' },
+  { value: 'medical_hold' as PetStatus, label: 'Medical Hold' },
+  { value: 'behavioral_hold' as PetStatus, label: 'Behavioral Hold' },
 ];
 
 const PetCard: React.FC<PetCardProps> = ({

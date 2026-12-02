@@ -510,12 +510,12 @@ export async function removeStaffMember(
 // this is a hard cap rather than a page size.
 const LIST_RESCUE_INVITATIONS_LIMIT = 500;
 
-// --- ListRescueInvitations (admin) -----------------------------------
+// --- ListRescueInvitations -------------------------------------------
 
-// List a rescue's PENDING invitations for the admin StaffTab. Admin-only
-// (admin.security.manage) — the rescue-portal `staff.read` is rescue-
-// scoped and shared with rescue_staff, so it can't gate a cross-rescue
-// admin read. The token column is never selected (only minted once).
+// List a rescue's PENDING invitations: rescue-portal staff with `staff.read`
+// scoped to their own rescue (the /staff page), OR a platform admin with
+// `admin.security.manage` acting cross-rescue from the admin StaffTab. The
+// token column is never selected (only minted once).
 export async function listRescueInvitations(
   deps: HandlerDeps,
   principal: Principal,
@@ -524,8 +524,11 @@ export async function listRescueInvitations(
   if (!req.rescueId) {
     throw new HandlerError('INVALID_ARGUMENT', 'rescue_id is required');
   }
-  if (!hasPermission(principal, ADMIN_SECURITY_MANAGE)) {
-    throw new HandlerError('PERMISSION_DENIED', `'${ADMIN_SECURITY_MANAGE}' required`);
+  if (
+    !requirePermission(principal, STAFF_READ, { rescueId: req.rescueId as RescueId }) &&
+    !hasPermission(principal, ADMIN_SECURITY_MANAGE)
+  ) {
+    throw new HandlerError('PERMISSION_DENIED', `'${STAFF_READ}' required for this rescue`);
   }
 
   const res = await deps.pool.query<InvitationRow>(

@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events';
 import { describe, expect, it, vi } from 'vitest';
-import { getDevProxy } from '../../../../vite.shared.config';
+import { getDevProxy, getOpsProxy } from '../../../../vite.shared.config';
 
 const STAGING = 'https://staging.adoptdontshop.app';
 
@@ -89,6 +89,31 @@ describe('getDevProxy', () => {
       });
       expect(response.statusCode).toBe(302);
       expect(response.headers.location).toBe('/api/v1/elsewhere');
+    });
+  });
+});
+
+// The dev app (apps/dev) runs the ops service's demo recipes through `/ops/v1`.
+describe('getOpsProxy', () => {
+  it('forwards /ops/v1 to the local ops service, which accepts any token in dev', () => {
+    expect(getOpsProxy({})).toEqual({
+      '/ops/v1': {
+        target: 'http://127.0.0.1:4100',
+        changeOrigin: true,
+        headers: { authorization: 'Bearer local-dev' },
+      },
+    });
+  });
+
+  // The token is added here, on the dev server, so it never reaches the browser.
+  it("forwards /ops/v1 to a remote environment with the developer's GitHub token", () => {
+    const proxy = getOpsProxy({
+      DEV_OPS_TARGET: 'https://staging-api.adoptdontshop.app',
+      DEV_OPS_TOKEN: 'gho_token',
+    });
+    expect(proxy['/ops/v1']).toMatchObject({
+      target: 'https://staging-api.adoptdontshop.app',
+      headers: { authorization: 'Bearer gho_token' },
     });
   });
 });

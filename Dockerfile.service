@@ -24,8 +24,14 @@ ARG NODE_VERSION=24.22.3
 # without updating the digest, the build fails closed on a manifest mismatch
 # rather than silently resolving an unpinned image. [ADS-960]
 FROM node:${NODE_VERSION}-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS base
+# CI restores this layer from the GitHub Actions cache (one scope per service),
+# so `apk upgrade` does not re-run when Alpine ships a fix and the scope can keep
+# a stale OpenSSL that Trivy then flags. Changing this value forces a fresh
+# upgrade in every scope. Bump it when Trivy reports a fixed Alpine package that
+# the pinned base image predates and the digest has no newer build.
+ARG APK_UPGRADE_KEY=2026-12-02
 # hadolint ignore=DL3018
-RUN apk update && apk upgrade && apk add --no-cache \
+RUN echo "apk upgrade key: ${APK_UPGRADE_KEY}" && apk update && apk upgrade && apk add --no-cache \
     curl \
     dumb-init \
     && rm -rf /var/cache/apk/*

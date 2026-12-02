@@ -9,13 +9,17 @@ import * as styles from './PetBulkActionBar.css';
 // operations (status change + archive) and a Clear control. Result counts
 // surface inline once the parent finishes the bulk write.
 
-type InlineStatus = Extract<PetStatus, 'available' | 'pending' | 'adopted' | 'on_hold'>;
+type InlineStatus = Extract<
+  PetStatus,
+  'available' | 'pending' | 'adopted' | 'medical_hold' | 'behavioral_hold'
+>;
 
 const STATUS_OPTIONS: { value: InlineStatus; label: string }[] = [
   { value: 'available', label: 'Available' },
   { value: 'pending', label: 'Pending' },
   { value: 'adopted', label: 'Adopted' },
-  { value: 'on_hold', label: 'Hold' },
+  { value: 'medical_hold', label: 'Medical Hold' },
+  { value: 'behavioral_hold', label: 'Behavioral Hold' },
 ];
 
 const toInlineStatus = (value: string | string[]): InlineStatus => {

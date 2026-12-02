@@ -1043,9 +1043,38 @@ describe('markRead', () => {
     // Watermark must be derived from the target's created_at, not wall-clock
     // now(), so a message arriving mid-mark is not silently swallowed; and it
     // must be monotonic (GREATEST) so out-of-order marks never rewind it.
-    expect(updateCall?.[0]).toMatch(/GREATEST\(last_read_at,/);
+    expect(updateCall?.[0]).toMatch(/GREATEST\(\s*last_read_at,/);
     expect(updateCall?.[0]).not.toMatch(/last_read_at = now\(\)/);
-    expect(updateCall?.[1]).toContain(targetCreatedAt);
+    expect(updateCall?.[0]).toMatch(/SELECT created_at FROM messages WHERE message_id = \$3/);
+    expect(updateCall?.[1]).toContain(BASE_MARK.upToMessageId);
+  });
+
+  // Postgres keeps created_at to the microsecond; a JS Date keeps
+  // milliseconds. Bounding the reads by the Date read back from the target
+  // row (…03.484957 → …03.484) leaves the target itself out, so the newest
+  // message stayed unread after every mark. The bound must stay in SQL.
+  it('marks the target message itself read, comparing timestamps at database precision', async () => {
+    mocks.poolScript.push({ rows: [{ chat_participant_id: 'p-1' }] });
+    mocks.poolScript.push({ rows: [{ created_at: new Date('2026-06-01T00:01:00Z') }] });
+    mocks.clientScript.push({ rows: [] });
+    mocks.clientScript.push({ rows: [] });
+    mocks.clientScript.push({
+      rows: [{ participant_id: 'usr-adopter' }, { participant_id: 'usr-rescue' }],
+    });
+
+    await markRead(mocks.deps, ADOPTER_PRINCIPAL, BASE_MARK);
+
+    const writes = mocks.clientMock.query.mock.calls.filter(
+      ([sql]) =>
+        typeof sql === 'string' &&
+        (sql.includes('INSERT INTO message_reads') || sql.includes('UPDATE chat_participants'))
+    ) as Array<[string, unknown[]]>;
+    expect(writes).toHaveLength(2);
+    writes.forEach(([sql, params]) => {
+      expect(sql).toMatch(/SELECT created_at FROM messages WHERE message_id = \$3/);
+      expect(params).toContain(BASE_MARK.upToMessageId);
+      expect(params.some(p => p instanceof Date)).toBe(false);
+    });
   });
 });
 

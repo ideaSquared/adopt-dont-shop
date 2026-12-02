@@ -38,13 +38,13 @@ First boot takes a few minutes (image build + `pnpm install` inside containers).
 For frontend work you can skip the stack entirely and run the apps against the staging backend:
 
 ```bash
-pnpm dev:web:staging            # all three apps
-pnpm dev:web:staging client     # one app: client, admin or rescue
+pnpm dev:web:staging            # all four apps: client, admin, rescue and the test-data tool
+pnpm dev:web:staging client     # one app: client, admin, rescue or dev
 ```
 
-This needs no Docker. It needs [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) installed and membership of the `AdoptDontShop` GitHub team: the first run opens a GitHub login in your browser, and the session lasts 24 hours. The apps are on the same URLs as in step 4; there is no local gateway on port 4000.
+This needs no Docker. It needs [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) installed and membership of the `AdoptDontShop` GitHub team: the first run opens a GitHub login in your browser, and the session lasts 24 hours. The test-data tool (`dev`) also needs the [GitHub CLI](https://cli.github.com/) logged in with the `read:org` scope (`gh auth login`). The apps are on the same URLs as in step 4; there is no local gateway on port 4000.
 
-Staging data is shared, and staging has no seed personas, so log in with an account that exists there. A backend change must be merged and deployed to staging before the frontend that uses it can run this way; until then use `pnpm docker:dev`.
+Staging data is shared, and staging has no seed personas. To get logins, open the test-data tool at http://localhost:3003: it creates demo accounts (an adopter, a rescue with its owner and pets, an admin, a moderator) and signs you in as any of them with one click. See [`apps/dev/README.md`](../apps/dev/README.md). A backend change must be merged and deployed to staging before the frontend that uses it can run this way; until then use `pnpm docker:dev`.
 
 ## 4. Verify it's running
 

@@ -3,6 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import * as prettier from 'prettier';
 import {
   ROOT_DIR,
   copyTemplateDir,
@@ -13,6 +14,9 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATES_DIR = path.join(__dirname, 'templates', 'app');
+// The real repo root, even when ADS_GENERATOR_ROOT points the output at a temp dir: the root
+// package.json and .prettierrc are the sources of truth for engines.node and formatting.
+const REPO_ROOT = path.resolve(__dirname, '..');
 
 // Template metadata: features list drives the HomePage render, description
 // shows in CLI help + HomePage banner. Dependency lists live inside each
@@ -20,19 +24,18 @@ const TEMPLATES_DIR = path.join(__dirname, 'templates', 'app');
 const TEMPLATES = {
   minimal: {
     name: 'Minimal',
-    description: 'Basic React app with auth and routing',
-    features: ['DevLogin', 'Basic Routing', 'Vanilla Extract'],
+    description: 'Basic React app with routing',
+    features: ['Basic Routing', 'Vanilla Extract'],
   },
   standard: {
     name: 'Standard',
     description: 'Full-featured app with data fetching and analytics',
-    features: ['DevLogin', 'React Query', 'API Service', 'Analytics', 'Error Boundaries'],
+    features: ['React Query', 'API Service', 'Analytics', 'Error Boundaries'],
   },
   enterprise: {
     name: 'Enterprise',
     description: 'Complete enterprise app with all features',
     features: [
-      'DevLogin',
       'React Query',
       'API Service',
       'Feature Flags',
@@ -142,19 +145,26 @@ async function main() {
   log(`📋 Template: ${templateConfig.name} - ${templateConfig.description}`, 'cyan');
   log('', 'reset');
 
+  const rootPackage = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
   const vars = {
     APP_NAME: appName,
+    APP_SLUG: appSlug,
+    // pnpm check:catalog requires every workspace's engines.node to equal the root's.
+    NODE_ENGINE: rootPackage.engines.node,
     TEMPLATE_NAME: templateConfig.name,
     TEMPLATE_DESCRIPTION: templateConfig.description,
-    // Features are inlined as a JS-array literal inside HomePage.tsx; keep
-    // JSON.stringify so the output matches the previous generator byte-for-byte.
+    // Features are inlined as a JS-array literal inside HomePage.tsx; Prettier
+    // reformats it below.
     TEMPLATE_FEATURES_JSON: JSON.stringify(templateConfig.features),
   };
 
   log('📝 Generating configuration files...', 'blue');
-  copyTemplateDir(path.join(TEMPLATES_DIR, 'common'), appDir, vars);
-  log('📝 Generating source files...', 'blue');
-  copyTemplateDir(path.join(TEMPLATES_DIR, template), appDir, vars);
+  const written = [
+    ...copyTemplateDir(path.join(TEMPLATES_DIR, 'common'), appDir, vars),
+    ...copyTemplateDir(path.join(TEMPLATES_DIR, template), appDir, vars),
+  ];
+  log('💅 Formatting with Prettier...', 'blue');
+  await formatFiles(written);
 
   // Empty scaffolding directories created by the legacy generator — keep so
   // downstream tooling that expects them still works.
@@ -177,6 +187,21 @@ async function main() {
 
   printSuccess(appName, appRelPath, templateConfig);
   remindDevVolumesMount(appRelPath);
+}
+
+// The templates hold {{PLACEHOLDER}} tokens Prettier cannot parse, so format the rendered output
+// instead; otherwise the app's lint (eslint-plugin-prettier) fails on the first run.
+async function formatFiles(files) {
+  const config = path.join(REPO_ROOT, '.prettierrc');
+  for (const file of files) {
+    const { inferredParser } = await prettier.getFileInfo(file);
+    if (!inferredParser) {
+      continue;
+    }
+    const options = await prettier.resolveConfig(file, { config });
+    const source = fs.readFileSync(file, 'utf8');
+    fs.writeFileSync(file, await prettier.format(source, { ...options, filepath: file }));
+  }
 }
 
 function printSuccess(appName, appRelPath, templateConfig) {

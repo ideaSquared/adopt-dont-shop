@@ -71,11 +71,10 @@ test.describe('editing and archiving a pet', () => {
     }
   });
 
-  // App bug: the card's "Hold" status option sends `on_hold`, which the pets
-  // service does not know (its statuses are medical_hold / behavioral_hold /
-  // not_available), so the change is refused with "to_status is required" and
-  // the pet stays Available. Remove test.fail once Hold maps to a real status.
-  test.fail('RES-023: choosing Hold on the card puts the pet on hold', async ({ page, apiAs }) => {
+  test('RES-023: choosing Medical Hold on the card puts the pet on medical hold', async ({
+    page,
+    apiAs,
+  }) => {
     const rescueApi = await apiAs('rescue');
     const { name } = await createAvailablePet(rescueApi, 'HoldMe');
 
@@ -84,9 +83,9 @@ test.describe('editing and archiving a pet', () => {
     const card = petCard(page, name);
     await expect(card).toBeVisible({ timeout: 30_000 });
 
-    await chooseSelectOption(page, card.getByLabel(`Change status for ${name}`), 'Hold');
+    await chooseSelectOption(page, card.getByLabel(`Change status for ${name}`), 'Medical Hold');
 
-    await expect(card.getByText('On Hold', { exact: true })).toBeVisible();
+    await expect(card.getByRole('status', { name: 'Medical Hold', exact: true })).toBeVisible();
     await expect(page.getByText('to_status is required')).toBeHidden();
   });
 
