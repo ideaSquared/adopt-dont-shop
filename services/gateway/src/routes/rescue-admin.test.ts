@@ -587,6 +587,7 @@ const invitation = (overrides: Partial<RescueV1.Invitation> = {}): RescueV1.Invi
   expiration: '2099-01-01T00:00:00.000Z',
   used: false,
   createdAt: '2026-06-01T00:00:00.000Z',
+  role: RescueV1.StaffRole.STAFF_ROLE_STAFF,
   ...overrides,
 });
 
@@ -871,6 +872,7 @@ describe('GET /api/v1/rescues/:rescueId/invitations', () => {
         status: 'pending',
         expiresAt: '2099-01-01T00:00:00.000Z',
       });
+      expect(body.data[0].role).toBe('rescue_staff');
       expect(body.data[0]).not.toHaveProperty('token');
     } finally {
       await app.close();
@@ -917,6 +919,66 @@ describe('POST /api/v1/rescues/:rescueId/invitations', () => {
       expect(res.json()).toMatchObject({ success: true, data: { invitationId: 'inv-1' } });
       // The plain-text token is never echoed back through the admin route.
       expect(res.json().data).not.toHaveProperty('token');
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('invites someone as a volunteer and reports the role back', async () => {
+    const m = makeClient();
+    const app = await makeApp(m.client);
+    try {
+      m.inviteStaff.mockResolvedValue({
+        invitation: invitation({ role: RescueV1.StaffRole.STAFF_ROLE_VOLUNTEER }),
+        token: 'plain-token',
+      });
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/v1/rescues/rsc-1/invitations',
+        headers: ADMIN_HEADERS,
+        payload: { email: 'invitee@example.com', title: 'Helper', role: 'rescue_volunteer' },
+      });
+      expect(m.inviteStaff.mock.calls[0][0]).toMatchObject({
+        role: RescueV1.StaffRole.STAFF_ROLE_VOLUNTEER,
+      });
+      expect(res.statusCode).toBe(201);
+      expect(res.json().data.role).toBe('rescue_volunteer');
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('invites as full staff when no role is given', async () => {
+    const m = makeClient();
+    const app = await makeApp(m.client);
+    try {
+      m.inviteStaff.mockResolvedValue({ invitation: invitation(), token: 'plain-token' });
+      await app.inject({
+        method: 'POST',
+        url: '/api/v1/rescues/rsc-1/invitations',
+        headers: ADMIN_HEADERS,
+        payload: { email: 'invitee@example.com' },
+      });
+      expect(m.inviteStaff.mock.calls[0][0]).toMatchObject({
+        role: RescueV1.StaffRole.STAFF_ROLE_STAFF,
+      });
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('rejects a role an invitation cannot grant with 400 (no gRPC call)', async () => {
+    const m = makeClient();
+    const app = await makeApp(m.client);
+    try {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/v1/rescues/rsc-1/invitations',
+        headers: ADMIN_HEADERS,
+        payload: { email: 'invitee@example.com', role: 'admin' },
+      });
+      expect(res.statusCode).toBe(400);
+      expect(m.inviteStaff).not.toHaveBeenCalled();
     } finally {
       await app.close();
     }

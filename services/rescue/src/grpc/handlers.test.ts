@@ -1632,6 +1632,7 @@ describe('inviteStaff', () => {
             expiration: new Date('2026-06-08T00:00:00Z'),
             used: false,
             created_at: new Date('2026-06-01T00:00:00Z'),
+            role: 'rescue_staff',
           },
         ],
       };
@@ -1647,6 +1648,86 @@ describe('inviteStaff', () => {
     expect(res.invitation?.invitationId).toBe('inv-1');
     expect(res.token).toMatch(/^[0-9a-f]{64}$/);
     expect(order).toEqual(['BEGIN', 'INSERT', 'COMMIT', 'NATS_PUBLISH']);
+  });
+
+  const invitationRowWithRole = (role: string) => ({
+    invitation_id: 'inv-role',
+    email: 'helper@p.example',
+    rescue_id: 'rsc-1',
+    user_id: null,
+    title: 'Helper',
+    invited_by: STAFF.userId,
+    expiration: new Date('2026-06-08T00:00:00Z'),
+    used: false,
+    created_at: new Date('2026-06-01T00:00:00Z'),
+    role,
+  });
+
+  const captureInvitationInsert = (role: string): { params: () => unknown[] } => {
+    let params: unknown[] = [];
+    mocks.clientMock.query.mockImplementation(async (sql: string, values?: unknown[]) => {
+      if (sql.trim().startsWith('INSERT') && !sql.includes('event_outbox')) {
+        params = values ?? [];
+      }
+      return { rows: [invitationRowWithRole(role)] };
+    });
+    return { params: () => params };
+  };
+
+  it('invites someone as a volunteer when asked, and says so on the invitation', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [rescueRow()] });
+    const insert = captureInvitationInsert('rescue_volunteer');
+
+    const res = await inviteStaff(mocks.deps, STAFF, {
+      rescueId: 'rsc-1',
+      email: 'helper@p.example',
+      role: RescueV1.StaffRole.STAFF_ROLE_VOLUNTEER,
+    } as never);
+
+    expect(insert.params()).toContain('rescue_volunteer');
+    expect(res.invitation?.role).toBe(RescueV1.StaffRole.STAFF_ROLE_VOLUNTEER);
+  });
+
+  it('invites as full staff when no role is given', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [rescueRow()] });
+    const insert = captureInvitationInsert('rescue_staff');
+
+    const res = await inviteStaff(mocks.deps, STAFF, {
+      rescueId: 'rsc-1',
+      email: 'helper@p.example',
+    } as never);
+
+    expect(insert.params()).toContain('rescue_staff');
+    expect(res.invitation?.role).toBe(RescueV1.StaffRole.STAFF_ROLE_STAFF);
+  });
+
+  it('rejects a role it does not recognise', async () => {
+    await expect(
+      inviteStaff(mocks.deps, STAFF, {
+        rescueId: 'rsc-1',
+        email: 'helper@p.example',
+        role: RescueV1.StaffRole.UNRECOGNIZED,
+      } as never)
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+  });
+
+  it('replaces the role when re-inviting a pending email', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [rescueRow()] });
+    let insertSql = '';
+    mocks.clientMock.query.mockImplementation(async (sql: string) => {
+      if (sql.trim().startsWith('INSERT') && !sql.includes('event_outbox')) {
+        insertSql = sql;
+      }
+      return { rows: [invitationRowWithRole('rescue_volunteer')] };
+    });
+
+    await inviteStaff(mocks.deps, STAFF, {
+      rescueId: 'rsc-1',
+      email: 'helper@p.example',
+      role: RescueV1.StaffRole.STAFF_ROLE_VOLUNTEER,
+    } as never);
+
+    expect(insertSql).toMatch(/role = EXCLUDED\.role/i);
   });
 
   it('upserts on the pending-email conflict instead of inserting a duplicate row', async () => {
@@ -1669,6 +1750,7 @@ describe('inviteStaff', () => {
             expiration: new Date('2026-06-15T00:00:00Z'),
             used: false,
             created_at: new Date('2026-06-01T00:00:00Z'),
+            role: 'rescue_staff',
           },
         ],
       };
@@ -1705,6 +1787,7 @@ describe('inviteStaff', () => {
           expiration: new Date('2026-06-15T00:00:00Z'),
           used: false,
           created_at: new Date('2026-06-01T00:00:00Z'),
+          role: 'rescue_staff',
         },
       ],
     });
@@ -1743,6 +1826,7 @@ describe('inviteStaff', () => {
             expiration: new Date('2026-06-08T12:00:00Z'),
             used: false,
             created_at: new Date('2026-06-01T00:00:00Z'),
+            role: 'rescue_staff',
           },
         ],
       });

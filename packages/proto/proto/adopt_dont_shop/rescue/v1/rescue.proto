@@ -379,6 +379,15 @@ message Rescue {
 
 // Invitation mirrors the rescue.invitations row — the pending-staff
 // invitation surfaced to the inviter for revocation / resend.
+// The access a staff invitation grants. Mirrors the two rescue values of
+// auth.UserRole: STAFF is rescue_staff, VOLUNTEER is the read-only
+// rescue_volunteer.
+enum StaffRole {
+  STAFF_ROLE_UNSPECIFIED = 0;
+  STAFF_ROLE_STAFF = 1;
+  STAFF_ROLE_VOLUNTEER = 2;
+}
+
 message Invitation {
   string invitation_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string email = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
@@ -389,6 +398,8 @@ message Invitation {
   string expiration = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   bool used = 8;
   string created_at = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The role the invitee joins with.
+  StaffRole role = 10;
 }
 
 // --- Create ----------------------------------------------------------
@@ -559,6 +570,9 @@ message InviteStaffRequest {
   optional string title = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
   // Optional TTL override; defaults to 7 days when omitted.
   optional uint32 expires_in_seconds = 4;
+  // The role the invitee joins with; unset means STAFF. Re-inviting a
+  // pending email replaces the role along with the title.
+  optional StaffRole role = 5;
 }
 
 message InviteStaffResponse {
