@@ -6,8 +6,9 @@ A tool for developers and testers, also called the simulator. It runs the ops se
 recipes (a full set of logins, a rescue with pets, an adopter, an application at a chosen stage),
 shows the logins they generate, signs the browser in as any of them, and removes what it created.
 It runs on your machine against the local dev stack or staging, and is hosted on staging at
-`https://staging-simulator.adoptdontshop.app` (the vhost is in `deploy/gateway/nginx.conf`; the
-image and its staging deploy are wired up separately). It is never built for production.
+`https://staging-simulator.adoptdontshop.app` (the `app-dev` image, `docker-compose.staging.yml`
+and the vhost in `deploy/gateway/nginx.conf`). It is never built for production:
+`imagesFor` in `scripts/image-keys.mjs` adds it to staging releases only.
 
 ### Hosted on staging
 
