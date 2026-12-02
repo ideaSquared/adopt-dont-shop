@@ -112,33 +112,36 @@ test.describe('unread messages in the rescue app', () => {
     }
   });
 
-  // App bug: opening the conversation only clears the badge in the open page.
-  // The rescue's read is not saved, so the same message counts as unread again
-  // after a reload. Remove test.fail once reading a conversation is persisted.
-  test.fail(
-    'RES-061: a message that was opened stays read after a reload',
-    async ({ browser, apiAs }) => {
-      const { rescuePage, message, close } = await adopterMessagesTheRescue(
-        browser,
-        await apiAs('admin')
+  test('RES-061: a message that was opened stays read after a reload', async ({
+    browser,
+    apiAs,
+  }) => {
+    const { rescuePage, message, close } = await adopterMessagesTheRescue(
+      browser,
+      await apiAs('admin')
+    );
+    try {
+      await rescuePage.reload();
+      await expect(messagesLink(rescuePage, '1 unread message')).toBeVisible({ timeout: 30_000 });
+      // The badge clears at once; the read is saved by a request after it,
+      // which the reload below must not cut off.
+      const markedRead = rescuePage.waitForResponse(
+        res => /\/chats\/[^/]+\/read$/.test(res.url()) && res.ok()
       );
-      try {
-        await rescuePage.reload();
-        await expect(messagesLink(rescuePage, '1 unread message')).toBeVisible({ timeout: 30_000 });
-        await openConversation(rescuePage, message);
-        await expect(messagesLink(rescuePage)).toBeVisible();
+      await openConversation(rescuePage, message);
+      await expect(messagesLink(rescuePage)).toBeVisible();
+      await markedRead;
 
-        await rescuePage.reload();
+      await rescuePage.reload();
 
-        // The conversation list has loaded again, so its unread count has too.
-        await communicationLoaded(rescuePage);
-        await expect(
-          rescuePage.locator('main').getByRole('button').filter({ hasText: message })
-        ).toBeVisible({ timeout: 30_000 });
-        await expect(messagesLink(rescuePage)).toBeVisible();
-      } finally {
-        await close();
-      }
+      // The conversation list has loaded again, so its unread count has too.
+      await communicationLoaded(rescuePage);
+      await expect(
+        rescuePage.locator('main').getByRole('button').filter({ hasText: message })
+      ).toBeVisible({ timeout: 30_000 });
+      await expect(messagesLink(rescuePage)).toBeVisible();
+    } finally {
+      await close();
     }
-  );
+  });
 });
