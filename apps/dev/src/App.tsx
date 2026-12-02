@@ -5,6 +5,7 @@ import * as styles from './App.css';
 import { CreatedList } from './components/CreatedList';
 import { QuickStart } from './components/QuickStart';
 import { RecipeCard } from './components/RecipeCard';
+import { Scenarios } from './components/Scenarios';
 import { useCreatedRecords } from './hooks/useCreatedRecords';
 import { useCatalog } from './hooks/useOps';
 import { STAGING_INBOX_URL } from './utils/labels';
@@ -32,6 +33,7 @@ const Recipes = ({ catalog }: { catalog: Catalog }) => {
     <div className={styles.layout}>
       <div className={styles.main}>
         <QuickStart commands={recipes} latestRescue={latestRescue} onCreated={created.add} />
+        <Scenarios commands={recipes} onCreated={created.add} />
         <section aria-labelledby='recipes-title' className={styles.section}>
           <div className={styles.sectionHeader}>
             <h2 id='recipes-title' className={styles.sectionTitle}>

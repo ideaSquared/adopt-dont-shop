@@ -60,6 +60,11 @@ One page (`src/App.tsx`):
   application for the latest rescue) that run a recipe at once with default settings, no preview.
   Only presets whose recipe the catalog offers are shown (`QUICK_ACTIONS` in
   `src/utils/recipe-guide.ts`).
+- **Scenarios**: presets that run several recipes in sequence, feeding the rescue id from one into
+  the next ("Busy rescue", "Adopter with applications"; `SCENARIOS` in `src/utils/scenarios.ts`).
+  Shows step n of m, stops at the first failure with the ops error, records every completed step
+  in the created list and shows all logins at the end. Offered only when the catalog has every
+  recipe a scenario uses.
 - **Recipes**: built from the ops catalog (`demo.create-*` commands, so a new recipe appears
   without a UI change). Each card says what the recipe creates, what it needs and when to use it
   (`guideFor` in `src/utils/recipe-guide.ts`, falling back to the catalog summary for a recipe it
