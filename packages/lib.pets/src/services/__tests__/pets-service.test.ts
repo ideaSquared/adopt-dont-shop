@@ -632,27 +632,17 @@ describe('PetsService', () => {
   });
 
   describe('getPetStats', () => {
-    it('parses statistics and applies schema defaults for omitted fields', async () => {
-      mockApiService.get.mockResolvedValueOnce({ data: { totalPets: 7, availablePets: 3 } });
+    it('fetches the stats route and zero-fills counts the body leaves out', async () => {
+      mockApiService.get.mockResolvedValueOnce({ success: true, data: { total: 7, available: 3 } });
 
       const result = await service.getPetStats();
 
-      expect(result.totalPets).toBe(7);
-      expect(result.availablePets).toBe(3);
+      expect(result.total).toBe(7);
+      expect(result.available).toBe(3);
       // Defaulted by the schema
-      expect(result.adoptedPets).toBe(0);
-      expect(result.petsByType).toEqual({});
-      expect(result.monthlyAdoptions).toEqual([]);
+      expect(result.adopted).toBe(0);
+      expect(result.averageDaysToAdoption).toBe(0);
       expect(mockApiService.get).toHaveBeenCalledWith('/api/v1/pets/stats');
-    });
-
-    it('parses an empty payload into a fully-defaulted stats object', async () => {
-      mockApiService.get.mockResolvedValueOnce({ data: undefined });
-
-      const result = await service.getPetStats();
-
-      expect(result.totalPets).toBe(0);
-      expect(result.popularBreeds).toEqual([]);
     });
 
     it('propagates errors', async () => {

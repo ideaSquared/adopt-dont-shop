@@ -1,8 +1,13 @@
 import { z } from 'zod';
-import { ApiService, ApiResponse } from '@adopt-dont-shop/lib.api';
+import {
+  ApiService,
+  ApiResponse,
+  createGatewayClient,
+  type GatewayClient,
+} from '@adopt-dont-shop/lib.api';
 import { Pet, PetSearchFilters, PaginatedResponse, PetsServiceConfig } from '../types';
-import { PetSchema, PetStatsSchema, type PetStats } from '../schemas';
-import { PETS_ENDPOINTS } from '../constants/endpoints';
+import { PetSchema, PetStatisticsSchema, type PetStatistics } from '../schemas';
+import { PETS_ENDPOINTS, PETS_PATHS } from '../constants/endpoints';
 import { clientLocationOptions } from '../client-location';
 
 const camelToSnake = (key: string): string => key.replace(/([A-Z])/g, (m) => `_${m.toLowerCase()}`);
@@ -51,10 +56,13 @@ const normalisePet = (raw: unknown): Pet => {
  */
 export class PetsService {
   private apiService: ApiService;
+  // Typed over the same ApiService instance, so config changes apply to both.
+  private gateway: GatewayClient;
   private config: PetsServiceConfig;
 
   constructor(apiService?: ApiService, config: PetsServiceConfig = {}) {
     this.apiService = apiService || new ApiService();
+    this.gateway = createGatewayClient(this.apiService);
     this.config = {
       debug: false,
       ...config,
@@ -440,12 +448,13 @@ export class PetsService {
   }
 
   /**
-   * Get pet statistics for analytics
+   * Get per-status pet counts: the caller's own rescue for rescue staff,
+   * platform-wide for admins (the pets service picks the scope)
    */
-  async getPetStats(): Promise<PetStats> {
+  async getPetStats(): Promise<PetStatistics> {
     try {
-      const response = await this.apiService.get<{ data: unknown }>(PETS_ENDPOINTS.PET_STATISTICS);
-      return PetStatsSchema.parse(response.data ?? {});
+      const response = await this.gateway.get(PETS_PATHS.PET_STATISTICS);
+      return PetStatisticsSchema.parse(response.data);
     } catch (error) {
       if (this.config.debug) {
         console.error('Failed to fetch pet statistics:', error);
