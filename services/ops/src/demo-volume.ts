@@ -3,10 +3,10 @@ import { z } from 'zod';
 import {
   DEMO_TAG,
   createSamplePets,
-  createVerifiedRescue,
+  createRescueWithOwner,
   deleteDemoRescue,
   variedSample,
-  type VerifiedDemoRescue,
+  type DemoRescue,
 } from './demo-rescue.js';
 import { OpsError } from './errors.js';
 import type { CallDownstream, JsonObject } from './registry.js';
@@ -77,11 +77,11 @@ export const createDemoVolume = async (
   const petsPerRescue = input.petsPerRescue ?? DEFAULT_PETS_PER_RESCUE;
 
   const made = await Array.from({ length: rescueCount }, (_, r) => r).reduce<
-    Promise<readonly { readonly rescue: VerifiedDemoRescue; readonly petCount: number }[]>
+    Promise<readonly { readonly rescue: DemoRescue; readonly petCount: number }[]>
   >(async (soFar, r) => {
     const done = await soFar;
     try {
-      const rescue = await createVerifiedRescue(call);
+      const rescue = await createRescueWithOwner(call, { verified: true });
       const petIds = await createSamplePets(call, {
         rescueId: rescue.rescueId,
         count: petsPerRescue,

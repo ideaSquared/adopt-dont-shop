@@ -124,6 +124,7 @@ The single pieces are also available on their own:
 
 ```bash
 pnpm ops demo create-rescue -e staging --pet-count 5        # preview, then confirm
+pnpm ops demo create-rescue -e staging --no-verified        # pending, for the admin verification queue
 pnpm ops demo delete-rescue <rescueId> -e staging
 pnpm ops demo create-adopter -e staging --first-name Ada
 pnpm ops demo delete-adopter <userId> -e staging
@@ -133,10 +134,13 @@ pnpm ops demo delete-pets <rescueId> -e staging
 
 `create-rescue` makes a verified rescue, an active owner login (a generated `demo-…@example.com`
 address and password, printed once in the result) and up to 10 sample pets. Sign in to the rescue
-app with that login. `delete-rescue` removes the pets and the rescue and deactivates the demo
-owner; it refuses any rescue `create-rescue` did not make. `create-pets` adds 1 to 25 (default 5)
-available sample pets, tagged `demo`, to any existing verified rescue; `delete-pets` deletes only the
-pets in that rescue carrying the `demo` tag. All four are refused in prod.
+app with that login. With `--no-verified` the rescue is left pending verification (it shows
+in the admin app's verification queue) and gets no pets, because the pets service refuses pets for
+an unverified rescue; add some with `create-pets` once it is verified. `delete-rescue` removes the
+pets and the rescue and deactivates the demo owner; it refuses any rescue `create-rescue` did not
+make. `create-pets` adds 1 to 25 (default 5) available sample pets, tagged `demo`, to any existing
+verified rescue; `delete-pets` deletes only the pets in that rescue carrying the `demo` tag. All
+four are refused in prod.
 
 ```bash
 pnpm ops demo create-volume -e staging --rescue-count 5 --pets-per-rescue 25   # preview, then confirm
@@ -157,6 +161,11 @@ names what was already removed. Both are refused in prod.
 printed once) that can sign in to the client app straight away. `delete-adopter` deactivates it
 (there is no user soft-delete RPC) and refuses any account without a demo address.
 
+For sign-in edge cases, `create-adopter --state <state>` leaves the adopter in one of
+`DEMO_ADOPTER_STATE_ACTIVE` (default), `_UNVERIFIED` (email not verified, as sign-up leaves it),
+`_DEACTIVATED`, `_LOCKED` (admin lock, so sign-in is refused even with the right password) or
+`_SUSPENDED`. The email and password are printed in every state, and `delete-adopter` works on each.
+
 ```bash
 pnpm ops demo create-application <rescueId> -e staging --stage under_review
 pnpm ops demo delete-application <applicationId> --rescue-id <rescueId> -e staging
@@ -167,6 +176,18 @@ submitted application from them for one of the rescue's available pets (or `--pe
 moves it on: `under_review`, `home_visit_scheduled`, `home_visit_completed`, `approved` or
 `rejected`. `delete-application` withdraws it and deactivates the adopter; it refuses an
 application whose adopter is not a generated `demo-…@example.com` account.
+
+```bash
+pnpm ops demo create-engaged-adopter <rescueId> -e staging --favourite-count 3 --swipe-count 4
+pnpm ops demo delete-engaged-adopter <userId> -e staging
+```
+
+`create-engaged-adopter` makes a demo adopter (login printed once) who has favourited 1 to 10
+(default 3) of the rescue's available pets and liked or passed on 1 to 10 (default 4) others, so
+matching and recommendations have data. Favourites are taken first, so a rescue with few available
+pets gets fewer swipes; it needs at least one. `delete-engaged-adopter` removes the adopter's
+favourites and deactivates the account; swipes have no delete RPC, so they stay with the
+deactivated account. It refuses any account without a generated `demo-…@example.com` address.
 
 How flags are built from the proto request message:
 

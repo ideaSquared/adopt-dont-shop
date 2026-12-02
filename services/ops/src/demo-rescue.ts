@@ -148,6 +148,7 @@ export const variedSample = (n: number): SamplePet => {
 const CreateRequestSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   petCount: z.number().int().min(0).max(MAX_PETS).optional(),
+  verified: z.boolean().optional(),
 });
 
 const DeleteRequestSchema = z.object({ rescueId: z.uuid() });
@@ -158,7 +159,7 @@ const parseRequest = <T>(schema: z.ZodType<T>, request: JsonObject): T => {
     throw new OpsError(
       'INVALID_ARGUMENT',
       `Invalid request: ${parsed.error.issues.map(i => `${i.path.join('.')} ${i.message}`).join('; ')}`,
-      `petCount is 0 to ${MAX_PETS}; rescueId is a UUID.`
+      `petCount is 0 to ${MAX_PETS}; verified is true or false; rescueId is a UUID.`
     );
   }
   return parsed.data;
@@ -264,7 +265,7 @@ export const createSamplePets = async (
   }, Promise.resolve([]));
 };
 
-export type VerifiedDemoRescue = {
+export type DemoRescue = {
   readonly rescueId: string;
   readonly rescueName: string;
   readonly ownerUserId: string;
@@ -274,16 +275,16 @@ export type VerifiedDemoRescue = {
   readonly created: readonly string[];
 };
 
-// An active owner and a verified rescue, no pets: the steps `create-rescue`
-// and `create-volume` share.
-export const createVerifiedRescue = async (
+// An active owner and a rescue, verified unless asked not to, no pets: the
+// steps `create-rescue` and `create-volume` share.
+export const createRescueWithOwner = async (
   call: CallDownstream,
-  name?: string
-): Promise<VerifiedDemoRescue> => {
+  options: { readonly name?: string; readonly verified: boolean }
+): Promise<DemoRescue> => {
   const id = randomString(ALPHANUMERIC, 10);
   const email = `demo-${id}@example.com`;
   const password = generatePassword();
-  const rescueName = name ?? `Demo Rescue ${id.slice(0, 6)}`;
+  const rescueName = options.name ?? `Demo Rescue ${id.slice(0, 6)}`;
   const created: string[] = [];
 
   const registered = await call(
@@ -339,26 +340,21 @@ export const createVerifiedRescue = async (
   }
   created.unshift(`rescue ${rescueId}`);
 
-  await withCreated(created, () =>
-    call(
-      'rescue.Verify',
-      {
-        rescueId,
-        toStatus: 'RESCUE_STATUS_VERIFIED',
-        verificationSource: 'RESCUE_VERIFICATION_SOURCE_MANUAL',
-      },
-      { permissions: [ADMIN_SECURITY_MANAGE] }
-    )
-  );
+  if (options.verified) {
+    await withCreated(created, () =>
+      call(
+        'rescue.Verify',
+        {
+          rescueId,
+          toStatus: 'RESCUE_STATUS_VERIFIED',
+          verificationSource: 'RESCUE_VERIFICATION_SOURCE_MANUAL',
+        },
+        { permissions: [ADMIN_SECURITY_MANAGE] }
+      )
+    );
+  }
 
-  return {
-    rescueId,
-    rescueName,
-    ownerUserId,
-    ownerEmail: email,
-    ownerPassword: password,
-    created,
-  };
+  return { rescueId, rescueName, ownerUserId, ownerEmail: email, ownerPassword: password, created };
 };
 
 export const createDemoRescue = async (
@@ -366,22 +362,35 @@ export const createDemoRescue = async (
   call: CallDownstream
 ): Promise<JsonObject> => {
   const input = parseRequest(CreateRequestSchema, request);
-  const rescue = await createVerifiedRescue(call, input.name);
-  const petIds = await createSamplePets(call, {
-    rescueId: rescue.rescueId,
-    count: input.petCount ?? DEFAULT_PETS,
-    created: rescue.created,
+  const verified = input.verified ?? true;
+  const { created, ...ownerLogin } = await createRescueWithOwner(call, {
+    name: input.name,
+    verified,
   });
-  const { rescueId, rescueName, ownerUserId, ownerEmail, ownerPassword } = rescue;
+  const { rescueId } = ownerLogin;
+  const signIn = 'Sign in to the rescue app with this email and password.';
+  const removeLater = `Remove it later with \`pnpm ops demo delete-rescue ${rescueId}\`.`;
+
+  // Left pending, the rescue waits in the admin verification queue. The pets
+  // service refuses pets for a rescue that is not verified, so none are made.
+  if (!verified) {
+    return {
+      ...ownerLogin,
+      petIds: [],
+      nextSteps: `${signIn} The rescue is pending verification: approve it in the admin app, and add pets with \`pnpm ops demo create-pets ${rescueId}\` once it is verified. ${removeLater}`,
+    };
+  }
+
+  const petIds = await createSamplePets(call, {
+    rescueId,
+    count: input.petCount ?? DEFAULT_PETS,
+    created,
+  });
 
   return {
-    rescueId,
-    rescueName,
-    ownerUserId,
-    ownerEmail,
-    ownerPassword,
+    ...ownerLogin,
     petIds,
-    nextSteps: `Sign in to the rescue app with this email and password. Remove it later with \`pnpm ops demo delete-rescue ${rescueId}\`.`,
+    nextSteps: `${signIn} ${removeLater}`,
   };
 };
 
