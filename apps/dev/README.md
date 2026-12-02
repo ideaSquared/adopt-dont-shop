@@ -2,11 +2,21 @@
 
 ## Purpose
 
-A local-only tool for developers and testers. It runs the ops service's demo recipes (a full set
-of logins, a rescue with pets, an adopter, an application at a chosen stage), shows the logins they
-generate, signs the browser in as any of them with one click, and removes what it created. It works
-against the local dev stack and against staging. It is never built into an image or deployed:
-`docker-bake.hcl` and the deploy workflows list `client`, `admin` and `rescue` only.
+A tool for developers and testers, also called the simulator. It runs the ops service's demo
+recipes (a full set of logins, a rescue with pets, an adopter, an application at a chosen stage),
+shows the logins they generate, signs the browser in as any of them, and removes what it created.
+It runs on your machine against the local dev stack or staging, and is hosted on staging at
+`https://staging-simulator.adoptdontshop.app` (the vhost is in `deploy/gateway/nginx.conf`; the
+image and its staging deploy are wired up separately). It is never built for production.
+
+### Hosted on staging
+
+The hosted copy sits behind the same Cloudflare Access sign-in as the rest of staging. nginx sends
+`/ops/v1` to `service-ops` with the visitor's Access token as the bearer, which `service-ops`
+verifies (`OPS_ACCESS_AUD`, [ADR 0017](../../docs/adr/0017-ops-contract-over-https.md)), so the
+browser never holds a GitHub token. Its session cookies belong to its own hostname, so it cannot
+sign the browser in to the other staging apps: the button copies the password and opens that
+app's sign-in page instead (`isHostedSimulator` in `src/utils/labels.ts`).
 
 ## Location in the architecture
 

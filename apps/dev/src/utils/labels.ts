@@ -21,4 +21,19 @@ const APP_PORT: Readonly<Record<AppName, number>> = { client: 3000, admin: 3001,
 export const appUrl = (app: AppName, location: Pick<Location, 'protocol' | 'hostname'>): string =>
   `${location.protocol}//${location.hostname}:${APP_PORT[app]}/`;
 
+// The hosted copy of this app on staging (deploy/gateway/nginx.conf). Its session cookies belong to
+// this hostname only, so it cannot sign the browser in to the other staging apps.
+const HOSTED_SIMULATOR = 'staging-simulator.adoptdontshop.app';
+
+const STAGING_APP_ORIGIN: Readonly<Record<AppName, string>> = {
+  client: 'https://staging.adoptdontshop.app',
+  admin: 'https://staging-admin.adoptdontshop.app',
+  rescue: 'https://staging-rescue.adoptdontshop.app',
+};
+
+export const isHostedSimulator = (location: Pick<Location, 'hostname'>): boolean =>
+  location.hostname === HOSTED_SIMULATOR;
+
+export const stagingLoginUrl = (app: AppName): string => `${STAGING_APP_ORIGIN[app]}/login`;
+
 export const STAGING_INBOX_URL = 'https://staging-mail.adoptdontshop.app';
