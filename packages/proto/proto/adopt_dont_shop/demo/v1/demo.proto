@@ -76,6 +76,31 @@ service DemoService {
   // generated demo address.
   rpc DeleteKit(DeleteKitRequest) returns (DeleteKitResponse);
 
+  // Create several verified rescues, each with many varied sample pets, to
+  // test pagination, search and performance. Only the first rescue's owner
+  // login is returned (once), to keep the result small.
+  rpc CreateVolume(CreateVolumeRequest) returns (CreateVolumeResponse);
+
+  // Remove rescues made by CreateVolume, one at a time, as DeleteRescue does.
+  // Refuses any rescue that is not a demo rescue.
+  rpc DeleteVolume(DeleteVolumeRequest) returns (DeleteVolumeResponse);
+
+  // Create one verified, active admin or moderator login, with nothing else
+  // made around it. The generated password is returned once.
+  rpc CreateStaff(CreateStaffRequest) returns (CreateStaffResponse);
+
+  // Deactivate a login made by CreateStaff. Refuses any account whose email is
+  // not a generated demo address.
+  rpc DeleteStaff(DeleteStaffRequest) returns (DeleteStaffResponse);
+
+  // Create a verified, active login and add it as staff (not owner) of an
+  // existing demo rescue. The generated password is returned once.
+  rpc CreateRescueStaff(CreateRescueStaffRequest) returns (CreateRescueStaffResponse);
+
+  // Remove a login made by CreateRescueStaff from its rescue and deactivate
+  // it. Refuses any account whose email is not a generated demo address.
+  rpc DeleteRescueStaff(DeleteRescueStaffRequest) returns (DeleteRescueStaffResponse);
+
   // Show the links from the most recent email queued for an address. Staging
   // sends no email, so this is how a tester follows a verification, reset or
   // invitation link. Changes nothing.
@@ -327,6 +352,38 @@ message DeleteKitResponse {
   repeated string deactivated_user_ids = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
+message CreateVolumeRequest {
+  // Rescues to create, 1 to 10. Defaults to 3.
+  optional uint32 rescue_count = 1;
+  // Sample pets in each rescue, 1 to 25. Defaults to 20.
+  optional uint32 pets_per_rescue = 2;
+}
+
+message CreateVolumeResponse {
+  // Every rescue's id, comma-separated, so one value feeds delete-volume.
+  string rescue_ids = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  uint32 rescue_count = 2;
+  uint32 pet_count = 3;
+  // The first rescue's owner login only. A generated demo-<id>@example.com
+  // address, not a real person's; service.ops shows both once, in the execute
+  // result only.
+  string owner_email = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  string owner_password = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  // Where to sign in and the delete-volume command that removes it all.
+  string next_steps = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+}
+
+message DeleteVolumeRequest {
+  // The rescues CreateVolume made, 1 to 10.
+  repeated string rescue_ids = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message DeleteVolumeResponse {
+  repeated string rescue_ids = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  uint32 deleted_pet_count = 2;
+  uint32 deactivated_user_count = 3;
+}
+
 message LatestEmailRequest {
   // The address the email was for.
   string to_email = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
@@ -339,4 +396,82 @@ message LatestEmailResponse {
   repeated string links = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
   // ISO 8601: check it is the email you just triggered.
   string queued_at = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+}
+
+// The platform role a CreateStaff login gets.
+enum DemoStaffRole {
+  DEMO_STAFF_ROLE_UNSPECIFIED = 0;
+  DEMO_STAFF_ROLE_ADMIN = 1;
+  DEMO_STAFF_ROLE_MODERATOR = 2;
+}
+
+message CreateStaffRequest {
+  // Required: the platform role the login gets.
+  DemoStaffRole role = 1;
+}
+
+message CreateStaffResponse {
+  // Only the fields for the requested role are set. Every email is a
+  // generated demo-<id>@example.com address, not a real person's. service.ops
+  // shows the password once, in the execute result only.
+  optional string admin_user_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string admin_email = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string admin_password = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  optional string moderator_user_id = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string moderator_email = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string moderator_password = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  // Where to sign in and the delete-staff command that removes the login.
+  string next_steps = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+}
+
+message DeleteStaffRequest {
+  string user_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message DeleteStaffResponse {
+  string user_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The status the account was left in: "deactivated".
+  string status = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+}
+
+// The rescue-level role a CreateRescueStaff login gets: rescue_staff, or the
+// read-only rescue_volunteer.
+enum DemoRescueStaffRole {
+  DEMO_RESCUE_STAFF_ROLE_UNSPECIFIED = 0;
+  DEMO_RESCUE_STAFF_ROLE_STAFF = 1;
+  DEMO_RESCUE_STAFF_ROLE_VOLUNTEER = 2;
+}
+
+message CreateRescueStaffRequest {
+  // A demo rescue (one whose staff are all demo accounts).
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Defaults to staff.
+  optional DemoRescueStaffRole role = 2;
+}
+
+message CreateRescueStaffResponse {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Only the fields for the role the login got are set. The email is a
+  // generated demo-<id>@example.com address, not a real person's. service.ops
+  // shows the password once, in the execute result only.
+  optional string rescue_staff_user_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string rescue_staff_email = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string rescue_staff_password = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  optional string rescue_volunteer_user_id = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string rescue_volunteer_email = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string rescue_volunteer_password = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  // Where to sign in and the delete-rescue-staff command that removes the login.
+  string next_steps = 8 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+}
+
+message DeleteRescueStaffRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string user_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message DeleteRescueStaffResponse {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string user_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The status the account was left in: "deactivated".
+  string status = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
 }
