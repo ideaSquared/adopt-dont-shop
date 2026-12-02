@@ -1,0 +1,72 @@
+import { Button, toast } from '@adopt-dont-shop/lib.components';
+
+import { useSignIn } from '../hooks/useSignIn';
+import * as styles from '../App.css';
+import { APP_LABEL, appUrl, humanise } from '../utils/labels';
+import type { AppName, Login } from '../utils/logins';
+
+const copy = (text: string, what: string) => {
+  navigator.clipboard
+    .writeText(text)
+    .then(() => toast.success(`${what} copied`))
+    .catch(() => toast.error(`Could not copy the ${what.toLowerCase()}`));
+};
+
+type LoginListProps = { logins: Login[] };
+
+// The logins a recipe generated. Each password is shown here once and is not stored.
+export const LoginList = ({ logins }: LoginListProps) => {
+  const signIn = useSignIn();
+
+  const handleSignIn = (login: Login, app: AppName) => {
+    // Open the tab inside the click, so a popup blocker allows it, and send it to the app once
+    // the browser is signed in.
+    const tab = window.open('', '_blank');
+    signIn.mutate(
+      { email: login.email, password: login.password },
+      {
+        onSuccess: () => {
+          if (tab !== null) {
+            tab.location.href = appUrl(app, window.location);
+          }
+        },
+        onError: error => {
+          tab?.close();
+          toast.error(error.message);
+        },
+      }
+    );
+  };
+
+  return (
+    <ul className={styles.list} aria-label='Logins'>
+      {logins.map(login => (
+        <li key={login.email} className={styles.card}>
+          <h4 className={styles.cardTitle}>{humanise(login.role)}</h4>
+          <dl className={styles.ids}>
+            <dt>Email</dt>
+            <dd className={styles.code}>{login.email}</dd>
+            <dt>Password</dt>
+            <dd className={styles.code}>{login.password}</dd>
+          </dl>
+          <div className={styles.actions}>
+            {login.app !== null && (
+              <Button
+                isLoading={signIn.isPending && signIn.variables?.email === login.email}
+                onClick={() => login.app !== null && handleSignIn(login, login.app)}
+              >
+                Sign in to {APP_LABEL[login.app]}
+              </Button>
+            )}
+            <Button variant='outline' size='sm' onClick={() => copy(login.email, 'Email')}>
+              Copy email
+            </Button>
+            <Button variant='outline' size='sm' onClick={() => copy(login.password, 'Password')}>
+              Copy password
+            </Button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+};

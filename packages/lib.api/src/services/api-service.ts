@@ -87,7 +87,12 @@ export class ApiService {
 
         try {
           const errorBody = await response.json();
-          errorMessage = errorBody.message || errorBody.error || errorMessage;
+          // `error` is a string from the gateway, or `{ code, message }` from the
+          // shared ops contract (`/ops/v1`).
+          errorMessage =
+            errorBody.message ||
+            (typeof errorBody.error === 'string' ? errorBody.error : errorBody.error?.message) ||
+            errorMessage;
           // ADS-1203: some 400s convey structured error metadata under `data`
           // (e.g. the quick-application endpoint's `{ error, data: { missingFields } }`).
           // Surface it too so consumers can read it off ValidationError.errors

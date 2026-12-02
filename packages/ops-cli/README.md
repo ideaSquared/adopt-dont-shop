@@ -94,7 +94,7 @@ eval "$(pnpm --silent ops completion zsh)"                  # then: ads-ops pets
 
 ### Test data (dev and staging only)
 
-To give a tester a login for every app, one command is enough:
+To give a tester a login for every app, one command is enough (or use `apps/dev`, a local web page that runs these recipes and signs you in as the result: see its README):
 
 ```bash
 pnpm ops demo create-kit -e staging                          # preview, then confirm
