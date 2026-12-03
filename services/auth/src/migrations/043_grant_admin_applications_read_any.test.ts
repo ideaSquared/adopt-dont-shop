@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { down, up } from './044_grant_admin_applications_read_any.js';
+import { down, up } from './043_grant_admin_applications_read_any.js';
 
 function makePgm() {
   const calls: string[] = [];
@@ -14,7 +14,7 @@ const rolesOf = (calls: string[]): Array<string | undefined> =>
     .map(sql => /r\.role_name = '([a-z_]+)'/.exec(sql)?.[1])
     .sort();
 
-describe('044_grant_admin_applications_read_any', () => {
+describe('043_grant_admin_applications_read_any', () => {
   it('registers the permission', async () => {
     const { pgm, calls } = makePgm();
     await up(pgm as never);

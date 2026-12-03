@@ -33,6 +33,23 @@ describe('findChangedShippedMigrations', () => {
     ]);
   });
 
+  it('allows renaming the allowlisted migration back to its shipped name', () => {
+    const diff =
+      'R100\tservices/auth/src/migrations/044_grant_admin_applications_read_any.ts\tservices/auth/src/migrations/043_grant_admin_applications_read_any.ts';
+    expect(findChangedShippedMigrations(diff)).toEqual([]);
+  });
+
+  it('still flags editing or deleting the allowlisted migration', () => {
+    const diff = [
+      'M\tservices/auth/src/migrations/044_grant_admin_applications_read_any.ts',
+      'D\tservices/auth/src/migrations/044_grant_admin_applications_read_any.ts',
+    ].join('\n');
+    expect(findChangedShippedMigrations(diff)).toEqual([
+      'services/auth/src/migrations/044_grant_admin_applications_read_any.ts',
+      'services/auth/src/migrations/044_grant_admin_applications_read_any.ts',
+    ]);
+  });
+
   it('allows a newly added migration', () => {
     const diff = 'A\tservices/auth/src/migrations/009_add_column.ts';
     expect(findChangedShippedMigrations(diff)).toEqual([]);

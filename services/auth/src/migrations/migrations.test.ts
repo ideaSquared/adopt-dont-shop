@@ -16,6 +16,11 @@ import { describe, expect, it } from 'vitest';
 const MIGRATIONS_DIR = dirname(fileURLToPath(import.meta.url));
 const MIGRATION_FILENAME_PATTERN = /^\d{3}_[a-z0-9_]+\.ts$/;
 
+// Migrations that reached main sharing a number with another one. They keep
+// that number for good: staging's pgmigrations ledger holds the shipped name,
+// and renaming it stops service-auth booting (node-pg-migrate's order check).
+const SHIPPED_DUPLICATE_NUMBERS = ['043_grant_admin_applications_read_any.ts'];
+
 async function listMigrationFiles(): Promise<string[]> {
   const entries = await readdir(MIGRATIONS_DIR);
   return entries.filter(f => MIGRATION_FILENAME_PATTERN.test(f)).sort((a, b) => a.localeCompare(b));
@@ -31,7 +36,7 @@ describe('auth migrations', () => {
   });
 
   it('numbers migrations sequentially without gaps', async () => {
-    const files = await listMigrationFiles();
+    const files = (await listMigrationFiles()).filter(f => !SHIPPED_DUPLICATE_NUMBERS.includes(f));
     const numbers = files.map(f => Number.parseInt(f.slice(0, 3), 10));
     for (let i = 0; i < numbers.length; i++) {
       expect(numbers[i]).toBe(i + 1);
