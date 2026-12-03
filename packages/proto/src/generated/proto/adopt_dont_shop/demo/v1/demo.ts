@@ -358,6 +358,45 @@ export interface DeleteEngagedAdopterResponse {
   removedFavouriteCount: number;
 }
 
+export interface CreateConversationRequest {
+  /** The rescue the conversation is with. Its first available pet is the topic. */
+  rescueId: string;
+  /** Messages to post, alternating adopter then rescue, 1 to 10. Defaults to 4. */
+  messageCount?: number | undefined;
+}
+
+export interface CreateConversationResponse {
+  conversationId: string;
+  adopterUserId: string;
+  /** A generated demo-<id>@example.com address, not a real person's. */
+  adopterEmail: string;
+  /**
+   * The adopter's generated password. service.ops shows it once, in the
+   * execute result only.
+   */
+  adopterPassword: string;
+  petId: string;
+  messageCount: number;
+  /** Where to look and what to do next. */
+  nextSteps: string;
+}
+
+export interface DeleteConversationRequest {
+  conversationId: string;
+  /**
+   * The rescue the conversation is with. Needed because the chat service only
+   * shows a pet enquiry to staff scoped to its rescue.
+   */
+  rescueId: string;
+}
+
+export interface DeleteConversationResponse {
+  conversationId: string;
+  /** "deleted": the chat is soft-deleted, so it disappears for everyone. */
+  action: string;
+  deactivatedUserIds: string[];
+}
+
 export interface CreateKitRequest {
 }
 
@@ -2778,6 +2817,502 @@ export const DeleteEngagedAdopterResponse: MessageFns<DeleteEngagedAdopterRespon
   },
 };
 
+function createBaseCreateConversationRequest(): CreateConversationRequest {
+  return { rescueId: "", messageCount: undefined };
+}
+
+export const CreateConversationRequest: MessageFns<CreateConversationRequest> = {
+  encode(message: CreateConversationRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.messageCount !== undefined) {
+      writer.uint32(16).uint32(message.messageCount);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateConversationRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateConversationRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.messageCount = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateConversationRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      messageCount: isSet(object.messageCount)
+        ? globalThis.Number(object.messageCount)
+        : isSet(object.message_count)
+        ? globalThis.Number(object.message_count)
+        : undefined,
+    };
+  },
+
+  toJSON(message: CreateConversationRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.messageCount !== undefined) {
+      obj.messageCount = Math.round(message.messageCount);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateConversationRequest>, I>>(base?: I): CreateConversationRequest {
+    return CreateConversationRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateConversationRequest>, I>>(object: I): CreateConversationRequest {
+    const message = createBaseCreateConversationRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.messageCount = object.messageCount ?? undefined;
+    return message;
+  },
+};
+
+function createBaseCreateConversationResponse(): CreateConversationResponse {
+  return {
+    conversationId: "",
+    adopterUserId: "",
+    adopterEmail: "",
+    adopterPassword: "",
+    petId: "",
+    messageCount: 0,
+    nextSteps: "",
+  };
+}
+
+export const CreateConversationResponse: MessageFns<CreateConversationResponse> = {
+  encode(message: CreateConversationResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.conversationId !== "") {
+      writer.uint32(10).string(message.conversationId);
+    }
+    if (message.adopterUserId !== "") {
+      writer.uint32(18).string(message.adopterUserId);
+    }
+    if (message.adopterEmail !== "") {
+      writer.uint32(26).string(message.adopterEmail);
+    }
+    if (message.adopterPassword !== "") {
+      writer.uint32(34).string(message.adopterPassword);
+    }
+    if (message.petId !== "") {
+      writer.uint32(42).string(message.petId);
+    }
+    if (message.messageCount !== 0) {
+      writer.uint32(48).uint32(message.messageCount);
+    }
+    if (message.nextSteps !== "") {
+      writer.uint32(58).string(message.nextSteps);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateConversationResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateConversationResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.conversationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.adopterUserId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.adopterEmail = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.adopterPassword = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.petId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.messageCount = reader.uint32();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.nextSteps = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateConversationResponse {
+    return {
+      conversationId: isSet(object.conversationId)
+        ? globalThis.String(object.conversationId)
+        : isSet(object.conversation_id)
+        ? globalThis.String(object.conversation_id)
+        : "",
+      adopterUserId: isSet(object.adopterUserId)
+        ? globalThis.String(object.adopterUserId)
+        : isSet(object.adopter_user_id)
+        ? globalThis.String(object.adopter_user_id)
+        : "",
+      adopterEmail: isSet(object.adopterEmail)
+        ? globalThis.String(object.adopterEmail)
+        : isSet(object.adopter_email)
+        ? globalThis.String(object.adopter_email)
+        : "",
+      adopterPassword: isSet(object.adopterPassword)
+        ? globalThis.String(object.adopterPassword)
+        : isSet(object.adopter_password)
+        ? globalThis.String(object.adopter_password)
+        : "",
+      petId: isSet(object.petId)
+        ? globalThis.String(object.petId)
+        : isSet(object.pet_id)
+        ? globalThis.String(object.pet_id)
+        : "",
+      messageCount: isSet(object.messageCount)
+        ? globalThis.Number(object.messageCount)
+        : isSet(object.message_count)
+        ? globalThis.Number(object.message_count)
+        : 0,
+      nextSteps: isSet(object.nextSteps)
+        ? globalThis.String(object.nextSteps)
+        : isSet(object.next_steps)
+        ? globalThis.String(object.next_steps)
+        : "",
+    };
+  },
+
+  toJSON(message: CreateConversationResponse): unknown {
+    const obj: any = {};
+    if (message.conversationId !== "") {
+      obj.conversationId = message.conversationId;
+    }
+    if (message.adopterUserId !== "") {
+      obj.adopterUserId = message.adopterUserId;
+    }
+    if (message.adopterEmail !== "") {
+      obj.adopterEmail = message.adopterEmail;
+    }
+    if (message.adopterPassword !== "") {
+      obj.adopterPassword = message.adopterPassword;
+    }
+    if (message.petId !== "") {
+      obj.petId = message.petId;
+    }
+    if (message.messageCount !== 0) {
+      obj.messageCount = Math.round(message.messageCount);
+    }
+    if (message.nextSteps !== "") {
+      obj.nextSteps = message.nextSteps;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateConversationResponse>, I>>(base?: I): CreateConversationResponse {
+    return CreateConversationResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateConversationResponse>, I>>(object: I): CreateConversationResponse {
+    const message = createBaseCreateConversationResponse();
+    message.conversationId = object.conversationId ?? "";
+    message.adopterUserId = object.adopterUserId ?? "";
+    message.adopterEmail = object.adopterEmail ?? "";
+    message.adopterPassword = object.adopterPassword ?? "";
+    message.petId = object.petId ?? "";
+    message.messageCount = object.messageCount ?? 0;
+    message.nextSteps = object.nextSteps ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteConversationRequest(): DeleteConversationRequest {
+  return { conversationId: "", rescueId: "" };
+}
+
+export const DeleteConversationRequest: MessageFns<DeleteConversationRequest> = {
+  encode(message: DeleteConversationRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.conversationId !== "") {
+      writer.uint32(10).string(message.conversationId);
+    }
+    if (message.rescueId !== "") {
+      writer.uint32(18).string(message.rescueId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteConversationRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteConversationRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.conversationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteConversationRequest {
+    return {
+      conversationId: isSet(object.conversationId)
+        ? globalThis.String(object.conversationId)
+        : isSet(object.conversation_id)
+        ? globalThis.String(object.conversation_id)
+        : "",
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DeleteConversationRequest): unknown {
+    const obj: any = {};
+    if (message.conversationId !== "") {
+      obj.conversationId = message.conversationId;
+    }
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteConversationRequest>, I>>(base?: I): DeleteConversationRequest {
+    return DeleteConversationRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteConversationRequest>, I>>(object: I): DeleteConversationRequest {
+    const message = createBaseDeleteConversationRequest();
+    message.conversationId = object.conversationId ?? "";
+    message.rescueId = object.rescueId ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteConversationResponse(): DeleteConversationResponse {
+  return { conversationId: "", action: "", deactivatedUserIds: [] };
+}
+
+export const DeleteConversationResponse: MessageFns<DeleteConversationResponse> = {
+  encode(message: DeleteConversationResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.conversationId !== "") {
+      writer.uint32(10).string(message.conversationId);
+    }
+    if (message.action !== "") {
+      writer.uint32(18).string(message.action);
+    }
+    for (const v of message.deactivatedUserIds) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteConversationResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteConversationResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.conversationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.action = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.deactivatedUserIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteConversationResponse {
+    return {
+      conversationId: isSet(object.conversationId)
+        ? globalThis.String(object.conversationId)
+        : isSet(object.conversation_id)
+        ? globalThis.String(object.conversation_id)
+        : "",
+      action: isSet(object.action) ? globalThis.String(object.action) : "",
+      deactivatedUserIds: globalThis.Array.isArray(object?.deactivatedUserIds)
+        ? object.deactivatedUserIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.deactivated_user_ids)
+        ? object.deactivated_user_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: DeleteConversationResponse): unknown {
+    const obj: any = {};
+    if (message.conversationId !== "") {
+      obj.conversationId = message.conversationId;
+    }
+    if (message.action !== "") {
+      obj.action = message.action;
+    }
+    if (message.deactivatedUserIds?.length) {
+      obj.deactivatedUserIds = message.deactivatedUserIds;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteConversationResponse>, I>>(base?: I): DeleteConversationResponse {
+    return DeleteConversationResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteConversationResponse>, I>>(object: I): DeleteConversationResponse {
+    const message = createBaseDeleteConversationResponse();
+    message.conversationId = object.conversationId ?? "";
+    message.action = object.action ?? "";
+    message.deactivatedUserIds = object.deactivatedUserIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
 function createBaseCreateKitRequest(): CreateKitRequest {
   return {};
 }
@@ -5134,6 +5669,38 @@ export const DemoServiceService = {
     responseDeserialize: (value: Buffer): DeleteEngagedAdopterResponse => DeleteEngagedAdopterResponse.decode(value),
   },
   /**
+   * Create a demo adopter and a chat about one of a rescue's available pets,
+   * with a few alternating messages from the adopter and the rescue. The
+   * adopter's generated password is returned once in the response.
+   */
+  createConversation: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/CreateConversation" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CreateConversationRequest): Buffer =>
+      Buffer.from(CreateConversationRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateConversationRequest => CreateConversationRequest.decode(value),
+    responseSerialize: (value: CreateConversationResponse): Buffer =>
+      Buffer.from(CreateConversationResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateConversationResponse => CreateConversationResponse.decode(value),
+  },
+  /**
+   * Remove a conversation made by CreateConversation: delete the chat, then
+   * deactivate its demo adopter. Refuses chats whose adopter is not a
+   * generated demo account.
+   */
+  deleteConversation: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/DeleteConversation" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DeleteConversationRequest): Buffer =>
+      Buffer.from(DeleteConversationRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteConversationRequest => DeleteConversationRequest.decode(value),
+    responseSerialize: (value: DeleteConversationResponse): Buffer =>
+      Buffer.from(DeleteConversationResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteConversationResponse => DeleteConversationResponse.decode(value),
+  },
+  /**
    * Create one login for every app in a single call: an adopter, a verified
    * rescue with its owner and sample pets, an admin and a moderator. Each
    * generated password is returned once in the response.
@@ -5316,6 +5883,18 @@ export interface DemoServiceServer extends UntypedServiceImplementation {
    * not a generated demo address.
    */
   deleteEngagedAdopter: handleUnaryCall<DeleteEngagedAdopterRequest, DeleteEngagedAdopterResponse>;
+  /**
+   * Create a demo adopter and a chat about one of a rescue's available pets,
+   * with a few alternating messages from the adopter and the rescue. The
+   * adopter's generated password is returned once in the response.
+   */
+  createConversation: handleUnaryCall<CreateConversationRequest, CreateConversationResponse>;
+  /**
+   * Remove a conversation made by CreateConversation: delete the chat, then
+   * deactivate its demo adopter. Refuses chats whose adopter is not a
+   * generated demo account.
+   */
+  deleteConversation: handleUnaryCall<DeleteConversationRequest, DeleteConversationResponse>;
   /**
    * Create one login for every app in a single call: an adopter, a verified
    * rescue with its owner and sample pets, an admin and a moderator. Each
@@ -5560,6 +6139,46 @@ export interface DemoServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: DeleteEngagedAdopterResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Create a demo adopter and a chat about one of a rescue's available pets,
+   * with a few alternating messages from the adopter and the rescue. The
+   * adopter's generated password is returned once in the response.
+   */
+  createConversation(
+    request: CreateConversationRequest,
+    callback: (error: ServiceError | null, response: CreateConversationResponse) => void,
+  ): ClientUnaryCall;
+  createConversation(
+    request: CreateConversationRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateConversationResponse) => void,
+  ): ClientUnaryCall;
+  createConversation(
+    request: CreateConversationRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateConversationResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Remove a conversation made by CreateConversation: delete the chat, then
+   * deactivate its demo adopter. Refuses chats whose adopter is not a
+   * generated demo account.
+   */
+  deleteConversation(
+    request: DeleteConversationRequest,
+    callback: (error: ServiceError | null, response: DeleteConversationResponse) => void,
+  ): ClientUnaryCall;
+  deleteConversation(
+    request: DeleteConversationRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteConversationResponse) => void,
+  ): ClientUnaryCall;
+  deleteConversation(
+    request: DeleteConversationRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteConversationResponse) => void,
   ): ClientUnaryCall;
   /**
    * Create one login for every app in a single call: an adopter, a verified

@@ -190,6 +190,19 @@ favourites and deactivates the account; swipes have no delete RPC, so they stay 
 deactivated account. It refuses any account without a generated `demo-…@example.com` address.
 
 ```bash
+pnpm ops demo create-conversation <rescueId> -e staging --message-count 6
+pnpm ops demo delete-conversation <conversationId> --rescue-id <rescueId> -e staging
+```
+
+`create-conversation` makes a demo adopter (login printed once) and a chat between them and the
+rescue about its first available pet, then posts `--message-count` (1 to 10, default 4) fixed
+`[Demo]` messages, alternating adopter then rescue. The adopter's messages are sent as the adopter;
+the rescue's are sent as staff scoped to the rescue, so they appear under the operator running the
+command, not the rescue's owner. `delete-conversation` deletes the chat and deactivates the adopter;
+it refuses any chat that is not a single-adopter pet enquiry of that rescue with a generated
+`demo-…@example.com` adopter. Both are refused in prod.
+
+```bash
 pnpm ops demo create-staff --role moderator -e staging       # admin or moderator
 pnpm ops demo delete-staff <userId> -e staging
 pnpm ops demo create-rescue-staff <rescueId> --role volunteer -e staging   # staff (default) or volunteer

@@ -56,6 +56,16 @@ service DemoService {
   // not a generated demo address.
   rpc DeleteEngagedAdopter(DeleteEngagedAdopterRequest) returns (DeleteEngagedAdopterResponse);
 
+  // Create a demo adopter and a chat about one of a rescue's available pets,
+  // with a few alternating messages from the adopter and the rescue. The
+  // adopter's generated password is returned once in the response.
+  rpc CreateConversation(CreateConversationRequest) returns (CreateConversationResponse);
+
+  // Remove a conversation made by CreateConversation: delete the chat, then
+  // deactivate its demo adopter. Refuses chats whose adopter is not a
+  // generated demo account.
+  rpc DeleteConversation(DeleteConversationRequest) returns (DeleteConversationResponse);
+
   // Create one login for every app in a single call: an adopter, a verified
   // rescue with its owner and sample pets, an admin and a moderator. Each
   // generated password is returned once in the response.
@@ -269,6 +279,41 @@ message DeleteEngagedAdopterResponse {
   // The status the account was left in: "deactivated".
   string status = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
   uint32 removed_favourite_count = 3;
+}
+
+message CreateConversationRequest {
+  // The rescue the conversation is with. Its first available pet is the topic.
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Messages to post, alternating adopter then rescue, 1 to 10. Defaults to 4.
+  optional uint32 message_count = 2;
+}
+
+message CreateConversationResponse {
+  string conversation_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string adopter_user_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // A generated demo-<id>@example.com address, not a real person's.
+  string adopter_email = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // The adopter's generated password. service.ops shows it once, in the
+  // execute result only.
+  string adopter_password = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  string pet_id = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  uint32 message_count = 6;
+  // Where to look and what to do next.
+  string next_steps = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+}
+
+message DeleteConversationRequest {
+  string conversation_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The rescue the conversation is with. Needed because the chat service only
+  // shows a pet enquiry to staff scoped to its rescue.
+  string rescue_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message DeleteConversationResponse {
+  string conversation_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // "deleted": the chat is soft-deleted, so it disappears for everyone.
+  string action = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+  repeated string deactivated_user_ids = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 message CreateKitRequest {}
