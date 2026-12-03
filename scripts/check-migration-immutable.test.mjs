@@ -35,4 +35,48 @@ describe('findChangedShippedMigrations', () => {
     ].join('\n');
     expect(findChangedShippedMigrations(diff)).toEqual([]);
   });
+
+  describe('when two migrations on the base branch share a number', () => {
+    const base = [
+      'services/auth/src/migrations/042_a.ts',
+      'services/auth/src/migrations/043_first.ts',
+      'services/auth/src/migrations/043_second.ts',
+      'services/pets/src/migrations/043_other_service.ts',
+    ];
+
+    it('allows renumbering one of them when its contents are unchanged', () => {
+      const diff =
+        'R100\tservices/auth/src/migrations/043_second.ts\tservices/auth/src/migrations/044_second.ts';
+      expect(findChangedShippedMigrations(diff, base)).toEqual([]);
+    });
+
+    it('still flags the renumbering when the contents changed', () => {
+      const diff =
+        'R090\tservices/auth/src/migrations/043_second.ts\tservices/auth/src/migrations/044_second.ts';
+      expect(findChangedShippedMigrations(diff, base)).toEqual([
+        'services/auth/src/migrations/043_second.ts',
+      ]);
+    });
+
+    it('still flags a rename that changes more than the number', () => {
+      const diff =
+        'R100\tservices/auth/src/migrations/043_second.ts\tservices/auth/src/migrations/044_renamed.ts';
+      expect(findChangedShippedMigrations(diff, base)).toEqual([
+        'services/auth/src/migrations/043_second.ts',
+      ]);
+    });
+
+    it('still flags renumbering a migration whose number is unique in its service', () => {
+      const diff =
+        'R100\tservices/auth/src/migrations/042_a.ts\tservices/auth/src/migrations/045_a.ts';
+      expect(findChangedShippedMigrations(diff, base)).toEqual([
+        'services/auth/src/migrations/042_a.ts',
+      ]);
+      const otherService =
+        'R100\tservices/pets/src/migrations/043_other_service.ts\tservices/pets/src/migrations/044_other_service.ts';
+      expect(findChangedShippedMigrations(otherService, base)).toEqual([
+        'services/pets/src/migrations/043_other_service.ts',
+      ]);
+    });
+  });
 });
