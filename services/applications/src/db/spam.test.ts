@@ -66,6 +66,7 @@ const TEST_CONFIG: ApplicationsConfig = {
   applicationDraftPurge: { intervalMs: 86_400_000, batchSize: 500 },
   applicationStaffNudge: { intervalMs: 3_600_000, inactivityDays: 3, batchSize: 200 },
   applicationWaitlistInvites: { intervalMs: 5 * 60 * 1000 },
+  adoptionCheckInDispatch: { intervalMs: 60 * 60 * 1000, batchSize: 200 },
 };
 
 function recording(): { query: QueryFn; calls: Array<{ text: string; values: unknown[] }> } {

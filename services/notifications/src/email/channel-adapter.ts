@@ -22,6 +22,7 @@ import { subscribe, type SubscriptionHandle } from '@adopt-dont-shop/events';
 
 import { loadNotificationPrefs, shouldDeliver } from '../preferences-gate.js';
 
+import { renderCheckInEmail } from './check-in-email.js';
 import { escapeHtml } from './escape-html.js';
 import { insertEmail } from './queue.js';
 import { type ServiceLogger } from '../logger.js';
@@ -47,6 +48,8 @@ const EMAIL_WORTHY_TYPES = new Set<string>([
   // default — so only the channel-level emailEnabled toggle gates it, on
   // top of the job's own email_preferences.digest_frequency consent check).
   'reminder',
+  // #1907: post-adoption check-in prompts, gated by applicationUpdates.
+  'follow_up',
 ]);
 
 export type Recipient = { email: string; name?: string };
@@ -86,6 +89,31 @@ const renderHtml = (title: string, message: string, actionUrl?: string): string 
   `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>` +
   (actionUrl ? `<p><a href="${escapeHtml(actionUrl)}">${escapeHtml(actionUrl)}</a></p>` : '');
 
+type RenderedEmail = { subject: string; html: string; text: string };
+
+// A type with its own template renders through it; every other type gets the
+// generic title + message body.
+const renderEmail = (
+  type: string,
+  row: NotificationRowLite,
+  recipient: Recipient
+): RenderedEmail => {
+  const actionUrl = actionUrlOf(row.data);
+  if (type === 'follow_up') {
+    return renderCheckInEmail({
+      title: row.title,
+      message: row.message,
+      actionUrl,
+      recipientName: recipient.name,
+    });
+  }
+  return {
+    subject: row.title,
+    html: renderHtml(row.title, row.message, actionUrl),
+    text: actionUrl ? `${row.message}\n\n${actionUrl}` : row.message,
+  };
+};
+
 export const startEmailChannelWorker = (
   opts: EmailChannelWorkerOptions
 ): RunningEmailChannelWorker => {
@@ -124,7 +152,7 @@ export const startEmailChannelWorker = (
         return;
       }
 
-      const actionUrl = actionUrlOf(row.data);
+      const email = renderEmail(ev.type, row, recipient);
       try {
         await insertEmail(opts.pool, {
           emailId: randomUUID(),
@@ -132,9 +160,9 @@ export const startEmailChannelWorker = (
           fromName: opts.fromName,
           toEmail: recipient.email,
           toName: recipient.name ?? null,
-          subject: row.title,
-          htmlContent: renderHtml(row.title, row.message, actionUrl),
-          textContent: actionUrl ? `${row.message}\n\n${actionUrl}` : row.message,
+          subject: email.subject,
+          htmlContent: email.html,
+          textContent: email.text,
           type: 'notification',
           priority: 'normal',
           userId: ev.userId,
