@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PutObjectCommand, type S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  type S3Client,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { S3StorageProvider } from './s3-storage-provider.js';
 import type { S3StorageConfig } from './config.js';
@@ -84,6 +89,60 @@ describe('S3StorageProvider', () => {
     expect(provider.getName()).toBe('s3');
     expect(provider.supportsSignedUrls()).toBe(true);
     expect(provider.validateConfiguration()).toBe(true);
+  });
+
+  it('issues a DeleteObject for the category and filename', async () => {
+    const client = makeClient();
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+
+    await provider.deleteFile('photo.jpg', 'pets');
+
+    const command = client.send.mock.calls[0][0];
+    expect(command).toBeInstanceOf(DeleteObjectCommand);
+    expect(command.input).toEqual({ Bucket: 'my-bucket', Key: 'pets/photo.jpg' });
+  });
+
+  it('rethrows when the delete fails', async () => {
+    const client = makeClient();
+    client.send.mockRejectedValueOnce(new Error('boom'));
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+
+    await expect(provider.deleteFile('photo.jpg', 'pets')).rejects.toThrow('boom');
+  });
+
+  it('reports size and modified time from a HeadObject', async () => {
+    const client = makeClient();
+    const modified = new Date('2026-01-01T00:00:00Z');
+    client.send.mockResolvedValueOnce({ ContentLength: 42, LastModified: modified });
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+
+    const info = await provider.getFileInfo('photo.jpg', 'pets');
+
+    expect(client.send.mock.calls[0][0]).toBeInstanceOf(HeadObjectCommand);
+    expect(info).toEqual({ exists: true, size: 42, modified });
+  });
+
+  it.each([
+    ['a NotFound name', { name: 'NotFound' }],
+    ['a NoSuchKey name', { name: 'NoSuchKey' }],
+    ['a NotFound code', { Code: 'NotFound' }],
+    ['a 404 status', { $metadata: { httpStatusCode: 404 } }],
+  ])('maps %s to exists:false', async (_label, error) => {
+    const client = makeClient();
+    client.send.mockRejectedValueOnce(error);
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+
+    await expect(provider.getFileInfo('missing.jpg', 'pets')).resolves.toEqual({ exists: false });
+  });
+
+  it('surfaces non-404 HeadObject failures instead of reporting a missing file', async () => {
+    const client = makeClient();
+    client.send.mockRejectedValueOnce({ name: 'AccessDenied', $metadata: { httpStatusCode: 403 } });
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+
+    await expect(provider.getFileInfo('photo.jpg', 'pets')).rejects.toMatchObject({
+      name: 'AccessDenied',
+    });
   });
 
   it('reports misconfiguration and throws when used without full credentials', async () => {
