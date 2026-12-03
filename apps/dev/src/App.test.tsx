@@ -271,6 +271,44 @@ describe('creating', () => {
     expect(within(card).getByText(RESCUE_ID)).toBeInTheDocument();
   });
 
+  it('copies every login at once as one line each', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    const card = await createKit(user);
+    await user.click(within(card).getByRole('button', { name: 'Copy all logins' }));
+
+    await waitFor(async () =>
+      expect(await navigator.clipboard.readText()).toBe(
+        [
+          'Adopter (client app): demo-adopter@example.com / pw-adopter',
+          'Rescue owner (rescue app): demo-owner@example.com / pw-owner',
+          'Admin (admin app): demo-admin@example.com / pw-admin',
+          'Moderator (admin app): demo-moderator@example.com / pw-moderator',
+        ].join('\n')
+      )
+    );
+  });
+
+  it('offers no copy-all button when the recipe made a single login', async () => {
+    vi.mocked(opsService.invoke).mockImplementation(
+      answer({
+        'demo.create-kit': {
+          adopterEmail: 'demo-adopter@example.com',
+          adopterPassword: 'pw-adopter',
+        },
+      })
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    const card = await createKit(user);
+
+    const logins = within(card).getByRole('list', { name: 'Logins' });
+    expect(within(logins).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(card).queryByRole('button', { name: 'Copy all logins' })).not.toBeInTheDocument();
+  });
+
   it('checks the fields before asking the ops service', async () => {
     const user = userEvent.setup();
     renderWithProviders(<App />);

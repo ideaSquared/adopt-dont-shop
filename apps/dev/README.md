@@ -72,6 +72,8 @@ One page (`src/App.tsx`):
   recipe's result. With two or more records, **Remove everything** asks for confirmation, then
   runs each delete command one at a time, newest first, dropping each record as it succeeds and
   ending with one "Removed N, M failed" toast. Records with no delete command are just forgotten.
+- **Copy all logins**: when a result has two or more logins, one button copies them all as plain
+  text, one line each (`formatLogins` in `src/utils/format-logins.ts`).
 
 ## Environment variables consumed
 
