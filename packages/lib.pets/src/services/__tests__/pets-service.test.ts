@@ -631,27 +631,6 @@ describe('PetsService', () => {
     });
   });
 
-  describe('getPetStats', () => {
-    it('fetches the stats route and zero-fills counts the body leaves out', async () => {
-      mockApiService.get.mockResolvedValueOnce({ success: true, data: { total: 7, available: 3 } });
-
-      const result = await service.getPetStats();
-
-      expect(result.total).toBe(7);
-      expect(result.available).toBe(3);
-      // Defaulted by the schema
-      expect(result.adopted).toBe(0);
-      expect(result.averageDaysToAdoption).toBe(0);
-      expect(mockApiService.get).toHaveBeenCalledWith('/api/v1/pets/stats');
-    });
-
-    it('propagates errors', async () => {
-      mockApiService.get.mockRejectedValueOnce(new Error('stats down'));
-
-      await expect(service.getPetStats()).rejects.toThrow('stats down');
-    });
-  });
-
   describe('debug logging', () => {
     it('logs to console.error on failure when debug is enabled', async () => {
       const spy = vi.spyOn(console, 'error').mockImplementation(() => {});

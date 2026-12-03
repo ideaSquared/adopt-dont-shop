@@ -29,8 +29,7 @@ The canonical list lives in [`src/index.ts`](src/index.ts):
   (`searchPets`, `getPetById`, `getFeaturedPets`, `getRecentPets`,
   `getPetsByRescue`, `getSimilarPets`, `getPetBreeds`,
   favourites `addToFavorites` / `removeFromFavorites` / `getFavorites` /
-  `isFavorite`, `recordView` (detail-page view beacon), `reportPet`,
-  `getPetStats`).
+  `isFavorite`, `recordView` (detail-page view beacon), `reportPet`).
 - `PetManagementService` + `petManagementService` — rescue write-side client
   (`createPet`, … — see `src/services/pets-management-service.ts`).
 - **CSV import** (ADS-133, from `./csv-import`): `parseCsv`, `autoMapColumns`,
