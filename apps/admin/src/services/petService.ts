@@ -1,6 +1,24 @@
+import {
+  createGatewayClient,
+  type GatewayPaths,
+  type GatewayResponse,
+} from '@adopt-dont-shop/lib.api';
 import { apiService } from './libraryServices';
 
-export type PetStatus = 'available' | 'adopted' | 'foster' | 'not_available';
+// Typed over this app's shared apiService, so cookies, CSRF and ApiError
+// behave exactly as a direct apiService call does.
+const gateway = createGatewayClient(apiService);
+
+// The gateway serves the snake_case pet view (pet_id / rescue_id, lowercase
+// enum tokens); the list route also enriches each row with rescue_name
+// (ADS-1186). These are those wire shapes, as the gateway publishes them.
+type PetsListResponse = GatewayResponse<'/api/v1/pets', 'get'>;
+type BackendPet = PetsListResponse['data'][number];
+type BulkUpdateBody = NonNullable<
+  NonNullable<GatewayPaths['/api/v1/pets/bulk-update']['post']>['requestBody']
+>['content']['application/json'];
+
+export type PetStatus = NonNullable<BackendPet['status']>;
 
 export type AdminPet = {
   petId: string;
@@ -33,29 +51,6 @@ export type BulkPetResult = {
   errors: Array<{ petId: string; error: string }>;
 };
 
-// The gateway serves the snake_case pet view (pet_id / rescue_id, lowercase
-// enum tokens); the list route also enriches each row with rescue_name
-// (ADS-1186). This is that wire shape.
-type BackendPet = {
-  pet_id: string;
-  name: string;
-  type?: string;
-  breed?: string;
-  status?: PetStatus;
-  rescue_id?: string;
-  rescue_name?: string;
-  archived?: boolean;
-  featured?: boolean;
-  created_at: string;
-  updated_at: string;
-};
-
-type PetsPaginatedResponse = {
-  success: boolean;
-  data: BackendPet[];
-  pagination: { page: number; limit: number; total: number; pages: number };
-};
-
 // Map the snake_case pet view onto the camelCase AdminPet the admin UI reads.
 // rescueName comes from the list route's rescue_name enrichment (ADS-1186);
 // it stays undefined when the row wasn't enriched.
@@ -74,11 +69,9 @@ const toAdminPet = (p: BackendPet): AdminPet => ({
 });
 
 class PetService {
-  private baseUrl = '/api/v1/pets';
-
   async getAll(filters: PetFilters = {}): Promise<{
     data: AdminPet[];
-    pagination: { page: number; limit: number; total: number; pages: number };
+    pagination: PetsListResponse['pagination'];
   }> {
     const params: Record<string, string> = {};
     if (filters.search) {
@@ -99,28 +92,24 @@ class PetService {
     const limit = filters.limit ?? 20;
     params.limit = String(limit);
 
-    const response = await apiService.get<PetsPaginatedResponse>(this.baseUrl, params);
+    const response = await gateway.get('/api/v1/pets', { query: params });
     return { data: response.data.map(toAdminPet), pagination: response.pagination };
   }
 
   async getById(petId: string): Promise<AdminPet> {
-    const response = await apiService.get<{ success: boolean; data: BackendPet }>(
-      `${this.baseUrl}/${petId}`
-    );
+    const response = await gateway.get('/api/v1/pets/{id}', { path: { id: petId } });
     return toAdminPet(response.data);
   }
 
   async bulkUpdate(
     petIds: string[],
     operation: BulkPetOperation,
-    data?: Record<string, unknown>,
+    data?: BulkUpdateBody['data'],
     reason?: string
   ): Promise<BulkPetResult> {
-    const response = await apiService.post<{
-      success: boolean;
-      message: string;
-      data: BulkPetResult;
-    }>(`${this.baseUrl}/bulk-update`, { petIds, operation, data, reason });
+    const response = await gateway.post('/api/v1/pets/bulk-update', {
+      body: { petIds, operation, data, reason },
+    });
 
     if (!response.success) {
       throw new Error(response.message || 'Failed to bulk update pets');

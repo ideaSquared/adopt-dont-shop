@@ -196,6 +196,24 @@ export const PetSearchFiltersSchema = z.object({
 
 // ── Stats schema ──────────────────────────────────────────────────────────────
 
+// GET /api/v1/pets/stats: the pets service's GetPetStatsResponse as the
+// gateway sends it. Every count is zero-filled server-side, but the published
+// schema marks them optional, so a missing one reads as 0.
+export const PetStatisticsSchema = z.object({
+  total: z.number().default(0),
+  available: z.number().default(0),
+  pending: z.number().default(0),
+  adopted: z.number().default(0),
+  foster: z.number().default(0),
+  medicalHold: z.number().default(0),
+  behavioralHold: z.number().default(0),
+  notAvailable: z.number().default(0),
+  deceased: z.number().default(0),
+  // Adoptions completed in the last 30 days.
+  monthlyAdoptions: z.number().default(0),
+  averageDaysToAdoption: z.number().default(0),
+});
+
 export const PetStatsSchema = z.object({
   totalPets: z.number().default(0),
   availablePets: z.number().default(0),
@@ -347,5 +365,6 @@ export type PetVideo = z.infer<typeof PetVideoSchema>;
 export type Pet = z.infer<typeof PetSchema>;
 export type PetSearchFilters = z.infer<typeof PetSearchFiltersSchema>;
 export type PetStats = z.infer<typeof PetStatsSchema>;
+export type PetStatistics = z.infer<typeof PetStatisticsSchema>;
 export type PetCreateData = z.infer<typeof PetCreateDataSchema>;
 export type PetUpdateData = z.infer<typeof PetUpdateDataSchema>;

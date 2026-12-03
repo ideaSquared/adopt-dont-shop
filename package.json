@@ -112,7 +112,7 @@
     "ratchet:stories-coverage": "node scripts/check-storybook-coverage.mjs --ratchet",
     "generate:dependency-docs": "node scripts/generate-dependency-docs.mjs",
     "generate:sitemap": "node scripts/generate-sitemap.mjs",
-    "openapi:generate": "pnpm --filter @adopt-dont-shop/service.gateway openapi:generate",
+    "openapi:generate": "pnpm --filter @adopt-dont-shop/service.gateway openapi:generate && pnpm --filter @adopt-dont-shop/lib.api openapi:types",
     "test:scripts": "vitest run --config vitest.scripts.config.ts",
     "commands": "node scripts/generate-task-index.mjs --help",
     "tasks": "node scripts/generate-task-index.mjs --print",

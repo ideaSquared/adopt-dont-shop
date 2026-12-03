@@ -33,7 +33,7 @@ export const useBulkUpdatePets = () => {
     }: {
       petIds: string[];
       operation: BulkPetOperation;
-      data?: Record<string, unknown>;
+      data?: Parameters<typeof petService.bulkUpdate>[2];
       reason?: string;
     }) => petService.bulkUpdate(petIds, operation, data, reason),
     onSuccess: () => {

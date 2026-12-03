@@ -3,6 +3,19 @@
 // Services
 export { ApiService, apiService, api } from './services/api-service';
 
+// Typed gateway client, generated from the gateway's OpenAPI document
+export {
+  createGatewayClient,
+  type GatewayClient,
+  type GatewayMethod,
+  type GatewayPath,
+  type GatewayPathFor,
+  type GatewayPaths,
+  type GatewayRequest,
+  type GatewayResponse,
+} from './gateway-client/gateway-client';
+export { gatewayClient } from './gateway-client/shared-client';
+
 // Path constants for URL construction
 export { API_PATHS, buildApiPath } from './constants/api-paths';
 
