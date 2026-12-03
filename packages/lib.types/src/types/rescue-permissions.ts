@@ -32,6 +32,10 @@ export const APPLICATIONS_PROCESS = 'applications.review' satisfies Permission;
 export const APPLICATIONS_APPROVE = 'applications.approve' satisfies Permission;
 export const APPLICATIONS_REJECT = 'applications.reject' satisfies Permission;
 export const APPLICATIONS_LIST = 'applications.list' satisfies Permission;
+// Platform-wide application read: list and count applications across every
+// rescue, not just the caller's own. Granted to admin/super_admin (auth
+// migration 043).
+export const APPLICATIONS_VIEW_ANY = 'applications.read:any' satisfies Permission;
 
 /**
  * Staff Management Permissions
@@ -238,6 +242,7 @@ export const RescuePermissions = {
   APPLICATIONS_APPROVE,
   APPLICATIONS_REJECT,
   APPLICATIONS_LIST,
+  APPLICATIONS_VIEW_ANY,
 
   // Staff Management
   STAFF_VIEW,

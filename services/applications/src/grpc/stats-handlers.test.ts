@@ -70,6 +70,23 @@ describe('getStats', () => {
     expect(params).toEqual(['rsc-2', 'usr-3']);
   });
 
+  it('counts across every rescue for an admin holding applications.read:any', async () => {
+    const { deps, query } = makeDeps();
+    query.mockResolvedValueOnce({ rows: [] });
+
+    await getStats(
+      deps,
+      makePrincipal({
+        userId: 'adm-1',
+        roles: ['admin'],
+        permissions: ['applications.read', 'applications.read:any'],
+      }),
+      {}
+    );
+
+    expect(query.mock.calls[0][1]).toEqual([]);
+  });
+
   it('returns zero-filled counts when no rows exist', async () => {
     const { deps, query } = makeDeps();
     query.mockResolvedValueOnce({ rows: [] });
