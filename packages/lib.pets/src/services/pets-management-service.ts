@@ -1,11 +1,7 @@
-import {
-  ApiService,
-  ApiResponse,
-  createGatewayClient,
-  type GatewayClient,
-} from '@adopt-dont-shop/lib.api';
+import { ApiService, createGatewayClient, type GatewayClient } from '@adopt-dont-shop/lib.api';
 import { Pet, PetCreateData, PetUpdateData, PetStatus, PetsServiceConfig } from '../types';
-import { PETS_ENDPOINTS, PETS_PATHS } from '../constants/endpoints';
+import { PetStatisticsSchema, type PetStatistics } from '../schemas';
+import { PETS_PATHS } from '../constants/endpoints';
 
 // Mirrors the return shape of the pets service's bulk-update endpoint
 // (services/pets/). `errors` is a list of per-pet failures so the UI can
@@ -383,41 +379,18 @@ export class PetManagementService {
   }
 
   /**
-   * Get pet statistics for rescue dashboard
-   *
-   * Not on the typed gateway client: GET /api/v1/pets/stats sends the proto
-   * counts (total, available, pending, adopted, foster, medicalHold, …), not the
-   * onHold / byType / byStatus / avgTimeToAdoption shape declared here. Moving
-   * it would force that mismatch to be resolved, so it stays on ApiService.
+   * Get per-status pet counts for a rescue dashboard
    */
-  async getPetStatistics(rescueId: string): Promise<{
-    total: number;
-    available: number;
-    pending: number;
-    adopted: number;
-    onHold: number;
-    byType: { [key: string]: number };
-    byStatus: { [key: string]: number };
-    avgTimeToAdoption: number;
-  }> {
+  async getPetStatistics(rescueId: string): Promise<PetStatistics> {
     try {
-      const response = await this.apiService.get<
-        ApiResponse<{
-          total: number;
-          available: number;
-          pending: number;
-          adopted: number;
-          onHold: number;
-          byType: { [key: string]: number };
-          byStatus: { [key: string]: number };
-          avgTimeToAdoption: number;
-        }>
-      >(PETS_ENDPOINTS.PET_STATISTICS, { rescueId });
+      const response = await this.gateway.get(PETS_PATHS.PET_STATISTICS, {
+        query: { rescueId },
+      });
 
       if (response.success && response.data) {
-        return response.data;
+        return PetStatisticsSchema.parse(response.data);
       } else {
-        throw new Error(response.message || 'Failed to fetch pet statistics');
+        throw new Error(messageOf(response) || 'Failed to fetch pet statistics');
       }
     } catch (error) {
       if (this.config.debug) {

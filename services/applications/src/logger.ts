@@ -9,6 +9,7 @@ export const LOG_FIELDS = [
   'expiredCount',
   'invitedCount',
   'petId',
+  'sentCount',
   'skipped',
 ] as const;
 

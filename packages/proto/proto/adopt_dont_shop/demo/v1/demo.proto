@@ -56,6 +56,16 @@ service DemoService {
   // not a generated demo address.
   rpc DeleteEngagedAdopter(DeleteEngagedAdopterRequest) returns (DeleteEngagedAdopterResponse);
 
+  // Create a demo adopter and a chat about one of a rescue's available pets,
+  // with a few alternating messages from the adopter and the rescue. The
+  // adopter's generated password is returned once in the response.
+  rpc CreateConversation(CreateConversationRequest) returns (CreateConversationResponse);
+
+  // Remove a conversation made by CreateConversation: delete the chat, then
+  // deactivate its demo adopter. Refuses chats whose adopter is not a
+  // generated demo account.
+  rpc DeleteConversation(DeleteConversationRequest) returns (DeleteConversationResponse);
+
   // Create one login for every app in a single call: an adopter, a verified
   // rescue with its owner and sample pets, an admin and a moderator. Each
   // generated password is returned once in the response.
@@ -65,6 +75,15 @@ service DemoService {
   // the rescue as DeleteRescue does. Refuses any account whose email is not a
   // generated demo address.
   rpc DeleteKit(DeleteKitRequest) returns (DeleteKitResponse);
+
+  // Create several verified rescues, each with many varied sample pets, to
+  // test pagination, search and performance. Only the first rescue's owner
+  // login is returned (once), to keep the result small.
+  rpc CreateVolume(CreateVolumeRequest) returns (CreateVolumeResponse);
+
+  // Remove rescues made by CreateVolume, one at a time, as DeleteRescue does.
+  // Refuses any rescue that is not a demo rescue.
+  rpc DeleteVolume(DeleteVolumeRequest) returns (DeleteVolumeResponse);
 
   // Create one verified, active admin or moderator login, with nothing else
   // made around it. The generated password is returned once.
@@ -262,6 +281,41 @@ message DeleteEngagedAdopterResponse {
   uint32 removed_favourite_count = 3;
 }
 
+message CreateConversationRequest {
+  // The rescue the conversation is with. Its first available pet is the topic.
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Messages to post, alternating adopter then rescue, 1 to 10. Defaults to 4.
+  optional uint32 message_count = 2;
+}
+
+message CreateConversationResponse {
+  string conversation_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string adopter_user_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // A generated demo-<id>@example.com address, not a real person's.
+  string adopter_email = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // The adopter's generated password. service.ops shows it once, in the
+  // execute result only.
+  string adopter_password = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  string pet_id = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  uint32 message_count = 6;
+  // Where to look and what to do next.
+  string next_steps = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+}
+
+message DeleteConversationRequest {
+  string conversation_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The rescue the conversation is with. Needed because the chat service only
+  // shows a pet enquiry to staff scoped to its rescue.
+  string rescue_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message DeleteConversationResponse {
+  string conversation_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // "deleted": the chat is soft-deleted, so it disappears for everyone.
+  string action = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+  repeated string deactivated_user_ids = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
 message CreateKitRequest {}
 
 message CreateKitResponse {
@@ -296,6 +350,38 @@ message DeleteKitResponse {
   string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   repeated string deleted_pet_ids = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   repeated string deactivated_user_ids = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message CreateVolumeRequest {
+  // Rescues to create, 1 to 10. Defaults to 3.
+  optional uint32 rescue_count = 1;
+  // Sample pets in each rescue, 1 to 25. Defaults to 20.
+  optional uint32 pets_per_rescue = 2;
+}
+
+message CreateVolumeResponse {
+  // Every rescue's id, comma-separated, so one value feeds delete-volume.
+  string rescue_ids = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  uint32 rescue_count = 2;
+  uint32 pet_count = 3;
+  // The first rescue's owner login only. A generated demo-<id>@example.com
+  // address, not a real person's; service.ops shows both once, in the execute
+  // result only.
+  string owner_email = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  string owner_password = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  // Where to sign in and the delete-volume command that removes it all.
+  string next_steps = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+}
+
+message DeleteVolumeRequest {
+  // The rescues CreateVolume made, 1 to 10.
+  repeated string rescue_ids = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message DeleteVolumeResponse {
+  repeated string rescue_ids = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  uint32 deleted_pet_count = 2;
+  uint32 deactivated_user_count = 3;
 }
 
 message LatestEmailRequest {
