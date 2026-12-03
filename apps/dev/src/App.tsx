@@ -6,6 +6,7 @@ import { CreatedList } from './components/CreatedList';
 import { LATEST_EMAIL_COMMAND } from './components/LatestEmail';
 import { QuickStart } from './components/QuickStart';
 import { RecipeCard } from './components/RecipeCard';
+import { Scenarios } from './components/Scenarios';
 import { useCreatedRecords } from './hooks/useCreatedRecords';
 import { useCatalog } from './hooks/useOps';
 import { STAGING_INBOX_URL } from './utils/labels';
@@ -39,6 +40,7 @@ const Recipes = ({ catalog }: { catalog: Catalog }) => {
           onCreated={created.add}
           canReadEmail={canReadEmail}
         />
+        <Scenarios commands={recipes} onCreated={created.add} canReadEmail={canReadEmail} />
         <section aria-labelledby='recipes-title' className={styles.section}>
           <div className={styles.sectionHeader}>
             <h2 id='recipes-title' className={styles.sectionTitle}>

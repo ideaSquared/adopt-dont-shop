@@ -240,6 +240,109 @@ describe('quick start', () => {
   });
 });
 
+describe('scenarios', () => {
+  const WITH_APPLICATIONS = catalog('dev', [
+    command('create-rescue'),
+    command('create-application'),
+  ]);
+  const APPLICATION = {
+    applicationId: 'app-1',
+    adopterUserId: 'u-adopter',
+    adopterEmail: 'demo-adopter@example.com',
+    adopterPassword: 'pw-adopter',
+  };
+
+  beforeEach(() => {
+    vi.mocked(opsService.catalog).mockResolvedValue(WITH_APPLICATIONS);
+    vi.mocked(opsService.invoke).mockImplementation(
+      answer({ 'demo.create-rescue': RESCUE, 'demo.create-application': APPLICATION })
+    );
+  });
+
+  it('offers a scenario only when the ops service has every recipe it uses', async () => {
+    vi.mocked(opsService.catalog).mockResolvedValue(FULL);
+    renderWithProviders(<App />);
+
+    await screen.findByRole('button', { name: 'Generate rescue' });
+    expect(screen.queryByRole('heading', { name: 'Scenarios' })).not.toBeInTheDocument();
+  });
+
+  it('runs the recipes in order, feeding the rescue into each application', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    await user.click(await screen.findByRole('button', { name: 'Adopter with applications' }));
+
+    await screen.findByRole('region', { name: 'Adopter with applications logins' });
+    expect(invokeCalls()).toEqual([
+      { command: 'demo.create-rescue', args: { petCount: 3 }, mode: 'run' },
+      ...['submitted', 'under_review', 'approved'].map(stage => ({
+        command: 'demo.create-application',
+        args: { rescueId: RESCUE_ID, stage },
+        mode: 'run',
+      })),
+    ]);
+  });
+
+  it('shows the logins from every step and records each step for removal', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    await user.click(await screen.findByRole('button', { name: 'Adopter with applications' }));
+
+    const logins = await screen.findByRole('region', { name: 'Adopter with applications logins' });
+    expect(within(logins).getByText('pw-owner')).toBeInTheDocument();
+    expect(within(logins).getAllByText('pw-adopter')).toHaveLength(3);
+    const created = screen.getByRole('region', { name: 'Created from this browser on dev' });
+    expect(within(created).getAllByText(/Adopter with applications: /)).toHaveLength(4);
+  });
+
+  it('shows which step of how many is running', async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    vi.mocked(opsService.invoke).mockImplementation(async request => {
+      await held;
+      return answer({ 'demo.create-rescue': RESCUE, 'demo.create-application': APPLICATION })(
+        request
+      );
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    await user.click(await screen.findByRole('button', { name: 'Adopter with applications' }));
+
+    expect(
+      await screen.findByText(/Adopter with applications: step 1 of 4, demo.create-rescue/)
+    ).toBeInTheDocument();
+    release();
+    await screen.findByRole('region', { name: 'Adopter with applications logins' });
+  });
+
+  it('stops at the first failure, shows the ops error and keeps the steps already made', async () => {
+    vi.mocked(opsService.invoke).mockImplementation(async request => {
+      if (request.args.stage === 'under_review') {
+        throw new Error('Rescue has no available pet');
+      }
+      return answer({ 'demo.create-rescue': RESCUE, 'demo.create-application': APPLICATION })(
+        request
+      );
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    await user.click(await screen.findByRole('button', { name: 'Adopter with applications' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('stopped at step 3 of 4');
+    expect(alert).toHaveTextContent('Rescue has no available pet');
+    expect(invokeCalls()).toHaveLength(3);
+    const created = screen.getByRole('region', { name: 'Created from this browser on dev' });
+    expect(within(created).getAllByText(/Adopter with applications: /)).toHaveLength(2);
+  });
+});
+
 describe('creating', () => {
   it('previews first, shows the warnings, and creates only when asked', async () => {
     const user = userEvent.setup();
