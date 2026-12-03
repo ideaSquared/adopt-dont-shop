@@ -256,7 +256,7 @@ same SSH tunnel it is `http://127.0.0.1:14101/ops/v1/catalog` (staging) and `/op
   fields (`notifications.broadcast`), and **every write in prod** (it needs `pnpm ops --confirm prod`). Use
   `pnpm ops` for those.
 - **Demo recipes** (dev and staging only): `demo.create-kit`, `demo.create-rescue`, `demo.create-adopter`, `demo.create-pets`,
-  `demo.create-application` and their `delete-*` counterparts are served here, and the result includes the generated
+  `demo.create-application`, `demo.create-notifications` and their `delete-*` counterparts are served here, and the result includes the generated
   `demo-…@example.com` logins. A list field (`demo.delete-kit`'s `userIds`) is given as one comma-separated value.
 - One log line per call (`command`, `mode`, `outcome`, `durationMs`); no login, arguments or results are logged.
 

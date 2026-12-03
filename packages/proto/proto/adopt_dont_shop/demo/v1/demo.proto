@@ -114,6 +114,16 @@ service DemoService {
   // sends no email, so this is how a tester follows a verification, reset or
   // invitation link. Changes nothing.
   rpc LatestEmail(LatestEmailRequest) returns (LatestEmailResponse);
+
+  // Create a demo adopter with a handful of in-app notifications of varied
+  // types, some read and some unread, for testing the bell and the
+  // notifications list. The adopter's generated password is returned once.
+  rpc CreateNotifications(CreateNotificationsRequest) returns (CreateNotificationsResponse);
+
+  // Delete the in-app notifications of an adopter made by CreateNotifications
+  // (or CreateAdopter), then deactivate it. Refuses any account whose email is
+  // not a generated demo address.
+  rpc DeleteNotifications(DeleteNotificationsRequest) returns (DeleteNotificationsResponse);
 }
 
 message CreateRescueRequest {
@@ -517,6 +527,36 @@ message DeleteRescueStaffRequest {
 message DeleteRescueStaffResponse {
   string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string user_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The status the account was left in: "deactivated".
+  string status = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+}
+
+message CreateNotificationsRequest {
+  // Notifications to create, 1 to 6. Defaults to 5.
+  optional uint32 count = 1;
+}
+
+message CreateNotificationsResponse {
+  string user_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // A generated demo-<id>@example.com address, not a real person's.
+  string email = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // The generated password. service.ops shows it once, in the execute
+  // result only.
+  string password = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  repeated string notification_ids = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // How many of the notifications were then marked read.
+  uint32 read_count = 5;
+  // Where to sign in and what to do next, including the delete command.
+  string next_steps = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+}
+
+message DeleteNotificationsRequest {
+  string user_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message DeleteNotificationsResponse {
+  string user_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  repeated string deleted_notification_ids = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   // The status the account was left in: "deactivated".
   string status = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
 }
