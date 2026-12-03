@@ -54,6 +54,7 @@ export const rowDefault = style({
 export const pagination = style({
   display: 'flex',
   justifyContent: 'flex-end',
+  alignItems: 'center',
   gap: '8px',
   fontSize: '12px',
   color: vars.text.tertiary,

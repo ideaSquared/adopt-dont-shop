@@ -19,6 +19,8 @@ descriptive and may lag the code, so verify them against source before relying o
   into a verifiable goal first (red test, green code, refactor), then loop until it is verified:
   `pnpm exec turbo test --filter=<package>` and `pnpm ci:local:quick` before you call it done.
 - If a simpler approach exists, say so. Push back when warranted.
+- Every UI change ships with before and after screenshots in the PR description: all of them,
+  however small. See the `pr-followup` skill for how to capture and attach them.
 
 ## 2. Repo map
 

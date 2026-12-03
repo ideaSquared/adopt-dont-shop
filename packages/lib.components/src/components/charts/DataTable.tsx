@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { ChartFrame, type ChartFrameProps } from './ChartFrame';
+import { Button } from '../ui/Button';
 import { SkeletonTableRow } from '../ui/Skeleton';
 import * as styles from './DataTable.css';
 
@@ -377,23 +378,25 @@ export const DataTable: React.FC<DataTableProps> = ({
       </table>
       {pageCount > 1 ? (
         <div className={styles.pagination}>
-          <button
-            type='button'
+          <Button
+            variant='outline'
+            size='sm'
             disabled={currentPageIndex === 0}
             onClick={() => goToPage(Math.max(0, currentPageIndex - 1))}
           >
             Prev
-          </button>
+          </Button>
           <span>
             Page {currentPageIndex + 1} of {pageCount}
           </span>
-          <button
-            type='button'
+          <Button
+            variant='outline'
+            size='sm'
             disabled={currentPageIndex >= pageCount - 1}
             onClick={() => goToPage(Math.min(pageCount - 1, currentPageIndex + 1))}
           >
             Next
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>

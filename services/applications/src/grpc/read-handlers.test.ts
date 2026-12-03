@@ -198,6 +198,40 @@ describe('listApplications', () => {
     expect(indexParams).toContain('rsc-9');
   });
 
+  it('lets an admin holding applications.read:any list every rescue, narrowed by filter', async () => {
+    const { deps, query } = makeDeps();
+    query.mockResolvedValue({ rows: [] });
+    const admin = makePrincipal({
+      userId: 'adm-1',
+      roles: ['admin'],
+      permissions: ['applications.read', 'applications.read:any'],
+    });
+
+    await listApplications(deps, admin, {
+      limit: 20,
+      statusFilter: S.APPLICATION_STATUS_UNSPECIFIED,
+    });
+    await listApplications(deps, admin, {
+      limit: 20,
+      statusFilter: S.APPLICATION_STATUS_UNSPECIFIED,
+      rescueIdFilter: 'rsc-2',
+    });
+
+    expect(query.mock.calls[0][1]).toEqual([21]);
+    expect(query.mock.calls[1][1]).toEqual(['rsc-2', 21]);
+  });
+
+  it('keeps an admin without applications.read:any scoped to their own applications', async () => {
+    const { deps, query } = makeDeps();
+    query.mockResolvedValueOnce({ rows: [] });
+    await listApplications(deps, makePrincipal({ userId: 'adm-1', roles: ['admin'] }), {
+      limit: 20,
+      statusFilter: S.APPLICATION_STATUS_UNSPECIFIED,
+      rescueIdFilter: 'rsc-2',
+    });
+    expect(query.mock.calls[0][1]).toEqual(['adm-1', 21]);
+  });
+
   it("narrows rescue staff to one pet's applications without leaving their rescue", async () => {
     const { deps, query } = makeDeps();
     query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [{ total: '0' }] });

@@ -7,11 +7,56 @@ import { petService } from '@/services';
 import { Button, EmptyState, ErrorState } from '@adopt-dont-shop/lib.components';
 import { useQuery } from '@tanstack/react-query';
 import { PetCardSkeletonGrid } from '@/components/skeletons';
+import {
+  ArrowRight,
+  ClipboardCheck,
+  HeartHandshake,
+  House,
+  MessageCircle,
+  Search,
+  Sparkles,
+} from 'lucide-react';
 import React, { useEffect } from 'react';
 import { Link } from 'react-router';
 import * as styles from './HomePage.css';
 
 const FEATURED_PET_COUNT = 8;
+
+const ADOPTION_STEPS = [
+  {
+    icon: Search,
+    title: 'Discover',
+    body: "Swipe or search by species, size and distance, and save the pets you can't stop thinking about.",
+  },
+  {
+    icon: MessageCircle,
+    title: 'Talk to the rescue',
+    body: 'Message the people who know the animal best about temperament, history and the home that would suit.',
+  },
+  {
+    icon: ClipboardCheck,
+    title: 'Apply in one place',
+    body: 'Fill in your details once, then follow every application from sent to home visit.',
+  },
+] as const;
+
+const ADOPTION_REASONS = [
+  {
+    icon: Sparkles,
+    title: 'A second chance',
+    body: 'Every animal in a rescue is there through no fault of its own.',
+  },
+  {
+    icon: HeartHandshake,
+    title: 'An honest match',
+    body: 'Rescues know their animals and will tell you who suits your life.',
+  },
+  {
+    icon: House,
+    title: 'Room for the next one',
+    body: 'Each adoption frees a space for another animal that needs help.',
+  },
+] as const;
 
 export const HomePage: React.FC = () => {
   const { isAuthenticated } = useAuth();
@@ -93,10 +138,40 @@ export const HomePage: React.FC = () => {
       {/* ADS-636: surface personalised picks when the user has prefs */}
       <TopPicksHomeModule />
 
-      {/* Featured Pets Section */}
-      <section className={styles.section}>
+      <section className={styles.section} aria-labelledby='home-steps-heading'>
         <div className={styles.container}>
-          <h2>Featured Pets</h2>
+          <header className={styles.sectionHeader}>
+            <p className={styles.kicker}>From scrolling to sofa</p>
+            <h2 id='home-steps-heading' className={styles.sectionHeading}>
+              How adoption works
+            </h2>
+          </header>
+          <ol className={styles.steps}>
+            {ADOPTION_STEPS.map(({ icon: Icon, title, body }, index) => (
+              <li key={title} className={styles.step}>
+                <span className={styles.stepNumber} aria-hidden='true'>
+                  {index + 1}
+                </span>
+                <h3 className={styles.cardTitle}>
+                  <Icon size='1em' aria-hidden='true' className={styles.cardIcon} />
+                  {title}
+                </h3>
+                <p className={styles.cardBody}>{body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Featured Pets Section */}
+      <section className={styles.featuredSection} aria-labelledby='home-featured-heading'>
+        <div className={styles.container}>
+          <header className={styles.sectionHeader}>
+            <p className={styles.kicker}>Looking for a home</p>
+            <h2 id='home-featured-heading' className={styles.sectionHeading}>
+              Featured Pets
+            </h2>
+          </header>
 
           {isLoading && (
             <div className={styles.petGrid}>
@@ -123,7 +198,9 @@ export const HomePage: React.FC = () => {
 
               <div className={styles.centerAlign}>
                 <Link to='/search' onClick={handleViewAllPetsClick}>
-                  <Button variant='outline'>View All Pets</Button>
+                  <Button variant='outline'>
+                    View All Pets <ArrowRight size='1em' aria-hidden='true' />
+                  </Button>
                 </Link>
               </div>
             </>
@@ -131,10 +208,32 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
+      <section className={styles.section} aria-labelledby='home-reasons-heading'>
+        <div className={styles.container}>
+          <header className={styles.sectionHeader}>
+            <p className={styles.kicker}>{"Adopt, don't shop"}</p>
+            <h2 id='home-reasons-heading' className={styles.sectionHeading}>
+              Why adopt?
+            </h2>
+          </header>
+          <ul className={styles.reasons}>
+            {ADOPTION_REASONS.map(({ icon: Icon, title, body }) => (
+              <li key={title} className={styles.reason}>
+                <span className={styles.reasonIcon} aria-hidden='true'>
+                  <Icon size='1em' />
+                </span>
+                <h3 className={styles.cardTitle}>{title}</h3>
+                <p className={styles.cardBody}>{body}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       {/* Call to Action Section */}
       <section className={styles.ctaSection}>
         <div className={styles.container}>
-          <h2>Ready to Make a Difference?</h2>
+          <h2 className={styles.ctaHeading}>Ready to Make a Difference?</h2>
           <p>
             {isAuthenticated
               ? 'Browse our available pets and find your next companion.'
