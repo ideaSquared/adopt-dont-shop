@@ -39,7 +39,7 @@ describe('PetManagementService against the gateway', () => {
       await expect(createService().deletePet('pet-1')).resolves.toBeUndefined();
     });
 
-    it('sends no request body, since the gateway reads only the pet id', async () => {
+    it('sends no request body when there is no reason', async () => {
       const bodies: string[] = [];
       server.use(
         http.delete(`${GATEWAY}/api/v1/pets/:id`, async ({ request, params }) => {
@@ -53,6 +53,48 @@ describe('PetManagementService against the gateway', () => {
       await createService().deletePet('pet-1');
 
       expect(bodies).toEqual(['']);
+    });
+
+    describe('with a reason', () => {
+      const captureDelete = () => {
+        const requests: { body: string; contentType: string | null }[] = [];
+        server.use(
+          http.delete(`${GATEWAY}/api/v1/pets/:id`, async ({ request }) => {
+            requests.push({
+              body: await request.text(),
+              contentType: request.headers.get('content-type'),
+            });
+            return HttpResponse.json({ success: true });
+          })
+        );
+        return requests;
+      };
+
+      it('sends the reason as a JSON body', async () => {
+        const requests = captureDelete();
+
+        await createService().deletePet('pet-1', 'Duplicate listing');
+
+        expect(requests).toHaveLength(1);
+        expect(JSON.parse(requests[0].body)).toEqual({ reason: 'Duplicate listing' });
+        expect(requests[0].contentType).toMatch(/application\/json/);
+      });
+
+      it('sends the reason trimmed', async () => {
+        const requests = captureDelete();
+
+        await createService().deletePet('pet-1', '  Rehomed privately \n');
+
+        expect(JSON.parse(requests[0].body)).toEqual({ reason: 'Rehomed privately' });
+      });
+
+      it('sends no body when the reason is blank', async () => {
+        const requests = captureDelete();
+
+        await createService().deletePet('pet-1', '   ');
+
+        expect(requests).toEqual([{ body: '', contentType: null }]);
+      });
     });
 
     it('rejects when the gateway fails the delete', async () => {
