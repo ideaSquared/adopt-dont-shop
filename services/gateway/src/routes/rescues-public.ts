@@ -57,6 +57,10 @@ const RESCUE_VIEW_SCHEMA = {
     contact_phone: { type: 'string', nullable: true },
     status: { type: 'string' },
     settings: { type: 'object' },
+    // app.rescue's useRescuePlan reads these to gate plan features; without
+    // them the serializer drops both and every rescue reads as free.
+    plan: { type: 'string' },
+    plan_expires_at: { type: 'string', nullable: true },
     created_at: { type: 'string' },
     updated_at: { type: 'string' },
   },
