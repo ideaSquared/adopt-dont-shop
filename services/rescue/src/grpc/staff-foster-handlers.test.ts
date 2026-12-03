@@ -994,6 +994,35 @@ describe('getInvitationByToken', () => {
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
+  it('refuses to add the member when the rescue has no staff seat left on its plan', async () => {
+    mocks.clientScript([invRow()]);
+    mocks.clientScript([]);
+    mocks.clientScript([{ plan: 'free', plan_expires_at: null }]);
+    mocks.clientScript([{ staff_count: 5 }]);
+
+    await expect(
+      acceptInvitation(mocks.deps, null, { token: 'tok-abc', userId: 'usr-new' })
+    ).rejects.toMatchObject({
+      code: 'FAILED_PRECONDITION',
+      message: 'plan_limit_reached:staff_seats',
+    });
+    const sqls = mocks.clientMock.query.mock.calls.map(c => String(c[0]).trim().split(/\s+/)[0]);
+    expect(sqls).not.toContain('INSERT');
+    expect(mocks.natsMock.publish).not.toHaveBeenCalled();
+  });
+
+  it('accepts into a full free rescue once it has moved to a paid plan', async () => {
+    mocks.clientScript([invRow()]);
+    mocks.clientScript([]);
+    mocks.clientScript([{ plan: 'growth', plan_expires_at: null }]);
+    mocks.clientScript([{ staff_count: 5 }]);
+    mocks.clientScript([staffRow({ user_id: 'usr-new' })]);
+    mocks.clientScript([]);
+
+    const res = await acceptInvitation(mocks.deps, null, { token: 'tok-abc', userId: 'usr-new' });
+    expect(res.staffMember?.userId).toBe('usr-new');
+  });
+
   it('returns NOT_FOUND for an expired invitation', async () => {
     mocks.poolMock.query.mockResolvedValueOnce({
       rows: [invRow({ expiration: new Date(Date.now() - 1000) })],
@@ -1040,9 +1069,12 @@ describe('acceptInvitation', () => {
 
   it('marks the invitation used and inserts a verified staff membership', async () => {
     // 1. SELECT FOR UPDATE invitation, 2. SELECT existing membership (none),
-    // 3. INSERT staff_members, 4. UPDATE invitation.
+    // 3. SELECT plan, 4. SELECT staff count, 5. INSERT staff_members,
+    // 6. UPDATE invitation.
     mocks.clientScript([invRow()]);
     mocks.clientScript([]);
+    mocks.clientScript([{ plan: 'free', plan_expires_at: null }]);
+    mocks.clientScript([{ staff_count: 1 }]);
     mocks.clientScript([staffRow({ user_id: 'usr-new', title: 'Volunteer', is_verified: true })]);
     mocks.clientScript([]);
 
@@ -1064,6 +1096,8 @@ describe('acceptInvitation', () => {
   it('takes the per-user staff lock before checking or inserting the membership', async () => {
     mocks.clientScript([invRow()]);
     mocks.clientScript([]);
+    mocks.clientScript([{ plan: 'free', plan_expires_at: null }]);
+    mocks.clientScript([{ staff_count: 1 }]);
     mocks.clientScript([staffRow({ user_id: 'usr-new', title: 'Volunteer', is_verified: true })]);
     mocks.clientScript([]);
 

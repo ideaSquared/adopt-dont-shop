@@ -74,6 +74,16 @@ const GENERIC_4XX_MESSAGE: Record<number, string> = {
   [status.RESOURCE_EXHAUSTED]: 'rate_limited',
 };
 
+// Plan-limit refusals from the pets and rescue services (FAILED_PRECONDITION).
+// These exact strings are forwarded so the apps can show an upgrade prompt;
+// they are fixed literals, so nothing untrusted is echoed. Mirrors
+// PLAN_LIMIT_REACHED in @adopt-dont-shop/lib.types, kept inline because the
+// gateway does not depend on that package.
+const PLAN_LIMIT_ERRORS = new Set<string>([
+  'plan_limit_reached:active_pets',
+  'plan_limit_reached:staff_seats',
+]);
+
 export const handleGrpcError = (err: unknown, reply: FastifyReply): FastifyReply => {
   const grpcErr = err as GrpcError;
   const httpStatus = (grpcErr?.code !== undefined && GRPC_TO_HTTP[grpcErr.code]) || 500;
@@ -86,6 +96,13 @@ export const handleGrpcError = (err: unknown, reply: FastifyReply): FastifyReply
     return reply.code(httpStatus).send({
       error: grpcErr.details ?? grpcErr.message ?? 'internal_error',
     });
+  }
+  if (
+    grpcErr?.code === status.FAILED_PRECONDITION &&
+    grpcErr.details !== undefined &&
+    PLAN_LIMIT_ERRORS.has(grpcErr.details)
+  ) {
+    return reply.code(httpStatus).send({ error: grpcErr.details });
   }
   const genericMessage =
     grpcErr?.code !== undefined ? GENERIC_4XX_MESSAGE[grpcErr.code] : undefined;

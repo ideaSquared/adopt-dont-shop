@@ -202,6 +202,23 @@ describe('handleGrpcError', () => {
     expect(reply.send).toHaveBeenCalledWith({ error: 'precondition failed' });
   });
 
+  it.each(['plan_limit_reached:active_pets', 'plan_limit_reached:staff_seats'])(
+    'tells the client which plan limit was reached (%s)',
+    planLimitError => {
+      handleGrpcError({ code: status.FAILED_PRECONDITION, details: planLimitError }, reply);
+      expect(reply.code).toHaveBeenCalledWith(409);
+      expect(reply.send).toHaveBeenCalledWith({ error: planLimitError });
+    }
+  );
+
+  it('does not forward text that merely starts like a plan-limit error', () => {
+    handleGrpcError(
+      { code: status.FAILED_PRECONDITION, details: 'plan_limit_reached:<script>' },
+      reply
+    );
+    expect(reply.send).toHaveBeenCalledWith({ error: 'precondition failed' });
+  });
+
   it('sends a generic message for UNAUTHENTICATED, not the upstream details', () => {
     handleGrpcError(
       { code: status.UNAUTHENTICATED, details: 'signing key rotated at 2026-07-18T00:00:00Z' },

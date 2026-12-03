@@ -65,6 +65,7 @@ import {
 import { rescueActionTaken } from './audit.js';
 import { HandlerError, type HandlerDeps } from './handlers.js';
 import { lockUserMembership } from './membership-lock.js';
+import { assertStaffSeatAvailable } from './plan-limit.js';
 import type { PetsClient } from './pets-client.js';
 import { principalToMetadata } from './principal.js';
 import { staffRoleFromDb } from './staff-role.js';
@@ -1005,6 +1006,8 @@ export async function acceptInvitation(
     if (inv.used) {
       throw new HandlerError('NOT_FOUND', 'invitation not found or no longer valid');
     }
+
+    await assertStaffSeatAvailable(client, inv.rescue_id);
 
     const staffMemberId = randomUUID();
     // added_by is NOT NULL — fall back to the invitee themselves when the

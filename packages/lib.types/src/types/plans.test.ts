@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { PLAN_LIMITS, PLAN_HIERARCHY, meetsMinPlan, planHasFeature } from './plans';
+import {
+  PLAN_LIMITS,
+  PLAN_HIERARCHY,
+  isWithinPlanLimit,
+  meetsMinPlan,
+  planHasFeature,
+  resolveEffectivePlan,
+} from './plans';
 
 describe('PLAN_HIERARCHY', () => {
   it('has exactly 3 tiers in ascending order', () => {
@@ -123,5 +130,41 @@ describe('planHasFeature', () => {
     expect(planHasFeature('professional', 'scheduled_reports')).toBe(true);
     expect(planHasFeature('professional', 'custom_questions')).toBe(true);
     expect(planHasFeature('professional', 'bulk_operations')).toBe(true);
+  });
+});
+
+describe('resolveEffectivePlan', () => {
+  const now = new Date('2026-12-03T12:00:00Z');
+
+  it('keeps a paid plan that has no expiry', () => {
+    expect(resolveEffectivePlan('growth', null, now)).toBe('growth');
+  });
+
+  it('keeps a paid plan whose expiry is in the future', () => {
+    expect(resolveEffectivePlan('professional', '2027-01-01T00:00:00Z', now)).toBe('professional');
+  });
+
+  it('drops to free once the expiry has passed', () => {
+    expect(resolveEffectivePlan('professional', new Date('2026-12-01T00:00:00Z'), now)).toBe(
+      'free'
+    );
+  });
+
+  it('treats a missing or unknown plan as free', () => {
+    expect(resolveEffectivePlan('', undefined, now)).toBe('free');
+    expect(resolveEffectivePlan(undefined, undefined, now)).toBe('free');
+    expect(resolveEffectivePlan('enterprise', undefined, now)).toBe('free');
+  });
+});
+
+describe('isWithinPlanLimit', () => {
+  it('allows an addition below the limit and blocks it at the limit', () => {
+    expect(isWithinPlanLimit(25, 24)).toBe(true);
+    expect(isWithinPlanLimit(25, 25)).toBe(false);
+    expect(isWithinPlanLimit(25, 40)).toBe(false);
+  });
+
+  it('never blocks an unlimited plan', () => {
+    expect(isWithinPlanLimit(null, 10_000)).toBe(true);
   });
 });

@@ -62,3 +62,41 @@ export const meetsMinPlan = (candidatePlan: RescuePlan, minPlan: RescuePlan): bo
 /** Returns true if the plan includes the given feature. */
 export const planHasFeature = (plan: RescuePlan, feature: PlanFeature): boolean =>
   (PLAN_LIMITS[plan].features as ReadonlyArray<PlanFeature>).includes(feature);
+
+const isRescuePlan = (value: string): value is RescuePlan =>
+  (PLAN_HIERARCHY as ReadonlyArray<string>).includes(value);
+
+/**
+ * The plan a rescue is actually on right now. A paid plan whose expiry has
+ * passed, and any value that is not a known plan, count as `free`.
+ */
+export const resolveEffectivePlan = (
+  plan: string | null | undefined,
+  planExpiresAt: Date | string | null | undefined,
+  now: Date
+): RescuePlan => {
+  if (!plan || !isRescuePlan(plan)) {
+    return 'free';
+  }
+  if (planExpiresAt && new Date(planExpiresAt).getTime() <= now.getTime()) {
+    return 'free';
+  }
+  return plan;
+};
+
+/** The count limits a service enforces when something new is added. */
+export type PlanLimitKey = 'active_pets' | 'staff_seats';
+
+/**
+ * Error text a service throws (FAILED_PRECONDITION) when a plan limit blocks an
+ * addition. The gateway forwards exactly these strings so the apps can show an
+ * upgrade prompt.
+ */
+export const PLAN_LIMIT_REACHED: Record<PlanLimitKey, string> = {
+  active_pets: 'plan_limit_reached:active_pets',
+  staff_seats: 'plan_limit_reached:staff_seats',
+};
+
+/** Returns true if one more can be added: `used` is below the limit (null = unlimited). */
+export const isWithinPlanLimit = (limit: number | null, used: number): boolean =>
+  limit === null || used < limit;

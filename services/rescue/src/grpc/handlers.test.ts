@@ -1647,7 +1647,8 @@ describe('inviteStaff', () => {
 
     expect(res.invitation?.invitationId).toBe('inv-1');
     expect(res.token).toMatch(/^[0-9a-f]{64}$/);
-    expect(order).toEqual(['BEGIN', 'INSERT', 'COMMIT', 'NATS_PUBLISH']);
+    // The two SELECTs are the staff-seat check: plan (row lock), then count.
+    expect(order).toEqual(['BEGIN', 'SELECT', 'SELECT', 'INSERT', 'COMMIT', 'NATS_PUBLISH']);
   });
 
   const invitationRowWithRole = (role: string) => ({
@@ -1661,6 +1662,65 @@ describe('inviteStaff', () => {
     used: false,
     created_at: new Date('2026-06-01T00:00:00Z'),
     role,
+  });
+
+  describe('plan limit on staff seats', () => {
+    // Answers the in-transaction plan read and seat count; everything else
+    // (the invitation upsert) returns an invitation row.
+    const withSeats = (seats: { plan?: string; staff: number; pending: number }) =>
+      mocks.clientMock.query.mockImplementation(async (sql: string) => {
+        if (/plan_expires_at/.test(sql)) {
+          return { rows: [{ plan: seats.plan ?? 'free', plan_expires_at: null }] };
+        }
+        if (/staff_count/.test(sql)) {
+          return { rows: [{ staff_count: seats.staff, pending_count: seats.pending }] };
+        }
+        return { rows: [invitationRowWithRole('rescue_staff')] };
+      });
+    const invite = () => {
+      mocks.poolMock.query.mockResolvedValueOnce({ rows: [rescueRow()] });
+      return inviteStaff(mocks.deps, STAFF, {
+        rescueId: 'rsc-1',
+        email: 'helper@p.example',
+      } as never);
+    };
+    const wroteInvitation = () =>
+      mocks.clientMock.query.mock.calls.some(([sql]) =>
+        String(sql).includes('INSERT INTO rescue.invitations')
+      );
+
+    it('refuses an invitation once a free rescue has 5 staff, with no write and no event', async () => {
+      withSeats({ staff: 5, pending: 0 });
+      await expect(invite()).rejects.toMatchObject({
+        code: 'FAILED_PRECONDITION',
+        message: 'plan_limit_reached:staff_seats',
+      });
+      expect(wroteInvitation()).toBe(false);
+      expect(mocks.natsMock.publish).not.toHaveBeenCalled();
+    });
+
+    it('counts invitations that are still pending as taken seats', async () => {
+      withSeats({ staff: 3, pending: 2 });
+      await expect(invite()).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+    });
+
+    it('invites while a seat is free', async () => {
+      withSeats({ staff: 3, pending: 1 });
+      const res = await invite();
+      expect(res.invitation?.invitationId).toBe('inv-role');
+    });
+
+    it('applies the higher limit of a paid plan', async () => {
+      withSeats({ plan: 'growth', staff: 5, pending: 0 });
+      await invite();
+      expect(wroteInvitation()).toBe(true);
+    });
+
+    it('never blocks an unlimited plan', async () => {
+      withSeats({ plan: 'professional', staff: 500, pending: 0 });
+      await invite();
+      expect(wroteInvitation()).toBe(true);
+    });
   });
 
   const captureInvitationInsert = (role: string): { params: () => unknown[] } => {
