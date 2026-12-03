@@ -18,6 +18,7 @@ import { createPetsClient } from './grpc/pets-client.js';
 import { startGrpcServer, type RunningGrpcServer } from './grpc/server.js';
 import { purgeExpiredApplicationDrafts } from './jobs/application-draft-retention.js';
 import { backfillApplicationPetSearchFields } from './jobs/application-pet-search-fields.js';
+import { dispatchDueAdoptionCheckIns } from './jobs/adoption-check-in-dispatch.js';
 import { sendApplicationStaffNudges } from './jobs/application-staff-nudge.js';
 import { processWaitlistInvites } from './jobs/application-waitlist-invites.js';
 import { registerApplicantUpdatesSubscriber } from './nats/applicant-updates.js';
@@ -148,6 +149,17 @@ const main = async (): Promise<void> => {
               logger
             );
             logger.info('application-waitlist-invites complete', { expiredCount, invitedCount });
+          },
+        },
+        {
+          name: 'adoption-check-in-dispatch',
+          intervalMs: config.adoptionCheckInDispatch.intervalMs,
+          runOnStart: true,
+          run: async () => {
+            const { sentCount } = await dispatchDueAdoptionCheckIns(purgeDeps, {
+              batchSize: config.adoptionCheckInDispatch.batchSize,
+            });
+            logger.info('adoption-check-in-dispatch complete', { sentCount });
           },
         },
       ],

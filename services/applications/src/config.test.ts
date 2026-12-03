@@ -27,6 +27,7 @@ describe('loadConfig', () => {
       batchSize: 200,
     });
     expect(config.applicationWaitlistInvites).toEqual({ intervalMs: 5 * 60 * 1000 });
+    expect(config.adoptionCheckInDispatch).toEqual({ intervalMs: 60 * 60 * 1000, batchSize: 200 });
   });
 
   it('honours all env overrides when set', () => {
@@ -44,6 +45,8 @@ describe('loadConfig', () => {
       APPLICATION_STAFF_NUDGE_INTERVAL_MS: '1800000',
       APPLICATION_STAFF_NUDGE_INACTIVITY_DAYS: '5',
       APPLICATION_STAFF_NUDGE_BATCH_SIZE: '50',
+      ADOPTION_CHECK_IN_DISPATCH_INTERVAL_MS: '900000',
+      ADOPTION_CHECK_IN_DISPATCH_BATCH_SIZE: '25',
     });
 
     expect(config.port).toBe(5500);
@@ -60,6 +63,7 @@ describe('loadConfig', () => {
       inactivityDays: 5,
       batchSize: 50,
     });
+    expect(config.adoptionCheckInDispatch).toEqual({ intervalMs: 900_000, batchSize: 25 });
   });
 
   it('rejects a non-numeric APPLICATIONS_PORT', () => {

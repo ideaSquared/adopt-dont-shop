@@ -102,6 +102,19 @@ export type ApplicationWaitlistInvitedEvent = {
   inviteExpiresAt: string; // RFC 3339
 };
 
+// applications.checkInDue — service.applications' check-in dispatch job (#1907)
+// emits this once per post-adoption check-in when it falls due. Ids only: the
+// adopter's account state and email, and the pet's name, are resolved here.
+export type ApplicationCheckInDueEvent = {
+  checkInId: string;
+  applicationId: string;
+  adopterId: UserId;
+  rescueId: string;
+  petId: string;
+  offsetDays: number;
+  dueAt: string; // RFC 3339
+};
+
 // auth.userLoggedIn — service.auth publishes after every successful
 // login (Phase 2.3b). service.notifications surfaces a security
 // notification so the user can spot unrecognised sign-ins. Mirrors
