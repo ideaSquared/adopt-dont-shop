@@ -1,6 +1,9 @@
+import { Toaster, toast } from '@adopt-dont-shop/lib.components';
 import type { Catalog, Command, InvokeRequest, InvokeResponse } from '@ideasquared/ops';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ApiError } from '@adopt-dont-shop/lib.api';
 
 import { App } from './App';
 import { opsService } from './services/opsService';
@@ -41,6 +44,13 @@ const STAGING = catalog('staging', [
     fields: [{ name: 'rescueId', type: 'id', required: true, description: 'The rescue' }],
   }),
   command('get', { id: 'pets.get', group: 'pets', kind: 'read' }),
+]);
+
+const WITH_EMAIL = catalog('staging', [
+  ...STAGING.commands,
+  command('latest-email', {
+    fields: [{ name: 'toEmail', type: 'string', required: true, description: 'Address' }],
+  }),
 ]);
 
 const FULL = catalog('dev', [
@@ -110,6 +120,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Toasts live in a module-level store: clear them so one test's never queue behind another's.
+  toast.dismiss();
   vi.clearAllMocks();
 });
 
@@ -377,5 +389,236 @@ describe('cleaning up', () => {
       expect(within(created).getByRole('button', { name: 'Remove' })).toBeEnabled()
     );
     expect(within(created).getByText('demo-admin@example.com')).toBeInTheDocument();
+  });
+
+  describe('removing everything', () => {
+    const seed = (records: { id: string; label: string; rescueId: string | null }[]) =>
+      window.localStorage.setItem(
+        'ads-dev:created:staging',
+        JSON.stringify(
+          records.map(({ id, label, rescueId }) => ({
+            id,
+            label,
+            createdAt: '2026-01-01T10:00:00.000Z',
+            emails: [],
+            cleanup:
+              rescueId === null
+                ? null
+                : { command: 'demo.delete-kit', args: { rescueId, userIds: 'u-1' } },
+          }))
+        )
+      );
+
+    const renderCreated = async () => {
+      renderWithProviders(
+        <>
+          <App />
+          <Toaster />
+        </>
+      );
+      return screen.findByRole('region', { name: 'Created from this browser on staging' });
+    };
+
+    it('is offered only when there are two or more records', async () => {
+      seed([{ id: 'a', label: 'Kit A', rescueId: 'r-a' }]);
+      const created = await renderCreated();
+
+      expect(within(created).getByText('Kit A')).toBeInTheDocument();
+      expect(
+        within(created).queryByRole('button', { name: 'Remove everything' })
+      ).not.toBeInTheDocument();
+    });
+
+    it('removes nothing until it is confirmed', async () => {
+      const user = userEvent.setup();
+      seed([
+        { id: 'a', label: 'Kit A', rescueId: 'r-a' },
+        { id: 'b', label: 'Kit B', rescueId: 'r-b' },
+      ]);
+      const created = await renderCreated();
+
+      await user.click(within(created).getByRole('button', { name: 'Remove everything' }));
+      await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+      expect(invokeCalls()).toEqual([]);
+      expect(within(created).getByText('Kit A')).toBeInTheDocument();
+    });
+
+    it('removes records one at a time, newest first, forgetting those with no cleanup', async () => {
+      const user = userEvent.setup();
+      seed([
+        { id: 'new', label: 'Kit new', rescueId: 'r-new' },
+        { id: 'mid', label: 'Pets mid', rescueId: null },
+        { id: 'old', label: 'Kit old', rescueId: 'r-old' },
+      ]);
+      const created = await renderCreated();
+
+      await user.click(within(created).getByRole('button', { name: 'Remove everything' }));
+      await user.click(await screen.findByRole('button', { name: 'Remove all' }));
+
+      expect(await within(created).findByText('Nothing yet.')).toBeInTheDocument();
+      expect(invokeCalls().map(request => request.args.rescueId)).toEqual(['r-new', 'r-old']);
+      expect(await screen.findByText('Removed 3, 0 failed')).toBeInTheDocument();
+    });
+
+    it('keeps the records that fail and reports them', async () => {
+      const user = userEvent.setup();
+      seed([
+        { id: 'a', label: 'Kit A', rescueId: 'r-a' },
+        { id: 'b', label: 'Kit B', rescueId: 'r-b' },
+        { id: 'c', label: 'Kit C', rescueId: 'r-c' },
+      ]);
+      const deleted = answer({ 'demo.delete-kit': {} });
+      vi.mocked(opsService.invoke).mockImplementation(async request => {
+        if (request.args.rescueId === 'r-b') {
+          throw new Error('not a demo rescue');
+        }
+        return deleted(request);
+      });
+      const created = await renderCreated();
+
+      await user.click(within(created).getByRole('button', { name: 'Remove everything' }));
+      await user.click(await screen.findByRole('button', { name: 'Remove all' }));
+
+      expect(await screen.findByText('Removed 2, 1 failed')).toBeInTheDocument();
+      expect(within(created).getByText('Kit B')).toBeInTheDocument();
+      expect(within(created).queryByText('Kit A')).not.toBeInTheDocument();
+      expect(within(created).queryByText('Kit C')).not.toBeInTheDocument();
+    });
+
+    it('disables the individual Remove buttons while it runs', async () => {
+      const user = userEvent.setup();
+      seed([
+        { id: 'a', label: 'Kit A', rescueId: 'r-a' },
+        { id: 'b', label: 'Kit B', rescueId: 'r-b' },
+      ]);
+      const deleted = answer({ 'demo.delete-kit': {} });
+      let finish: () => void = () => undefined;
+      vi.mocked(opsService.invoke).mockImplementation(
+        request =>
+          new Promise<InvokeResponse>(resolve => {
+            finish = () => resolve(deleted(request));
+          })
+      );
+      const created = await renderCreated();
+
+      await user.click(within(created).getByRole('button', { name: 'Remove everything' }));
+      await user.click(await screen.findByRole('button', { name: 'Remove all' }));
+
+      await waitFor(() =>
+        within(created)
+          .getAllByRole('button', { name: 'Remove' })
+          .forEach(button => expect(button).toBeDisabled())
+      );
+      finish();
+      await waitFor(() => expect(invokeCalls()).toHaveLength(2));
+      finish();
+      expect(await within(created).findByText('Nothing yet.')).toBeInTheDocument();
+    });
+  });
+});
+
+describe('latest email', () => {
+  const EMAIL_RESULT = {
+    subject: 'Verify your email',
+    links: ['https://staging.example.com/verify?token=abc&x=1', 'https://staging.example.com/help'],
+    queuedAt: '2026-01-01T10:00:00.000Z',
+  };
+
+  const withEmail = (response: (request: InvokeRequest) => Promise<InvokeResponse>) => {
+    vi.mocked(opsService.catalog).mockResolvedValue(WITH_EMAIL);
+    vi.mocked(opsService.invoke).mockImplementation(request =>
+      request.command === 'demo.latest-email'
+        ? response(request)
+        : answer({ 'demo.create-kit': KIT })(request)
+    );
+  };
+
+  const emailFor = (address: string) => ({
+    command: 'demo.latest-email',
+    args: { toEmail: address },
+    mode: 'run',
+  });
+
+  it('shows the links of the latest email queued for a login, opening in a new tab', async () => {
+    const user = userEvent.setup();
+    withEmail(
+      async request =>
+        ({ command: request.command, mode: 'run', result: EMAIL_RESULT }) satisfies InvokeResponse
+    );
+    renderWithProviders(<App />);
+    const card = await createKit(user);
+
+    await user.click(
+      within(card).getByRole('button', { name: 'Latest email for demo-adopter@example.com' })
+    );
+
+    const link = await within(card).findByRole('link', {
+      name: 'https://staging.example.com/verify?token=abc&x=1',
+    });
+    expect(link).toHaveAttribute('href', 'https://staging.example.com/verify?token=abc&x=1');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    expect(within(card).getByText('Verify your email')).toBeInTheDocument();
+    expect(invokeCalls()).toContainEqual(emailFor('demo-adopter@example.com'));
+  });
+
+  it('says so when no email has been queued for the address', async () => {
+    const user = userEvent.setup();
+    withEmail(async () => {
+      throw new ApiError('no email has been queued for that address', 404);
+    });
+    renderWithProviders(<App />);
+    const card = await createKit(user);
+
+    await user.click(
+      within(card).getByRole('button', { name: 'Latest email for demo-admin@example.com' })
+    );
+
+    expect(await within(card).findByText('No email queued for this address')).toBeInTheDocument();
+  });
+
+  it("shows the ops service's reason when it fails otherwise", async () => {
+    const user = userEvent.setup();
+    withEmail(async () => {
+      throw new Error('queued emails can only be read where email delivery is switched off');
+    });
+    renderWithProviders(<App />);
+    const card = await createKit(user);
+
+    await user.click(
+      within(card).getByRole('button', { name: 'Latest email for demo-admin@example.com' })
+    );
+
+    expect(await within(card).findByText(/email delivery is switched off/)).toBeInTheDocument();
+  });
+
+  it('can also be read from the created list', async () => {
+    const user = userEvent.setup();
+    withEmail(
+      async request =>
+        ({ command: request.command, mode: 'run', result: EMAIL_RESULT }) satisfies InvokeResponse
+    );
+    renderWithProviders(<App />);
+    await createKit(user);
+
+    const created = screen.getByRole('region', { name: 'Created from this browser on staging' });
+    await user.click(
+      within(created).getByRole('button', { name: 'Latest email for demo-moderator@example.com' })
+    );
+
+    expect(
+      await within(created).findByRole('link', { name: 'https://staging.example.com/help' })
+    ).toBeInTheDocument();
+  });
+
+  it('is not offered when the ops service has no such command', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+    const card = await createKit(user);
+
+    expect(within(card).queryByRole('button', { name: /Latest email/ })).not.toBeInTheDocument();
+    const created = screen.getByRole('region', { name: 'Created from this browser on staging' });
+    expect(within(created).queryByRole('button', { name: /Latest email/ })).not.toBeInTheDocument();
   });
 });

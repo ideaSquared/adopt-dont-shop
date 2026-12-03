@@ -155,6 +155,40 @@ describe('demo create-rescue', () => {
     expect(persisted).not.toContain(String(owner.password));
   });
 
+  it('leaves the rescue pending, with no pets, when verified is false', async () => {
+    const h = await setup({ grpc: createScript() });
+    const body = bodyOf(
+      await h.previewThenExecute('demo.CreateRescue', { verified: false, petCount: 2 })
+    );
+    const result = (body.kind === 'result' ? body.response : {}) as Record<string, unknown>;
+
+    expect(h.grpc.calls.map(c => c.rpc)).toEqual([
+      'auth.RegisterRescueOwner',
+      'auth.AdminUpdateUser',
+      'rescue.RegisterRescue',
+    ]);
+    expect(result).toMatchObject({
+      rescueId: RESCUE_ID,
+      ownerUserId: OWNER_ID,
+      ownerEmail: requestOf(h, 'auth.RegisterRescueOwner').email,
+      ownerPassword: requestOf(h, 'auth.RegisterRescueOwner').password,
+    });
+    expect(result.petIds ?? []).toEqual([]);
+    expect(String(result.nextSteps)).toContain('pending');
+  });
+
+  it('still verifies the rescue and makes pets when verified is true', async () => {
+    const h = await setup({ grpc: createScript() });
+    await h.previewThenExecute('demo.CreateRescue', { verified: true, petCount: 1 });
+    expect(h.grpc.calls.map(c => c.rpc)).toEqual([
+      'auth.RegisterRescueOwner',
+      'auth.AdminUpdateUser',
+      'rescue.RegisterRescue',
+      'rescue.Verify',
+      'pets.Create',
+    ]);
+  });
+
   it('gives each step only the permissions it needs', async () => {
     const h = await setup({ grpc: createScript() });
     await h.previewThenExecute('demo.CreateRescue', { petCount: 1 });
@@ -284,6 +318,26 @@ describe('demo delete-rescue', () => {
     expect(headersOf('rescue.Delete')['x-user-permissions']).toBe('admin.security.manage');
     expect(headersOf('auth.DeactivateUser')['x-user-permissions']).toBe('admin.users.deactivate');
     expect(requestOf(h, 'auth.DeactivateUser')).toMatchObject({ userId: OWNER_ID });
+  });
+
+  it('removes a pending rescue that has no pets', async () => {
+    const base = deleteScript({ [OWNER_ID]: DEMO_EMAIL });
+    const h = await setup({
+      grpc: (call: GrpcCall) =>
+        call.method.rpc === 'pets.List' ? PetsV1.ListPetsResponse.fromPartial({}) : base(call),
+    });
+    const body = bodyOf(await h.previewThenExecute('demo.DeleteRescue', { rescueId: RESCUE_ID }));
+    expect(body.kind === 'result' && body.response).toEqual({
+      rescueId: RESCUE_ID,
+      deactivatedUserIds: [OWNER_ID],
+    });
+    expect(h.grpc.calls.map(c => c.rpc)).toEqual([
+      'rescue.ListStaffMembers',
+      'auth.AdminGetUser',
+      'pets.List',
+      'auth.DeactivateUser',
+      'rescue.Delete',
+    ]);
   });
 
   it('leaves the rescue in place when deactivating an account fails, so a re-run can finish', async () => {
