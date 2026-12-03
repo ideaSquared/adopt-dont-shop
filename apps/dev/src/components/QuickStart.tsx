@@ -12,12 +12,18 @@ type QuickStartProps = {
   commands: readonly Command[];
   latestRescue: KnownRescue | null;
   onCreated: (record: CreatedRecord) => void;
+  canReadEmail: boolean;
 };
 
 type Ran = { title: string; result: unknown };
 
 // One-click presets: each runs a recipe at once with its default settings, skipping the preview.
-export const QuickStart = ({ commands, latestRescue, onCreated }: QuickStartProps) => {
+export const QuickStart = ({
+  commands,
+  latestRescue,
+  onCreated,
+  canReadEmail,
+}: QuickStartProps) => {
   const run = useInvoke();
   const [ran, setRan] = useState<Ran | null>(null);
   const offered = new Set(commands.map(command => command.id));
@@ -85,7 +91,13 @@ export const QuickStart = ({ commands, latestRescue, onCreated }: QuickStartProp
           {run.error.message}
         </Alert>
       )}
-      {ran !== null && <RecipeResult label={`${ran.title} result`} result={ran.result} />}
+      {ran !== null && (
+        <RecipeResult
+          label={`${ran.title} result`}
+          result={ran.result}
+          canReadEmail={canReadEmail}
+        />
+      )}
     </section>
   );
 };
