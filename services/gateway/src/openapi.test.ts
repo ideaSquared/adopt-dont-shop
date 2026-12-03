@@ -154,7 +154,10 @@ describe('buildGatewaySpec — the committed OpenAPI document', () => {
       Record<
         string,
         {
-          requestBody?: { content: Record<string, { schema: { properties?: object } }> };
+          requestBody?: {
+            required?: boolean;
+            content: Record<string, { schema: { properties?: object } }>;
+          };
           responses: Record<string, { content?: Record<string, { schema: unknown }> }>;
         }
       >
@@ -183,6 +186,26 @@ describe('buildGatewaySpec — the committed OpenAPI document', () => {
       required: ['toStatus'],
       properties: { toStatus: { type: 'string' }, reason: { type: 'string' } },
     });
+  });
+
+  it('publishes the DELETE pet body as optional, with the reason field', async () => {
+    const spec = (await buildGatewaySpec()) as Spec;
+    const deletePet = spec.paths['/api/v1/pets/{id}']?.delete;
+
+    expect(deletePet?.requestBody).toMatchObject({
+      required: false,
+      content: {
+        'application/json': { schema: { properties: { reason: { type: 'string' } } } },
+      },
+    });
+    expect(deletePet).not.toHaveProperty('x-optional-body');
+  });
+
+  it('keeps every other request body required', async () => {
+    const spec = (await buildGatewaySpec()) as Spec;
+    const status = spec.paths['/api/v1/pets/{id}/status']?.post;
+
+    expect(status?.requestBody).toMatchObject({ required: true });
   });
 
   it('publishes the pet view enums as the lowercase proto tokens petToView emits', async () => {
