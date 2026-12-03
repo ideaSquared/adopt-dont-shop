@@ -36,6 +36,7 @@ import {
 
 import {
   createPet,
+  deletePet,
   getAdoptionImpact,
   updatePet,
   updatePetStatus,
@@ -468,5 +469,45 @@ describe.skipIf(!process.env.DATABASE_URL)('getAdoptionImpact (real Postgres)', 
 
     expect(res.medianDaysToAdoption).toBeUndefined();
     expect(res.returns).toBe(0);
+  });
+});
+
+describe.skipIf(!process.env.DATABASE_URL)('deletePet (real Postgres)', () => {
+  const DELETER = testPrincipal({ ...STAFF, permissions: ['pets.delete' as Permission] });
+
+  it('soft-deletes the pet and keeps the reason on the row', async () => {
+    const { pool } = db;
+    const deps: HandlerDeps = {
+      pool,
+      nats: makeNatsDouble().connection,
+      rescueClient: RESCUE_CLIENT,
+    };
+    const petId = await insertAvailablePet(pool);
+
+    await deletePet(deps, DELETER, { petId, reason: '  Rehomed privately  ' });
+
+    const { rows } = await pool.query<{ deleted: boolean; deletion_reason: string | null }>(
+      `SELECT deleted_at IS NOT NULL AS deleted, deletion_reason FROM pets.pets WHERE pet_id = $1`,
+      [petId]
+    );
+    expect(rows).toEqual([{ deleted: true, deletion_reason: 'Rehomed privately' }]);
+  });
+
+  it('stores NULL when no reason is given', async () => {
+    const { pool } = db;
+    const deps: HandlerDeps = {
+      pool,
+      nats: makeNatsDouble().connection,
+      rescueClient: RESCUE_CLIENT,
+    };
+    const petId = await insertAvailablePet(pool);
+
+    await deletePet(deps, DELETER, { petId });
+
+    const { rows } = await pool.query<{ deletion_reason: string | null }>(
+      `SELECT deletion_reason FROM pets.pets WHERE pet_id = $1`,
+      [petId]
+    );
+    expect(rows).toEqual([{ deletion_reason: null }]);
   });
 });

@@ -604,6 +604,11 @@ export interface UpdatePetStatusResponse {
 
 export interface DeletePetRequest {
   petId: string;
+  /**
+   * Optional free-text reason the pet was deleted. Stored on the pet row
+   * (deletion_reason) and in the `pets.actionTaken` audit payload.
+   */
+  reason?: string | undefined;
 }
 
 export interface DeletePetResponse {
@@ -4019,13 +4024,16 @@ export const UpdatePetStatusResponse: MessageFns<UpdatePetStatusResponse> = {
 };
 
 function createBaseDeletePetRequest(): DeletePetRequest {
-  return { petId: "" };
+  return { petId: "", reason: undefined };
 }
 
 export const DeletePetRequest: MessageFns<DeletePetRequest> = {
   encode(message: DeletePetRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.petId !== "") {
       writer.uint32(10).string(message.petId);
+    }
+    if (message.reason !== undefined) {
+      writer.uint32(18).string(message.reason);
     }
     return writer;
   },
@@ -4051,6 +4059,14 @@ export const DeletePetRequest: MessageFns<DeletePetRequest> = {
             message.petId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.reason = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4070,6 +4086,7 @@ export const DeletePetRequest: MessageFns<DeletePetRequest> = {
         : isSet(object.pet_id)
         ? globalThis.String(object.pet_id)
         : "",
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : undefined,
     };
   },
 
@@ -4077,6 +4094,9 @@ export const DeletePetRequest: MessageFns<DeletePetRequest> = {
     const obj: any = {};
     if (message.petId !== "") {
       obj.petId = message.petId;
+    }
+    if (message.reason !== undefined) {
+      obj.reason = message.reason;
     }
     return obj;
   },
@@ -4087,6 +4107,7 @@ export const DeletePetRequest: MessageFns<DeletePetRequest> = {
   fromPartial<I extends Exact<DeepPartial<DeletePetRequest>, I>>(object: I): DeletePetRequest {
     const message = createBaseDeletePetRequest();
     message.petId = object.petId ?? "";
+    message.reason = object.reason ?? undefined;
     return message;
   },
 };

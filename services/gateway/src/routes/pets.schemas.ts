@@ -295,6 +295,35 @@ export const UpdatePetStatusBodySchema = z.object({
 
 // --- DELETE /api/v1/pets/:id -----------------------------------------------------
 
+// The pets service enforces the same cap.
+const PET_DELETION_REASON_MAX_LENGTH = 500;
+
+// The optional body, as published in the OpenAPI spec.
+export const DeletePetBodySchema = z.object({
+  reason: z
+    .string()
+    .optional()
+    .describe(
+      `Why the pet was deleted. Trimmed; a blank reason is no reason; at most ${PET_DELETION_REASON_MAX_LENGTH} characters after trimming.`
+    ),
+});
+
+// What the route accepts: no body at all, or the body with the reason trimmed
+// and at most PET_DELETION_REASON_MAX_LENGTH characters.
+export const DeletePetReasonSchema = z
+  .object({
+    reason: z
+      .string()
+      .trim()
+      .max(
+        PET_DELETION_REASON_MAX_LENGTH,
+        `reason must be at most ${PET_DELETION_REASON_MAX_LENGTH} characters`
+      )
+      .optional(),
+  })
+  .nullish();
+export type DeletePetReason = z.infer<typeof DeletePetReasonSchema>;
+
 export const DeletePetResponseSchema = z.object({ success: z.boolean() });
 
 // --- /api/v1/pets/:id/images ---------------------------------------------------

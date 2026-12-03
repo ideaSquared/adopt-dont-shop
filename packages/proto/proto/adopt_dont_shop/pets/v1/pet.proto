@@ -448,6 +448,9 @@ message UpdatePetStatusResponse {
 
 message DeletePetRequest {
   string pet_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Optional free-text reason the pet was deleted. Stored on the pet row
+  // (deletion_reason) and in the `pets.actionTaken` audit payload.
+  optional string reason = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
 }
 
 message DeletePetResponse {

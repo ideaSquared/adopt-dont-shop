@@ -19621,6 +19621,17 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: false,
           sensitivity: 'INTERNAL',
         },
+        {
+          name: 'reason',
+          jsonName: 'reason',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'PII',
+          comment:
+            'Optional free-text reason the pet was deleted. Stored on the pet row\n(deletion_reason) and in the `pets.actionTaken` audit payload.',
+        },
       ],
     },
     'adopt_dont_shop.pets.v1.DeletePetResponse': {
