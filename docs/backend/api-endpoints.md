@@ -18,6 +18,13 @@ The live `/openapi.json` served by a running gateway is the source of truth. The
 `generated-openapi.*` files are a committed snapshot of it; regenerate them by capturing the
 live spec from a running gateway, e.g. `curl -s http://localhost:4000/openapi.json > docs/backend/generated-openapi.json`.
 
+The frontend's typed client is generated from a second committed copy,
+`packages/lib.api/openapi/gateway.json`. That one needs no running gateway: `pnpm openapi:generate`
+builds the server with stub gRPC clients and writes it, and `pnpm check:openapi-fresh` fails CI
+when it no longer matches the routes. Route schemas are Zod first (see
+`services/gateway/src/routes/pets.schemas.ts` and `route-schema.ts`); after changing one, run
+`pnpm openapi:generate` and commit the result.
+
 ## Base URLs
 
 | Environment | Base URL                                                             |

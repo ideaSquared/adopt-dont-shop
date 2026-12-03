@@ -60,13 +60,29 @@ One page (`src/App.tsx`):
   application for the latest rescue) that run a recipe at once with default settings, no preview.
   Only presets whose recipe the catalog offers are shown (`QUICK_ACTIONS` in
   `src/utils/recipe-guide.ts`).
+- **Scenarios**: presets that run several recipes in sequence, feeding the rescue id from one into
+  the next ("Busy rescue", "Adopter with applications"; `SCENARIOS` in `src/utils/scenarios.ts`).
+  Shows step n of m, stops at the first failure with the ops error, records every completed step
+  in the created list and shows all logins at the end. Offered only when the catalog has every
+  recipe a scenario uses.
 - **Recipes**: built from the ops catalog (`demo.create-*` commands, so a new recipe appears
   without a UI change). Each card says what the recipe creates, what it needs and when to use it
   (`guideFor` in `src/utils/recipe-guide.ts`, falling back to the catalog summary for a recipe it
-  does not know). A `rescueId` field starts filled with the latest rescue this browser made.
+  does not know). A `rescueId` field is a select of the rescues this browser made (latest
+  first, labelled with date and short id) with an "Enter an id…" option for any other; with none
+  known it stays a text input. A `petId` field becomes a select of the chosen rescue's pets
+  (plus "Any pet") when the catalog offers `pets.list` with a `rescueIdFilter` field; it is loaded
+  with a read-only `run`, and the field stays a text input if that is not offered or fails.
+- **Latest email**: a button on each login and on each email in the created list, shown when the
+  catalog offers `demo.latest-email`. It lists the links of the latest email queued for that
+  address (staging sends none), or says none is queued.
 - **Created from this browser**: the list of what this browser created. That
   list is kept in `localStorage` per environment, without passwords, which are shown once in a
-  recipe's result.
+  recipe's result. With two or more records, **Remove everything** asks for confirmation, then
+  runs each delete command one at a time, newest first, dropping each record as it succeeds and
+  ending with one "Removed N, M failed" toast. Records with no delete command are just forgotten.
+- **Copy all logins**: when a result has two or more logins, one button copies them all as plain
+  text, one line each (`formatLogins` in `src/utils/format-logins.ts`).
 
 ## Environment variables consumed
 
