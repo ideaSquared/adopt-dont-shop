@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   APPLICATIONS_CREATE,
@@ -19,7 +19,12 @@ import {
   type RescueId,
   type UserId,
 } from '@adopt-dont-shop/lib.types';
-import { makeNatsDouble, testPrincipal, withTestDatabase } from '@adopt-dont-shop/test-utils';
+import {
+  createTestDatabase,
+  makeNatsDouble,
+  testPrincipal,
+  type TestDatabase,
+} from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from './adapter.js';
 import { makeStartDraft, makeSubmitDraft } from './handlers.js';
@@ -56,31 +61,44 @@ const startDraft = makeStartDraft(petsClient as unknown as PetsClient);
 const submitDraft = makeSubmitDraft(petsClient as unknown as PetsClient);
 
 describe.skipIf(!process.env.DATABASE_URL)('updateReferenceCheck (real Postgres)', () => {
+  // One migrated schema for the file: creating and migrating it per test took
+  // most of each test's 10 s timeout and overran it on loaded CI runners.
+  // Each test starts from empty tables (reference checks go with applications).
+  let db: TestDatabase;
+  let deps: HandlerDeps;
+  beforeAll(async () => {
+    db = await createTestDatabase(DB_OPTIONS);
+    deps = { pool: db.pool, nats: makeNatsDouble().connection };
+  }, 60_000);
+  afterAll(async () => {
+    await db.drop();
+  });
+  beforeEach(async () => {
+    await db.pool.query('TRUNCATE applications, application_events, event_outbox CASCADE');
+  });
+
   it('creates a reference check, then updates its status', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const deps: HandlerDeps = { pool, nats: makeNatsDouble().connection };
-      const draft = await startDraft(deps, adopter, {
-        adopterId: adopter.userId,
-        petId: randomUUID(),
-      });
-      const applicationId = draft.application?.applicationId ?? '';
-      await submitDraft(deps, adopter, {
-        applicationId,
-        expectedVersion: draft.application?.version ?? 0,
-      });
-
-      const created = await updateReferenceCheck(deps, rescueStaff, {
-        applicationId,
-        referenceId: 'ref-1',
-      });
-      const updated = await updateReferenceCheck(deps, rescueStaff, {
-        applicationId,
-        referenceId: 'ref-1',
-        status: 'contacted',
-      });
-
-      expect(created.reference?.status).toBe('pending');
-      expect(updated.reference?.status).toBe('contacted');
+    const draft = await startDraft(deps, adopter, {
+      adopterId: adopter.userId,
+      petId: randomUUID(),
     });
+    const applicationId = draft.application?.applicationId ?? '';
+    await submitDraft(deps, adopter, {
+      applicationId,
+      expectedVersion: draft.application?.version ?? 0,
+    });
+
+    const created = await updateReferenceCheck(deps, rescueStaff, {
+      applicationId,
+      referenceId: 'ref-1',
+    });
+    const updated = await updateReferenceCheck(deps, rescueStaff, {
+      applicationId,
+      referenceId: 'ref-1',
+      status: 'contacted',
+    });
+
+    expect(created.reference?.status).toBe('pending');
+    expect(updated.reference?.status).toBe('contacted');
   });
 });

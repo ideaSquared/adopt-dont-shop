@@ -12,10 +12,15 @@ import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Permission, UserId } from '@adopt-dont-shop/lib.types';
-import { makeNatsDouble, testPrincipal, withTestDatabase } from '@adopt-dont-shop/test-utils';
+import {
+  createTestDatabase,
+  makeNatsDouble,
+  testPrincipal,
+  type TestDatabase,
+} from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from './adapter.js';
 import { makeStartDraft, makeSubmitDraft } from './handlers.js';
@@ -53,75 +58,82 @@ const countRows = async (pool: HandlerDeps['pool'], table: string): Promise<numb
 };
 
 describe.skipIf(!process.env.DATABASE_URL)('startDraft (real Postgres)', () => {
+  // One migrated schema for the file: creating and migrating it per test took
+  // most of each test's 10 s timeout and overran it on loaded CI runners.
+  // The tests count rows, so each starts from empty tables.
+  let db: TestDatabase;
+  let deps: HandlerDeps;
+  beforeAll(async () => {
+    db = await createTestDatabase(DB_OPTIONS);
+    deps = { pool: db.pool, nats: makeNatsDouble().connection };
+  }, 60_000);
+  afterAll(async () => {
+    await db.drop();
+  });
+  beforeEach(async () => {
+    await db.pool.query('TRUNCATE applications, application_events CASCADE');
+  });
+
   it('returns the stranded draft for the same adopter and pet instead of creating another', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const deps: HandlerDeps = { pool, nats: makeNatsDouble().connection };
-      const adopter = makeAdopter();
-      const petId = randomUUID();
+    const { pool } = db;
+    const adopter = makeAdopter();
+    const petId = randomUUID();
 
-      const first = await startDraft(deps, adopter, { adopterId: adopter.userId, petId });
-      const retry = await startDraft(deps, adopter, { adopterId: adopter.userId, petId });
+    const first = await startDraft(deps, adopter, { adopterId: adopter.userId, petId });
+    const retry = await startDraft(deps, adopter, { adopterId: adopter.userId, petId });
 
-      expect(retry.application?.applicationId).toBe(first.application?.applicationId);
-      expect(retry.application?.version).toBe(first.application?.version);
-      expect(await countRows(pool, 'applications')).toBe(1);
-      expect(await countRows(pool, 'application_events')).toBe(1);
-    });
+    expect(retry.application?.applicationId).toBe(first.application?.applicationId);
+    expect(retry.application?.version).toBe(first.application?.version);
+    expect(await countRows(pool, 'applications')).toBe(1);
+    expect(await countRows(pool, 'application_events')).toBe(1);
   });
 
   it('lets the resumed draft be submitted', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const deps: HandlerDeps = { pool, nats: makeNatsDouble().connection };
-      const adopter = makeAdopter();
-      const petId = randomUUID();
+    const { pool } = db;
+    const adopter = makeAdopter();
+    const petId = randomUUID();
 
-      await startDraft(deps, adopter, { adopterId: adopter.userId, petId });
-      const resumed = await startDraft(deps, adopter, { adopterId: adopter.userId, petId });
-      const submitted = await submitDraft(deps, adopter, {
-        applicationId: resumed.application?.applicationId ?? '',
-        expectedVersion: resumed.application?.version ?? 0,
-      });
-
-      expect(submitted.application?.applicationId).toBe(resumed.application?.applicationId);
-      const { rows } = await pool.query<{ status: string }>(
-        `SELECT status FROM applications WHERE application_id = $1`,
-        [resumed.application?.applicationId]
-      );
-      expect(rows).toEqual([{ status: 'submitted' }]);
+    await startDraft(deps, adopter, { adopterId: adopter.userId, petId });
+    const resumed = await startDraft(deps, adopter, { adopterId: adopter.userId, petId });
+    const submitted = await submitDraft(deps, adopter, {
+      applicationId: resumed.application?.applicationId ?? '',
+      expectedVersion: resumed.application?.version ?? 0,
     });
+
+    expect(submitted.application?.applicationId).toBe(resumed.application?.applicationId);
+    const { rows } = await pool.query<{ status: string }>(
+      `SELECT status FROM applications WHERE application_id = $1`,
+      [resumed.application?.applicationId]
+    );
+    expect(rows).toEqual([{ status: 'submitted' }]);
   });
 
   it('still refuses with ALREADY_EXISTS when the open application is already submitted', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const deps: HandlerDeps = { pool, nats: makeNatsDouble().connection };
-      const adopter = makeAdopter();
-      const petId = randomUUID();
+    const { pool } = db;
+    const adopter = makeAdopter();
+    const petId = randomUUID();
 
-      const draft = await startDraft(deps, adopter, { adopterId: adopter.userId, petId });
-      await submitDraft(deps, adopter, {
-        applicationId: draft.application?.applicationId ?? '',
-        expectedVersion: draft.application?.version ?? 0,
-      });
-
-      await expect(
-        startDraft(deps, adopter, { adopterId: adopter.userId, petId })
-      ).rejects.toMatchObject({ code: 'ALREADY_EXISTS' });
-      expect(await countRows(pool, 'applications')).toBe(1);
+    const draft = await startDraft(deps, adopter, { adopterId: adopter.userId, petId });
+    await submitDraft(deps, adopter, {
+      applicationId: draft.application?.applicationId ?? '',
+      expectedVersion: draft.application?.version ?? 0,
     });
+
+    await expect(
+      startDraft(deps, adopter, { adopterId: adopter.userId, petId })
+    ).rejects.toMatchObject({ code: 'ALREADY_EXISTS' });
+    expect(await countRows(pool, 'applications')).toBe(1);
   });
 
   it('does not hand one adopter another adopter’s draft for the same pet', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const deps: HandlerDeps = { pool, nats: makeNatsDouble().connection };
-      const alice = makeAdopter();
-      const bob = makeAdopter();
-      const petId = randomUUID();
+    const alice = makeAdopter();
+    const bob = makeAdopter();
+    const petId = randomUUID();
 
-      const aliceDraft = await startDraft(deps, alice, { adopterId: alice.userId, petId });
-      const bobDraft = await startDraft(deps, bob, { adopterId: bob.userId, petId });
+    const aliceDraft = await startDraft(deps, alice, { adopterId: alice.userId, petId });
+    const bobDraft = await startDraft(deps, bob, { adopterId: bob.userId, petId });
 
-      expect(bobDraft.application?.applicationId).not.toBe(aliceDraft.application?.applicationId);
-      expect(bobDraft.application?.adopterId).toBe(bob.userId);
-    });
+    expect(bobDraft.application?.applicationId).not.toBe(aliceDraft.application?.applicationId);
+    expect(bobDraft.application?.adopterId).toBe(bob.userId);
   });
 });
