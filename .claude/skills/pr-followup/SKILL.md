@@ -49,6 +49,36 @@ These are the CI failures that keep recurring. Check them locally first.
 
 - Then `pnpm ci:local:quick`, as `CLAUDE.md` requires.
 
+## Screenshots for UI changes
+
+Every PR that changes what a user sees carries a before and an after screenshot
+in the template's "Screenshots / recordings" section. No exceptions for small
+changes: a restyled button counts. A PR with several visual changes gets a pair
+for each. Look at both images yourself before attaching them; a screenshot that
+shows unthemed or broken output is not evidence.
+
+- **Before** is the base commit, **after** is the PR head, same viewport, same
+  data, same state. Swap the changed files back to `git show <base>:<path>` for
+  the before shot rather than guessing from memory.
+- **Where to render.** A `lib.components` change: Storybook
+  (`pnpm --filter @adopt-dont-shop/lib.components exec storybook dev -p 6006 --ci`),
+  screenshotting `iframe.html?id=<story-id>&viewMode=story`. Storybook's preview
+  applies no theme, so wrap the story in `ThemeProvider` or the tokens resolve
+  to nothing and the shot shows browser defaults. An app change: the running app
+  (`pnpm docker:dev` or `pnpm dev:web:staging`).
+- **How.** Playwright, `deviceScaleFactor: 2`, mouse moved off the control, and a
+  short wait so hover and disabled transitions have settled.
+- **Attaching.** `gh` cannot upload images. Commit the PNGs under
+  `<package>/pr-screenshots/`, reference them in the PR body by raw URL pinned to
+  that commit
+  (`https://raw.githubusercontent.com/ideaSquared/adopt-dont-shop/<sha>/<path>`),
+  then remove them in a follow-up commit so they never reach `main`. The pinned
+  URL keeps working because the PR keeps the commit reachable. Embed with an
+  HTML `<img src="..." width="420" alt="...">` tag, not `![alt](url)`: markdown
+  image syntax sent through `gh api` from a Claude cloud session is rewritten
+  into a plain link and the image does not render. Read the PR body back and
+  confirm the `<img>` tags are there.
+
 ## Watch CI
 
 Use `gh`'s built-in `--jq`, not a `jq` pipe — `jq` is not installed on every
