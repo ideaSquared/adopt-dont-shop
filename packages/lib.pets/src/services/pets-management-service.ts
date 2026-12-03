@@ -1,12 +1,7 @@
-import {
-  ApiService,
-  ApiResponse,
-  createGatewayClient,
-  type GatewayClient,
-} from '@adopt-dont-shop/lib.api';
+import { ApiService, createGatewayClient, type GatewayClient } from '@adopt-dont-shop/lib.api';
 import { Pet, PetCreateData, PetUpdateData, PetStatus, PetsServiceConfig } from '../types';
 import { PetStatisticsSchema, type PetStatistics } from '../schemas';
-import { PETS_ENDPOINTS, PETS_PATHS } from '../constants/endpoints';
+import { PETS_PATHS } from '../constants/endpoints';
 
 // Mirrors the return shape of the pets service's bulk-update endpoint
 // (services/pets/). `errors` is a list of per-pet failures so the UI can
@@ -106,23 +101,17 @@ export class PetManagementService {
   }
 
   /**
-   * Delete a pet (soft delete)
+   * Delete a pet (soft delete). Resolves once the gateway confirms it.
    *
-   * Not on the typed gateway client: DELETE /api/v1/pets/{id} takes no body
-   * and answers `{ success }` with no `data`, so the `reason` sent here is
-   * ignored and the `data` read below is never set. Moving it would change
-   * what this method does, so it stays on ApiService until that is settled.
+   * The gateway answers `{ success }` with no `data`, and takes no body, so
+   * there is nothing to send beyond the pet id.
    */
-  async deletePet(petId: string, reason?: string): Promise<{ success: boolean; message: string }> {
+  async deletePet(petId: string): Promise<void> {
     try {
-      const response = await this.apiService.delete<
-        ApiResponse<{ success: boolean; message: string }>
-      >(PETS_ENDPOINTS.PET_BY_ID(petId), { reason });
+      const response = await this.gateway.delete(PETS_PATHS.PET_BY_ID, { path: { id: petId } });
 
-      if (response.success && response.data) {
-        return response.data;
-      } else {
-        throw new Error(response.message || 'Failed to delete pet');
+      if (!response.success) {
+        throw new Error(messageOf(response) || 'Failed to delete pet');
       }
     } catch (error) {
       if (this.config.debug) {
