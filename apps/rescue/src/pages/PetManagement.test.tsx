@@ -3,7 +3,7 @@ import { Link, Route, Routes } from 'react-router';
 import { toast } from '@adopt-dont-shop/lib.components';
 import { render, screen, fireEvent, waitFor } from '../test-utils';
 import { apiService } from '@adopt-dont-shop/lib.api';
-import { petManagementService } from '@adopt-dont-shop/lib.pets';
+import { petManagementService, type Pet } from '@adopt-dont-shop/lib.pets';
 
 /**
  * /pets/:petId deep-links a single pet: the page opens that pet in its
@@ -21,6 +21,7 @@ vi.mock('@adopt-dont-shop/lib.pets', async () => {
         pets: [],
         pagination: { totalPages: 1, hasNext: false, hasPrev: false },
       }),
+      deletePet: vi.fn().mockResolvedValue(undefined),
     },
   };
 });
@@ -151,5 +152,39 @@ describe('PetManagement deep link', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     await waitFor(() => expect(screen.queryByText('boom')).not.toBeInTheDocument());
+  });
+});
+
+describe('PetManagement delete', () => {
+  it('deletes the pet by id and shows no error once the delete succeeds', async () => {
+    vi.mocked(petManagementService.getMyRescuePets).mockResolvedValue({
+      // PetCard reads only these fields; the full Pet type has dozens more
+      // that the delete path never touches.
+      pets: [
+        {
+          pet_id: 'pet-1',
+          name: 'Buddy',
+          type: 'dog',
+          status: 'available',
+          size: 'medium',
+          adoption_fee: 0,
+          images: [],
+        } as unknown as Pet,
+      ],
+      pagination: { page: 1, limit: 12, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
+    });
+
+    renderAt('/pets');
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    fireEvent.change(screen.getByLabelText(/reason for deletion/i), {
+      target: { value: 'Duplicate listing' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Pet' }));
+
+    await waitFor(() => expect(petManagementService.deletePet).toHaveBeenCalledWith('pet-1'));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: /delete pet: buddy/i })).not.toBeInTheDocument()
+    );
+    expect(screen.queryByText(/failed to delete pet/i)).not.toBeInTheDocument();
   });
 });
