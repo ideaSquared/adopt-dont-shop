@@ -11,9 +11,9 @@ import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { makeNatsDouble, withTestDatabase } from '@adopt-dont-shop/test-utils';
+import { createTestDatabase, makeNatsDouble, type TestDatabase } from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from '../grpc/adapter.js';
 import { dispatchDueAdoptionCheckIns } from './adoption-check-in-dispatch.js';
@@ -81,68 +81,78 @@ const publishedCheckInIds = (nats: ReturnType<typeof makeNatsDouble>): string[] 
     });
 
 describe.skipIf(!process.env.DATABASE_URL)('dispatchDueAdoptionCheckIns (real Postgres)', () => {
+  // One migrated schema for the file: creating and migrating it per test took
+  // most of each test's 10 s timeout and overran it on loaded CI runners.
+  // The job scans every due check-in, so each test starts from empty tables.
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase(DB_OPTIONS);
+  }, 60_000);
+  afterAll(async () => {
+    await db.drop();
+  });
+  beforeEach(async () => {
+    await db.pool.query('TRUNCATE applications, adoption_check_ins, event_outbox CASCADE');
+  });
+
   it('sends a due check-in, stamps it, and does not send it again on the next run', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const nats = makeNatsDouble();
-      const deps: HandlerDeps = { pool, nats: nats.connection };
-      const checkInId = await seedCheckIn(pool, { dueDaysAgo: 1 });
+    const { pool } = db;
+    const nats = makeNatsDouble();
+    const deps: HandlerDeps = { pool, nats: nats.connection };
+    const checkInId = await seedCheckIn(pool, { dueDaysAgo: 1 });
 
-      const first = await dispatchDueAdoptionCheckIns(deps, OPTIONS);
-      const second = await dispatchDueAdoptionCheckIns(deps, OPTIONS);
+    const first = await dispatchDueAdoptionCheckIns(deps, OPTIONS);
+    const second = await dispatchDueAdoptionCheckIns(deps, OPTIONS);
 
-      expect(first.sentCount).toBe(1);
-      expect(second.sentCount).toBe(0);
-      expect(await sentAt(pool, checkInId)).not.toBeNull();
-      expect(publishedCheckInIds(nats)).toEqual([checkInId]);
-    });
+    expect(first.sentCount).toBe(1);
+    expect(second.sentCount).toBe(0);
+    expect(await sentAt(pool, checkInId)).not.toBeNull();
+    expect(publishedCheckInIds(nats)).toEqual([checkInId]);
   });
 
   it('sends each due check-in exactly once when two replicas run the job at the same time', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const replicaA = makeNatsDouble();
-      const replicaB = makeNatsDouble();
-      const seeded = await Promise.all(
-        Array.from({ length: 25 }, () => seedCheckIn(pool, { dueDaysAgo: 1 }))
-      );
+    const { pool } = db;
+    const replicaA = makeNatsDouble();
+    const replicaB = makeNatsDouble();
+    const seeded = await Promise.all(
+      Array.from({ length: 25 }, () => seedCheckIn(pool, { dueDaysAgo: 1 }))
+    );
 
-      // Small batches so the two replicas interleave over several transactions.
-      const [a, b] = await Promise.all([
-        dispatchDueAdoptionCheckIns({ pool, nats: replicaA.connection }, { batchSize: 3 }),
-        dispatchDueAdoptionCheckIns({ pool, nats: replicaB.connection }, { batchSize: 3 }),
-      ]);
+    // Small batches so the two replicas interleave over several transactions.
+    const [a, b] = await Promise.all([
+      dispatchDueAdoptionCheckIns({ pool, nats: replicaA.connection }, { batchSize: 3 }),
+      dispatchDueAdoptionCheckIns({ pool, nats: replicaB.connection }, { batchSize: 3 }),
+    ]);
 
-      expect(a.sentCount + b.sentCount).toBe(seeded.length);
-      const published = [...publishedCheckInIds(replicaA), ...publishedCheckInIds(replicaB)];
-      expect(published).toHaveLength(seeded.length);
-      expect(new Set(published)).toEqual(new Set(seeded));
-    });
+    expect(a.sentCount + b.sentCount).toBe(seeded.length);
+    const published = [...publishedCheckInIds(replicaA), ...publishedCheckInIds(replicaB)];
+    expect(published).toHaveLength(seeded.length);
+    expect(new Set(published)).toEqual(new Set(seeded));
   });
 
   it('does not send a check-in that is not yet due', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const nats = makeNatsDouble();
-      const checkInId = await seedCheckIn(pool, { dueDaysAgo: -2 });
+    const { pool } = db;
+    const nats = makeNatsDouble();
+    const checkInId = await seedCheckIn(pool, { dueDaysAgo: -2 });
 
-      const res = await dispatchDueAdoptionCheckIns({ pool, nats: nats.connection }, OPTIONS);
+    const res = await dispatchDueAdoptionCheckIns({ pool, nats: nats.connection }, OPTIONS);
 
-      expect(res.sentCount).toBe(0);
-      expect(await sentAt(pool, checkInId)).toBeNull();
-    });
+    expect(res.sentCount).toBe(0);
+    expect(await sentAt(pool, checkInId)).toBeNull();
   });
 
   it.each([
     ['the application is withdrawn', { applicationStatus: 'withdrawn' }],
     ['the application is deleted', { applicationDeleted: true }],
   ])('does not send a due check-in when %s', async (_label, seed) => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const nats = makeNatsDouble();
-      const checkInId = await seedCheckIn(pool, { dueDaysAgo: 1, ...seed });
+    const { pool } = db;
+    const nats = makeNatsDouble();
+    const checkInId = await seedCheckIn(pool, { dueDaysAgo: 1, ...seed });
 
-      const res = await dispatchDueAdoptionCheckIns({ pool, nats: nats.connection }, OPTIONS);
+    const res = await dispatchDueAdoptionCheckIns({ pool, nats: nats.connection }, OPTIONS);
 
-      expect(res.sentCount).toBe(0);
-      expect(await sentAt(pool, checkInId)).toBeNull();
-      expect(publishedCheckInIds(nats)).toEqual([]);
-    });
+    expect(res.sentCount).toBe(0);
+    expect(await sentAt(pool, checkInId)).toBeNull();
+    expect(publishedCheckInIds(nats)).toEqual([]);
   });
 });
