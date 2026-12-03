@@ -123,18 +123,12 @@ describe('PetManagementService', () => {
   });
 
   describe('deletePet', () => {
-    it('soft-deletes a pet, passing the reason in the request body', async () => {
-      mockApiService.delete.mockResolvedValueOnce({
-        success: true,
-        data: { success: true, message: 'Deleted' },
-      });
+    it('soft-deletes a pet with a bodiless DELETE to the pet-by-id endpoint', async () => {
+      mockApiService.delete.mockResolvedValueOnce({ success: true });
 
-      const result = await service.deletePet('pet-1', 'duplicate');
+      await expect(service.deletePet('pet-1')).resolves.toBeUndefined();
 
-      expect(result).toEqual({ success: true, message: 'Deleted' });
-      expect(mockApiService.delete).toHaveBeenCalledWith('/api/v1/pets/pet-1', {
-        reason: 'duplicate',
-      });
+      expect(mockApiService.delete).toHaveBeenCalledWith('/api/v1/pets/pet-1');
     });
 
     it('throws when the delete response is unsuccessful', async () => {

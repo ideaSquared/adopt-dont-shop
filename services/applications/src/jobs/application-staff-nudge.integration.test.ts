@@ -11,7 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   APPLICATIONS_CREATE,
@@ -20,7 +20,12 @@ import {
   type RescueId,
   type UserId,
 } from '@adopt-dont-shop/lib.types';
-import { makeNatsDouble, testPrincipal, withTestDatabase } from '@adopt-dont-shop/test-utils';
+import {
+  createTestDatabase,
+  makeNatsDouble,
+  testPrincipal,
+  type TestDatabase,
+} from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from '../grpc/adapter.js';
 import { makeStartDraft, makeSubmitDraft } from '../grpc/handlers.js';
@@ -101,30 +106,43 @@ const wasNudged = async (pool: HandlerDeps['pool'], applicationId: string): Prom
 };
 
 describe.skipIf(!process.env.DATABASE_URL)('sendApplicationStaffNudges (real Postgres)', () => {
+  // One migrated schema for the file: creating and migrating it per test took
+  // most of each test's 10 s timeout and overran it on loaded CI runners.
+  // The nudge job scans every application, so each test starts from empty tables
+  // (home visits, reference checks and timeline notes go with applications).
+  let db: TestDatabase;
+  let deps: HandlerDeps;
+  beforeAll(async () => {
+    db = await createTestDatabase(DB_OPTIONS);
+    deps = { pool: db.pool, nats: makeNatsDouble().connection };
+  }, 60_000);
+  afterAll(async () => {
+    await db.drop();
+  });
+  beforeEach(async () => {
+    await db.pool.query('TRUNCATE applications, application_events, event_outbox CASCADE');
+  });
+
   it('nudges an application submitted through the service once it has been idle past the threshold', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const deps: HandlerDeps = { pool, nats: makeNatsDouble().connection };
-      const applicationId = await submitApplication(deps);
-      await ageApplication(pool, applicationId, { createdDaysAgo: 5, lastActivityDaysAgo: 5 });
+    const { pool } = db;
+    const applicationId = await submitApplication(deps);
+    await ageApplication(pool, applicationId, { createdDaysAgo: 5, lastActivityDaysAgo: 5 });
 
-      const res = await sendApplicationStaffNudges(deps, NUDGE_OPTIONS);
+    const res = await sendApplicationStaffNudges(deps, NUDGE_OPTIONS);
 
-      expect(res.nudgedCount).toBe(1);
-      expect(await wasNudged(pool, applicationId)).toBe(true);
-    });
+    expect(res.nudgedCount).toBe(1);
+    expect(await wasNudged(pool, applicationId)).toBe(true);
   });
 
   it('does not nudge an old application that staff acted on recently', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const deps: HandlerDeps = { pool, nats: makeNatsDouble().connection };
-      const applicationId = await submitApplication(deps);
-      await ageApplication(pool, applicationId, { createdDaysAgo: 10, lastActivityDaysAgo: 1 });
+    const { pool } = db;
+    const applicationId = await submitApplication(deps);
+    await ageApplication(pool, applicationId, { createdDaysAgo: 10, lastActivityDaysAgo: 1 });
 
-      const res = await sendApplicationStaffNudges(deps, NUDGE_OPTIONS);
+    const res = await sendApplicationStaffNudges(deps, NUDGE_OPTIONS);
 
-      expect(res.nudgedCount).toBe(0);
-      expect(await wasNudged(pool, applicationId)).toBe(false);
-    });
+    expect(res.nudgedCount).toBe(0);
+    expect(await wasNudged(pool, applicationId)).toBe(false);
   });
 
   // Staff actions that only write their own table (not the application row)
@@ -176,30 +194,26 @@ describe.skipIf(!process.env.DATABASE_URL)('sendApplicationStaffNudges (real Pos
   it.each(staffActions)(
     'does not nudge an idle application when staff %s today',
     async (_label, act) => {
-      await withTestDatabase(DB_OPTIONS, async pool => {
-        const deps: HandlerDeps = { pool, nats: makeNatsDouble().connection };
-        const applicationId = await submitApplication(deps);
-        await ageApplication(pool, applicationId, { createdDaysAgo: 5, lastActivityDaysAgo: 5 });
+      const { pool } = db;
+      const applicationId = await submitApplication(deps);
+      await ageApplication(pool, applicationId, { createdDaysAgo: 5, lastActivityDaysAgo: 5 });
 
-        await act(deps, applicationId);
-        const res = await sendApplicationStaffNudges(deps, NUDGE_OPTIONS);
+      await act(deps, applicationId);
+      const res = await sendApplicationStaffNudges(deps, NUDGE_OPTIONS);
 
-        expect(res.nudgedCount).toBe(0);
-        expect(await wasNudged(pool, applicationId)).toBe(false);
-      });
+      expect(res.nudgedCount).toBe(0);
+      expect(await wasNudged(pool, applicationId)).toBe(false);
     }
   );
 
   it('nudges an idle application only once', async () => {
-    await withTestDatabase(DB_OPTIONS, async pool => {
-      const deps: HandlerDeps = { pool, nats: makeNatsDouble().connection };
-      const applicationId = await submitApplication(deps);
-      await ageApplication(pool, applicationId, { createdDaysAgo: 5, lastActivityDaysAgo: 5 });
+    const { pool } = db;
+    const applicationId = await submitApplication(deps);
+    await ageApplication(pool, applicationId, { createdDaysAgo: 5, lastActivityDaysAgo: 5 });
 
-      await sendApplicationStaffNudges(deps, NUDGE_OPTIONS);
-      const second = await sendApplicationStaffNudges(deps, NUDGE_OPTIONS);
+    await sendApplicationStaffNudges(deps, NUDGE_OPTIONS);
+    const second = await sendApplicationStaffNudges(deps, NUDGE_OPTIONS);
 
-      expect(second.nudgedCount).toBe(0);
-    });
+    expect(second.nudgedCount).toBe(0);
   });
 });
