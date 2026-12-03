@@ -263,7 +263,7 @@ globalStyle(`${featureCard} .icon`, {
   display: 'block',
 });
 
-globalStyle(`${featureCard} h3`, {
+globalStyle(`${featureCard} h2`, {
   color: vars.onMedia.text,
   fontSize: vars.typography.size.xl,
   fontWeight: vars.typography.weight.semibold,

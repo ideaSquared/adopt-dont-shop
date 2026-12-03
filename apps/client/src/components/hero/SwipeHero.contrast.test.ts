@@ -73,7 +73,7 @@ const BLOCKS = {
   heroContainer: 'export const heroContainer = style\\(\\{',
   subtitle: 'export const subtitle = style\\(\\{',
   primaryButton: 'export const primaryButton = style\\(\\{',
-  featureCardH3: 'globalStyle\\(`\\$\\{featureCard\\} h3`',
+  featureCardH2: 'globalStyle\\(`\\$\\{featureCard\\} h2`',
   featureCardP: 'globalStyle\\(`\\$\\{featureCard\\} p`',
 } as const;
 
@@ -151,13 +151,13 @@ describe('SwipeHero stylesheet references the tokens the contrast checks use', (
   });
 });
 
-// GlobalStyles in lib.components colours every `p` and `h3` slate. Element
+// GlobalStyles in lib.components colours every `p` and heading slate. Element
 // rules beat the white inherited from heroContainer, so each text style must
 // set the onMedia.text colour itself, or it renders dark-on-rose.
-describe('SwipeHero text sets its own onMedia.text colour over the global p/h3 colours', () => {
+describe('SwipeHero text sets its own onMedia.text colour over the global p/heading colours', () => {
   it.each([
     ['subtitle', BLOCKS.subtitle],
-    ['featureCard h3', BLOCKS.featureCardH3],
+    ['featureCard h2', BLOCKS.featureCardH2],
     ['featureCard p', BLOCKS.featureCardP],
   ])('%s sets color vars.onMedia.text', (_name, selector) => {
     expect(styleBlock(selector)).toMatch(/color: vars\.onMedia\.text/);

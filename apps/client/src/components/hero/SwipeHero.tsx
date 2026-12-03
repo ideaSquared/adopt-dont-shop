@@ -57,19 +57,19 @@ export const SwipeHero: React.FC = () => {
         <div className={styles.featureCards}>
           <div className={styles.featureCard}>
             <Hand size='1em' className='icon' />
-            <h3>Smart Swiping</h3>
+            <h2>Smart Swiping</h2>
             <p>Swipe right to like, left to pass. Matches improve as you set more preferences.</p>
           </div>
 
           <div className={styles.featureCard}>
             <TrendingUp size='1em' className='icon' />
-            <h3>Preference Matching</h3>
+            <h2>Preference Matching</h2>
             <p>See pets that fit your home, lifestyle, and experience level first.</p>
           </div>
 
           <div className={styles.featureCard}>
             <Zap size='1em' className='icon' />
-            <h3>Quick & Fun</h3>
+            <h2>Quick & Fun</h2>
             <p>A faster way to browse adoptable pets — no endless scrolling required.</p>
           </div>
         </div>

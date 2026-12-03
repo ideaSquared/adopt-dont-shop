@@ -337,6 +337,9 @@ const baseTheme = {
   },
 };
 
+// Focus rings are solid: a translucent ring blends into the surface behind it
+// and misses the 3:1 a focus indicator needs (the 40% rose measured ~1.7:1 on
+// white). The dark theme uses its lighter rose and red for the same reason.
 const lightShadows = {
   none: 'none',
   sm: '0 1px 2px 0 rgb(0 0 0 / 0.05)',
@@ -344,8 +347,8 @@ const lightShadows = {
   lg: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
   xl: '0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)',
   inner: 'inset 0 2px 4px 0 rgb(0 0 0 / 0.05)',
-  focus: '0 0 0 3px rgb(244 63 94 / 0.4)',
-  focusDanger: '0 0 0 3px rgb(239 68 68 / 0.4)',
+  focus: `0 0 0 3px ${brand.primary}`,
+  focusDanger: `0 0 0 3px ${brand.dangerHover}`,
 };
 
 const darkShadows = {
@@ -355,8 +358,8 @@ const darkShadows = {
   lg: '0 10px 15px -3px rgb(0 0 0 / 0.3), 0 4px 6px -4px rgb(0 0 0 / 0.3)',
   xl: '0 20px 25px -5px rgb(0 0 0 / 0.3), 0 8px 10px -6px rgb(0 0 0 / 0.3)',
   inner: 'inset 0 2px 4px 0 rgb(0 0 0 / 0.15)',
-  focus: '0 0 0 3px rgb(244 63 94 / 0.5)',
-  focusDanger: '0 0 0 3px rgb(239 68 68 / 0.5)',
+  focus: `0 0 0 3px ${brandDark.primary}`,
+  focusDanger: '0 0 0 3px #F87171',
 };
 
 export const lightTheme: Theme = {
@@ -426,8 +429,10 @@ export const normalTheme: Theme = {
     muted: gray[500],
     disabled: gray[400],
     inverse: white,
-    link: brand.infoHover,
-    linkHover: brand.infoActive,
+    // One step darker than the light theme: infoHover measures ~4.36:1 on this
+    // theme's cream background.muted.
+    link: brand.infoActive,
+    linkHover: brand.infoTextEmphasis,
     danger: brand.dangerHover,
     success: brand.successHover,
     warning: brand.warningHover,
