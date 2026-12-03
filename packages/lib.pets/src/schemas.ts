@@ -214,39 +214,6 @@ export const PetStatisticsSchema = z.object({
   averageDaysToAdoption: z.number().default(0),
 });
 
-export const PetStatsSchema = z.object({
-  totalPets: z.number().default(0),
-  availablePets: z.number().default(0),
-  adoptedPets: z.number().default(0),
-  fosterPets: z.number().default(0),
-  featuredPets: z.number().default(0),
-  specialNeedsPets: z.number().default(0),
-  petsByType: z.record(z.string(), z.number()).default({}),
-  petsByStatus: z.record(z.string(), z.number()).default({}),
-  petsBySize: z.record(z.string(), z.number()).default({}),
-  petsByAgeGroup: z.record(z.string(), z.number()).default({}),
-  averageAdoptionTime: z.number().default(0),
-  monthlyAdoptions: z
-    .array(
-      z.object({
-        month: z.string(),
-        year: z.number(),
-        adoptions: z.number(),
-        newIntakes: z.number(),
-      })
-    )
-    .default([]),
-  popularBreeds: z
-    .array(
-      z.object({
-        breed: z.string(),
-        count: z.number(),
-        percentage: z.number(),
-      })
-    )
-    .default([]),
-});
-
 // ── Create / Update schemas ───────────────────────────────────────────────────
 
 export const PetCreateDataSchema = z.object({
@@ -364,7 +331,6 @@ export type PetImage = z.infer<typeof PetImageSchema>;
 export type PetVideo = z.infer<typeof PetVideoSchema>;
 export type Pet = z.infer<typeof PetSchema>;
 export type PetSearchFilters = z.infer<typeof PetSearchFiltersSchema>;
-export type PetStats = z.infer<typeof PetStatsSchema>;
 export type PetStatistics = z.infer<typeof PetStatisticsSchema>;
 export type PetCreateData = z.infer<typeof PetCreateDataSchema>;
 export type PetUpdateData = z.infer<typeof PetUpdateDataSchema>;
