@@ -19,7 +19,16 @@ const Recipes = ({ catalog }: { catalog: Catalog }) => {
     command => command.group === 'demo' && command.name.startsWith('create-')
   );
   const canReadEmail = catalog.commands.some(command => command.id === LATEST_EMAIL_COMMAND);
-  const latestRescue = knownRescues(created.records)[0] ?? null;
+  const rescues = knownRescues(created.records);
+  const latestRescue = rescues[0] ?? null;
+  // Only a pet list that can be pinned to one rescue is usable for choosing a pet.
+  const petList =
+    catalog.commands.find(
+      command =>
+        command.id === 'pets.list' &&
+        command.kind === 'read' &&
+        command.fields.some(field => field.name === 'rescueIdFilter')
+    ) ?? null;
   const defaults = latestRescue === null ? {} : { rescueId: latestRescue.rescueId };
 
   if (recipes.length === 0) {
@@ -56,6 +65,8 @@ const Recipes = ({ catalog }: { catalog: Catalog }) => {
                 <RecipeCard
                   command={command}
                   defaults={defaults}
+                  rescues={rescues}
+                  petList={petList}
                   onCreated={created.add}
                   canReadEmail={canReadEmail}
                 />
