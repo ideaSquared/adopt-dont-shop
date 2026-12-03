@@ -216,6 +216,18 @@ demo rescue as `staff` (default) or the read-only `volunteer`, never as owner; i
 `delete-rescue-staff` also removes the rescue membership (it refuses the rescue's last staff member:
 use `delete-rescue`). All four refuse any account without a demo address and are refused in prod.
 
+```bash
+pnpm ops demo create-reports <rescueId> -e staging --count 5
+pnpm ops demo delete-reports <reporterUserId> --report-ids <id>,<id> -e staging
+```
+
+`create-reports` makes a demo adopter (login printed once) who files `--count` reports (1 to 10,
+default 3) so the admin moderation queue has items: one on each of up to `count - 1` available pets
+of the rescue and one on the rescue itself. One reporter can only have one open report per target,
+so a rescue with few pets gets fewer reports. The result prints the exact `delete-reports` command.
+`delete-reports` dismisses the listed reports and deactivates the reporter; it refuses a reporter
+that is not a generated `demo-…@example.com` account and any report that reporter did not file.
+
 How flags are built from the proto request message:
 
 - Field names become kebab-case flags: `includeArchived` is `--include-archived`.

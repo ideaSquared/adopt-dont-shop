@@ -397,6 +397,46 @@ export interface DeleteConversationResponse {
   deactivatedUserIds: string[];
 }
 
+export interface CreateReportsRequest {
+  /** A verified rescue whose pets (and the rescue itself) get reported. */
+  rescueId: string;
+  /**
+   * Reports to file, 1 to 10. Defaults to 3. Capped at the rescue's available
+   * pets plus the rescue itself, because one reporter can only have one open
+   * report per target.
+   */
+  count?: number | undefined;
+}
+
+export interface CreateReportsResponse {
+  rescueId: string;
+  reporterUserId: string;
+  /** A generated demo-<id>@example.com address, not a real person's. */
+  reporterEmail: string;
+  /**
+   * The reporter's generated password. service.ops shows it once, in the
+   * execute result only.
+   */
+  reporterPassword: string;
+  reportIds: string[];
+  /** Where to look and what to do next, including the delete-reports command. */
+  nextSteps: string;
+}
+
+export interface DeleteReportsRequest {
+  /** The demo reporter CreateReports returned. */
+  reporterUserId: string;
+  /** The reports CreateReports returned for that reporter. */
+  reportIds: string[];
+}
+
+export interface DeleteReportsResponse {
+  reporterUserId: string;
+  /** Reports this call dismissed; reports already closed are left as they are. */
+  dismissedReportIds: string[];
+  deactivatedUserIds: string[];
+}
+
 export interface CreateKitRequest {
 }
 
@@ -3313,6 +3353,474 @@ export const DeleteConversationResponse: MessageFns<DeleteConversationResponse> 
   },
 };
 
+function createBaseCreateReportsRequest(): CreateReportsRequest {
+  return { rescueId: "", count: undefined };
+}
+
+export const CreateReportsRequest: MessageFns<CreateReportsRequest> = {
+  encode(message: CreateReportsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.count !== undefined) {
+      writer.uint32(16).uint32(message.count);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateReportsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateReportsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.count = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateReportsRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      count: isSet(object.count) ? globalThis.Number(object.count) : undefined,
+    };
+  },
+
+  toJSON(message: CreateReportsRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.count !== undefined) {
+      obj.count = Math.round(message.count);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateReportsRequest>, I>>(base?: I): CreateReportsRequest {
+    return CreateReportsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateReportsRequest>, I>>(object: I): CreateReportsRequest {
+    const message = createBaseCreateReportsRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.count = object.count ?? undefined;
+    return message;
+  },
+};
+
+function createBaseCreateReportsResponse(): CreateReportsResponse {
+  return { rescueId: "", reporterUserId: "", reporterEmail: "", reporterPassword: "", reportIds: [], nextSteps: "" };
+}
+
+export const CreateReportsResponse: MessageFns<CreateReportsResponse> = {
+  encode(message: CreateReportsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.reporterUserId !== "") {
+      writer.uint32(18).string(message.reporterUserId);
+    }
+    if (message.reporterEmail !== "") {
+      writer.uint32(26).string(message.reporterEmail);
+    }
+    if (message.reporterPassword !== "") {
+      writer.uint32(34).string(message.reporterPassword);
+    }
+    for (const v of message.reportIds) {
+      writer.uint32(42).string(v!);
+    }
+    if (message.nextSteps !== "") {
+      writer.uint32(50).string(message.nextSteps);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateReportsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateReportsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.reporterUserId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.reporterEmail = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.reporterPassword = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.reportIds.push(reader.string());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.nextSteps = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateReportsResponse {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      reporterUserId: isSet(object.reporterUserId)
+        ? globalThis.String(object.reporterUserId)
+        : isSet(object.reporter_user_id)
+        ? globalThis.String(object.reporter_user_id)
+        : "",
+      reporterEmail: isSet(object.reporterEmail)
+        ? globalThis.String(object.reporterEmail)
+        : isSet(object.reporter_email)
+        ? globalThis.String(object.reporter_email)
+        : "",
+      reporterPassword: isSet(object.reporterPassword)
+        ? globalThis.String(object.reporterPassword)
+        : isSet(object.reporter_password)
+        ? globalThis.String(object.reporter_password)
+        : "",
+      reportIds: globalThis.Array.isArray(object?.reportIds)
+        ? object.reportIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.report_ids)
+        ? object.report_ids.map((e: any) => globalThis.String(e))
+        : [],
+      nextSteps: isSet(object.nextSteps)
+        ? globalThis.String(object.nextSteps)
+        : isSet(object.next_steps)
+        ? globalThis.String(object.next_steps)
+        : "",
+    };
+  },
+
+  toJSON(message: CreateReportsResponse): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.reporterUserId !== "") {
+      obj.reporterUserId = message.reporterUserId;
+    }
+    if (message.reporterEmail !== "") {
+      obj.reporterEmail = message.reporterEmail;
+    }
+    if (message.reporterPassword !== "") {
+      obj.reporterPassword = message.reporterPassword;
+    }
+    if (message.reportIds?.length) {
+      obj.reportIds = message.reportIds;
+    }
+    if (message.nextSteps !== "") {
+      obj.nextSteps = message.nextSteps;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateReportsResponse>, I>>(base?: I): CreateReportsResponse {
+    return CreateReportsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateReportsResponse>, I>>(object: I): CreateReportsResponse {
+    const message = createBaseCreateReportsResponse();
+    message.rescueId = object.rescueId ?? "";
+    message.reporterUserId = object.reporterUserId ?? "";
+    message.reporterEmail = object.reporterEmail ?? "";
+    message.reporterPassword = object.reporterPassword ?? "";
+    message.reportIds = object.reportIds?.map((e) => e) || [];
+    message.nextSteps = object.nextSteps ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteReportsRequest(): DeleteReportsRequest {
+  return { reporterUserId: "", reportIds: [] };
+}
+
+export const DeleteReportsRequest: MessageFns<DeleteReportsRequest> = {
+  encode(message: DeleteReportsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.reporterUserId !== "") {
+      writer.uint32(10).string(message.reporterUserId);
+    }
+    for (const v of message.reportIds) {
+      writer.uint32(18).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteReportsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteReportsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.reporterUserId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.reportIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteReportsRequest {
+    return {
+      reporterUserId: isSet(object.reporterUserId)
+        ? globalThis.String(object.reporterUserId)
+        : isSet(object.reporter_user_id)
+        ? globalThis.String(object.reporter_user_id)
+        : "",
+      reportIds: globalThis.Array.isArray(object?.reportIds)
+        ? object.reportIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.report_ids)
+        ? object.report_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: DeleteReportsRequest): unknown {
+    const obj: any = {};
+    if (message.reporterUserId !== "") {
+      obj.reporterUserId = message.reporterUserId;
+    }
+    if (message.reportIds?.length) {
+      obj.reportIds = message.reportIds;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteReportsRequest>, I>>(base?: I): DeleteReportsRequest {
+    return DeleteReportsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteReportsRequest>, I>>(object: I): DeleteReportsRequest {
+    const message = createBaseDeleteReportsRequest();
+    message.reporterUserId = object.reporterUserId ?? "";
+    message.reportIds = object.reportIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseDeleteReportsResponse(): DeleteReportsResponse {
+  return { reporterUserId: "", dismissedReportIds: [], deactivatedUserIds: [] };
+}
+
+export const DeleteReportsResponse: MessageFns<DeleteReportsResponse> = {
+  encode(message: DeleteReportsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.reporterUserId !== "") {
+      writer.uint32(10).string(message.reporterUserId);
+    }
+    for (const v of message.dismissedReportIds) {
+      writer.uint32(18).string(v!);
+    }
+    for (const v of message.deactivatedUserIds) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteReportsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteReportsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.reporterUserId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.dismissedReportIds.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.deactivatedUserIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteReportsResponse {
+    return {
+      reporterUserId: isSet(object.reporterUserId)
+        ? globalThis.String(object.reporterUserId)
+        : isSet(object.reporter_user_id)
+        ? globalThis.String(object.reporter_user_id)
+        : "",
+      dismissedReportIds: globalThis.Array.isArray(object?.dismissedReportIds)
+        ? object.dismissedReportIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.dismissed_report_ids)
+        ? object.dismissed_report_ids.map((e: any) => globalThis.String(e))
+        : [],
+      deactivatedUserIds: globalThis.Array.isArray(object?.deactivatedUserIds)
+        ? object.deactivatedUserIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.deactivated_user_ids)
+        ? object.deactivated_user_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: DeleteReportsResponse): unknown {
+    const obj: any = {};
+    if (message.reporterUserId !== "") {
+      obj.reporterUserId = message.reporterUserId;
+    }
+    if (message.dismissedReportIds?.length) {
+      obj.dismissedReportIds = message.dismissedReportIds;
+    }
+    if (message.deactivatedUserIds?.length) {
+      obj.deactivatedUserIds = message.deactivatedUserIds;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteReportsResponse>, I>>(base?: I): DeleteReportsResponse {
+    return DeleteReportsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteReportsResponse>, I>>(object: I): DeleteReportsResponse {
+    const message = createBaseDeleteReportsResponse();
+    message.reporterUserId = object.reporterUserId ?? "";
+    message.dismissedReportIds = object.dismissedReportIds?.map((e) => e) || [];
+    message.deactivatedUserIds = object.deactivatedUserIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
 function createBaseCreateKitRequest(): CreateKitRequest {
   return {};
 }
@@ -5701,6 +6209,35 @@ export const DemoServiceService = {
     responseDeserialize: (value: Buffer): DeleteConversationResponse => DeleteConversationResponse.decode(value),
   },
   /**
+   * Create a demo adopter who files moderation reports against a verified
+   * rescue's pets and the rescue itself, so the admin moderation queue has
+   * items. The reporter's generated password is returned once.
+   */
+  createReports: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/CreateReports" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CreateReportsRequest): Buffer => Buffer.from(CreateReportsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateReportsRequest => CreateReportsRequest.decode(value),
+    responseSerialize: (value: CreateReportsResponse): Buffer =>
+      Buffer.from(CreateReportsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateReportsResponse => CreateReportsResponse.decode(value),
+  },
+  /**
+   * Dismiss reports made by CreateReports, then deactivate their demo
+   * reporter. Refuses reporters whose email is not a generated demo address.
+   */
+  deleteReports: {
+    path: "/adopt_dont_shop.demo.v1.DemoService/DeleteReports" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DeleteReportsRequest): Buffer => Buffer.from(DeleteReportsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteReportsRequest => DeleteReportsRequest.decode(value),
+    responseSerialize: (value: DeleteReportsResponse): Buffer =>
+      Buffer.from(DeleteReportsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteReportsResponse => DeleteReportsResponse.decode(value),
+  },
+  /**
    * Create one login for every app in a single call: an adopter, a verified
    * rescue with its owner and sample pets, an admin and a moderator. Each
    * generated password is returned once in the response.
@@ -5895,6 +6432,17 @@ export interface DemoServiceServer extends UntypedServiceImplementation {
    * generated demo account.
    */
   deleteConversation: handleUnaryCall<DeleteConversationRequest, DeleteConversationResponse>;
+  /**
+   * Create a demo adopter who files moderation reports against a verified
+   * rescue's pets and the rescue itself, so the admin moderation queue has
+   * items. The reporter's generated password is returned once.
+   */
+  createReports: handleUnaryCall<CreateReportsRequest, CreateReportsResponse>;
+  /**
+   * Dismiss reports made by CreateReports, then deactivate their demo
+   * reporter. Refuses reporters whose email is not a generated demo address.
+   */
+  deleteReports: handleUnaryCall<DeleteReportsRequest, DeleteReportsResponse>;
   /**
    * Create one login for every app in a single call: an adopter, a verified
    * rescue with its owner and sample pets, an admin and a moderator. Each
@@ -6179,6 +6727,45 @@ export interface DemoServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: DeleteConversationResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Create a demo adopter who files moderation reports against a verified
+   * rescue's pets and the rescue itself, so the admin moderation queue has
+   * items. The reporter's generated password is returned once.
+   */
+  createReports(
+    request: CreateReportsRequest,
+    callback: (error: ServiceError | null, response: CreateReportsResponse) => void,
+  ): ClientUnaryCall;
+  createReports(
+    request: CreateReportsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateReportsResponse) => void,
+  ): ClientUnaryCall;
+  createReports(
+    request: CreateReportsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateReportsResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Dismiss reports made by CreateReports, then deactivate their demo
+   * reporter. Refuses reporters whose email is not a generated demo address.
+   */
+  deleteReports(
+    request: DeleteReportsRequest,
+    callback: (error: ServiceError | null, response: DeleteReportsResponse) => void,
+  ): ClientUnaryCall;
+  deleteReports(
+    request: DeleteReportsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteReportsResponse) => void,
+  ): ClientUnaryCall;
+  deleteReports(
+    request: DeleteReportsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteReportsResponse) => void,
   ): ClientUnaryCall;
   /**
    * Create one login for every app in a single call: an adopter, a verified
