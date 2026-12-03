@@ -11,50 +11,212 @@
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <main class="page">
-      <p class="eyebrow">Coming soon</p>
-      <h1>Adopt Don't Shop</h1>
-      <p class="lede">
-        Find your next companion from rescues across the UK. Browse animals that need a home, talk
-        to the rescue directly, and apply in one place.
+    <!--
+      The apex CSP (deploy/gateway/snippets/apex-landing.conf) allows no inline
+      styles or scripts: every colour and animation lives in styles.css, and the
+      SVGs below are painted through classes, never style attributes.
+    -->
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="paw" viewBox="0 0 32 32">
+        <ellipse cx="16" cy="21" rx="7.5" ry="6" />
+        <ellipse cx="6.5" cy="13.5" rx="3" ry="4" />
+        <ellipse cx="12.5" cy="7.5" rx="3" ry="4" />
+        <ellipse cx="19.5" cy="7.5" rx="3" ry="4" />
+        <ellipse cx="25.5" cy="13.5" rx="3" ry="4" />
+      </symbol>
+    </svg>
+
+    <header class="masthead">
+      <p class="brand">
+        <svg class="brand-mark" aria-hidden="true" focusable="false"><use href="#paw" /></svg>
+        Adopt Don't Shop
       </p>
+      <p class="eyebrow">Coming soon</p>
+    </header>
 
-      <ul class="points">
-        <li><strong>For adopters:</strong> discover pets near you and track every application.</li>
-        <li>
-          <strong>For rescues:</strong> list animals, manage applications and message adopters.
-        </li>
-      </ul>
-
-      <!--
-        Waiting-list form — switched OFF until an email provider is chosen.
-        To switch it on:
-          1. Set the form's action to the provider's form/embed URL, and rename the
-             email input if the provider expects another field name (e.g. EMAIL).
-          2. Remove the `hidden` attribute from the <form> and add it to
-             <p class="soon"> below.
-          3. Add the provider's origin to form-action in the apex landing snippet,
-             deploy/gateway/snippets/apex-landing.conf, e.g. form-action 'self' https://provider.example
-        Use the provider's double opt-in so consent is recorded (UK GDPR / PECR).
-      -->
-      <form class="signup" action="#" method="post" hidden>
-        <label for="email">Email address</label>
-        <div class="signup-row">
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            required
-            aria-describedby="email-hint"
-          />
-          <button type="submit">Join the waiting list</button>
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <h1>Your next best friend is <em>waiting in a rescue.</em></h1>
+          <p class="lede">
+            Adopt Don't Shop brings rescues from across the UK into one place. Browse animals that
+            need a home, talk to the rescue directly, and apply without the paperwork maze.
+          </p>
+          <p class="hero-actions">
+            <a class="button" href="#waiting-list">Join the waiting list</a>
+            <a class="text-link" href="#how-it-works">See how it works</a>
+          </p>
         </div>
-        <p id="email-hint" class="hint">
-          We'll only email you about the launch. Unsubscribe at any time.
-        </p>
-      </form>
-      <p class="soon">The waiting list opens soon.</p>
+
+        <div class="hero-art" aria-hidden="true">
+          <svg class="trail trail-1" focusable="false"><use href="#paw" /></svg>
+          <svg class="trail trail-2" focusable="false"><use href="#paw" /></svg>
+          <svg class="trail trail-3" focusable="false"><use href="#paw" /></svg>
+          <svg class="trail trail-4" focusable="false"><use href="#paw" /></svg>
+
+          <div class="pet-card pet-card-rabbit">
+            <svg class="pet-face" viewBox="0 0 200 160" focusable="false">
+              <rect class="face-bg-c" width="200" height="160" />
+              <ellipse class="fur-c" cx="82" cy="52" rx="13" ry="44" />
+              <ellipse class="fur-c" cx="118" cy="52" rx="13" ry="44" />
+              <ellipse class="fur-inner" cx="82" cy="56" rx="6" ry="32" />
+              <ellipse class="fur-inner" cx="118" cy="56" rx="6" ry="32" />
+              <circle class="fur-c" cx="100" cy="112" r="40" />
+              <circle class="ink" cx="86" cy="106" r="4.5" />
+              <circle class="ink" cx="114" cy="106" r="4.5" />
+              <ellipse class="nose" cx="100" cy="120" rx="5" ry="3.5" />
+            </svg>
+            <p class="pet-name">Clover</p>
+            <p class="pet-meta">Rabbit · Leeds</p>
+          </div>
+
+          <div class="pet-card pet-card-cat">
+            <svg class="pet-face" viewBox="0 0 200 160" focusable="false">
+              <rect class="face-bg-b" width="200" height="160" />
+              <path class="fur-b" d="M58 86 L62 30 L98 62 Z" />
+              <path class="fur-b" d="M142 86 L138 30 L102 62 Z" />
+              <circle class="fur-b" cx="100" cy="100" r="46" />
+              <ellipse class="ink" cx="83" cy="94" rx="4.5" ry="6.5" />
+              <ellipse class="ink" cx="117" cy="94" rx="4.5" ry="6.5" />
+              <path class="nose" d="M94 108 h12 l-6 7 Z" />
+              <path
+                class="whisker"
+                d="M72 112 H46 M72 120 L48 128 M128 112 H154 M128 120 L152 128"
+              />
+            </svg>
+            <p class="pet-name">Mabel</p>
+            <p class="pet-meta">Cat · Bristol</p>
+          </div>
+
+          <div class="pet-card pet-card-dog">
+            <svg class="pet-face" viewBox="0 0 200 160" focusable="false">
+              <rect class="face-bg-a" width="200" height="160" />
+              <ellipse class="ear" cx="56" cy="88" rx="17" ry="34" />
+              <ellipse class="ear" cx="144" cy="88" rx="17" ry="34" />
+              <circle class="fur-a" cx="100" cy="92" r="46" />
+              <ellipse class="muzzle" cx="100" cy="112" rx="24" ry="18" />
+              <circle class="ink" cx="83" cy="84" r="5" />
+              <circle class="ink" cx="117" cy="84" r="5" />
+              <ellipse class="ink" cx="100" cy="104" rx="8" ry="6" />
+              <path class="smile" d="M88 116 Q100 128 112 116" />
+            </svg>
+            <p class="pet-name">Biscuit</p>
+            <p class="pet-meta">Terrier cross · Glasgow</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="how-it-works" aria-labelledby="how-heading">
+        <p class="kicker">How it works</p>
+        <h2 id="how-heading">Three steps from scrolling to sofa</h2>
+        <ol class="steps">
+          <li class="step reveal">
+            <span class="step-number" aria-hidden="true">1</span>
+            <h3>Discover</h3>
+            <p>
+              Search by species, size and distance, or swipe through animals near you and save the
+              ones you can't stop thinking about.
+            </p>
+          </li>
+          <li class="step reveal">
+            <span class="step-number" aria-hidden="true">2</span>
+            <h3>Talk to the rescue</h3>
+            <p>
+              Message the people who know the animal best. Ask about temperament, history and what
+              kind of home would suit.
+            </p>
+          </li>
+          <li class="step reveal">
+            <span class="step-number" aria-hidden="true">3</span>
+            <h3>Apply in one place</h3>
+            <p>
+              Fill in your details once, apply to any rescue on the platform, and follow every
+              application from sent to home visit.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="section" aria-labelledby="who-heading">
+        <p class="kicker">Who it's for</p>
+        <h2 id="who-heading">Built for both ends of the lead</h2>
+        <div class="audiences">
+          <article class="audience reveal">
+            <h3>For adopters</h3>
+            <p>Find the right animal, not just the nearest one.</p>
+            <ul class="ticks">
+              <li>Discover pets near you from many rescues at once</li>
+              <li>Save favourites and get matched to animals that suit your home</li>
+              <li>Track every application without chasing emails</li>
+            </ul>
+          </article>
+          <article class="audience audience-rescue reveal">
+            <h3>For rescues</h3>
+            <p>Less admin, more time with the animals.</p>
+            <ul class="ticks">
+              <li>List animals and keep their profiles up to date</li>
+              <li>Review and manage applications as a team</li>
+              <li>Message adopters from one shared inbox</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="band" aria-labelledby="why-heading">
+        <div class="band-inner">
+          <h2 id="why-heading">Why adopt?</h2>
+          <ul class="reasons">
+            <li class="reveal">
+              <h3>A second chance</h3>
+              <p>Every animal in a rescue is there through no fault of its own.</p>
+            </li>
+            <li class="reveal">
+              <h3>An honest match</h3>
+              <p>Rescues know their animals and will tell you who suits your life.</p>
+            </li>
+            <li class="reveal">
+              <h3>Room for the next one</h3>
+              <p>Each adoption frees a space for another animal that needs help.</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section waiting" id="waiting-list" aria-labelledby="waiting-heading">
+        <svg class="waiting-mark" aria-hidden="true" focusable="false"><use href="#paw" /></svg>
+        <h2 id="waiting-heading">Be first through the door</h2>
+        <p class="lede">We're getting ready to launch. Join the waiting list to hear when we do.</p>
+
+        <!--
+          Waiting-list form — switched OFF until an email provider is chosen.
+          To switch it on:
+            1. Set the form's action to the provider's form/embed URL, and rename the
+               email input if the provider expects another field name (e.g. EMAIL).
+            2. Remove the `hidden` attribute from the <form> and add it to
+               <p class="soon"> below.
+            3. Add the provider's origin to form-action in the apex landing snippet,
+               deploy/gateway/snippets/apex-landing.conf, e.g. form-action 'self' https://provider.example
+          Use the provider's double opt-in so consent is recorded (UK GDPR / PECR).
+        -->
+        <form class="signup" action="#" method="post" hidden>
+          <label for="email">Email address</label>
+          <div class="signup-row">
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              required
+              aria-describedby="email-hint"
+            />
+            <button class="button" type="submit">Join the waiting list</button>
+          </div>
+          <p id="email-hint" class="hint">
+            We'll only email you about the launch. Unsubscribe at any time.
+          </p>
+        </form>
+        <p class="soon">The waiting list opens soon.</p>
+      </section>
     </main>
 
     <footer class="footer">

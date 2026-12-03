@@ -3,11 +3,31 @@
   --primary: #e11d48;
   --primary-hover: #be123c;
   --primary-subtle: #ffe4e6;
+  --on-primary: #ffffff;
   --text: #1f2937;
   --muted: #4b5563;
   --bg: #fffaf5;
   --surface: #ffffff;
   --border: #e5e7eb;
+  --shadow: 0 1px 2px rgb(31 41 55 / 0.06), 0 12px 32px rgb(31 41 55 / 0.12);
+
+  /* The "Why adopt?" band keeps the same deep rose in both colour schemes. */
+  --band: #9f1239;
+  --band-text: #ffffff;
+  --band-muted: #ffe4e6;
+
+  /* Illustration paints. */
+  --art-a: #fde68a;
+  --art-b: #bae6fd;
+  --art-c: #ddd6fe;
+  --fur-a: #b45309;
+  --fur-a-dark: #78350f;
+  --fur-b: #6b7280;
+  --fur-c: #fafaf9;
+  --fur-soft: #fecdd3;
+  --ink: #1f2937;
+
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   color-scheme: light dark;
 }
 
@@ -16,11 +36,13 @@
     --primary: #fb7185;
     --primary-hover: #fda4af;
     --primary-subtle: #4c0519;
+    --on-primary: #111827;
     --text: #f3f4f6;
     --muted: #d1d5db;
     --bg: #111827;
     --surface: #1f2937;
     --border: #374151;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.45);
   }
 }
 
@@ -28,11 +50,16 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
   background: var(--bg);
   color: var(--text);
   font-family:
@@ -44,17 +71,78 @@ body {
   line-height: 1.6;
 }
 
-.page {
+main {
   flex: 1;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--serif);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.5rem, 6.5vw, 4.25rem);
+  letter-spacing: -0.02em;
+}
+
+h1 em {
+  font-style: italic;
+  color: var(--primary);
+}
+
+h2 {
+  font-size: clamp(1.75rem, 4.5vw, 2.75rem);
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 1.375rem;
+}
+
+p {
+  margin: 0;
+}
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* ---- Masthead ---------------------------------------------------------- */
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   width: 100%;
-  max-width: 40rem;
+  max-width: 70rem;
   margin: 0 auto;
-  padding: 4rem 1rem 2rem;
+  padding: 1.5rem 1.5rem 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.brand-mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: var(--primary);
+  transform: rotate(-12deg);
 }
 
 .eyebrow {
-  display: inline-block;
-  margin: 0 0 1rem;
   padding: 0.25rem 0.75rem;
   border-radius: 999px;
   background: var(--primary-subtle);
@@ -63,32 +151,381 @@ body {
   font-weight: 600;
 }
 
-h1 {
-  margin: 0 0 1rem;
-  font-size: clamp(2rem, 6vw, 3rem);
-  line-height: 1.1;
+/* ---- Hero -------------------------------------------------------------- */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: 3rem;
+  width: 100%;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 4rem 1.5rem 6rem;
+}
+
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 }
 
 .lede {
-  margin: 0 0 1.5rem;
-  font-size: 1.125rem;
+  max-width: 34rem;
+  font-size: 1.1875rem;
   color: var(--muted);
 }
 
-.points {
-  margin: 0 0 2rem;
-  padding-left: 1.25rem;
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
 }
 
-.points li {
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.5rem 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.button:hover {
+  background: var(--primary-hover);
+  transform: translateY(-2px);
+}
+
+.text-link {
+  color: var(--text);
+  font-weight: 600;
+  text-underline-offset: 0.25em;
+}
+
+.text-link:hover {
+  color: var(--primary);
+}
+
+.button:focus-visible,
+.text-link:focus-visible,
+.signup input:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* The stack of pet cards. Purely decorative: the names are illustrations. */
+.hero-art {
+  position: relative;
+  height: 24rem;
+}
+
+.pet-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 13.5rem;
+  margin: -9.5rem 0 0 -6.75rem;
+  padding: 0.75rem 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.pet-card-rabbit {
+  transform: translate(-7rem, 1.5rem) rotate(-12deg);
+}
+
+.pet-card-cat {
+  transform: translate(7rem, 1rem) rotate(10deg);
+}
+
+.pet-card-dog {
+  transform: rotate(-2deg);
+}
+
+.hero-art:hover .pet-card-rabbit {
+  transform: translate(-7.75rem, 1rem) rotate(-16deg);
+}
+
+.hero-art:hover .pet-card-cat {
+  transform: translate(7.75rem, 0.5rem) rotate(14deg);
+}
+
+.hero-art:hover .pet-card-dog {
+  transform: translateY(-0.75rem) rotate(0deg);
+}
+
+.pet-face {
+  display: block;
+  width: 100%;
+  border-radius: 0.75rem;
+}
+
+.pet-name {
+  margin-top: 0.75rem;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.pet-meta {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.face-bg-a {
+  fill: var(--art-a);
+}
+
+.face-bg-b {
+  fill: var(--art-b);
+}
+
+.face-bg-c {
+  fill: var(--art-c);
+}
+
+.fur-a {
+  fill: var(--fur-a);
+}
+
+.ear {
+  fill: var(--fur-a-dark);
+}
+
+.muzzle,
+.fur-c {
+  fill: var(--fur-c);
+}
+
+.fur-b {
+  fill: var(--fur-b);
+}
+
+.fur-inner,
+.nose {
+  fill: var(--fur-soft);
+}
+
+.ink {
+  fill: var(--ink);
+}
+
+.smile,
+.whisker {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.trail {
+  position: absolute;
+  width: 2rem;
+  height: 2rem;
+  fill: var(--primary);
+  opacity: 0.18;
+}
+
+.trail-1 {
+  top: 86%;
+  left: 2%;
+  transform: rotate(28deg);
+}
+
+.trail-2 {
+  top: 70%;
+  left: 14%;
+  transform: rotate(40deg);
+}
+
+.trail-3 {
+  top: 6%;
+  left: 74%;
+  transform: rotate(34deg);
+}
+
+.trail-4 {
+  top: -8%;
+  left: 88%;
+  transform: rotate(46deg);
+}
+
+/* ---- Sections ---------------------------------------------------------- */
+
+.section {
+  width: 100%;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 0 1.5rem 6rem;
+}
+
+.kicker {
   margin-bottom: 0.5rem;
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.steps,
+.audiences,
+.reasons {
+  display: grid;
+  gap: 2rem;
+  margin: 3rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps,
+.reasons {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.audiences {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid var(--text);
+}
+
+.step-number {
+  font-family: var(--serif);
+  font-size: 3.5rem;
+  font-style: italic;
+  line-height: 1;
+  color: var(--primary);
+}
+
+.step p,
+.audience p {
+  color: var(--muted);
+}
+
+.audience {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--surface);
+  transition:
+    transform 200ms ease-out,
+    box-shadow 200ms ease-out;
+}
+
+.audience:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow);
+}
+
+.audience-rescue {
+  background: var(--primary-subtle);
+  border-color: transparent;
+}
+
+.audience-rescue p {
+  color: var(--text);
+}
+
+.ticks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticks li {
+  position: relative;
+  padding-left: 1.75rem;
+}
+
+.ticks li::before {
+  content: '';
+  position: absolute;
+  top: 0.45em;
+  left: 0.125rem;
+  width: 0.875rem;
+  height: 0.45rem;
+  border-bottom: 3px solid var(--primary);
+  border-left: 3px solid var(--primary);
+  transform: rotate(-45deg);
+}
+
+/* ---- Why adopt band ---------------------------------------------------- */
+
+.band {
+  margin-bottom: 6rem;
+  background: var(--band);
+  color: var(--band-text);
+}
+
+.band-inner {
+  width: 100%;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 5rem 1.5rem;
+}
+
+.reasons li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.reasons p {
+  color: var(--band-muted);
+}
+
+/* ---- Waiting list ------------------------------------------------------ */
+
+.waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.waiting-mark {
+  width: 3rem;
+  height: 3rem;
+  fill: var(--primary);
+  transform: rotate(-12deg);
 }
 
 .signup {
-  padding: 1.25rem;
+  width: 100%;
+  max-width: 34rem;
+  margin-top: 1rem;
+  padding: 1.5rem;
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: 1.5rem;
   background: var(--surface);
+  text-align: left;
 }
 
 .signup label {
@@ -105,61 +542,190 @@ h1 {
 
 .signup input {
   flex: 1 1 14rem;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
   border: 1px solid var(--muted);
-  border-radius: 0.5rem;
+  border-radius: 999px;
   background: var(--bg);
   color: var(--text);
   font: inherit;
 }
 
-.signup button {
-  min-height: 2.75rem;
-  padding: 0.5rem 1.25rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: var(--primary);
-  color: #ffffff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.signup button:hover {
-  background: var(--primary-hover);
-}
-
-@media (prefers-color-scheme: dark) {
-  .signup button {
-    color: #111827;
-  }
-}
-
-.signup input:focus-visible,
-.signup button:focus-visible {
-  outline: 3px solid var(--primary);
-  outline-offset: 2px;
-}
-
 .hint {
-  margin: 0.5rem 0 0;
+  margin-top: 0.5rem;
   font-size: 0.875rem;
   color: var(--muted);
 }
 
 .soon {
-  margin: 0;
+  padding: 0.5rem 1.25rem;
+  border: 2px dashed var(--primary);
+  border-radius: 999px;
   font-weight: 600;
 }
 
 .footer {
   padding: 1.5rem 1rem;
+  border-top: 1px solid var(--border);
   text-align: center;
   font-size: 0.875rem;
   color: var(--muted);
 }
 
-.footer p {
-  margin: 0;
+/* ---- Small screens ----------------------------------------------------- */
+
+@media (max-width: 56rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 3rem 1.5rem 4rem;
+  }
+
+  .steps,
+  .reasons,
+  .audiences {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .section {
+    padding-bottom: 4rem;
+  }
+
+  .band {
+    margin-bottom: 4rem;
+  }
+
+  .band-inner {
+    padding: 4rem 1.5rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .hero-art {
+    height: 21rem;
+  }
+
+  .pet-card {
+    width: 11rem;
+    margin: -8rem 0 0 -5.5rem;
+  }
+
+  .pet-card-rabbit,
+  .hero-art:hover .pet-card-rabbit {
+    transform: translate(-4.75rem, 1.5rem) rotate(-12deg);
+  }
+
+  .pet-card-cat,
+  .hero-art:hover .pet-card-cat {
+    transform: translate(4.75rem, 1rem) rotate(10deg);
+  }
+}
+
+/* ---- Motion ------------------------------------------------------------
+   Everything here plays once and stops (nothing loops), and none of it runs
+   for visitors who ask for reduced motion: they get the finished layout. */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .button,
+  .pet-card,
+  .audience {
+    transition: none;
+  }
+
+  .button:hover,
+  .audience:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 1.5rem;
+    }
+  }
+
+  @keyframes deal {
+    from {
+      opacity: 0;
+      translate: 0 4rem;
+      rotate: 0deg;
+      scale: 0.9;
+    }
+  }
+
+  @keyframes step {
+    from {
+      opacity: 0;
+      scale: 0.4;
+    }
+
+    40% {
+      opacity: 0.5;
+      scale: 1.15;
+    }
+  }
+
+  .masthead,
+  .hero-copy > * {
+    animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .hero-copy > :nth-child(2) {
+    animation-delay: 120ms;
+  }
+
+  .hero-copy > :nth-child(3) {
+    animation-delay: 240ms;
+  }
+
+  .pet-card {
+    animation: deal 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .pet-card-rabbit {
+    animation-delay: 300ms;
+  }
+
+  .pet-card-cat {
+    animation-delay: 450ms;
+  }
+
+  .pet-card-dog {
+    animation-delay: 600ms;
+  }
+
+  .trail {
+    animation: step 500ms ease-out both;
+  }
+
+  .trail-1 {
+    animation-delay: 900ms;
+  }
+
+  .trail-2 {
+    animation-delay: 1150ms;
+  }
+
+  .trail-3 {
+    animation-delay: 1400ms;
+  }
+
+  .trail-4 {
+    animation-delay: 1650ms;
+  }
+
+  /* Scroll-driven reveal, in browsers that support it; the rest see the
+     content in place. No script needed, so the CSP stays script-free. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
 }
