@@ -9,7 +9,15 @@ import {
 import { Alert, Button, FormField, Input, Spinner } from '@adopt-dont-shop/lib.components';
 import { PartyPopper } from 'lucide-react';
 import { invitationService } from '../services/libraryServices';
+import { planLimitOf } from '../components/plans/plan-catalogue';
 import * as styles from './AcceptInvitation.css';
+
+const acceptErrorMessage = (err: unknown): string => {
+  if (planLimitOf(err) === 'staff_seats') {
+    return 'This rescue has no staff seats left on its plan. Ask the person who invited you to make room, then try again.';
+  }
+  return err instanceof Error ? err.message : 'Failed to accept invitation. Please try again.';
+};
 
 interface AcceptInvitationFormData {
   firstName: string;
@@ -152,9 +160,7 @@ const AcceptInvitation: React.FC = () => {
 
       setSuccess(true);
     } catch (err) {
-      setSubmitError(
-        err instanceof Error ? err.message : 'Failed to accept invitation. Please try again.'
-      );
+      setSubmitError(acceptErrorMessage(err));
     }
   };
 

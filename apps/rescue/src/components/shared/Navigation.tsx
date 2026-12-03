@@ -11,6 +11,7 @@ import {
 import {
   ChartColumnIncreasing,
   ClipboardList,
+  CreditCard,
   House,
   LayoutDashboard,
   Menu,
@@ -86,6 +87,7 @@ const Navigation: React.FC = () => {
           requiresAnyOf: ['reports.read.rescue' as Permission],
         },
         { path: '/settings', label: 'Settings', icon: <Settings size="1em" /> },
+        { path: '/plan', label: 'Plan', icon: <CreditCard size="1em" /> },
         { path: '/user-settings', label: 'My Settings', icon: <User size="1em" /> },
       ],
     },

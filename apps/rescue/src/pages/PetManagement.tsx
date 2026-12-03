@@ -12,6 +12,9 @@ import {
   useFilterParamSetter,
 } from '@adopt-dont-shop/lib.components';
 import { PetListSkeleton } from '../components/skeletons';
+import UpgradePrompt from '../components/plans/UpgradePrompt';
+import { planLimitMessage } from '../components/plans/plan-catalogue';
+import { useRescuePlan } from '../hooks/useRescuePlan';
 import {
   Pet,
   PetStatus,
@@ -68,6 +71,7 @@ const PetManagement: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const rescueId = useMyRescueId();
+  const { petLimitReached } = useRescuePlan();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Filter state is driven by URL search params so refresh/back preserves it.
@@ -167,7 +171,11 @@ const PetManagement: React.FC = () => {
     return err instanceof Error ? err.message : 'Failed to fetch pets';
   })();
   const error = actionError ?? queryErrorMessage;
-  const refreshPets = () => queryClient.invalidateQueries({ queryKey: ['pets'] });
+  const refreshPets = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['pets'] }),
+      queryClient.invalidateQueries({ queryKey: ['rescue', 'plan'] }),
+    ]);
 
   const statusMutation = useMutation({
     mutationFn: ({ petId, status, notes }: { petId: string; status: PetStatus; notes?: string }) =>
@@ -207,7 +215,10 @@ const PetManagement: React.FC = () => {
       await statusMutation.mutateAsync({ petId, status: newStatus, notes });
     } catch (err) {
       console.error('Failed to update pet status:', err);
-      setActionError(err instanceof Error ? err.message : 'Failed to update pet status');
+      setActionError(
+        planLimitMessage(err) ??
+          (err instanceof Error ? err.message : 'Failed to update pet status')
+      );
     }
   };
 
@@ -329,6 +340,13 @@ const PetManagement: React.FC = () => {
             </div>
           }
         />
+
+        {petLimitReached && (
+          <UpgradePrompt title="You have reached your plan's pet limit">
+            You cannot add or re-list pets until you upgrade your plan, or mark a pet as adopted or
+            not available.
+          </UpgradePrompt>
+        )}
 
         {/* Statistics */}
         {stats && (
