@@ -99,7 +99,10 @@ participates in the `gdpr.erasureCompleted` saga. Consumes
 `applications-pets-updated`) and `auth.userProfileChanged` (durable
 `applications-auth-user-profile-changed`), which keep each application's denormalised pet
 type / breed and applicant name / email current for the staff list search (latest event
-wins); an hourly job backfills pet fields the events missed.
+wins); an hourly job backfills pet fields the events missed. The hourly `adoption-check-in-dispatch` job
+publishes `applications.checkInDue` once per post-adoption check-in when it falls due (it stamps
+`sent_at` in the same transaction); service.notifications sends the adopter the in-app
+notification and email.
 
 ## Environment variables consumed
 

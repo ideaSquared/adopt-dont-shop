@@ -100,7 +100,10 @@ Migrations: `src/migrations/001`–`011`.
 `gdpr.erasureCompleted` saga. Consumes a broad set of `applications.*`,
 `auth.*`, `chat.messageCreated`, `pets.*`, and `rescue.*` subjects to translate
 into notifications, plus `gdpr.erasureRequested` (durable
-`gdpr-notifications`).
+`gdpr-notifications`). `applications.checkInDue` becomes the adopter's in-app `follow_up`
+notification linking to `${FRONTEND_URL}/check-ins/:checkInId`, mailed with the check-in
+email template when their preferences allow; it is skipped when service.auth reports the
+account erased or not active.
 
 ## Environment variables consumed
 

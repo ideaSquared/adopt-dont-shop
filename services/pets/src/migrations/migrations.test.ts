@@ -55,6 +55,7 @@ describe('pets migrations', () => {
     '012_create_pet_views.ts',
     '013_seed_breed_reference_data.ts',
     '014_add_pets_max_open_applications.ts',
+    '015_add_pet_deletion_reason.ts',
   ])('%s exports `up` and `down` functions', async filename => {
     const mod = (await import(`./${filename}`)) as {
       up: unknown;
