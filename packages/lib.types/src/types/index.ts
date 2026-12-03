@@ -192,7 +192,9 @@ export type Permission =
   // permission from pets.favoriters.list:any above — "favorites" is a
   // user's own favourited pets; "favoriters" is who favourited a pet).
   | 'pets.favorites.list:any'
-  | 'matching.swipes.read:any';
+  | 'matching.swipes.read:any'
+  // Granted to admin/super_admin (auth migration 043).
+  | 'applications.read:any';
 
 /**
  * User with permissions

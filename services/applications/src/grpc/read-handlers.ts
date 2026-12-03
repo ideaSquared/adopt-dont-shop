@@ -22,8 +22,8 @@
 //     see everything (and may filter by rescue/adopter), rescue staff
 //     are pinned to their own rescue, adopters to their own user id.
 
-import { requirePermission, type Principal } from '@adopt-dont-shop/authz';
-import { APPLICATIONS_VIEW } from '@adopt-dont-shop/lib.types';
+import { hasPermission, requirePermission, type Principal } from '@adopt-dont-shop/authz';
+import { APPLICATIONS_VIEW, APPLICATIONS_VIEW_ANY } from '@adopt-dont-shop/lib.types';
 import {
   ApplicationsV1,
   type GetApplicationRequest,
@@ -135,8 +135,8 @@ export async function listApplications(
   let p = 1;
 
   // Scope the result set to what the principal is allowed to see.
-  const isSuperAdmin = principal.roles.includes('super_admin');
-  if (isSuperAdmin) {
+  // Platform callers (super_admin, applications.read:any) see every rescue.
+  if (hasPermission(principal, APPLICATIONS_VIEW_ANY)) {
     if (req.rescueIdFilter !== undefined && req.rescueIdFilter !== '') {
       where.push(`rescue_id = $${p++}`);
       params.push(req.rescueIdFilter);

@@ -16,8 +16,8 @@
 // statuses with no rows); the gateway collapses them to the SPA's
 // 4-state shape.
 
-import { requirePermission, type Principal } from '@adopt-dont-shop/authz';
-import { APPLICATIONS_VIEW } from '@adopt-dont-shop/lib.types';
+import { hasPermission, requirePermission, type Principal } from '@adopt-dont-shop/authz';
+import { APPLICATIONS_VIEW, APPLICATIONS_VIEW_ANY } from '@adopt-dont-shop/lib.types';
 import type { GetStatsRequest, GetStatsResponse } from '@adopt-dont-shop/proto';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
@@ -45,8 +45,8 @@ export async function getStats(
 
   // Scope the counted set to what the principal is allowed to see —
   // identical to listApplications.
-  const isSuperAdmin = principal.roles.includes('super_admin');
-  if (isSuperAdmin) {
+  // Platform callers (super_admin, applications.read:any) see every rescue.
+  if (hasPermission(principal, APPLICATIONS_VIEW_ANY)) {
     if (req.rescueIdFilter !== undefined && req.rescueIdFilter !== '') {
       where.push(`rescue_id = $${p++}`);
       params.push(req.rescueIdFilter);

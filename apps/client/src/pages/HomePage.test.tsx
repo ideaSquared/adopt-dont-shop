@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
-import { render, screen } from '@/test-utils/render';
+import { render, screen, within } from '@/test-utils/render';
 
 const getFeaturedPetsMock = vi.fn();
 const getRecentPetsMock = vi.fn();
@@ -50,6 +50,42 @@ describe('HomePage hero', () => {
 
     expect(screen.getByTestId('swipe-hero')).toBeInTheDocument();
     expect(screen.queryByText('Find Your Next Companion')).not.toBeInTheDocument();
+  });
+});
+
+describe('HomePage story sections', () => {
+  beforeEach(() => {
+    getFeaturedPetsMock.mockResolvedValue([]);
+    getRecentPetsMock.mockResolvedValue([]);
+  });
+
+  it('explains adoption as three ordered steps', () => {
+    render(<HomePage />);
+
+    const section = screen.getByRole('region', { name: /how adoption works/i });
+    const steps = within(section).getAllByRole('listitem');
+
+    expect(steps).toHaveLength(3);
+    expect(within(steps[0]).getByRole('heading', { name: /discover/i })).toBeInTheDocument();
+    expect(
+      within(steps[1]).getByRole('heading', { name: /talk to the rescue/i })
+    ).toBeInTheDocument();
+    expect(within(steps[2]).getByRole('heading', { name: /apply/i })).toBeInTheDocument();
+  });
+
+  it('gives the reasons to adopt', () => {
+    render(<HomePage />);
+
+    const section = screen.getByRole('region', { name: /why adopt/i });
+
+    expect(within(section).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(section).getByRole('heading', { name: /a second chance/i })).toBeInTheDocument();
+  });
+
+  it('invites a signed-out visitor to create an account', () => {
+    render(<HomePage />);
+
+    expect(screen.getByRole('link', { name: /get started/i })).toHaveAttribute('href', '/register');
   });
 });
 
