@@ -73,6 +73,12 @@ import {
   validateCreatePetsRequest,
   validateDeletePetsRequest,
 } from './demo-pets.js';
+import {
+  createDemoVolume,
+  deleteDemoVolume,
+  validateCreateVolumeRequest,
+  validateDeleteVolumeRequest,
+} from './demo-volume.js';
 
 // The explicit allow-list of RPCs service.ops will invoke. Keys are
 // '<service>.<Method>' where <service> is the proto package segment
@@ -501,6 +507,43 @@ export const REGISTRY: Readonly<Record<string, RegistryEntry>> = {
     local: deleteDemoKit,
     summary: 'Remove a demo kit: deactivate its accounts and remove its rescue and pets.',
     warnings: ['Refuses accounts and rescues not made by `pnpm ops demo` commands.'],
+  },
+  'demo.CreateVolume': {
+    kind: 'write',
+    permissions: [ADMIN_USERS_UPDATE, ADMIN_SECURITY_MANAGE, PETS_CREATE, PETS_MANAGE_ANY],
+    // preview-only: it chains writes across auth, rescue and pets, which no
+    // single transaction can roll back. The preview shows the plan only.
+    dryRun: 'preview-only',
+    envs: ['dev', 'staging'],
+    validate: validateCreateVolumeRequest,
+    local: createDemoVolume,
+    // The first rescue's generated example.com owner login only, to keep the
+    // result small: the tester needs both to sign in, neither is a real
+    // person's data.
+    revealOnExecute: ['ownerEmail', 'ownerPassword'],
+    summary: 'Create many verified demo rescues, each with many varied sample pets.',
+    warnings: [
+      'Creates up to 10 rescues and 250 pets, one call at a time. Remove them with `pnpm ops demo delete-volume <rescueIds>`.',
+      'Only the first rescue owner login is shown, once, in the result. It is not stored by service.ops.',
+    ],
+  },
+  'demo.DeleteVolume': {
+    kind: 'write',
+    permissions: [
+      ADMIN_SECURITY_MANAGE,
+      ADMIN_USERS_READ,
+      PETS_VIEW,
+      PETS_DELETE,
+      PETS_MANAGE_ANY,
+      ADMIN_USERS_DEACTIVATE,
+    ],
+    dryRun: 'preview-only',
+    envs: ['dev', 'staging'],
+    validate: validateDeleteVolumeRequest,
+    local: deleteDemoVolume,
+    summary:
+      'Remove demo rescues made by `demo create-volume`: their pets, rescues and owner logins.',
+    warnings: ['Refuses rescues not made by a `pnpm ops demo` command.'],
   },
   'demo.CreateStaff': {
     kind: 'write',

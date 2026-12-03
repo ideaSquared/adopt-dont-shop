@@ -66,6 +66,15 @@ service DemoService {
   // generated demo address.
   rpc DeleteKit(DeleteKitRequest) returns (DeleteKitResponse);
 
+  // Create several verified rescues, each with many varied sample pets, to
+  // test pagination, search and performance. Only the first rescue's owner
+  // login is returned (once), to keep the result small.
+  rpc CreateVolume(CreateVolumeRequest) returns (CreateVolumeResponse);
+
+  // Remove rescues made by CreateVolume, one at a time, as DeleteRescue does.
+  // Refuses any rescue that is not a demo rescue.
+  rpc DeleteVolume(DeleteVolumeRequest) returns (DeleteVolumeResponse);
+
   // Create one verified, active admin or moderator login, with nothing else
   // made around it. The generated password is returned once.
   rpc CreateStaff(CreateStaffRequest) returns (CreateStaffResponse);
@@ -296,6 +305,38 @@ message DeleteKitResponse {
   string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   repeated string deleted_pet_ids = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   repeated string deactivated_user_ids = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message CreateVolumeRequest {
+  // Rescues to create, 1 to 10. Defaults to 3.
+  optional uint32 rescue_count = 1;
+  // Sample pets in each rescue, 1 to 25. Defaults to 20.
+  optional uint32 pets_per_rescue = 2;
+}
+
+message CreateVolumeResponse {
+  // Every rescue's id, comma-separated, so one value feeds delete-volume.
+  string rescue_ids = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  uint32 rescue_count = 2;
+  uint32 pet_count = 3;
+  // The first rescue's owner login only. A generated demo-<id>@example.com
+  // address, not a real person's; service.ops shows both once, in the execute
+  // result only.
+  string owner_email = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  string owner_password = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  // Where to sign in and the delete-volume command that removes it all.
+  string next_steps = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+}
+
+message DeleteVolumeRequest {
+  // The rescues CreateVolume made, 1 to 10.
+  repeated string rescue_ids = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message DeleteVolumeResponse {
+  repeated string rescue_ids = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  uint32 deleted_pet_count = 2;
+  uint32 deactivated_user_count = 3;
 }
 
 message LatestEmailRequest {

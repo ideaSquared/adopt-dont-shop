@@ -142,6 +142,21 @@ make. `create-pets` adds 1 to 25 (default 5) available sample pets, tagged `demo
 verified rescue; `delete-pets` deletes only the pets in that rescue carrying the `demo` tag. All
 four are refused in prod.
 
+```bash
+pnpm ops demo create-volume -e staging --rescue-count 5 --pets-per-rescue 25   # preview, then confirm
+pnpm ops demo delete-volume <rescueId>,<rescueId>,... -e staging
+```
+
+`create-volume` is for testing pagination, search and performance. It makes 1 to 10 (default 3)
+verified rescues, each with 1 to 25 (default 20) `demo`-tagged pets whose type, size, gender, age and
+name are varied so filters and search have a spread. Rescues and pets are created one call at a time,
+so the maximum (10 rescues, 250 pets) is slow but stays inside the CLI's 60 second request timeout. Only
+the first rescue's owner login is printed (once); the result lists every `rescueIds` value
+comma-separated, plus the counts, and the exact `delete-volume` command. If a step fails, the error
+names the rescues already finished and the one in progress. `delete-volume` removes each rescue as
+`delete-rescue` does and refuses any rescue the `demo` commands did not make; if it stops part-way, it
+names what was already removed. Both are refused in prod.
+
 `create-adopter` makes a verified, active adopter (generated `demo-…@example.com` login, password
 printed once) that can sign in to the client app straight away. `delete-adopter` deactivates it
 (there is no user soft-delete RPC) and refuses any account without a demo address.
