@@ -1008,9 +1008,69 @@ describe('DELETE /api/v1/pets/:id', () => {
       expect(res.json()).toMatchObject({ success: true });
       const [req] = deleteMock.mock.calls[0];
       expect(req.petId).toBe('pet-1');
+      expect(req.reason).toBeUndefined();
     } finally {
       await app.close();
     }
+  });
+
+  describe('deletion reason', () => {
+    const deleteWith = async (payload: Record<string, unknown>) => {
+      const { client, deleteMock } = makeClient();
+      const app = await makeApp(client);
+      deleteMock.mockResolvedValue({ deleted: true });
+      try {
+        const res = await app.inject({ method: 'DELETE', url: '/api/v1/pets/pet-1', payload });
+        return { res, deleteMock };
+      } finally {
+        await app.close();
+      }
+    };
+
+    it('forwards the reason to the pets service, trimmed', async () => {
+      const { res, deleteMock } = await deleteWith({ reason: '  Rehomed privately  ' });
+
+      expect(res.statusCode).toBe(200);
+      const [req] = deleteMock.mock.calls[0];
+      expect(req).toMatchObject({ petId: 'pet-1', reason: 'Rehomed privately' });
+    });
+
+    it('sends no reason when the body has none', async () => {
+      const { res, deleteMock } = await deleteWith({});
+
+      expect(res.statusCode).toBe(200);
+      expect(deleteMock.mock.calls[0][0].reason).toBeUndefined();
+    });
+
+    it('sends no reason when the reason is blank', async () => {
+      const { res, deleteMock } = await deleteWith({ reason: '   ' });
+
+      expect(res.statusCode).toBe(200);
+      expect(deleteMock.mock.calls[0][0].reason).toBeUndefined();
+    });
+
+    it('accepts 500 characters once surrounding whitespace is trimmed', async () => {
+      const reason = 'a'.repeat(500);
+      const { res, deleteMock } = await deleteWith({ reason: `  ${reason}  ` });
+
+      expect(res.statusCode).toBe(200);
+      expect(deleteMock.mock.calls[0][0].reason).toBe(reason);
+    });
+
+    it('rejects a reason over 500 characters with 400 and deletes nothing', async () => {
+      const { res, deleteMock } = await deleteWith({ reason: 'a'.repeat(501) });
+
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toMatchObject({ success: false });
+      expect(deleteMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects a reason that is not a string with 400', async () => {
+      const { res, deleteMock } = await deleteWith({ reason: 42 });
+
+      expect(res.statusCode).toBe(400);
+      expect(deleteMock).not.toHaveBeenCalled();
+    });
   });
 });
 

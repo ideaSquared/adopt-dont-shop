@@ -194,6 +194,15 @@ A scheduled, cross-instance-claimed job in `services/applications/src/jobs/appli
 | ----------------------------------------- | -------- | ---------------------------------------------------------------------------------------------- |
 | `APPLICATION_WAITLIST_INVITE_INTERVAL_MS` | `300000` | `services/applications/src/config.ts`. How often the job expires invites and fills slots (5m). |
 
+## Post-adoption check-in dispatch (#1907, `services/applications/src/config.ts`)
+
+A scheduled, cross-instance-claimed job in `services/applications/src/jobs/adoption-check-in-dispatch.ts` finds post-adoption check-ins whose due date has passed (rows created by MarkAdopted for rescues with check-ins on), stamps `sent_at` so each is sent only once, and publishes one `applications.checkInDue` event per check-in. `services/notifications` turns it into the adopter's in-app `follow_up` notification and, when their preferences allow, the check-in email; it sends nothing to an erased or inactive account. When each check-in falls due is the rescue's setting, not an env knob.
+
+| Variable                                 | Default   | Notes                                                                                          |
+| ---------------------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
+| `ADOPTION_CHECK_IN_DISPATCH_INTERVAL_MS` | `3600000` | `services/applications/src/config.ts`. How often the job looks for due, unsent check-ins (1h). |
+| `ADOPTION_CHECK_IN_DISPATCH_BATCH_SIZE`  | `200`     | `services/applications/src/config.ts`. Max check-ins sent per transaction.                     |
+
 ## Weekly digest email (ADS-1270, `services/notifications/src/config.ts`)
 
 A scheduled, cross-instance-claimed job (`services/notifications/src/jobs/weekly-digest.ts`, registered on the shared `@adopt-dont-shop/scheduler` in `index.ts`) emails each consented user a summary of their still-available favourited pets and in-progress applications. Cadence and consent are product decisions, not env knobs — only the on/off switch is configurable:

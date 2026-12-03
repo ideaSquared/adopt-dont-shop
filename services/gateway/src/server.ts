@@ -105,6 +105,7 @@ import { registerTestTokenPeekRoutes } from './routes/test-token-peek.js';
 import { registerUploadsRoutes } from './routes/uploads.js';
 import { registerUsersRoutes } from './routes/users.js';
 import { type ServiceLogger, LOG_FIELDS } from './logger.js';
+import { publishOptionalBodies } from './openapi-optional-body.js';
 
 // ADS-1378: Content-Security-Policy directives, in Helmet's camelCase form.
 // Mirrors the API-host policy in deploy/gateway/nginx.conf — see the helmet
@@ -476,6 +477,8 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
       },
       security: [{ bearerAuth: [] }],
     },
+    transformObject: doc =>
+      'openapiObject' in doc ? publishOptionalBodies(doc.openapiObject) : doc.swaggerObject,
   });
   await server.register(swaggerUi, {
     routePrefix: '/docs',

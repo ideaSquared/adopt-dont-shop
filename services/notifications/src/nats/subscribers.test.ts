@@ -2,13 +2,14 @@ import type { NatsConnection } from 'nats';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { UserId } from '@adopt-dont-shop/lib.types';
-import { NotificationsV1 } from '@adopt-dont-shop/proto';
+import { AuthV1, NotificationsV1 } from '@adopt-dont-shop/proto';
 
 import { createNotification } from '../grpc/handlers.js';
 
 import {
   buildApplicationAdoptedCreate,
   buildApplicationApprovedCreate,
+  buildApplicationCheckInDueCreate,
   buildApplicationHomeVisitCompletedCreate,
   buildApplicationHomeVisitScheduledCreate,
   buildApplicationRejectedCreate,
@@ -214,6 +215,45 @@ describe('event → CreateNotificationRequest translation', () => {
       const req = buildApplicationWaitlistInvitedCreate(event, null, 'http://localhost:3000');
 
       expect(req.title).toBe('A spot opened for a pet you are waiting for');
+    });
+  });
+
+  describe('buildApplicationCheckInDueCreate', () => {
+    const event = {
+      checkInId: 'ci-1',
+      applicationId: 'app-1',
+      adopterId: 'usr-a' as UserId,
+      rescueId: 'res-1',
+      petId: 'pet-1',
+      offsetDays: 21,
+      dueAt: '2026-12-01T09:00:00Z',
+    };
+
+    it('targets the adopter with an in-app follow_up notification linking to the check-in page', () => {
+      const req = buildApplicationCheckInDueCreate(event, 'Rex', 'http://localhost:3000/');
+
+      expect(req.userId).toBe('usr-a');
+      expect(req.type).toBe(NotificationsV1.NotificationType.NOTIFICATION_TYPE_FOLLOW_UP);
+      expect(req.channel).toBe(NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP);
+      expect(req.title).toBe('How is Rex settling in?');
+      expect(req.relatedEntityType).toBe(
+        NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_ADOPTION
+      );
+      expect(req.relatedEntityId).toBe('app-1');
+      expect(JSON.parse(req.dataJson)).toEqual({
+        checkInId: 'ci-1',
+        applicationId: 'app-1',
+        petId: 'pet-1',
+        rescueId: 'res-1',
+        offsetDays: 21,
+        actionUrl: 'http://localhost:3000/check-ins/ci-1',
+      });
+    });
+
+    it('falls back to a generic pet description when the pet name is unknown', () => {
+      const req = buildApplicationCheckInDueCreate(event, null, 'http://localhost:3000');
+
+      expect(req.title).toBe('How is your new pet settling in?');
     });
   });
 
@@ -611,7 +651,7 @@ describe('registerSubscribers', () => {
     const subs = registerSubscribers({ nats, deps, logger });
     await flush();
 
-    expect(subs).toHaveLength(21);
+    expect(subs).toHaveLength(22);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toEqual([
       'applications.submitted',
@@ -631,6 +671,7 @@ describe('registerSubscribers', () => {
       'rescue.rejected',
       'applications.staffNudgeDue',
       'applications.waitlistInvited',
+      'applications.checkInDue',
       'rescue.recruitmentApplicationSubmitted',
       'rescue.recruitmentApplicationDecided',
       'rescue.staffInvitationCancelled',
@@ -655,7 +696,7 @@ describe('registerSubscribers', () => {
     });
     await flush();
 
-    expect(subs).toHaveLength(26);
+    expect(subs).toHaveLength(27);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toContain('auth.userRegistered');
     expect(subjects).toContain('auth.passwordResetRequested');
@@ -1294,5 +1335,239 @@ describe('applications.waitlistInvited subscriber', () => {
     await flush();
 
     expect(mockedCreate).not.toHaveBeenCalled();
+  });
+});
+
+describe('applications.checkInDue subscriber', () => {
+  const mockedCreate = vi.mocked(createNotification);
+
+  const deps = {
+    pool: {},
+    nats: {} as NatsConnection,
+  } as unknown as Parameters<typeof registerSubscribers>[0]['deps'];
+
+  const logger = {
+    info: () => undefined,
+    error: () => undefined,
+    warn: () => undefined,
+    debug: () => undefined,
+    silly: () => undefined,
+  } as unknown as Parameters<typeof registerSubscribers>[0]['logger'];
+
+  const flush = async (): Promise<void> => {
+    for (let i = 0; i < 20; i++) {
+      await new Promise(r => setImmediate(r));
+    }
+  };
+
+  const encoder = new TextEncoder();
+
+  // Replays the given envelopes on the checkInDue durable only.
+  const makeNats = (envelopes: unknown[]): NatsConnection => {
+    const jsm = { consumers: { add: vi.fn(async (_s: string, cfg: unknown) => cfg) } };
+    const js = {
+      consumers: {
+        get: vi.fn(async (_s: string, durable: string) => ({
+          consume: vi.fn(async () => {
+            const msgs =
+              durable === 'notifications-workers-applications-checkInDue' ? envelopes : [];
+            return {
+              async *[Symbol.asyncIterator]() {
+                for (const data of msgs) {
+                  yield {
+                    subject: 'applications.checkInDue',
+                    data: encoder.encode(JSON.stringify(data)),
+                    ack: vi.fn(),
+                    nak: vi.fn(),
+                    term: vi.fn(),
+                  };
+                }
+              },
+              close: vi.fn(),
+            };
+          }),
+        })),
+      },
+    };
+    return {
+      jetstreamManager: vi.fn(async () => jsm),
+      jetstream: vi.fn(() => js),
+    } as unknown as NatsConnection;
+  };
+
+  const envelope = (id: string, payload: Record<string, unknown> = {}) => ({
+    id,
+    occurredAt: '2026-12-01T10:00:00Z',
+    payload: {
+      checkInId: 'ci-1',
+      applicationId: 'app-1',
+      adopterId: 'usr-a',
+      rescueId: 'res-1',
+      petId: 'pet-1',
+      offsetDays: 3,
+      dueAt: '2026-12-01T09:00:00Z',
+      ...payload,
+    },
+  });
+
+  const petsClient = {
+    listFavoriters: vi.fn(async () => []),
+    listFavoritesForUser: vi.fn(async () => []),
+    getPetName: vi.fn(async () => 'Rex'),
+    close: vi.fn(),
+  };
+
+  const authClientWithStatus = (status: AuthV1.UserStatus) => ({
+    adminGetUser: vi.fn(async () => ({
+      user: { userId: 'usr-a', email: 'adopter@example.com', status } as AuthV1.User,
+    })),
+  });
+
+  const grpcError = (code: number) => Object.assign(new Error('grpc error'), { code });
+
+  beforeEach(() => {
+    mockedCreate.mockClear();
+  });
+
+  it('creates one in-app follow_up notification for an active adopter, deduped on the event id', async () => {
+    const authClient = authClientWithStatus(AuthV1.UserStatus.USER_STATUS_ACTIVE);
+    registerSubscribers({
+      nats: makeNats([envelope('applications.checkInDue.ci-1')]),
+      deps,
+      logger,
+      petsClient,
+      authClient,
+      frontendUrl: 'http://localhost:3000',
+    });
+    await flush();
+
+    expect(authClient.adminGetUser).toHaveBeenCalledWith({ userId: 'usr-a' });
+    expect(mockedCreate).toHaveBeenCalledTimes(1);
+    const [, , req, opts] = mockedCreate.mock.calls[0];
+    expect(req.userId).toBe('usr-a');
+    expect(req.type).toBe(NotificationsV1.NotificationType.NOTIFICATION_TYPE_FOLLOW_UP);
+    expect(req.title).toBe('How is Rex settling in?');
+    expect(JSON.parse(req.dataJson)).toMatchObject({
+      actionUrl: 'http://localhost:3000/check-ins/ci-1',
+    });
+    expect(opts?.dedup).toEqual({
+      consumer: 'applications.checkInDue',
+      eventId: 'applications.checkInDue.ci-1',
+    });
+  });
+
+  it('uses the same dedup claim for a redelivered event so the adopter is notified once', async () => {
+    registerSubscribers({
+      nats: makeNats([envelope('evt-c'), envelope('evt-c')]),
+      deps,
+      logger,
+      petsClient,
+      authClient: authClientWithStatus(AuthV1.UserStatus.USER_STATUS_ACTIVE),
+      frontendUrl: 'http://localhost:3000',
+    });
+    await flush();
+
+    expect(mockedCreate.mock.calls.map(c => c[3]?.dedup)).toEqual([
+      { consumer: 'applications.checkInDue', eventId: 'evt-c' },
+      { consumer: 'applications.checkInDue', eventId: 'evt-c' },
+    ]);
+  });
+
+  it.each([
+    ['deactivated (withdrawn)', AuthV1.UserStatus.USER_STATUS_DEACTIVATED],
+    ['suspended', AuthV1.UserStatus.USER_STATUS_SUSPENDED],
+    ['inactive', AuthV1.UserStatus.USER_STATUS_INACTIVE],
+  ])('sends nothing to an adopter whose account is %s', async (_label, status) => {
+    registerSubscribers({
+      nats: makeNats([envelope('evt-c')]),
+      deps,
+      logger,
+      petsClient,
+      authClient: authClientWithStatus(status),
+      frontendUrl: 'http://localhost:3000',
+    });
+    await flush();
+
+    expect(mockedCreate).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing to an erased adopter (auth reports NOT_FOUND)', async () => {
+    const error = vi.fn();
+    registerSubscribers({
+      nats: makeNats([envelope('evt-c')]),
+      deps,
+      logger: { ...logger, error } as typeof logger,
+      petsClient,
+      authClient: {
+        adminGetUser: vi.fn(async () => {
+          throw grpcError(5); // NOT_FOUND
+        }),
+      },
+      frontendUrl: 'http://localhost:3000',
+    });
+    await flush();
+
+    expect(mockedCreate).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed account lookup via onError without notifying, so the event is retried', async () => {
+    const error = vi.fn();
+    registerSubscribers({
+      nats: makeNats([envelope('evt-c')]),
+      deps,
+      logger: { ...logger, error } as typeof logger,
+      petsClient,
+      authClient: {
+        adminGetUser: vi.fn(async () => {
+          throw grpcError(14); // UNAVAILABLE
+        }),
+      },
+      frontendUrl: 'http://localhost:3000',
+    });
+    await flush();
+
+    expect(mockedCreate).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith(
+      'subscriber handler failed',
+      { subject: 'applications.checkInDue' },
+      expect.any(Error)
+    );
+  });
+
+  it('sends nothing when it cannot check the account (no auth client) or build the link (no FRONTEND_URL)', async () => {
+    registerSubscribers({
+      nats: makeNats([envelope('evt-1')]),
+      deps,
+      logger,
+      petsClient,
+      frontendUrl: 'http://localhost:3000',
+    });
+    registerSubscribers({
+      nats: makeNats([envelope('evt-2')]),
+      deps,
+      logger,
+      petsClient,
+      authClient: authClientWithStatus(AuthV1.UserStatus.USER_STATUS_ACTIVE),
+    });
+    await flush();
+
+    expect(mockedCreate).not.toHaveBeenCalled();
+  });
+
+  it('rejects a payload without a check-in or adopter id via onError without notifying', async () => {
+    const error = vi.fn();
+    registerSubscribers({
+      nats: makeNats([envelope('evt-1', { checkInId: '' }), envelope('evt-2', { adopterId: '' })]),
+      deps,
+      logger: { ...logger, error } as typeof logger,
+      petsClient,
+      authClient: authClientWithStatus(AuthV1.UserStatus.USER_STATUS_ACTIVE),
+      frontendUrl: 'http://localhost:3000',
+    });
+    await flush();
+
+    expect(mockedCreate).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(2);
   });
 });

@@ -65,6 +65,15 @@ export type ApplicationsConfig = {
   applicationWaitlistInvites: {
     intervalMs: number;
   };
+  // Post-adoption check-in dispatch (#1907) — see
+  // src/jobs/adoption-check-in-dispatch.ts and migration 018. When each
+  // check-in is due is the rescue's setting; these only control how the job runs.
+  adoptionCheckInDispatch: {
+    // How often the job looks for due, unsent check-ins.
+    intervalMs: number;
+    // Max check-ins sent per transaction.
+    batchSize: number;
+  };
 };
 
 const DEFAULT_PORT = 5005;
@@ -79,6 +88,8 @@ const DEFAULT_APPLICATION_STAFF_NUDGE_INTERVAL_MS = 60 * 60 * 1000;
 const DEFAULT_APPLICATION_STAFF_NUDGE_INACTIVITY_DAYS = 3;
 const DEFAULT_APPLICATION_STAFF_NUDGE_BATCH_SIZE = 200;
 const DEFAULT_APPLICATION_WAITLIST_INVITE_INTERVAL_MS = 5 * 60 * 1000;
+const DEFAULT_ADOPTION_CHECK_IN_DISPATCH_INTERVAL_MS = 60 * 60 * 1000;
+const DEFAULT_ADOPTION_CHECK_IN_DISPATCH_BATCH_SIZE = 200;
 
 export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ApplicationsConfig => {
   const port = parsePort(env.APPLICATIONS_PORT, DEFAULT_PORT, 'APPLICATIONS_PORT');
@@ -123,6 +134,17 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ApplicationsCo
     'APPLICATION_WAITLIST_INVITE_INTERVAL_MS'
   );
 
+  const adoptionCheckInDispatchIntervalMs = parsePort(
+    env.ADOPTION_CHECK_IN_DISPATCH_INTERVAL_MS,
+    DEFAULT_ADOPTION_CHECK_IN_DISPATCH_INTERVAL_MS,
+    'ADOPTION_CHECK_IN_DISPATCH_INTERVAL_MS'
+  );
+  const adoptionCheckInDispatchBatchSize = parsePort(
+    env.ADOPTION_CHECK_IN_DISPATCH_BATCH_SIZE,
+    DEFAULT_ADOPTION_CHECK_IN_DISPATCH_BATCH_SIZE,
+    'ADOPTION_CHECK_IN_DISPATCH_BATCH_SIZE'
+  );
+
   return {
     port,
     grpcPort,
@@ -143,6 +165,10 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ApplicationsCo
     },
     applicationWaitlistInvites: {
       intervalMs: applicationWaitlistInviteIntervalMs,
+    },
+    adoptionCheckInDispatch: {
+      intervalMs: adoptionCheckInDispatchIntervalMs,
+      batchSize: adoptionCheckInDispatchBatchSize,
     },
   };
 };

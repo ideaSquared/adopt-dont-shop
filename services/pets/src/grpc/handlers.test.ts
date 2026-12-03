@@ -1771,9 +1771,77 @@ describe('deletePet', () => {
       actorUserId: STAFF.userId,
       action: 'delete',
       outcome: 'success',
-      payload: { rescueId: RESCUE_ID },
+      payload: { rescueId: RESCUE_ID, reason: null },
     });
     expect(first.id).not.toBe(second.id);
+  });
+
+  describe('deletion reason', () => {
+    const deleteUpdate = () => {
+      const call = mocks.clientMock.query.mock.calls.find(([sql]) =>
+        /deleted_at = now\(\)/.test(String(sql))
+      );
+      return { sql: String(call?.[0]), params: call?.[1] as unknown[] };
+    };
+
+    beforeEach(() => {
+      mocks.poolMock.query.mockResolvedValue({ rows: [petRow()] });
+      mocks.clientMock.query.mockResolvedValue({ rows: [] });
+    });
+
+    it('stores the reason on the pet row and in the audit event', async () => {
+      await deletePet(mocks.deps, STAFF, { petId: 'pet-1', reason: 'Rehomed privately' });
+
+      const { sql, params } = deleteUpdate();
+      expect(sql).toMatch(/deletion_reason = \$\d/);
+      expect(params).toContain('Rehomed privately');
+      const [audit] = publishedOn(mocks, 'pets.actionTaken');
+      expect(audit.payload).toMatchObject({
+        payload: { rescueId: RESCUE_ID, reason: 'Rehomed privately' },
+      });
+    });
+
+    it('trims surrounding whitespace from the reason', async () => {
+      await deletePet(mocks.deps, STAFF, { petId: 'pet-1', reason: '  Duplicate listing \n' });
+
+      expect(deleteUpdate().params).toContain('Duplicate listing');
+      const [audit] = publishedOn(mocks, 'pets.actionTaken');
+      expect(audit.payload).toMatchObject({ payload: { reason: 'Duplicate listing' } });
+    });
+
+    it('records no reason when none is given', async () => {
+      await deletePet(mocks.deps, STAFF, { petId: 'pet-1' });
+
+      const [, reasonParam] = deleteUpdate().params;
+      expect(reasonParam).toBeNull();
+      const [audit] = publishedOn(mocks, 'pets.actionTaken');
+      expect(audit.payload).toMatchObject({ payload: { rescueId: RESCUE_ID, reason: null } });
+    });
+
+    it('treats a blank reason as no reason', async () => {
+      await deletePet(mocks.deps, STAFF, { petId: 'pet-1', reason: '   ' });
+
+      const [, reasonParam] = deleteUpdate().params;
+      expect(reasonParam).toBeNull();
+      const [audit] = publishedOn(mocks, 'pets.actionTaken');
+      expect(audit.payload).toMatchObject({ payload: { reason: null } });
+    });
+
+    it('accepts a reason of exactly 500 characters', async () => {
+      const reason = 'a'.repeat(500);
+      await deletePet(mocks.deps, STAFF, { petId: 'pet-1', reason });
+
+      expect(deleteUpdate().params).toContain(reason);
+    });
+
+    it('rejects a reason over 500 characters without deleting or auditing', async () => {
+      await expect(
+        deletePet(mocks.deps, STAFF, { petId: 'pet-1', reason: 'a'.repeat(501) })
+      ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+
+      expect(mocks.clientMock.query).not.toHaveBeenCalled();
+      expect(mocks.natsMock.publish).not.toHaveBeenCalled();
+    });
   });
 
   it('does not audit when the transaction rolls back', async () => {

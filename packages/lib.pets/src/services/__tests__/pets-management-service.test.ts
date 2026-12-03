@@ -346,10 +346,13 @@ describe('PetManagementService', () => {
       available: 4,
       pending: 2,
       adopted: 3,
-      onHold: 1,
-      byType: { dog: 6, cat: 4 },
-      byStatus: { available: 4 },
-      avgTimeToAdoption: 21,
+      foster: 0,
+      medicalHold: 1,
+      behavioralHold: 0,
+      notAvailable: 0,
+      deceased: 0,
+      monthlyAdoptions: 2,
+      averageDaysToAdoption: 21,
     };
 
     it('fetches statistics for a rescue via query param', async () => {

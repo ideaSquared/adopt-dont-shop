@@ -24,12 +24,14 @@
 // notification rows. For now the canonical handler's INSERT generates
 // a fresh notification_id per call.
 
+import { status as GrpcStatus } from '@grpc/grpc-js';
 import type { NatsConnection } from 'nats';
 
 import { subscribe, type SubscriptionHandle } from '@adopt-dont-shop/events';
 
-import { NotificationsV1, type CreateNotificationRequest } from '@adopt-dont-shop/proto';
+import { AuthV1, NotificationsV1, type CreateNotificationRequest } from '@adopt-dont-shop/proto';
 
+import type { AuthUserClient } from '../grpc/auth-client.js';
 import { createNotification, type HandlerDeps } from '../grpc/handlers.js';
 import type { PetsFavoritersClient } from '../grpc/pets-client.js';
 import type { RescueStaffClient } from '../grpc/rescue-client.js';
@@ -37,6 +39,7 @@ import type { RescueStaffClient } from '../grpc/rescue-client.js';
 import type {
   ApplicationAdoptedEvent,
   ApplicationApprovedEvent,
+  ApplicationCheckInDueEvent,
   ApplicationHomeVisitCompletedEvent,
   ApplicationHomeVisitScheduledEvent,
   ApplicationRejectedEvent,
@@ -71,6 +74,10 @@ export type RegisterSubscribersOptions = {
   // authGrpcUrl. The wire path stays subscribed either way.
   petsClient?: PetsFavoritersClient;
   rescueClient?: RescueStaffClient;
+  // Reads the recipient's account state. Required by the applications.checkInDue
+  // subscriber, which sends nothing when it cannot confirm the adopter's account
+  // is still active.
+  authClient?: AuthUserClient;
   // Client app origin (FRONTEND_URL) for links in notifications and their
   // emails. Required by the applications.waitlistInvited subscriber.
   frontendUrl?: string;
@@ -149,7 +156,7 @@ const defineRoute = <TPayload>(
 // the module is fully initialised, so its forward reference is safe.
 
 export const registerSubscribers = (opts: RegisterSubscribersOptions): SubscriptionHandle[] => {
-  const { nats, deps, logger, petsClient, rescueClient, frontendUrl, authEmail } = opts;
+  const { nats, deps, logger, petsClient, rescueClient, authClient, frontendUrl, authEmail } = opts;
 
   const onError = (err: unknown, ctx: { subject: string }): void => {
     logger.error('subscriber handler failed', { subject: ctx.subject }, err);
@@ -403,6 +410,50 @@ export const registerSubscribers = (opts: RegisterSubscribersOptions): Subscript
           SYSTEM_PRINCIPAL,
           buildApplicationWaitlistInvitedCreate(payload, petName ?? null, frontendUrl),
           dedupFor('applications.waitlistInvited', meta)
+        );
+      }
+    )
+  );
+
+  // applications.checkInDue — a post-adoption check-in fell due (#1907). The
+  // adopter gets an in-app follow_up notification linking to the check-in
+  // page; follow_up is email-worthy, so the email channel adapter also mails
+  // it when their preferences allow. Nothing is sent to an adopter whose
+  // account is gone (erased) or no longer active (deactivated, suspended or
+  // withdrawn): without an auth client to check that, the event is skipped.
+  // Redelivery is a no-op via the subject-scoped dedup claim.
+  subscriptions.push(
+    subscribe<ApplicationCheckInDueEvent>(
+      nats,
+      {
+        subject: 'applications.checkInDue',
+        durable: durableFor('applications.checkInDue'),
+        onError,
+      },
+      async (payload, meta) => {
+        if (!payload.checkInId || !payload.adopterId || !payload.applicationId) {
+          throw new Error('applications.checkInDue: malformed payload');
+        }
+        if (!frontendUrl || !authClient) {
+          logger.warn('applications.checkInDue skipped — FRONTEND_URL or AUTH_GRPC_URL missing', {
+            applicationId: payload.applicationId,
+          });
+          return;
+        }
+        if (!(await isActiveAccount(authClient, payload.adopterId))) {
+          logger.info('applications.checkInDue skipped — adopter account not active', {
+            applicationId: payload.applicationId,
+          });
+          return;
+        }
+        const petName = payload.petId
+          ? await petsClient?.getPetName(payload.petId).catch(() => null)
+          : null;
+        await createNotification(
+          deps,
+          SYSTEM_PRINCIPAL,
+          buildApplicationCheckInDueCreate(payload, petName ?? null, frontendUrl),
+          dedupFor('applications.checkInDue', meta)
         );
       }
     )
@@ -770,6 +821,54 @@ export const buildApplicationWaitlistInvitedCreate = (
     relatedEntityType:
       NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_PET,
     relatedEntityId: event.petId,
+  };
+};
+
+// Whether a user's account exists and is active. An erased account is
+// NOT_FOUND; any other lookup failure throws so JetStream redelivers.
+const isActiveAccount = async (authClient: AuthUserClient, userId: string): Promise<boolean> => {
+  try {
+    const { user } = await authClient.adminGetUser({ userId });
+    return user?.status === AuthV1.UserStatus.USER_STATUS_ACTIVE;
+  } catch (err) {
+    // grpc-js rejects with a ServiceError carrying a numeric `code`; the cast
+    // only reads that field off the unknown rejection value.
+    if ((err as { code?: unknown } | null)?.code === GrpcStatus.NOT_FOUND) {
+      return false;
+    }
+    throw err;
+  }
+};
+
+// applications.checkInDue — the adopter's "how is it going?" prompt.
+// `actionUrl` (the check-in page in the client app) rides in data_json: the
+// SPA deep-links from it and the email channel adapter renders it as the
+// button in the check-in email.
+export const buildApplicationCheckInDueCreate = (
+  event: ApplicationCheckInDueEvent,
+  petName: string | null,
+  frontendUrl: string
+): CreateNotificationRequest => {
+  const name = petName ?? 'your new pet';
+  return {
+    userId: event.adopterId,
+    type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_FOLLOW_UP,
+    channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+    priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_NORMAL,
+    title: `How is ${name} settling in?`,
+    message: `Let the rescue know how things are going with ${name}. It takes less than a minute.`,
+    dataJson: JSON.stringify({
+      checkInId: event.checkInId,
+      applicationId: event.applicationId,
+      petId: event.petId,
+      rescueId: event.rescueId,
+      offsetDays: event.offsetDays,
+      actionUrl: `${frontendUrl.replace(/\/+$/, '')}/check-ins/${encodeURIComponent(event.checkInId)}`,
+    }),
+    templateVariablesJson: '{}',
+    relatedEntityType:
+      NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_ADOPTION,
+    relatedEntityId: event.applicationId,
   };
 };
 

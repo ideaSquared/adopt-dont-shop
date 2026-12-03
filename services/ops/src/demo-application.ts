@@ -164,7 +164,7 @@ const staffStepsFor = (stage: Stage, applicationId: string): readonly StaffStep[
   return byStage[stage];
 };
 
-const pickPet = async (
+export const pickPet = async (
   call: CallDownstream,
   rescueId: string,
   petId: string | undefined
