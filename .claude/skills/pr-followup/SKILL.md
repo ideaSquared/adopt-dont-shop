@@ -73,7 +73,11 @@ shows unthemed or broken output is not evidence.
   that commit
   (`https://raw.githubusercontent.com/ideaSquared/adopt-dont-shop/<sha>/<path>`),
   then remove them in a follow-up commit so they never reach `main`. The pinned
-  URL keeps working because the PR keeps the commit reachable.
+  URL keeps working because the PR keeps the commit reachable. Embed with an
+  HTML `<img src="..." width="420" alt="...">` tag, not `![alt](url)`: markdown
+  image syntax sent through `gh api` from a Claude cloud session is rewritten
+  into a plain link and the image does not render. Read the PR body back and
+  confirm the `<img>` tags are there.
 
 ## Watch CI
 
