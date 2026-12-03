@@ -256,3 +256,63 @@ describe('pairings the PR review of the axe gate flagged', () => {
     }
   );
 });
+
+describe('pairings the monthly UI audit (2026-12) measured under contrast', () => {
+  const themes = [
+    ['light', lightTheme],
+    ['normal', normalTheme],
+    ['dark', darkTheme],
+  ] as const;
+  const surfaces = ['body', 'surface', 'muted'] as const;
+  const AA_NON_TEXT = 3;
+
+  // A focus ring is a solid 3px colour: a translucent one blends into the
+  // surface behind it (the old 40% rose measured ~1.7:1 on white).
+  const ringColour = (shadow: string): string => shadow.replace('0 0 0 3px ', '');
+
+  describe.each(themes)('focus rings in the %s theme', (_name, theme) => {
+    it.each(surfaces)('shadows.focus meets 3:1 on background.%s', surface => {
+      expect(
+        contrastRatio(ringColour(theme.shadows.focus), theme.background[surface])
+      ).toBeGreaterThanOrEqual(AA_NON_TEXT);
+    });
+
+    it.each(surfaces)('shadows.focusDanger meets 3:1 on background.%s', surface => {
+      expect(
+        contrastRatio(ringColour(theme.shadows.focusDanger), theme.background[surface])
+      ).toBeGreaterThanOrEqual(AA_NON_TEXT);
+    });
+  });
+
+  // Button's secondary, success, danger and info fills are the same in every
+  // theme, so their label is the fixed onMedia.text, not text.inverse (which is
+  // dark in the dark theme: ~2.67:1 on the secondary fill).
+  describe.each(themes)('filled Button labels in the %s theme', (_name, theme) => {
+    it.each([
+      'secondaryActive',
+      'successActive',
+      'dangerHover',
+      'dangerActive',
+      'infoHover',
+      'infoActive',
+    ] as const)('onMedia.text meets AA on colors.%s', fill => {
+      expect(contrastRatio(theme.onMedia.text, theme.colors[fill])).toBeGreaterThanOrEqual(
+        AA_NORMAL_TEXT
+      );
+    });
+  });
+
+  // The pet page's rescue link sits on background.muted: on the normal theme's
+  // cream the old link blue measured ~4.36:1.
+  it.each(themes)('text.link meets AA on background.muted in the %s theme', (_name, theme) => {
+    expect(contrastRatio(theme.text.link, theme.background.muted)).toBeGreaterThanOrEqual(
+      AA_NORMAL_TEXT
+    );
+  });
+
+  it.each(themes)('text.linkHover meets AA on background.muted in the %s theme', (_name, theme) => {
+    expect(contrastRatio(theme.text.linkHover, theme.background.muted)).toBeGreaterThanOrEqual(
+      AA_NORMAL_TEXT
+    );
+  });
+});

@@ -94,9 +94,11 @@ export const button = recipe({
         // (well under the 4.5:1 AA floor). secondaryActive (#0F766E) clears
         // it at ~5.47:1. It's already the darkest step in the secondary
         // ramp, so hover/active no longer shift the color — lift and shadow
-        // still carry the interaction feedback.
+        // still carry the interaction feedback. The fill is the same in every
+        // theme, so the label is the fixed onMedia.text: text.inverse is dark
+        // in the dark theme (~2.67:1 on this fill).
         background: vars.colors.secondaryActive,
-        color: vars.text.inverse,
+        color: vars.onMedia.text,
         border: `1px solid ${vars.colors.secondaryActive}`,
         boxShadow: vars.shadows.sm,
         selectors: {
@@ -110,7 +112,7 @@ export const button = recipe({
           },
           '&:focus-visible': {
             outline: 'none',
-            boxShadow: `0 0 0 3px ${vars.colors.secondaryBorderSubtle}`,
+            boxShadow: vars.shadows.focus,
           },
           '&:hover:not(:disabled)::before': {
             content: '""',
@@ -171,20 +173,19 @@ export const button = recipe({
         },
       },
       success: {
-        background: vars.colors.success,
-        color: vars.text.inverse,
-        border: `1px solid ${vars.colors.success}`,
+        // White on colors.success measures ~2.28:1 and on successHover ~3.30:1.
+        // successActive (~5.02:1) is the darkest step, so hover and press keep
+        // the colour, as on the secondary variant.
+        background: vars.colors.successActive,
+        color: vars.onMedia.text,
+        border: `1px solid ${vars.colors.successActive}`,
         boxShadow: vars.shadows.sm,
         selectors: {
           '&:hover:not(:disabled)': {
-            background: vars.colors.successHover,
-            borderColor: vars.colors.successHover,
             boxShadow: vars.shadows.base,
             transform: 'translateY(-1px)',
           },
           '&:active:not(:disabled)': {
-            background: vars.colors.successActive,
-            borderColor: vars.colors.successActive,
             transform: 'translateY(0)',
           },
           '&:focus-visible': {
@@ -194,14 +195,15 @@ export const button = recipe({
         },
       },
       danger: {
-        background: vars.colors.danger,
-        color: vars.text.inverse,
-        border: `1px solid ${vars.colors.danger}`,
+        // White on colors.danger measures ~3.76:1; dangerHover is ~4.83:1.
+        background: vars.colors.dangerHover,
+        color: vars.onMedia.text,
+        border: `1px solid ${vars.colors.dangerHover}`,
         boxShadow: vars.shadows.sm,
         selectors: {
           '&:hover:not(:disabled)': {
-            background: vars.colors.dangerHover,
-            borderColor: vars.colors.dangerHover,
+            background: vars.colors.dangerActive,
+            borderColor: vars.colors.dangerActive,
             boxShadow: vars.shadows.base,
             transform: 'translateY(-1px)',
           },
@@ -240,14 +242,15 @@ export const button = recipe({
         },
       },
       info: {
-        background: vars.colors.info,
-        color: vars.text.inverse,
-        border: `1px solid ${vars.colors.info}`,
+        // White on colors.info measures ~3.68:1; infoHover is ~5.17:1.
+        background: vars.colors.infoHover,
+        color: vars.onMedia.text,
+        border: `1px solid ${vars.colors.infoHover}`,
         boxShadow: vars.shadows.sm,
         selectors: {
           '&:hover:not(:disabled)': {
-            background: vars.colors.infoHover,
-            borderColor: vars.colors.infoHover,
+            background: vars.colors.infoActive,
+            borderColor: vars.colors.infoActive,
             boxShadow: vars.shadows.base,
             transform: 'translateY(-1px)',
           },
@@ -258,7 +261,7 @@ export const button = recipe({
           },
           '&:focus-visible': {
             outline: 'none',
-            boxShadow: `0 0 0 3px ${vars.colors.infoBorderSubtle}`,
+            boxShadow: vars.shadows.focus,
           },
         },
       },

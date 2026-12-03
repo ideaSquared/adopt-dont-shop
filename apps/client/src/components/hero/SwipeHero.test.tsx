@@ -35,4 +35,18 @@ describe('SwipeHero', () => {
       source: 'swipe_hero',
     });
   });
+
+  it('puts its feature headings one level below the page heading', () => {
+    render(
+      <MemoryRouter>
+        <SwipeHero />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)
+    ).toEqual(['Smart Swiping', 'Preference Matching', 'Quick & Fun']);
+    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+  });
 });
