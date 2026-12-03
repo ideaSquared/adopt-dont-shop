@@ -146,6 +146,17 @@ describe('rescues public routes', () => {
     expect((missing.json() as { success: boolean }).success).toBe(false);
   });
 
+  it("GET /api/v1/rescues/:id includes the rescue's plan, which the rescue app gates features on", async () => {
+    mocks.get.mockResolvedValueOnce({
+      rescue: { ...RESCUE, plan: 'professional', planExpiresAt: '2027-06-01T00:00:00.000Z' },
+    });
+    const res = await app.inject({ method: 'GET', url: '/api/v1/rescues/rsc-1' });
+    expect((res.json() as { data: unknown }).data).toMatchObject({
+      plan: 'professional',
+      plan_expires_at: '2027-06-01T00:00:00.000Z',
+    });
+  });
+
   it('POST /api/v1/rescues is also Create', async () => {
     mocks.create.mockResolvedValueOnce({ rescue: RESCUE });
     const res = await app.inject({

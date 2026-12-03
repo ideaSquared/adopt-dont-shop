@@ -7757,6 +7757,8 @@ export interface paths {
                                 contact_phone?: string | null;
                                 status?: string;
                                 settings?: Record<string, never>;
+                                plan?: string;
+                                plan_expires_at?: string | null;
                                 created_at?: string;
                                 updated_at?: string;
                             }[];
@@ -7840,6 +7842,8 @@ export interface paths {
                                 contact_phone?: string | null;
                                 status?: string;
                                 settings?: Record<string, never>;
+                                plan?: string;
+                                plan_expires_at?: string | null;
                                 created_at?: string;
                                 updated_at?: string;
                             };
@@ -7913,6 +7917,8 @@ export interface paths {
                                 contact_phone?: string | null;
                                 status?: string;
                                 settings?: Record<string, never>;
+                                plan?: string;
+                                plan_expires_at?: string | null;
                                 created_at?: string;
                                 updated_at?: string;
                             }[];
@@ -7996,6 +8002,8 @@ export interface paths {
                                 contact_phone?: string | null;
                                 status?: string;
                                 settings?: Record<string, never>;
+                                plan?: string;
+                                plan_expires_at?: string | null;
                                 created_at?: string;
                                 updated_at?: string;
                             }[];
@@ -8078,6 +8086,8 @@ export interface paths {
                                 contact_phone?: string | null;
                                 status?: string;
                                 settings?: Record<string, never>;
+                                plan?: string;
+                                plan_expires_at?: string | null;
                                 created_at?: string;
                                 updated_at?: string;
                             }[];
@@ -8155,6 +8165,8 @@ export interface paths {
                                 contact_phone?: string | null;
                                 status?: string;
                                 settings?: Record<string, never>;
+                                plan?: string;
+                                plan_expires_at?: string | null;
                                 created_at?: string;
                                 updated_at?: string;
                             }[];
@@ -8234,6 +8246,8 @@ export interface paths {
                                 contact_phone?: string | null;
                                 status?: string;
                                 settings?: Record<string, never>;
+                                plan?: string;
+                                plan_expires_at?: string | null;
                                 created_at?: string;
                                 updated_at?: string;
                             };
@@ -8320,6 +8334,8 @@ export interface paths {
                                 contact_phone?: string | null;
                                 status?: string;
                                 settings?: Record<string, never>;
+                                plan?: string;
+                                plan_expires_at?: string | null;
                                 created_at?: string;
                                 updated_at?: string;
                             };
