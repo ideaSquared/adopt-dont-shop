@@ -82,6 +82,7 @@ the repo root with `pnpm <script>`.
 | `pnpm check:nginx-upload-precedence` | `node scripts/check-nginx-upload-precedence.mjs` |
 | `pnpm check:no-only` | `node scripts/check-no-test-only.mjs` |
 | `pnpm check:observability-mounts` | `node scripts/check-observability-mounts.mjs` |
+| `pnpm check:openapi-fresh` | `node scripts/check-openapi-fresh.mjs` |
 | `pnpm check:overrides-docs` | `node scripts/check-overrides-documentation.mjs` |
 | `pnpm check:permission-casts` | `node scripts/check-permission-casts.mjs` |
 | `pnpm check:proto-breaking` | `pnpm --filter @adopt-dont-shop/proto check:breaking` |
@@ -133,7 +134,7 @@ the repo root with `pnpm <script>`.
 
 | Script | Command |
 | --- | --- |
-| `pnpm ci:local` | `pnpm format:check && turbo run lint type-check test:coverage && pnpm check:lib-tests && pnpm check:workspaces && pnpm check:env-example && pnpm check:workflow-paths && pnpm check:scheduled-workflow-environments && pnpm check:docker-pinning && pnpm check:observability-mounts && pnpm check:workflow-pinning && pnpm check:shipper-pins && pnpm check:migration-backcompat && pnpm check:stop-grace-period && pnpm check:gateway-upload-dir && pnpm check:gateway-hardening && pnpm check:docs-index && pnpm check:docs-links && pnpm check:docs-script-refs && pnpm check:proto-fresh && pnpm check:proto-breaking && pnpm check:csp && pnpm check:nginx-upload-precedence && pnpm check:gateway-staging-access && pnpm check:readmes && pnpm check:no-only && pnpm check:forms && pnpm check:tokens && pnpm check:overrides-docs && pnpm check:catalog && pnpm check:commit-messages && pnpm check:dev-auth-guard && pnpm check:permission-casts && pnpm check:stories && pnpm --filter @adopt-dont-shop/e2e run lint && pnpm --filter @adopt-dont-shop/e2e run type-check && pnpm --filter @adopt-dont-shop/e2e run format:check && pnpm run tasks:write && git diff --exit-code docs/tasks.md && pnpm test:scripts && pnpm build:apps && pnpm check:bundle-size && pnpm check:runtime-require && pnpm check:css-vars` |
+| `pnpm ci:local` | `pnpm format:check && turbo run lint type-check test:coverage && pnpm check:lib-tests && pnpm check:workspaces && pnpm check:env-example && pnpm check:workflow-paths && pnpm check:scheduled-workflow-environments && pnpm check:docker-pinning && pnpm check:observability-mounts && pnpm check:workflow-pinning && pnpm check:shipper-pins && pnpm check:migration-backcompat && pnpm check:stop-grace-period && pnpm check:gateway-upload-dir && pnpm check:gateway-hardening && pnpm check:docs-index && pnpm check:docs-links && pnpm check:docs-script-refs && pnpm check:proto-fresh && pnpm check:openapi-fresh && pnpm check:proto-breaking && pnpm check:csp && pnpm check:nginx-upload-precedence && pnpm check:gateway-staging-access && pnpm check:readmes && pnpm check:no-only && pnpm check:forms && pnpm check:tokens && pnpm check:overrides-docs && pnpm check:catalog && pnpm check:commit-messages && pnpm check:dev-auth-guard && pnpm check:permission-casts && pnpm check:stories && pnpm --filter @adopt-dont-shop/e2e run lint && pnpm --filter @adopt-dont-shop/e2e run type-check && pnpm --filter @adopt-dont-shop/e2e run format:check && pnpm run tasks:write && git diff --exit-code docs/tasks.md && pnpm test:scripts && pnpm build:apps && pnpm check:bundle-size && pnpm check:runtime-require && pnpm check:css-vars` |
 | `pnpm ci:local:quick` | `pnpm format:check && turbo run lint type-check` |
 
 ### Hooks
@@ -166,6 +167,7 @@ the repo root with `pnpm <script>`.
 | `pnpm e2e:isolated` | `node scripts/e2e-isolated.mjs` |
 | `pnpm e2e:isolated:down` | `node scripts/e2e-isolated.mjs --down` |
 | `pnpm e2e:isolated:full` | `node scripts/e2e-isolated.mjs --full` |
+| `pnpm openapi:generate` | `pnpm --filter @adopt-dont-shop/service.gateway openapi:generate` |
 | `pnpm ops` | `tsx packages/ops-cli/src/bin.ts` |
 | `pnpm ratchet:coverage` | `node scripts/ratchet-coverage.mjs` |
 | `pnpm ratchet:stories-coverage` | `node scripts/check-storybook-coverage.mjs --ratchet` |
@@ -231,7 +233,7 @@ The table lists the scripts each package defines.
 | `@adopt-dont-shop/service.auth` | `bootstrap:admin`, `build`, `clean`, `db:migrate`, `db:seed`, `db:spam`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `start`, `test`, `test:contracts:provider`, `test:coverage`, `test:watch`, `type-check` |
 | `@adopt-dont-shop/service.chat` | `build`, `clean`, `db:migrate`, `db:spam`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `start`, `test`, `test:contracts:provider`, `test:coverage`, `test:watch`, `type-check` |
 | `@adopt-dont-shop/service.cms` | `build`, `clean`, `db:migrate`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `start`, `test`, `test:coverage`, `test:watch`, `type-check` |
-| `@adopt-dont-shop/service.gateway` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `start`, `test`, `test:contracts:consumer`, `test:contracts:provider`, `test:coverage`, `test:watch`, `type-check` |
+| `@adopt-dont-shop/service.gateway` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `openapi:generate`, `start`, `test`, `test:contracts:consumer`, `test:contracts:provider`, `test:coverage`, `test:watch`, `type-check` |
 | `@adopt-dont-shop/service.matching` | `build`, `clean`, `db:migrate`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `start`, `test`, `test:coverage`, `test:watch`, `type-check` |
 | `@adopt-dont-shop/service.moderation` | `build`, `clean`, `db:migrate`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `start`, `test`, `test:contracts:consumer`, `test:coverage`, `test:watch`, `type-check` |
 | `@adopt-dont-shop/service.notifications` | `build`, `clean`, `db:migrate`, `db:spam`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `start`, `test`, `test:contracts:consumer`, `test:coverage`, `test:watch`, `type-check` |

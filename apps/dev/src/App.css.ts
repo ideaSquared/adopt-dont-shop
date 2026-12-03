@@ -335,6 +335,14 @@ export const createdTitle = style({
   margin: 0,
 });
 
+// Links of an email read from the ops service; takes the full row under its button.
+export const latestEmail = style({
+  flexBasis: '100%',
+  minWidth: 0,
+  overflowWrap: 'anywhere',
+  selectors: { '&:empty': { display: 'none' } },
+});
+
 export const emails = style({
   listStyle: 'none',
   margin: 0,
