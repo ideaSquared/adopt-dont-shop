@@ -1,12 +1,7 @@
-import {
-  ApiService,
-  ApiResponse,
-  createGatewayClient,
-  type GatewayClient,
-} from '@adopt-dont-shop/lib.api';
+import { ApiService, createGatewayClient, type GatewayClient } from '@adopt-dont-shop/lib.api';
 import { Pet, PetCreateData, PetUpdateData, PetStatus, PetsServiceConfig } from '../types';
 import { PetStatisticsSchema, type PetStatistics } from '../schemas';
-import { PETS_ENDPOINTS, PETS_PATHS } from '../constants/endpoints';
+import { PETS_PATHS } from '../constants/endpoints';
 
 // Mirrors the return shape of the pets service's bulk-update endpoint
 // (services/pets/). `errors` is a list of per-pet failures so the UI can
