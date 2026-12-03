@@ -3,9 +3,10 @@
  * Drift guard for the committed gateway OpenAPI document.
  *
  * packages/lib.api/openapi/gateway.json is generated from the gateway's route
- * schemas (services/gateway/scripts/generate-openapi.ts) and the frontend's
- * typed client is generated from it. If a route's schema changes and the
- * committed spec is not regenerated, the frontend type-checks against a stale
+ * schemas (services/gateway/scripts/generate-openapi.ts), and the frontend's
+ * typed client types (packages/lib.api/src/generated/gateway-api.ts) are
+ * generated from it with openapi-typescript. If a route's schema changes and
+ * either is not regenerated, the frontend type-checks against a stale
  * contract. This guard regenerates every artifact into a tmpdir and fails when
  * a committed copy differs. Caller fix: run `pnpm openapi:generate` and commit
  * the result. Same regenerate-then-diff pattern as check:proto-fresh.
@@ -18,7 +19,7 @@
 import { spawnSync } from 'child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
-import { join, dirname, relative } from 'path';
+import { basename, join, dirname, relative } from 'path';
 import { fileURLToPath } from 'url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,11 +35,14 @@ const run = (command, args) => {
 };
 
 /**
- * Each generated artifact: where the committed copy lives, and how to write a
- * fresh copy to a given path.
+ * Each generated artifact, in generation order: where the committed copy lives,
+ * and how to write a fresh copy to `outPath`. `fresh` maps the names of the
+ * artifacts generated so far to their fresh paths, so the client types are
+ * generated from the fresh spec, not the committed one.
  */
 export const ARTIFACTS = [
   {
+    name: 'spec',
     committed: join(ROOT, 'packages', 'lib.api', 'openapi', 'gateway.json'),
     generate: outPath =>
       run('pnpm', [
@@ -48,6 +52,20 @@ export const ARTIFACTS = [
         'tsx',
         'scripts/generate-openapi.ts',
         '--out',
+        outPath,
+      ]),
+  },
+  {
+    name: 'types',
+    committed: join(ROOT, 'packages', 'lib.api', 'src', 'generated', 'gateway-api.ts'),
+    generate: (outPath, fresh) =>
+      run('pnpm', [
+        '--filter',
+        '@adopt-dont-shop/lib.api',
+        'exec',
+        'openapi-typescript',
+        fresh.spec,
+        '-o',
         outPath,
       ]),
   },
@@ -70,14 +88,18 @@ export function findStaleArtifacts(pairs) {
 function main() {
   const tmp = mkdtempSync(join(tmpdir(), 'openapi-fresh-'));
   try {
-    const pairs = ARTIFACTS.map((artifact, i) => {
-      const fresh = join(tmp, `${i}-${artifact.committed.split('/').pop()}`);
-      artifact.generate(fresh);
-      return { committed: artifact.committed, fresh };
+    const fresh = {};
+    const pairs = ARTIFACTS.map(artifact => {
+      const outPath = join(tmp, basename(artifact.committed));
+      artifact.generate(outPath, fresh);
+      fresh[artifact.name] = outPath;
+      return { committed: artifact.committed, fresh: outPath };
     });
     const stale = findStaleArtifacts(pairs);
     if (stale.length === 0) {
-      console.log('OK — the committed OpenAPI artifacts match the gateway route schemas.');
+      console.log(
+        'OK — the committed OpenAPI spec and client types match the gateway route schemas.'
+      );
       return;
     }
     console.error('Committed OpenAPI artifacts are STALE:');

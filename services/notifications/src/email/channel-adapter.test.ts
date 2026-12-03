@@ -198,6 +198,42 @@ describe('email channel adapter', () => {
     expect(includesSql(query, 'email_queue')).toBe(true);
   });
 
+  it('mails a post-adoption check-in (follow_up) with the check-in template and its link', async () => {
+    const { asPool, query } = makePool({
+      notifRow: {
+        title: 'How is Rex settling in?',
+        message: 'Let the rescue know how things are going with Rex.',
+        data: { actionUrl: 'http://localhost:3000/check-ins/ci-1' },
+      },
+    });
+    const nats = makeNats([{ payload: event({ type: 'follow_up' }) }]);
+
+    start(asPool, nats, resolverTo({ email: 'adopter@example.com', name: 'Ada' }).fn);
+    await flush();
+
+    const params = insertParams(query);
+    expect(params).toContain('How is Rex settling in?');
+    expect(params).toContain('notif-email:n-1');
+    expect(
+      params.some(p =>
+        String(p).includes('<a href="http://localhost:3000/check-ins/ci-1">Answer the check-in</a>')
+      )
+    ).toBe(true);
+    expect(params.some(p => String(p).startsWith('Hello Ada,'))).toBe(true);
+  });
+
+  it('sends no check-in email to an adopter who unsubscribed from email', async () => {
+    const { asPool, query } = makePool({ prefs: { ...enabledPrefsRow, email_enabled: false } });
+    const { fn, mock } = resolverTo({ email: 'adopter@example.com' });
+    const nats = makeNats([{ payload: event({ type: 'follow_up' }) }]);
+
+    start(asPool, nats, fn);
+    await flush();
+
+    expect(includesSql(query, 'email_queue')).toBe(false);
+    expect(mock).not.toHaveBeenCalled();
+  });
+
   it('ignores non-email-worthy types without loading prefs or resolving a recipient', async () => {
     const { asPool, query } = makePool();
     const { fn, mock } = resolverTo({ email: 'adopter@example.com' });

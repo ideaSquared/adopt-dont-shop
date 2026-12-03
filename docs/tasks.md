@@ -167,7 +167,7 @@ the repo root with `pnpm <script>`.
 | `pnpm e2e:isolated` | `node scripts/e2e-isolated.mjs` |
 | `pnpm e2e:isolated:down` | `node scripts/e2e-isolated.mjs --down` |
 | `pnpm e2e:isolated:full` | `node scripts/e2e-isolated.mjs --full` |
-| `pnpm openapi:generate` | `pnpm --filter @adopt-dont-shop/service.gateway openapi:generate` |
+| `pnpm openapi:generate` | `pnpm --filter @adopt-dont-shop/service.gateway openapi:generate && pnpm --filter @adopt-dont-shop/lib.api openapi:types` |
 | `pnpm ops` | `tsx packages/ops-cli/src/bin.ts` |
 | `pnpm ratchet:coverage` | `node scripts/ratchet-coverage.mjs` |
 | `pnpm ratchet:stories-coverage` | `node scripts/check-storybook-coverage.mjs --ratchet` |
@@ -197,7 +197,7 @@ The table lists the scripts each package defines.
 | `@adopt-dont-shop/events` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `test`, `test:coverage`, `test:watch`, `type-check` |
 | `@adopt-dont-shop/lib.account` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `prepublishOnly`, `test`, `test:coverage`, `test:watch`, `type-check` |
 | `@adopt-dont-shop/lib.analytics` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `prepublishOnly`, `test`, `test:coverage`, `test:watch`, `type-check` |
-| `@adopt-dont-shop/lib.api` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `prepublishOnly`, `test`, `test:coverage`, `test:watch`, `type-check` |
+| `@adopt-dont-shop/lib.api` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `openapi:types`, `prepublishOnly`, `test`, `test:coverage`, `test:watch`, `type-check` |
 | `@adopt-dont-shop/lib.applications` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `prepublishOnly`, `test`, `test:coverage`, `test:watch`, `type-check` |
 | `@adopt-dont-shop/lib.audit-logs` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `prepublishOnly`, `test`, `test:coverage`, `test:watch`, `type-check` |
 | `@adopt-dont-shop/lib.auth` | `build`, `clean`, `dev`, `format`, `format:check`, `lint`, `lint:fix`, `prepublishOnly`, `test`, `test:coverage`, `test:watch`, `type-check` |

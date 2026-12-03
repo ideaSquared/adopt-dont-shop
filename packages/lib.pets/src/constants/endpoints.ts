@@ -1,7 +1,26 @@
+import type { GatewayPath } from '@adopt-dont-shop/lib.api';
+
 /**
  * API Endpoints for Pets Service
  * Centralized endpoint definitions following industry standard patterns
  */
+
+/**
+ * Path templates for the typed gateway client (`createGatewayClient` from
+ * lib.api). Each must be a path the gateway publishes in its OpenAPI document,
+ * so a renamed or removed route is a type error here rather than a 404 at run
+ * time. Fill `{id}` / `{type}` through the client's `path` argument.
+ */
+export const PETS_PATHS = {
+  PETS: '/api/v1/pets',
+  PET_BY_ID: '/api/v1/pets/{id}',
+  PET_STATUS: '/api/v1/pets/{id}/status',
+  PET_IMAGES: '/api/v1/pets/{id}/images',
+  BULK_UPDATE: '/api/v1/pets/bulk-update',
+  PET_STATISTICS: '/api/v1/pets/stats',
+} as const satisfies Record<string, GatewayPath>;
+
+// Built URLs for callers not yet on the typed client (pets-service.ts).
 
 export const PETS_ENDPOINTS = {
   // Core pet operations
