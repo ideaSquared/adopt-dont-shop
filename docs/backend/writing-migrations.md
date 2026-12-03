@@ -38,7 +38,10 @@ node-pg-migrate scans the directory and runs files in **lexicographic**
 order, which is why the number is zero-padded and sequential — a gap or an
 out-of-order number doesn't break anything at runtime, but the test above
 will fail your PR, and a gap usually means two branches picked the same
-number and one needs renumbering on rebase.
+number and one needs renumbering on rebase. Renumber only before merge: once
+a migration is on `main` it has run on staging, and renaming it makes every
+database that ran the old name fail node-pg-migrate's order check on boot.
+`scripts/check-migration-immutable.mjs` refuses the rename in CI.
 
 To add a migration: pick the next number for **that service** (each service
 has its own counter — `services/auth` being at `025` says nothing about
