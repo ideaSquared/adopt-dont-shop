@@ -11898,6 +11898,13 @@
                           "settings": {
                             "type": "object"
                           },
+                          "plan": {
+                            "type": "string"
+                          },
+                          "plan_expires_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "created_at": {
                             "type": "string"
                           },
@@ -12091,6 +12098,13 @@
                         "settings": {
                           "type": "object"
                         },
+                        "plan": {
+                          "type": "string"
+                        },
+                        "plan_expires_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
                         "created_at": {
                           "type": "string"
                         },
@@ -12222,6 +12236,13 @@
                           },
                           "settings": {
                             "type": "object"
+                          },
+                          "plan": {
+                            "type": "string"
+                          },
+                          "plan_expires_at": {
+                            "type": "string",
+                            "nullable": true
                           },
                           "created_at": {
                             "type": "string"
@@ -12399,6 +12420,13 @@
                           "settings": {
                             "type": "object"
                           },
+                          "plan": {
+                            "type": "string"
+                          },
+                          "plan_expires_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "created_at": {
                             "type": "string"
                           },
@@ -12567,6 +12595,13 @@
                           "settings": {
                             "type": "object"
                           },
+                          "plan": {
+                            "type": "string"
+                          },
+                          "plan_expires_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "created_at": {
                             "type": "string"
                           },
@@ -12700,6 +12735,13 @@
                           },
                           "settings": {
                             "type": "object"
+                          },
+                          "plan": {
+                            "type": "string"
+                          },
+                          "plan_expires_at": {
+                            "type": "string",
+                            "nullable": true
                           },
                           "created_at": {
                             "type": "string"
@@ -12842,6 +12884,13 @@
                         },
                         "settings": {
                           "type": "object"
+                        },
+                        "plan": {
+                          "type": "string"
+                        },
+                        "plan_expires_at": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "created_at": {
                           "type": "string"
@@ -13045,6 +13094,13 @@
                         },
                         "settings": {
                           "type": "object"
+                        },
+                        "plan": {
+                          "type": "string"
+                        },
+                        "plan_expires_at": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "created_at": {
                           "type": "string"
