@@ -16,6 +16,13 @@ import { MIGRATION_FILE_PATTERN } from './check-migration-backcompat.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
+// One-off exceptions, by exact old path. #2043 renamed this migration from its
+// shipped 043 name, which databases that ran 043 cannot boot with; renaming it
+// back to 043 is the fix. Never add a path here for a new rename.
+export const ALLOWED_RENAMES_FROM = [
+  'services/auth/src/migrations/044_grant_admin_applications_read_any.ts',
+];
+
 // Takes `git diff --name-status` output; returns the pre-existing numbered migration
 // paths it modifies, deletes or renames away from.
 export function findChangedShippedMigrations(nameStatusOutput) {
@@ -23,6 +30,9 @@ export function findChangedShippedMigrations(nameStatusOutput) {
     .split('\n')
     .map(line => line.split('\t'))
     .filter(([status]) => /^[MDR]/.test(status ?? ''))
+    .filter(
+      ([status, oldPath]) => !(/^R/.test(status ?? '') && ALLOWED_RENAMES_FROM.includes(oldPath))
+    )
     .map(([, oldPath]) => oldPath)
     .filter(path => MIGRATION_FILE_PATTERN.test(path ?? ''));
 }

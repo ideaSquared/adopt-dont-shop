@@ -41,7 +41,10 @@ will fail your PR, and a gap usually means two branches picked the same
 number and one needs renumbering on rebase. Renumber only before merge: once
 a migration is on `main` it has run on staging, and renaming it makes every
 database that ran the old name fail node-pg-migrate's order check on boot.
-`scripts/check-migration-immutable.mjs` refuses the rename in CI.
+`scripts/check-migration-immutable.mjs` refuses the rename in CI. If two
+migrations reach `main` with the same number, leave both as they are and list
+the later one in that service's `migrations.test.ts` duplicate list (auth's
+`043_grant_admin_applications_read_any` is the one case so far).
 
 To add a migration: pick the next number for **that service** (each service
 has its own counter — `services/auth` being at `025` says nothing about
