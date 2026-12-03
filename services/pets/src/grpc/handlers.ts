@@ -22,6 +22,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { status as grpcStatus } from '@grpc/grpc-js';
+import type { PoolClient } from 'pg';
 
 import {
   fieldWriteGuard,
@@ -38,6 +39,10 @@ import {
   PETS_MANAGE_ANY,
   PETS_UPDATE,
   PETS_VIEW as PETS_READ,
+  PLAN_LIMIT_REACHED,
+  PLAN_LIMITS,
+  isWithinPlanLimit,
+  resolveEffectivePlan,
   type Permission,
   type RescueId,
 } from '@adopt-dont-shop/lib.types';
@@ -113,7 +118,12 @@ export type HandlerDeps = WithTransactionDeps & {
 };
 
 export type HandlerErrorCode =
-  'INVALID_ARGUMENT' | 'UNAUTHENTICATED' | 'PERMISSION_DENIED' | 'NOT_FOUND' | 'INTERNAL';
+  | 'INVALID_ARGUMENT'
+  | 'UNAUTHENTICATED'
+  | 'PERMISSION_DENIED'
+  | 'NOT_FOUND'
+  | 'FAILED_PRECONDITION'
+  | 'INTERNAL';
 
 export class HandlerError extends Error {
   constructor(
@@ -329,7 +339,7 @@ export async function createPet(
   if (!requirePermission(principal, PETS_CREATE, { rescueId: rescueId as RescueId })) {
     throw new HandlerError('PERMISSION_DENIED', `'${PETS_CREATE}' required for this rescue`);
   }
-  await assertRescueMayWrite(deps, principal, rescueId);
+  const rescuePlan = await assertRescueMayWrite(deps, principal, rescueId);
 
   const extra = canonicalImageList(parseExtraObject(req.extraJson));
   assertSafeImageUrls(extra);
@@ -351,6 +361,7 @@ export async function createPet(
   let inserted: PetRow | undefined;
 
   await withTransaction(deps, async ({ client, publish }) => {
+    await assertActivePetSlotAvailable(client, rescuePlan, rescueId);
     const result = await client.query<PetRow>(
       `
       INSERT INTO pets.pets (
@@ -986,7 +997,7 @@ export async function updatePetStatus(
     throw new HandlerError('NOT_FOUND', `pet ${req.petId} not found`);
   }
   assertRescueScopedUpdate(principal, existing);
-  await assertRescueMayWrite(deps, principal, existing.rescue_id);
+  const rescuePlan = await assertRescueMayWrite(deps, principal, existing.rescue_id);
 
   const toStatus = statusToDb(req.toStatus);
 
@@ -1024,6 +1035,10 @@ export async function updatePetStatus(
         'INVALID_ARGUMENT',
         `illegal status transition ${fromStatus} → ${toStatus}`
       );
+    }
+    // Re-listing a pet that no longer counted takes a slot on the plan.
+    if (existing.rescue_id && !countsTowardsPlan(fromStatus) && countsTowardsPlan(toStatus)) {
+      await assertActivePetSlotAvailable(client, rescuePlan, existing.rescue_id);
     }
 
     // 1. Append the transition row (the event log).
@@ -1177,16 +1192,20 @@ export async function fetchPet(deps: HandlerDeps, petId: string): Promise<PetRow
 //   - the caller is still an active staff member of it.
 // Platform callers (super_admin, pets.manage:any) are not rescue-bound and
 // skip the check. Orphan pets (no rescue) have no rescue to ask about.
+//
+// Returns the rescue's plan for a rescue-bound caller, so the callers that add
+// an active pet can enforce the plan limit; undefined when the check was
+// skipped, which also exempts platform callers from the limit.
 async function assertRescueMayWrite(
   deps: HandlerDeps,
   principal: Principal,
   rescueId: string | null | undefined
-): Promise<void> {
+): Promise<RescuePlanState | undefined> {
   if (!rescueId) {
-    return;
+    return undefined;
   }
   if (principal.roles.includes('super_admin') || hasPermission(principal, PETS_MANAGE_ANY)) {
-    return;
+    return undefined;
   }
 
   // Both lookups run together so the worst case is one call's time budget, not
@@ -1207,6 +1226,45 @@ async function assertRescueMayWrite(
   const staff = staffResult.value;
   if (!staff.staffMembers.some(member => member.userId === principal.userId)) {
     throw new HandlerError('PERMISSION_DENIED', `not a staff member of rescue ${rescueId}`);
+  }
+  const rescue = rescueResult.value.rescue;
+  return { plan: rescue?.plan, planExpiresAt: rescue?.planExpiresAt };
+}
+
+type RescuePlanState = { plan: string | undefined; planExpiresAt: string | undefined };
+
+// Pets in these statuses are off the books and do not use a plan slot.
+const PLAN_EXEMPT_STATUSES: ReadonlyArray<PetStatusDb> = ['adopted', 'deceased', 'not_available'];
+
+const countsTowardsPlan = (petStatus: PetStatusDb): boolean =>
+  !PLAN_EXEMPT_STATUSES.includes(petStatus);
+
+// Refuses to add one more active pet when the rescue's plan is full. Existing
+// pets over the limit are left alone: only additions are blocked. The advisory
+// lock serialises additions per rescue, so two concurrent ones cannot both
+// read a count that is one below the limit.
+async function assertActivePetSlotAvailable(
+  client: PoolClient,
+  rescuePlan: RescuePlanState | undefined,
+  rescueId: string
+): Promise<void> {
+  if (!rescuePlan) {
+    return;
+  }
+  const plan = resolveEffectivePlan(rescuePlan.plan, rescuePlan.planExpiresAt, new Date());
+  const limit = PLAN_LIMITS[plan].maxActivePets;
+  if (limit === null) {
+    return;
+  }
+  await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`plan-pets:${rescueId}`]);
+  const { rows } = await client.query<{ active_count: number }>(
+    `SELECT count(*)::int AS active_count
+       FROM pets.pets
+      WHERE rescue_id = $1 AND deleted_at IS NULL AND status <> ALL($2::pet_status[])`,
+    [rescueId, PLAN_EXEMPT_STATUSES]
+  );
+  if (!isWithinPlanLimit(limit, rows[0]?.active_count ?? 0)) {
+    throw new HandlerError('FAILED_PRECONDITION', PLAN_LIMIT_REACHED.active_pets);
   }
 }
 

@@ -263,6 +263,71 @@ describe('createPet', () => {
     });
   });
 
+  describe('plan limit on active pets', () => {
+    // Answers the in-transaction count of the rescue's active pets.
+    const withActivePets = (count: number) =>
+      mocks.clientMock.query.mockImplementation(async (sql: string) =>
+        /active_count/.test(sql) ? { rows: [{ active_count: count }] } : { rows: [petRow()] }
+      );
+    const insertedPet = () =>
+      mocks.clientMock.query.mock.calls.some(([sql]) =>
+        String(sql).includes('INSERT INTO pets.pets')
+      );
+
+    it('refuses a new pet once a free rescue has 25 active pets, with no write and no event', async () => {
+      withActivePets(25);
+      await expect(createPet(mocks.deps, STAFF, BASE_CREATE)).rejects.toMatchObject({
+        code: 'FAILED_PRECONDITION',
+        message: 'plan_limit_reached:active_pets',
+      });
+      expect(insertedPet()).toBe(false);
+      expect(mocks.natsMock.publish).not.toHaveBeenCalled();
+    });
+
+    it('accepts the 25th pet on the free plan', async () => {
+      withActivePets(24);
+      await createPet(mocks.deps, STAFF, BASE_CREATE);
+      expect(insertedPet()).toBe(true);
+    });
+
+    it('applies the higher limit of a paid plan', async () => {
+      mocks.rescueClient.getRescue.mockResolvedValue({
+        rescue: RescueV1.Rescue.fromPartial({ plan: 'growth' }),
+      });
+      withActivePets(25);
+      await createPet(mocks.deps, STAFF, BASE_CREATE);
+      expect(insertedPet()).toBe(true);
+    });
+
+    it('treats an expired paid plan as free', async () => {
+      mocks.rescueClient.getRescue.mockResolvedValue({
+        rescue: RescueV1.Rescue.fromPartial({
+          plan: 'professional',
+          planExpiresAt: '2020-01-01T00:00:00.000Z',
+        }),
+      });
+      withActivePets(25);
+      await expect(createPet(mocks.deps, STAFF, BASE_CREATE)).rejects.toMatchObject({
+        code: 'FAILED_PRECONDITION',
+      });
+    });
+
+    it('never blocks an unlimited plan', async () => {
+      mocks.rescueClient.getRescue.mockResolvedValue({
+        rescue: RescueV1.Rescue.fromPartial({ plan: 'professional' }),
+      });
+      withActivePets(5000);
+      await createPet(mocks.deps, STAFF, BASE_CREATE);
+      expect(insertedPet()).toBe(true);
+    });
+
+    it('does not apply to a platform admin', async () => {
+      withActivePets(5000);
+      await createPet(mocks.deps, SUPER_ADMIN, BASE_CREATE);
+      expect(insertedPet()).toBe(true);
+    });
+  });
+
   it('super_admin creates without consulting the rescue service', async () => {
     mocks.clientMock.query.mockResolvedValue({ rows: [petRow()] });
     await createPet(mocks.deps, SUPER_ADMIN, BASE_CREATE);
@@ -284,7 +349,8 @@ describe('createPet', () => {
     const res = await createPet(mocks.deps, STAFF, BASE_CREATE);
     expect(res.pet?.name).toBe('Rex');
     expect(res.pet?.status).toBe(PetsV1.PetStatus.PET_STATUS_AVAILABLE);
-    expect(order).toEqual(['BEGIN', 'INSERT', 'COMMIT', 'NATS_PUBLISH']);
+    // The two SELECTs are the plan-limit check: per-rescue lock, then count.
+    expect(order).toEqual(['BEGIN', 'SELECT', 'SELECT', 'INSERT', 'COMMIT', 'NATS_PUBLISH']);
   });
 
   it("carries the listing's descriptions on pets.created so moderation can scan them", async () => {
@@ -1555,6 +1621,43 @@ describe('updatePetStatus', () => {
     ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
     expect(mocks.clientMock.query).not.toHaveBeenCalled();
     expect(mocks.natsMock.publish).not.toHaveBeenCalled();
+  });
+
+  describe('plan limit on active pets', () => {
+    const relist = (from: string, activeCount: number) => {
+      mocks.poolMock.query.mockResolvedValueOnce({ rows: [petRow({ status: from })] });
+      mocks.clientMock.query.mockImplementation(async (sql: string) => {
+        if (/active_count/.test(sql)) {
+          return { rows: [{ active_count: activeCount }] };
+        }
+        return { rows: [petRow({ status: /FOR UPDATE/.test(sql) ? from : 'available' })] };
+      });
+      return updatePetStatus(mocks.deps, STAFF, {
+        petId: 'pet-1',
+        toStatus: PetsV1.PetStatus.PET_STATUS_AVAILABLE,
+      } as never);
+    };
+    const wroteStatus = () =>
+      mocks.clientMock.query.mock.calls.some(([sql]) => String(sql).includes('UPDATE pets.pets'));
+
+    it('refuses to re-list a withdrawn pet when the rescue is at its limit', async () => {
+      await expect(relist('not_available', 25)).rejects.toMatchObject({
+        code: 'FAILED_PRECONDITION',
+        message: 'plan_limit_reached:active_pets',
+      });
+      expect(wroteStatus()).toBe(false);
+      expect(mocks.natsMock.publish).not.toHaveBeenCalled();
+    });
+
+    it('re-lists a withdrawn pet while the rescue is under its limit', async () => {
+      const res = await relist('not_available', 24);
+      expect(res.pet?.status).toBe(PetsV1.PetStatus.PET_STATUS_AVAILABLE);
+    });
+
+    it('lets a pet that already counts as active change status at the limit', async () => {
+      const res = await relist('pending', 25);
+      expect(res.pet?.status).toBe(PetsV1.PetStatus.PET_STATUS_AVAILABLE);
+    });
   });
 
   it('rejects an illegal transition (available → adopted)', async () => {

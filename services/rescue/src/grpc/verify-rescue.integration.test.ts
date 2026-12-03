@@ -10,7 +10,8 @@
 // It also covers createRescue's duplicate handling: handlers.test.ts fakes the
 // unique violation, so only a real database proves the constraint names
 // Postgres gives migration 001's UNIQUE columns map to ALREADY_EXISTS naming
-// the field. Kept in this one file because every suite here shares one exact
+// the field. And it covers the staff-seat plan limit, whose counting SQL a
+// mocked pool cannot check. Kept in this one file because every suite here shares one exact
 // `rescue` schema, so two files would collide when Vitest runs them in parallel.
 // Each test starts with no rescues (nor anything that references one) and an
 // empty outbox.
@@ -32,7 +33,8 @@ import {
   type TestDatabase,
 } from '@adopt-dont-shop/test-utils';
 
-import { createRescue, verifyRescue, type HandlerDeps } from './handlers.js';
+import { createRescue, inviteStaff, verifyRescue, type HandlerDeps } from './handlers.js';
+import { acceptInvitation } from './staff-foster-handlers.js';
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
@@ -182,5 +184,83 @@ describe.skipIf(!process.env.DATABASE_URL)('createRescue duplicates (real Postgr
       code: 'ALREADY_EXISTS',
       message: expect.stringMatching(field),
     });
+  });
+});
+
+describe.skipIf(!process.env.DATABASE_URL)('plan limit on staff seats (real Postgres)', () => {
+  const FREE_PLAN_STAFF_SEATS = 5;
+
+  const addStaff = (pool: HandlerDeps['pool'], rescueId: string, count: number) =>
+    Promise.all(
+      Array.from({ length: count }, () =>
+        pool.query(
+          `INSERT INTO rescue.staff_members (staff_member_id, rescue_id, user_id, added_by)
+           VALUES ($1, $2, $3, $3)`,
+          [randomUUID(), rescueId, randomUUID()]
+        )
+      )
+    );
+  const invite = (deps: HandlerDeps, rescueId: string, email: string) =>
+    inviteStaff(deps, ADMIN, {
+      rescueId,
+      email,
+      role: RescueV1.StaffRole.STAFF_ROLE_STAFF,
+    });
+  const seatLimitReached = {
+    code: 'FAILED_PRECONDITION',
+    message: 'plan_limit_reached:staff_seats',
+  };
+
+  it('refuses an invitation for a full free rescue, then sends it once the rescue is on a paid plan', async () => {
+    const { pool } = db;
+    const deps: HandlerDeps = { pool, nats: makeNatsDouble().connection };
+    const rescueId = await insertPendingRescue(pool);
+    await addStaff(pool, rescueId, FREE_PLAN_STAFF_SEATS);
+
+    await expect(invite(deps, rescueId, 'sixth@example.test')).rejects.toMatchObject(
+      seatLimitReached
+    );
+
+    await pool.query(`UPDATE rescue.rescues SET plan = 'growth' WHERE rescue_id = $1`, [rescueId]);
+    const sent = await invite(deps, rescueId, 'sixth@example.test');
+    expect(sent.invitation?.email).toBe('sixth@example.test');
+  });
+
+  it('counts a pending invitation as a taken seat, but lets that invitation be re-sent', async () => {
+    const { pool } = db;
+    const deps: HandlerDeps = { pool, nats: makeNatsDouble().connection };
+    const rescueId = await insertPendingRescue(pool);
+    await addStaff(pool, rescueId, FREE_PLAN_STAFF_SEATS - 1);
+    await invite(deps, rescueId, 'fifth@example.test');
+
+    await expect(invite(deps, rescueId, 'sixth@example.test')).rejects.toMatchObject(
+      seatLimitReached
+    );
+    const resent = await invite(deps, rescueId, 'fifth@example.test');
+    expect(resent.invitation?.email).toBe('fifth@example.test');
+  });
+
+  it('refuses to accept an invitation once the seats have filled, and accepts while one is free', async () => {
+    const { pool } = db;
+    const deps: HandlerDeps = { pool, nats: makeNatsDouble().connection };
+    const rescueId = await insertPendingRescue(pool);
+    await addStaff(pool, rescueId, FREE_PLAN_STAFF_SEATS - 1);
+    const { token } = await invite(deps, rescueId, 'fifth@example.test');
+
+    await addStaff(pool, rescueId, 1);
+    await expect(
+      acceptInvitation(deps, null, { token, userId: randomUUID() })
+    ).rejects.toMatchObject(seatLimitReached);
+
+    await pool.query(
+      `UPDATE rescue.staff_members SET deleted_at = now()
+        WHERE staff_member_id = (
+          SELECT staff_member_id FROM rescue.staff_members WHERE rescue_id = $1 LIMIT 1
+        )`,
+      [rescueId]
+    );
+    const userId = randomUUID();
+    const accepted = await acceptInvitation(deps, null, { token, userId });
+    expect(accepted.staffMember?.userId).toBe(userId);
   });
 });

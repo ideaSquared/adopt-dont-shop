@@ -180,6 +180,64 @@ const ADOPTER = testPrincipal({
   permissions: ['pets.read' as Permission],
 });
 
+describe.skipIf(!process.env.DATABASE_URL)('plan limit on active pets (real Postgres)', () => {
+  const FREE_PLAN_PET_LIMIT = 25;
+  const NEW_PET = {
+    name: 'Rex',
+    rescueId: RESCUE_ID,
+    type: PetsV1.PetType.PET_TYPE_DOG,
+    gender: PetsV1.PetGender.PET_GENDER_MALE,
+    size: PetsV1.PetSize.PET_SIZE_LARGE,
+    ageGroup: PetsV1.PetAgeGroup.PET_AGE_GROUP_ADULT,
+    specialNeeds: false,
+    houseTrained: true,
+    temperamentJson: '[]',
+    tagsJson: '[]',
+    extraJson: '{}',
+  };
+  const depsFor = (pool: HandlerDeps['pool']): HandlerDeps => ({
+    pool,
+    nats: makeNatsDouble().connection,
+    rescueClient: RESCUE_CLIENT,
+  });
+  const fillFreePlan = (pool: HandlerDeps['pool']) =>
+    Promise.all(Array.from({ length: FREE_PLAN_PET_LIMIT }, () => insertAvailablePet(pool)));
+
+  it('refuses a new pet for a full free rescue, then accepts it once a pet is withdrawn', async () => {
+    const { pool } = db;
+    const deps = depsFor(pool);
+    const [firstPetId] = await fillFreePlan(pool);
+
+    await expect(createPet(deps, STAFF, NEW_PET)).rejects.toMatchObject({
+      code: 'FAILED_PRECONDITION',
+      message: 'plan_limit_reached:active_pets',
+    });
+
+    await moveTo(deps, firstPetId, PetsV1.PetStatus.PET_STATUS_NOT_AVAILABLE);
+    const created = await createPet(deps, STAFF, NEW_PET);
+    expect(created.pet?.name).toBe('Rex');
+
+    // The withdrawn pet cannot come back while the rescue is full again.
+    await expect(
+      moveTo(deps, firstPetId, PetsV1.PetStatus.PET_STATUS_AVAILABLE)
+    ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+  });
+
+  it('lets only one of two concurrent additions take the last slot', async () => {
+    const { pool } = db;
+    const deps = depsFor(pool);
+    const [firstPetId] = await fillFreePlan(pool);
+    await moveTo(deps, firstPetId, PetsV1.PetStatus.PET_STATUS_NOT_AVAILABLE);
+
+    const results = await Promise.allSettled([
+      createPet(deps, STAFF, NEW_PET),
+      createPet(deps, STAFF, NEW_PET),
+    ]);
+
+    expect(results.map(r => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+  });
+});
+
 describe.skipIf(!process.env.DATABASE_URL)('pet views (real Postgres)', () => {
   it('stores a single view per user, pet and hour even under concurrent requests', async () => {
     const { pool } = db;

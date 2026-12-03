@@ -87,6 +87,7 @@ import {
 import { rescueActionTaken } from './audit.js';
 import { DONATION_URL_MAX_LENGTH, isValidDonationUrl } from './donation-url.js';
 import { lockUserMembership } from './membership-lock.js';
+import { assertStaffSeatAvailable } from './plan-limit.js';
 import { staffRoleFromDb, staffRoleToDb } from './staff-role.js';
 import { isLegalTransition } from './status-machine.js';
 import type { Coordinates, Geocoder } from '../geocode.js';
@@ -1238,6 +1239,7 @@ export async function inviteStaff(
 
   let inserted: InvitationRow | undefined;
   await withTransaction(deps, async ({ client, publish }) => {
+    await assertStaffSeatAvailable(client, req.rescueId, req.email);
     // Dedupe: a pending invite (used = false) to the same rescue+email is
     // refreshed in place rather than duplicated. The partial unique index
     // invitations_one_pending_per_email on (rescue_id, lower(email)) WHERE
