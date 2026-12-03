@@ -64,7 +64,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "^6.3.0",
     "react-dom": "catalog:",
-    "react-router": "^8.5.2"
+    "react-router": "^8.5.3"
   },
   "peerDependencies": {
     "react-router": "^8.5.2",

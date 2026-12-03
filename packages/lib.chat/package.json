@@ -46,7 +46,7 @@
     "@adopt-dont-shop/lib.api": "workspace:*",
     "@adopt-dont-shop/lib.types": "workspace:*",
     "date-fns": "^4.3.0",
-    "lucide-react": "^1.79.0",
+    "lucide-react": "^1.84.0",
     "socket.io-client": "^4.8.4",
     "zod": "^4.6.6"
   },
@@ -62,7 +62,7 @@
     "@vanilla-extract/css": "^1.21.3",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "react-router": "^8.5.2"
+    "react-router": "^8.5.3"
   },
   "peerDependencies": {
     "@adopt-dont-shop/lib.api": "workspace:*",
