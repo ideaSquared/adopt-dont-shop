@@ -24,8 +24,18 @@ runs:
     # instead of downloading its (conditionally-uploaded) artifact — see
     # the comment on build-libs' cache-lib-dist step in ci.yml.
     - name: Restore pre-built libraries
+      id: restore-lib-dist
       if: inputs.download-lib-dist == 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: packages/lib.*/dist
         key: lib-dist-${{ runner.os }}-${{ hashFiles('packages/lib.*/src/**', 'packages/lib.*/package.json', 'packages/lib.*/tsconfig*.json', 'pnpm-lock.yaml') }}
+
+    # The entry build-libs just saved is not always visible to a job that
+    # starts seconds later, so the exact-key restore above can miss. Jobs
+    # that call vitest directly (Contract Tests) then fail to resolve
+    # lib.* entries, so build the libraries here instead of running without them.
+    - name: Build libraries on a cache miss
+      if: inputs.download-lib-dist == 'true' && steps.restore-lib-dist.outputs.cache-hit != 'true'
+      shell: bash
+      run: pnpm build:libs
