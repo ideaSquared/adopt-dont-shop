@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   Alert,
   Button,
@@ -240,7 +240,8 @@ const RegisterRescue = () => {
           <>
             <h2 className={styles.stepTitle}>Your Account</h2>
             <p className={styles.stepDescription}>
-              Create your personal account to manage the rescue organisation.
+              Create your personal account to manage the rescue organisation.{' '}
+              <Link to="/pricing">See what each plan includes</Link>.
             </p>
             <div className={styles.fieldGroup}>
               <div className={styles.fieldRow}>

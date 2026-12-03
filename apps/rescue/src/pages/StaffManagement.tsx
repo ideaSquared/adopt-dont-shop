@@ -17,6 +17,9 @@ import { InvitationPayload, type PendingInvitation } from '@adopt-dont-shop/lib.
 import { invitationService } from '../services/libraryServices';
 import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import PageSection from '../components/shared/PageSection';
+import UpgradePrompt from '../components/plans/UpgradePrompt';
+import { planLimitMessage } from '../components/plans/plan-catalogue';
+import { useRescuePlan } from '../hooks/useRescuePlan';
 import * as styles from './StaffManagement.css';
 
 const NO_INVITATIONS: PendingInvitation[] = [];
@@ -32,6 +35,7 @@ const StaffManagement: React.FC = () => {
   const canEditStaff = hasEditStaff && !editPermLoading;
   const canAddStaff = hasAddStaff && !addPermLoading;
   const { staff, loading, error, refetch, removeStaffMember, updateStaffMember } = useStaff();
+  const { staffLimitReached } = useRescuePlan();
 
   // State for modals
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -101,7 +105,9 @@ const StaffManagement: React.FC = () => {
       toast.success(`Invitation sent to ${invitation.email}!`);
       setShowInviteModal(false);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to send invitation';
+      const message =
+        planLimitMessage(error) ??
+        (error instanceof Error ? error.message : 'Failed to send invitation');
       setInviteError(message);
       toast.error(message);
       throw error;
@@ -224,6 +230,13 @@ const StaffManagement: React.FC = () => {
           ) : undefined
         }
       />
+
+      {staffLimitReached && (
+        <UpgradePrompt title="You have used all the staff seats on your plan">
+          You cannot invite more people until you upgrade your plan, or remove someone who no longer
+          needs access.
+        </UpgradePrompt>
+      )}
 
       {pendingInvitations.length > 0 && (
         <PageSection

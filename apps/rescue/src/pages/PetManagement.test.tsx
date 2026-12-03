@@ -10,7 +10,12 @@ import { petManagementService, type Pet } from '@adopt-dont-shop/lib.pets';
  * detail form, and closing the form returns to /pets.
  */
 
-const { getPetByIdMock } = vi.hoisted(() => ({ getPetByIdMock: vi.fn() }));
+const { getPetByIdMock, useRescuePlanMock } = vi.hoisted(() => ({
+  getPetByIdMock: vi.fn(),
+  useRescuePlanMock: vi.fn().mockReturnValue({ petLimitReached: false }),
+}));
+
+vi.mock('../hooks/useRescuePlan', () => ({ useRescuePlan: useRescuePlanMock }));
 
 vi.mock('@adopt-dont-shop/lib.pets', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('@adopt-dont-shop/lib.pets');
@@ -71,6 +76,7 @@ const renderAt = (path: string) => {
 describe('PetManagement deep link', () => {
   beforeEach(() => {
     getPetByIdMock.mockReset();
+    useRescuePlanMock.mockReturnValue({ petLimitReached: false });
     vi.spyOn(toast, 'error').mockImplementation(() => '');
   });
 
@@ -129,6 +135,22 @@ describe('PetManagement deep link', () => {
     renderAt('/pets');
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Import CSV' })).toBeEnabled());
+  });
+
+  it('warns that the plan has no room for more pets and points to the plans', async () => {
+    useRescuePlanMock.mockReturnValue({ petLimitReached: true });
+
+    renderAt('/pets');
+
+    expect(await screen.findByText(/cannot add or re-list pets until you upgrade/i)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'View plans' })).toHaveAttribute('href', '/plan');
+  });
+
+  it('shows no plan warning while the rescue has room for more pets', async () => {
+    renderAt('/pets');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Import CSV' })).toBeEnabled());
+    expect(screen.queryByRole('link', { name: 'View plans' })).not.toBeInTheDocument();
   });
 
   it('shows the rescue statistics from the dashboard endpoint', async () => {

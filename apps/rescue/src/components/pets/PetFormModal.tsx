@@ -15,6 +15,7 @@ import { Pet, PetCreateData, PetUpdateData } from '@adopt-dont-shop/lib.pets';
 import { usePetBreeds } from '../../hooks/usePetBreeds';
 import { resolveFileUrl } from '@adopt-dont-shop/lib.utils';
 import PetApplicationCapacityPanel from './PetApplicationCapacityPanel';
+import { planLimitMessage } from '../plans/plan-catalogue';
 import * as styles from './PetFormModal.css';
 
 // ADS-574: image uploader configuration.
@@ -555,7 +556,9 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
       onClose();
     } catch (error) {
       console.error('Error submitting pet form:', error);
-      setErrors({ submit: 'Failed to save pet. Please try again.' });
+      setErrors({
+        submit: planLimitMessage(error) ?? 'Failed to save pet. Please try again.',
+      });
     } finally {
       setIsSubmitting(false);
     }

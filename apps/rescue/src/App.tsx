@@ -15,6 +15,7 @@ import {
 import ProtectedRoute from './components/ProtectedRoute';
 import DevLoginPanel from './components/dev/DevLoginPanel';
 import Layout from './components/shared/Layout';
+import PlanFeatureGate from './components/plans/PlanFeatureGate';
 
 // Pages — lazily loaded for code splitting
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -29,6 +30,8 @@ const AcceptInvitation = lazy(() => import('./pages/AcceptInvitation'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const Analytics = lazy(() => import('./pages/Analytics'));
 const RegisterRescue = lazy(() => import('./pages/RegisterRescue'));
+const PlanPage = lazy(() => import('./pages/PlanPage'));
+const PricingPage = lazy(() => import('./pages/PricingPage'));
 
 import * as styles from './AppRouting.css';
 
@@ -69,6 +72,7 @@ function App() {
           <Routes>
             <Route path="/accept-invitation" element={<AcceptInvitation />} />
             <Route path="/register-rescue" element={<RegisterRescue />} />
+            <Route path="/pricing" element={<PricingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -88,6 +92,7 @@ function App() {
         <Routes>
           <Route path="/accept-invitation" element={<AcceptInvitation />} />
           <Route path="/register-rescue" element={<RegisterRescue />} />
+          <Route path="/pricing" element={<PricingPage />} />
           <Route
             path="/login"
             element={<Navigate to={redirectTargetFromState(location.state)} replace />}
@@ -131,7 +136,15 @@ function App() {
                         }
                       />
                       <Route path="/foster" element={<FosterCoordination />} />
-                      <Route path="/analytics" element={<Analytics />} />
+                      <Route
+                        path="/analytics"
+                        element={
+                          <PlanFeatureGate feature="analytics" title="Analytics">
+                            <Analytics />
+                          </PlanFeatureGate>
+                        }
+                      />
+                      <Route path="/plan" element={<PlanPage />} />
                       {/* ADS-480: 404 catch-all inside the protected subtree */}
                       <Route path="*" element={<NotFoundPage homeLabel="Back to dashboard" />} />
                     </Routes>

@@ -25,7 +25,9 @@ const {
   removeStaffMemberMock,
   sendInvitationMock,
   updateStaffMemberMock,
+  useRescuePlanMock,
 } = vi.hoisted(() => ({
+  useRescuePlanMock: vi.fn(),
   useStaffMock: vi.fn(),
   getPendingInvitationsMock: vi.fn(),
   removeStaffMemberMock: vi.fn(),
@@ -34,6 +36,7 @@ const {
 }));
 
 vi.mock('../hooks/useStaff', () => ({ useStaff: useStaffMock }));
+vi.mock('../hooks/useRescuePlan', () => ({ useRescuePlan: useRescuePlanMock }));
 
 vi.mock('@adopt-dont-shop/lib.auth', () => ({
   useAuth: () => ({ user: { userId: 'su1' } }),
@@ -54,7 +57,12 @@ vi.mock('../components/staff', () => ({
   }: {
     onSubmit: (invitation: { email: string; title: string }) => Promise<void>;
   }) => (
-    <button onClick={() => onSubmit({ email: 'new@rescue.org', title: 'Volunteer' })}>
+    // Like the real modal, leaves a failed submit for the page to report.
+    <button
+      onClick={() =>
+        onSubmit({ email: 'new@rescue.org', title: 'Volunteer' }).catch(() => undefined)
+      }
+    >
       Send invitation
     </button>
   ),
@@ -109,6 +117,7 @@ describe('StaffManagement', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useStaffMock.mockReturnValue(staffState());
+    useRescuePlanMock.mockReturnValue({ staffLimitReached: false });
     getPendingInvitationsMock.mockResolvedValue([]);
     removeStaffMemberMock.mockResolvedValue(undefined);
   });
@@ -157,6 +166,35 @@ describe('StaffManagement', () => {
     );
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('Invitation sent to new@rescue.org!')
+    );
+  });
+
+  it('warns that the plan has no staff seats left and points to the plans', () => {
+    useRescuePlanMock.mockReturnValue({ staffLimitReached: true });
+
+    renderWithProviders(<StaffManagement />);
+
+    expect(screen.getByText(/cannot invite more people until you upgrade/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View plans' })).toHaveAttribute('href', '/plan');
+  });
+
+  it('shows no plan warning while seats are free', () => {
+    renderWithProviders(<StaffManagement />);
+
+    expect(screen.queryByRole('link', { name: 'View plans' })).not.toBeInTheDocument();
+  });
+
+  it('explains a refused invitation when the plan has no staff seats left', async () => {
+    sendInvitationMock.mockRejectedValue(new Error('plan_limit_reached:staff_seats'));
+
+    renderWithProviders(<StaffManagement />);
+    fireEvent.click(screen.getByRole('button', { name: 'Invite Staff Member' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringMatching(/no staff seats left\. Upgrade your plan/)
+      )
     );
   });
 
