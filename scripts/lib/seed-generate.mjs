@@ -152,7 +152,7 @@ export const createGenerator = ({ baseUrl, password, fetchImpl, log = () => {} }
   // --- rescues + pets -----------------------------------------------------
 
   const ensureRescue = async (rescue, superAdmin) => {
-    const { key, ...body } = rescue;
+    const { key, plan, ...body } = rescue;
     const search = await superAdmin.get(
       `/api/v1/admin/rescues?search=${encodeURIComponent(rescue.name)}&limit=100`
     );
@@ -173,6 +173,10 @@ export const createGenerator = ({ baseUrl, password, fetchImpl, log = () => {} }
         toStatus: 'verified',
         verificationSource: 'manual',
       });
+    }
+    // A new rescue starts on the free plan; the plan is an admin-only setting.
+    if (existing?.plan !== plan) {
+      await superAdmin.patch(`/api/v1/admin/rescues/${rescueId}/plan`, { plan });
     }
     log(`  ${existing ? '=' : '+'} ${rescue.name}`);
     return [key, rescueId];

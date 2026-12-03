@@ -36,9 +36,12 @@ export const ADMINS = [
 // UK postcodes (checked against api.postcodes.io): the rescue service geocodes
 // them on create/update, and a made-up or terminated one leaves the rescue
 // without coordinates, so no distance on the swipe cards.
+// `plan` is set by the super_admin after the rescue exists. Neither rescue is on
+// `free`: the E2E suite adds more pets and staff to them than that plan allows.
 export const RESCUES = [
   {
     key: 'paws',
+    plan: 'professional',
     name: 'Paws Rescue',
     email: 'hello@pawsrescue.dev',
     phone: '+441612345678',
@@ -51,6 +54,7 @@ export const RESCUES = [
   },
   {
     key: 'happyTails',
+    plan: 'growth',
     name: 'Happy Tails Rescue',
     email: 'hello@happytailsrescue.dev',
     phone: '+441171234567',

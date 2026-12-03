@@ -36,8 +36,11 @@ const fullySeededRoutes = () => ({
   'POST /api/v1/auth/login': () => [200, {}, ['accessToken=at; HttpOnly']],
   'GET /api/v1/admin/rescues': ({ search }) => {
     const name = new URLSearchParams(search).get('search');
-    const postcode = personas.RESCUES.find(r => r.name === name)?.postcode;
-    return [200, { data: [{ rescue_id: `rescue-${name}`, name, postcode, status: 'verified' }] }];
+    const { postcode, plan } = personas.RESCUES.find(r => r.name === name) ?? {};
+    return [
+      200,
+      { data: [{ rescue_id: `rescue-${name}`, name, postcode, plan, status: 'verified' }] },
+    ];
   },
   'GET /api/v1/pets': ({ search }) => {
     const name = new URLSearchParams(search).get('search');
@@ -141,15 +144,53 @@ describe('createGenerator', () => {
     expect(new Set(writes)).toEqual(new Set(['/api/v1/auth/login']));
   });
 
+  it('puts an existing rescue still on the free plan onto its seeded plan', async () => {
+    const routes = {
+      ...fullySeededRoutes(),
+      'GET /api/v1/admin/rescues': ({ search }) => {
+        const name = new URLSearchParams(search).get('search');
+        const { key, postcode } = personas.RESCUES.find(r => r.name === name);
+        return [
+          200,
+          {
+            data: [
+              { rescue_id: `rescue-${key}`, name, postcode, plan: 'free', status: 'verified' },
+            ],
+          },
+        ];
+      },
+      ...Object.fromEntries(
+        personas.RESCUES.map(r => [
+          `PATCH /api/v1/admin/rescues/rescue-${r.key}/plan`,
+          () => [200, {}],
+        ])
+      ),
+    };
+    const { fetchImpl, calls } = fakeGateway(routes);
+    const generator = createGenerator({ baseUrl: BASE, password: 'pw', fetchImpl });
+
+    await generator.run(personas);
+
+    const patches = calls.filter(c => c.method === 'PATCH');
+    expect(patches.map(c => [c.path, c.body])).toEqual(
+      personas.RESCUES.map(r => [`/api/v1/admin/rescues/rescue-${r.key}/plan`, { plan: r.plan }])
+    );
+    expect(personas.RESCUES.map(r => r.plan)).not.toContain('free');
+  });
+
   it('moves an existing rescue off a stale postcode so the rescue service re-geocodes it', async () => {
     const routes = {
       ...fullySeededRoutes(),
       'GET /api/v1/admin/rescues': ({ search }) => {
         const name = new URLSearchParams(search).get('search');
-        const { key } = personas.RESCUES.find(r => r.name === name);
+        const { key, plan } = personas.RESCUES.find(r => r.name === name);
         return [
           200,
-          { data: [{ rescue_id: `rescue-${key}`, name, postcode: 'M1 1AA', status: 'verified' }] },
+          {
+            data: [
+              { rescue_id: `rescue-${key}`, name, postcode: 'M1 1AA', plan, status: 'verified' },
+            ],
+          },
         ];
       },
       ...Object.fromEntries(
