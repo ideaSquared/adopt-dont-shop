@@ -76,8 +76,25 @@ shows unthemed or broken output is not evidence.
   URL keeps working because the PR keeps the commit reachable. Embed with an
   HTML `<img src="..." width="420" alt="...">` tag, not `![alt](url)`: markdown
   image syntax sent through `gh api` from a Claude cloud session is rewritten
-  into a plain link and the image does not render. Read the PR body back and
-  confirm the `<img>` tags are there.
+  into a plain link and the image does not render. Lay before/after pairs out
+  in an HTML `<table>` (a header row `Before | After`, one row per change).
+- **Verify the render, every time.** After creating or editing the PR body,
+  check what GitHub actually renders, not just the text you sent: the same
+  rewriting can escape a single `<img>` tag to `&lt;img src="`` … ``"` while
+  leaving its neighbours intact. Count the rendered images against the number
+  you embedded:
+
+  ```bash
+  gh api repos/ideaSquared/adopt-dont-shop/pulls/<n> -H "Accept: application/vnd.github.html+json" \
+    --jq '.body_html' | grep -o '<img[^>]*>' | wc -l
+  gh api repos/ideaSquared/adopt-dont-shop/pulls/<n> --jq '.body' | grep -c '&lt;img'   # must be 0
+  ```
+
+  If a tag is mangled, the trigger is that URL, and re-sending it (even
+  percent-encoded) fails the same way. Point that one image at the same file's
+  `https://github.com/ideaSquared/adopt-dont-shop/blob/<sha>/<path>?raw=true`
+  URL instead, then check again. Do not report screenshots as attached until
+  both counts are right.
 
 ## Watch CI
 
