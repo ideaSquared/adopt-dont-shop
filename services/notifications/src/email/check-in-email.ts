@@ -10,6 +10,8 @@ import { renderEmailLayout } from './layout.js';
 const APP_NAME = "Adopt Don't Shop";
 
 export type CheckInEmailInput = {
+  // Client app origin, for the footer's privacy policy and terms links.
+  siteUrl: string;
   // The notification's title and message, already written for the adopter.
   title: string;
   message: string;
@@ -35,6 +37,7 @@ export const renderCheckInEmail = (input: CheckInEmailInput): RenderedCheckInEma
     `The ${APP_NAME} team`,
   ].join('\n');
   const html = renderEmailLayout({
+    siteUrl: input.siteUrl,
     heading: input.title,
     paragraphs: [greeting, input.message],
     action: input.actionUrl ? { label: 'Answer the check-in', url: input.actionUrl } : undefined,

@@ -5,6 +5,7 @@ import { renderEmailLayout } from './layout.js';
 describe('renderEmailLayout', () => {
   it('wraps the message in a branded document with a heading and the paragraphs', () => {
     const html = renderEmailLayout({
+      siteUrl: 'https://example.com/',
       heading: 'Verify your email address',
       paragraphs: ['Hello Ada,', 'Please confirm your address.'],
     });
@@ -18,6 +19,7 @@ describe('renderEmailLayout', () => {
 
   it('renders the action as a button in the brand colour, with the address as a fallback', () => {
     const html = renderEmailLayout({
+      siteUrl: 'https://example.com/',
       heading: 'H',
       paragraphs: ['P'],
       action: { label: 'Verify my email address', url: 'https://example.com/verify?token=a&b=c' },
@@ -27,20 +29,38 @@ describe('renderEmailLayout', () => {
       /<a href="https:\/\/example.com\/verify\?token=a&amp;b=c"[^>]*>Verify my email address<\/a>/
     );
     expect(html).toContain('#E11D48');
-    // The one link is the button: the fallback address is text, not a second link.
-    expect(html.match(/<a /g)).toHaveLength(1);
+    // The fallback address is text, not a link: the button, then the two footer links.
+    expect(html.match(/<a /g)).toHaveLength(3);
+    expect(html.indexOf('Verify my email address')).toBeLessThan(html.indexOf('Privacy policy'));
     expect(html).toContain('copy and paste this address');
   });
 
-  it('carries no link at all when there is no action', () => {
-    const html = renderEmailLayout({ heading: 'H', paragraphs: ['P'] });
+  it('links to the privacy policy and the terms, and shows the company details', () => {
+    const html = renderEmailLayout({
+      siteUrl: 'https://example.com/',
+      heading: 'H',
+      paragraphs: ['P'],
+    });
 
-    expect(html).not.toContain('<a ');
+    expect(html).toMatch(/<a href="https:\/\/example.com\/privacy"[^>]*>Privacy policy<\/a>/);
+    expect(html).toMatch(/<a href="https:\/\/example.com\/terms"[^>]*>Terms and conditions<\/a>/);
+    expect(html).toMatch(/registered in England and Wales/);
+  });
+
+  it('carries only the footer links when there is no action', () => {
+    const html = renderEmailLayout({
+      siteUrl: 'https://example.com/',
+      heading: 'H',
+      paragraphs: ['P'],
+    });
+
+    expect(html.match(/<a /g)).toHaveLength(2);
     expect(html).not.toContain('copy and paste');
   });
 
   it('shows footnotes after the action', () => {
     const html = renderEmailLayout({
+      siteUrl: 'https://example.com/',
       heading: 'H',
       paragraphs: ['P'],
       footnotes: ['This link can only be used once.'],
@@ -51,6 +71,7 @@ describe('renderEmailLayout', () => {
 
   it('escapes every value it is given', () => {
     const html = renderEmailLayout({
+      siteUrl: 'https://example.com/',
       heading: '<b>H</b>',
       paragraphs: ['<script>x</script>'],
       action: { label: '<i>go</i>', url: 'https://example.com/"><script>' },

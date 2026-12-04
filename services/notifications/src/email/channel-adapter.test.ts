@@ -128,6 +128,7 @@ const start = (pool: Pool, nats: NatsConnection, resolveRecipient: ResolveRecipi
     resolveRecipient,
     fromEmail: 'noreply@example.com',
     fromName: 'Test',
+    frontendUrl: 'http://localhost:3000',
   });
 
 // --- Tests ----------------------------------------------------------

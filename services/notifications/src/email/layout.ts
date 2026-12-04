@@ -7,12 +7,19 @@
 // is tables. The values mirror packages/lib.components/src/styles/colors.ts
 // (the `normal` theme): change them there first, then here.
 //
-// Everything passed in is escaped here. The only link in the document is the
-// action button, so a notice email with no action carries no link at all.
+// Everything passed in is escaped here. The action button is the first link
+// in the document; the only others are the privacy policy and terms links in
+// the footer, so a notice email with no action carries no link into the app.
 
 import { escapeHtml } from './escape-html.js';
 
 const APP_NAME = "Adopt Don't Shop";
+
+// TODO: placeholder. UK business emails must show the company's registered
+// name, number, place of registration and registered office. Replace this with
+// the real details before these emails go to real people.
+const COMPANY_DETAILS =
+  '[Company name] is registered in England and Wales, company number [number]. Registered office: [address].';
 
 const COLOR = {
   primary: '#E11D48',
@@ -30,6 +37,8 @@ const FONT_SANS =
 const FONT_DISPLAY = `Fredoka, ${FONT_SANS}`;
 
 export type EmailLayoutInput = {
+  // Client app origin: the privacy policy and terms links in the footer point here.
+  siteUrl: string;
   heading: string;
   paragraphs: string[];
   // Rendered as the button. The address is repeated below it as plain text for
@@ -57,6 +66,11 @@ const linkFallback = (url: string): string =>
   `<span style="color:${COLOR.textPrimary};word-break:break-all;">${escapeHtml(url)}</span>` +
   `</div>`;
 
+const FOOTER_STYLE = `margin:8px 0 0;font-family:${FONT_SANS};font-size:12px;line-height:1.5;color:${COLOR.textSecondary};`;
+
+const footerLink = (siteUrl: string, path: string, label: string): string =>
+  `<a href="${escapeHtml(`${siteUrl.replace(/\/+$/, '')}${path}`)}" style="color:${COLOR.textSecondary};text-decoration:underline;">${label}</a>`;
+
 export const renderEmailLayout = (input: EmailLayoutInput): string =>
   [
     '<!DOCTYPE html>',
@@ -83,7 +97,9 @@ export const renderEmailLayout = (input: EmailLayoutInput): string =>
     `<p style="margin:24px 0 0;padding-top:24px;border-top:1px solid ${COLOR.border};font-size:16px;line-height:1.5;color:${COLOR.textPrimary};">The ${escapeHtml(APP_NAME)} team</p>`,
     '</td></tr>',
     '</table>',
-    `<p style="margin:24px 0 0;font-family:${FONT_SANS};font-size:12px;line-height:1.5;color:${COLOR.textSecondary};">Sent by ${escapeHtml(APP_NAME)}</p>`,
+    `<p style="${FOOTER_STYLE}margin-top:24px;">Sent by ${escapeHtml(APP_NAME)}</p>`,
+    `<p style="${FOOTER_STYLE}">${footerLink(input.siteUrl, '/privacy', 'Privacy policy')} &middot; ${footerLink(input.siteUrl, '/terms', 'Terms and conditions')}</p>`,
+    `<p style="${FOOTER_STYLE}">${escapeHtml(COMPANY_DETAILS)}</p>`,
     '</td></tr>',
     '</table>',
     '</body>',

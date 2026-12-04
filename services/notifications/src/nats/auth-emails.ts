@@ -113,6 +113,7 @@ const formatExpiry = (iso: string | undefined): string | undefined => {
 };
 
 const render = (parts: {
+  siteUrl: string;
   subject: string;
   heading: string;
   greetingName: string | undefined;
@@ -139,6 +140,7 @@ const render = (parts: {
     `The ${APP_NAME} team`,
   ].join('\n');
   const html = renderEmailLayout({
+    siteUrl: parts.siteUrl,
     heading: parts.heading,
     paragraphs: [greeting, ...parts.lines],
     action: { label: parts.linkText, url: parts.url },
@@ -147,8 +149,10 @@ const render = (parts: {
   return { subject: parts.subject, html, text };
 };
 
-// An email with no link: security notices that must not carry a token.
+// An email with no action link: security notices that must not carry a token.
+// The only links are the footer's privacy policy and terms.
 const renderNotice = (parts: {
+  siteUrl: string;
   subject: string;
   heading: string;
   greetingName: string | null | undefined;
@@ -157,6 +161,7 @@ const renderNotice = (parts: {
   const greeting = parts.greetingName ? `Hello ${parts.greetingName},` : 'Hello,';
   const text = [greeting, '', ...parts.lines, '', `The ${APP_NAME} team`].join('\n');
   const html = renderEmailLayout({
+    siteUrl: parts.siteUrl,
     heading: parts.heading,
     paragraphs: [greeting, ...parts.lines],
   });
@@ -175,6 +180,7 @@ export const renderVerificationEmail = (
   frontendUrl: string
 ): RenderedEmail =>
   render({
+    siteUrl: frontendUrl,
     subject: `Verify your email address for ${APP_NAME}`,
     heading: 'Verify your email address',
     greetingName: event.firstName,
@@ -211,6 +217,7 @@ export const renderPasswordResetEmail = (
   config: AuthEmailConfig
 ): RenderedEmail =>
   render({
+    siteUrl: config.frontendUrl,
     subject: `Reset your password for ${APP_NAME}`,
     heading: 'Reset your password',
     greetingName: event.firstName,
@@ -224,9 +231,10 @@ export const renderPasswordResetEmail = (
 
 export const renderStaffInvitationEmail = (
   event: RescueStaffInvitedEvent,
-  rescueAppUrl: string
+  config: AuthEmailConfig
 ): RenderedEmail =>
   render({
+    siteUrl: config.frontendUrl,
     subject: `You have been invited to join a rescue on ${APP_NAME}`,
     heading: 'You have been invited to join a rescue',
     greetingName: undefined,
@@ -234,7 +242,7 @@ export const renderStaffInvitationEmail = (
       `You have been invited to join a rescue team on ${APP_NAME}. Accept the invitation to set up your account and start helping animals find homes.`,
     ],
     linkText: 'Accept the invitation',
-    url: link(rescueAppUrl, '/accept-invitation', event.token ?? ''),
+    url: link(config.rescueAppUrl, '/accept-invitation', event.token ?? ''),
     expiry: formatExpiry(event.expiration),
     closing: 'If you were not expecting this invitation, you can ignore this email.',
   });
@@ -244,6 +252,7 @@ export const renderEmailChangeConfirmationEmail = (
   frontendUrl: string
 ): RenderedEmail =>
   render({
+    siteUrl: frontendUrl,
     subject: `Confirm your new email address for ${APP_NAME}`,
     heading: 'Confirm your new email address',
     greetingName: event.firstName ?? undefined,
@@ -257,8 +266,12 @@ export const renderEmailChangeConfirmationEmail = (
     closing: 'If you did not ask for this, you can ignore this email.',
   });
 
-export const renderEmailChangeNoticeEmail = (event: AuthEmailChangeRequestedEvent): RenderedEmail =>
+export const renderEmailChangeNoticeEmail = (
+  event: AuthEmailChangeRequestedEvent,
+  frontendUrl: string
+): RenderedEmail =>
   renderNotice({
+    siteUrl: frontendUrl,
     subject: `Email address change requested for your ${APP_NAME} account`,
     heading: 'Email address change requested',
     greetingName: event.firstName,
@@ -269,8 +282,9 @@ export const renderEmailChangeNoticeEmail = (event: AuthEmailChangeRequestedEven
     ],
   });
 
-export const renderEmailChangeConflictEmail = (): RenderedEmail =>
+export const renderEmailChangeConflictEmail = (frontendUrl: string): RenderedEmail =>
   renderNotice({
+    siteUrl: frontendUrl,
     subject: `This email address already has an account on ${APP_NAME}`,
     heading: 'This email address already has an account',
     greetingName: undefined,
@@ -405,7 +419,7 @@ export const registerAuthEmailSubscribers = (
         meta.id,
         // The invitee has no user id; the queue row is keyed on the event id.
         { email: event.email },
-        renderStaffInvitationEmail(event, opts.config.rescueAppUrl)
+        renderStaffInvitationEmail(event, opts.config)
       );
     }
   ),
@@ -440,7 +454,7 @@ export const registerAuthEmailSubscribers = (
         'auth.emailChangeRequested',
         meta.id && `${meta.id}:old-address`,
         { ...recipient, email: event.oldEmail },
-        renderEmailChangeNoticeEmail(event)
+        renderEmailChangeNoticeEmail(event, opts.config.frontendUrl)
       );
     }
   ),
@@ -462,7 +476,7 @@ export const registerAuthEmailSubscribers = (
         // The recipient is another account's address, not the requester, so
         // the queue row carries no user id.
         { email: event.newEmail },
-        renderEmailChangeConflictEmail()
+        renderEmailChangeConflictEmail(opts.config.frontendUrl)
       );
     }
   ),

@@ -76,6 +76,8 @@ export type EmailChannelWorkerOptions = {
   resolveRecipient: ResolveRecipient;
   fromEmail: string;
   fromName: string;
+  // Client app origin, for the footer's privacy policy and terms links.
+  frontendUrl: string;
 };
 
 export type RunningEmailChannelWorker = { stop: () => Promise<void> };
@@ -85,8 +87,9 @@ const actionUrlOf = (data: NotificationRowLite['data']): string | undefined => {
   return typeof url === 'string' && /^https?:\/\//.test(url) ? url : undefined;
 };
 
-const renderHtml = (title: string, message: string, actionUrl?: string): string =>
+const renderHtml = (siteUrl: string, title: string, message: string, actionUrl?: string): string =>
   renderEmailLayout({
+    siteUrl,
     heading: title,
     paragraphs: [message],
     action: actionUrl ? { label: 'View details', url: actionUrl } : undefined,
@@ -99,11 +102,13 @@ type RenderedEmail = { subject: string; html: string; text: string };
 const renderEmail = (
   type: string,
   row: NotificationRowLite,
-  recipient: Recipient
+  recipient: Recipient,
+  siteUrl: string
 ): RenderedEmail => {
   const actionUrl = actionUrlOf(row.data);
   if (type === 'follow_up') {
     return renderCheckInEmail({
+      siteUrl,
       title: row.title,
       message: row.message,
       actionUrl,
@@ -112,7 +117,7 @@ const renderEmail = (
   }
   return {
     subject: row.title,
-    html: renderHtml(row.title, row.message, actionUrl),
+    html: renderHtml(siteUrl, row.title, row.message, actionUrl),
     text: actionUrl ? `${row.message}\n\n${actionUrl}` : row.message,
   };
 };
@@ -155,7 +160,7 @@ export const startEmailChannelWorker = (
         return;
       }
 
-      const email = renderEmail(ev.type, row, recipient);
+      const email = renderEmail(ev.type, row, recipient, opts.frontendUrl);
       try {
         await insertEmail(opts.pool, {
           emailId: randomUUID(),
