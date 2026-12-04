@@ -11,6 +11,6 @@ export default defineConfig({
   test: {
     name: 'scripts',
     environment: 'node',
-    include: ['scripts/**/*.test.mjs'],
+    include: ['scripts/**/*.test.mjs', 'e2e/helpers/**/*.test.ts'],
   },
 });
