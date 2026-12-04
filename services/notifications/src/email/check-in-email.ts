@@ -3,13 +3,15 @@
 // The channel adapter mails follow_up notifications with this template
 // instead of the generic title + message body: a short "how is it going?"
 // note with one clear link to the check-in page. Everything interpolated is
-// escaped; the link is the notification's actionUrl.
+// escaped by the shared layout; the link is the notification's actionUrl.
 
-import { escapeHtml } from './escape-html.js';
+import { renderEmailLayout } from './layout.js';
 
 const APP_NAME = "Adopt Don't Shop";
 
 export type CheckInEmailInput = {
+  // Client app origin, for the footer's privacy policy and terms links.
+  siteUrl: string;
   // The notification's title and message, already written for the adopter.
   title: string;
   message: string;
@@ -34,14 +36,12 @@ export const renderCheckInEmail = (input: CheckInEmailInput): RenderedCheckInEma
     '',
     `The ${APP_NAME} team`,
   ].join('\n');
-  const html = [
-    `<p>${escapeHtml(greeting)}</p>`,
-    `<p>${escapeHtml(input.message)}</p>`,
-    input.actionUrl
-      ? `<p><a href="${escapeHtml(input.actionUrl)}">Answer the check-in</a></p>`
-      : '',
-    `<p>${escapeHtml(closing)}</p>`,
-    `<p>The ${escapeHtml(APP_NAME)} team</p>`,
-  ].join('');
+  const html = renderEmailLayout({
+    siteUrl: input.siteUrl,
+    heading: input.title,
+    paragraphs: [greeting, input.message],
+    action: input.actionUrl ? { label: 'Answer the check-in', url: input.actionUrl } : undefined,
+    footnotes: [closing],
+  });
   return { subject: input.title, html, text };
 };

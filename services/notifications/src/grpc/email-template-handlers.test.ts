@@ -42,6 +42,7 @@ function makeMocks() {
     deps: {
       pool: pool as unknown as Pool,
       nats: nats as unknown as NatsConnection,
+      frontendUrl: 'http://localhost:3000',
     },
     poolMock: pool,
   };
@@ -307,7 +308,10 @@ describe('previewEmailTemplate', () => {
       variablesJson: '{"name":"Jane"}',
     });
     expect(res.subject).toBe('Welcome Jane');
-    expect(res.htmlContent).toBe('<p>Hi Jane</p>');
+    // Shown in the branded layout, as it will be sent.
+    expect(res.htmlContent).toContain('<p>Hi Jane</p>');
+    expect(res.htmlContent.startsWith('<!DOCTYPE html>')).toBe(true);
+    expect(res.htmlContent).toContain('href="http://localhost:3000/privacy"');
     expect(res.textContent).toBe('Hi Jane');
   });
 

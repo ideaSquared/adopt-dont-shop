@@ -113,7 +113,13 @@ describe('notifications consumer → rescue: rescue.*', () => {
             'expiration',
           ]);
           expect(Number.isNaN(Date.parse(event.expiration))).toBe(false);
-          const email = renderStaffInvitationEmail(event, 'https://rescue.example.com');
+          const email = renderStaffInvitationEmail(event, {
+            frontendUrl: 'https://example.com',
+            rescueAppUrl: 'https://rescue.example.com',
+            adminAppUrl: 'https://admin.example.com',
+            fromEmail: 'noreply@example.com',
+            fromName: 'Test',
+          });
           expect(email.text).toContain('one-time-token');
         })
       );

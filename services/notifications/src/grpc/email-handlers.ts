@@ -28,6 +28,7 @@ import {
   type PreferencesPatch,
 } from '../email/preferences.js';
 import { findByIdempotencyKey, insertEmail } from '../email/queue.js';
+import { wrapAuthoredEmailHtml } from '../email/layout.js';
 import { renderEmailTemplate } from '../email/renderer.js';
 import { findActiveTemplate, incrementTemplateUsage } from '../email/templates.js';
 import type { EmailPriority, EmailType } from '../email/types.js';
@@ -273,6 +274,13 @@ export async function sendEmail(
     htmlContent = req.htmlContent ?? '';
     textContent = req.textContent ?? null;
   }
+
+  // Authored HTML (template or inline) goes out in the same branded layout as
+  // every other email.
+  if (!deps.frontendUrl) {
+    throw new HandlerError('INTERNAL', 'cannot lay out the email: frontend URL unavailable');
+  }
+  htmlContent = wrapAuthoredEmailHtml({ siteUrl: deps.frontendUrl, subject, html: htmlContent });
 
   const emailId = randomUUID();
   let alreadyQueued = false;
