@@ -52,3 +52,20 @@ describe('root script --filter values', () => {
     expect(quoted).toEqual([]);
   });
 });
+
+// The apps and services sit behind compose profiles (client, admin, rescue,
+// services, full). `compose down` without a profile only removes the services
+// that have none (database, redis, nats), so `docker:reset` deleted the
+// database volume while every app and service kept running against it, and
+// the next `docker:dev:detach` reused those containers without migrating.
+describe('docker:down and docker:reset', () => {
+  it.each(['docker:down', 'docker:reset'])('%s removes the containers of every profile', name => {
+    const rootPkg = readPkg('.');
+    expect(rootPkg.scripts[name]).toContain('--profile "*" down');
+  });
+
+  it('docker:reset also removes the volumes', () => {
+    const rootPkg = readPkg('.');
+    expect(rootPkg.scripts['docker:reset']).toMatch(/ down -v$/);
+  });
+});
