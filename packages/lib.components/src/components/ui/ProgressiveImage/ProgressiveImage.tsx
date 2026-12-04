@@ -39,15 +39,20 @@ export const ProgressiveImage: React.FC<ProgressiveImageProps> = ({
   const [shouldLoad, setShouldLoad] = useState<boolean>(
     eager || !isIntersectionObserverSupported()
   );
-  const [loaded, setLoaded] = useState(false);
-  const [errored, setErrored] = useState(false);
+  // Track which src loaded or failed rather than a boolean: a boolean has to be
+  // reset in an effect, and that reset wipes a load that already happened when
+  // `eager` flips or when a cached image fires `load` before the effect runs.
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const [erroredSrc, setErroredSrc] = useState<string | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const loaded = loadedSrc === src;
+  const errored = erroredSrc === src;
 
   useEffect(() => {
-    setLoaded(false);
-    setErrored(false);
-    setShouldLoad(eager || !isIntersectionObserverSupported());
-  }, [src, eager]);
+    if (eager) {
+      setShouldLoad(true);
+    }
+  }, [eager]);
 
   useEffect(() => {
     if (shouldLoad || !wrapperRef.current) {
@@ -70,16 +75,16 @@ export const ProgressiveImage: React.FC<ProgressiveImageProps> = ({
   }, [shouldLoad, rootMargin]);
 
   const handleLoad = useCallback(() => {
-    setLoaded(true);
-    setErrored(false);
+    setLoadedSrc(src);
+    setErroredSrc(null);
     onLoad?.();
-  }, [onLoad]);
+  }, [onLoad, src]);
 
   const handleError = useCallback(() => {
-    setLoaded(false);
-    setErrored(true);
+    setLoadedSrc(null);
+    setErroredSrc(src);
     onError?.();
-  }, [onError]);
+  }, [onError, src]);
 
   const showPlaceholder = !loaded && !errored;
   const showErrorFallback = errored;
