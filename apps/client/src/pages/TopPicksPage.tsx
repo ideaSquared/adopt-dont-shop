@@ -95,8 +95,14 @@ export const TopPicksPage: React.FC = () => {
   return (
     <div className={styles.container}>
       <PageHeader
+        className={styles.header}
         title='Top picks for you'
         description='Personalised matches based on your preferences.'
+        actions={
+          <Link to='/onboarding' className={styles.preferencesLink}>
+            Update preferences
+          </Link>
+        }
       />
       <div className={styles.grid}>
         {picks.map(pick => {
