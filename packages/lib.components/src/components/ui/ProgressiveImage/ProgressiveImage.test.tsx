@@ -115,6 +115,123 @@ describe('ProgressiveImage', () => {
     });
   });
 
+  describe('staying visible once loaded', () => {
+    let originalIO: typeof IntersectionObserver;
+
+    beforeEach(() => {
+      originalIO = global.IntersectionObserver;
+    });
+
+    afterEach(() => {
+      global.IntersectionObserver = originalIO;
+    });
+
+    it('keeps a loaded image visible when eager switches on afterwards', () => {
+      const observers: { cb: IntersectionObserverCallback; target?: Element }[] = [];
+      class DeferredObserver {
+        constructor(cb: IntersectionObserverCallback) {
+          observers.push({ cb });
+        }
+        observe(target: Element) {
+          observers[observers.length - 1].target = target;
+        }
+        unobserve() {}
+        disconnect() {}
+        takeRecords(): IntersectionObserverEntry[] {
+          return [];
+        }
+      }
+      global.IntersectionObserver = DeferredObserver as unknown as typeof IntersectionObserver;
+
+      const { rerender } = render(
+        <ProgressiveImage
+          src='https://cdn.example/cat.jpg'
+          alt='A cat'
+          placeholder={<div>Loading cat...</div>}
+        />
+      );
+
+      const { cb, target } = observers[0];
+      act(() => {
+        cb(
+          [{ isIntersecting: true, target } as IntersectionObserverEntry],
+          {} as IntersectionObserver
+        );
+      });
+      fireEvent.load(screen.getByAltText('A cat'));
+      expect(screen.queryByText('Loading cat...')).not.toBeInTheDocument();
+
+      rerender(
+        <ProgressiveImage
+          src='https://cdn.example/cat.jpg'
+          alt='A cat'
+          eager
+          placeholder={<div>Loading cat...</div>}
+        />
+      );
+
+      expect(screen.getByAltText('A cat')).toBeInTheDocument();
+      expect(screen.queryByText('Loading cat...')).not.toBeInTheDocument();
+    });
+
+    it('shows the placeholder again when the src changes, until the new image loads', () => {
+      const { rerender } = render(
+        <ProgressiveImage
+          src='https://cdn.example/cat.jpg'
+          alt='A cat'
+          eager
+          placeholder={<div>Loading cat...</div>}
+        />
+      );
+
+      fireEvent.load(screen.getByAltText('A cat'));
+      expect(screen.queryByText('Loading cat...')).not.toBeInTheDocument();
+
+      rerender(
+        <ProgressiveImage
+          src='https://cdn.example/other-cat.jpg'
+          alt='A cat'
+          eager
+          placeholder={<div>Loading cat...</div>}
+        />
+      );
+
+      expect(screen.getByText('Loading cat...')).toBeInTheDocument();
+
+      fireEvent.load(screen.getByAltText('A cat'));
+
+      expect(screen.queryByText('Loading cat...')).not.toBeInTheDocument();
+    });
+
+    it('clears a load error when the src changes', () => {
+      const { rerender } = render(
+        <ProgressiveImage
+          src='https://cdn.example/broken.jpg'
+          alt='A cat'
+          eager
+          placeholder={<div>Loading cat...</div>}
+          errorFallback={<div>Image unavailable</div>}
+        />
+      );
+
+      fireEvent.error(screen.getByAltText('A cat'));
+      expect(screen.getByText('Image unavailable')).toBeInTheDocument();
+
+      rerender(
+        <ProgressiveImage
+          src='https://cdn.example/cat.jpg'
+          alt='A cat'
+          eager
+          placeholder={<div>Loading cat...</div>}
+          errorFallback={<div>Image unavailable</div>}
+        />
+      );
+
+      expect(screen.queryByText('Image unavailable')).not.toBeInTheDocument();
+      expect(screen.getByText('Loading cat...')).toBeInTheDocument();
+    });
+  });
+
   describe('webp support', () => {
     it('emits a <picture> with a webp source when webpSrc is provided', () => {
       const { container } = render(
