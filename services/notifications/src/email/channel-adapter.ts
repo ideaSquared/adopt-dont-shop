@@ -23,7 +23,7 @@ import { subscribe, type SubscriptionHandle } from '@adopt-dont-shop/events';
 import { loadNotificationPrefs, shouldDeliver } from '../preferences-gate.js';
 
 import { renderCheckInEmail } from './check-in-email.js';
-import { escapeHtml } from './escape-html.js';
+import { renderEmailLayout } from './layout.js';
 import { insertEmail } from './queue.js';
 import { type ServiceLogger } from '../logger.js';
 
@@ -86,8 +86,11 @@ const actionUrlOf = (data: NotificationRowLite['data']): string | undefined => {
 };
 
 const renderHtml = (title: string, message: string, actionUrl?: string): string =>
-  `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>` +
-  (actionUrl ? `<p><a href="${escapeHtml(actionUrl)}">${escapeHtml(actionUrl)}</a></p>` : '');
+  renderEmailLayout({
+    heading: title,
+    paragraphs: [message],
+    action: actionUrl ? { label: 'View details', url: actionUrl } : undefined,
+  });
 
 type RenderedEmail = { subject: string; html: string; text: string };
 

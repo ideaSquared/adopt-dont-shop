@@ -163,9 +163,9 @@ describe('email channel adapter', () => {
     await flush();
 
     const params = insertParams(sent.query);
-    expect(
-      params.some(p => String(p).includes('<a href="http://localhost:3000/pets/pet-1">'))
-    ).toBe(true);
+    expect(params.some(p => String(p).includes('<a href="http://localhost:3000/pets/pet-1"'))).toBe(
+      true
+    );
     expect(
       params.some(p => String(p).endsWith('Held for you.\n\nhttp://localhost:3000/pets/pet-1'))
     ).toBe(true);
@@ -216,7 +216,9 @@ describe('email channel adapter', () => {
     expect(params).toContain('notif-email:n-1');
     expect(
       params.some(p =>
-        String(p).includes('<a href="http://localhost:3000/check-ins/ci-1">Answer the check-in</a>')
+        /<a href="http:\/\/localhost:3000\/check-ins\/ci-1"[^>]*>Answer the check-in<\/a>/.test(
+          String(p)
+        )
       )
     ).toBe(true);
     expect(params.some(p => String(p).startsWith('Hello Ada,'))).toBe(true);

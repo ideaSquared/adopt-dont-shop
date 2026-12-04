@@ -12,9 +12,9 @@ describe('renderCheckInEmail', () => {
     });
 
     expect(email.subject).toBe('How is Rex settling in?');
-    expect(email.html).toContain('<p>Hello Ada,</p>');
-    expect(email.html).toContain(
-      '<a href="http://localhost:3000/check-ins/ci-1">Answer the check-in</a>'
+    expect(email.html).toMatch(/<p[^>]*>Hello Ada,<\/p>/);
+    expect(email.html).toMatch(
+      /<a href="http:\/\/localhost:3000\/check-ins\/ci-1"[^>]*>Answer the check-in<\/a>/
     );
     expect(email.text).toContain('Answer the check-in: http://localhost:3000/check-ins/ci-1');
   });
