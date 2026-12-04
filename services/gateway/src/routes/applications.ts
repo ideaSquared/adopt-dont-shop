@@ -34,6 +34,7 @@ import {
   ApplicationsV1,
   PetsV1,
   type Application,
+  type AdopterCheckIn,
   type CheckInSettings,
   type ApproveRequest,
   type GetApplicantProfileResponse,
@@ -1808,6 +1809,79 @@ export const registerApplicationsRoutes = async (
           buildMetadata(req)
         );
         return reply.send({ data: checkInSettingsView(req.params.rescueId, res.settings) });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  // ---------- Adopter check-in answers (#1908) ----------
+  //
+  // Self-scoped: the service lists and answers only check-ins where the
+  // caller is the adopter, refuses a second answer, and validates the id.
+  // The note is personal data: it is forwarded, never logged, and never
+  // returned to the adopter.
+
+  const adopterCheckInView = (c: AdopterCheckIn) => ({
+    checkInId: c.checkInId,
+    applicationId: c.applicationId,
+    rescueId: c.rescueId,
+    petId: c.petId,
+    offsetDays: c.offsetDays,
+    dueAt: c.dueAt,
+    sentAt: c.sentAt,
+    respondedAt: c.respondedAt ?? null,
+    mood: c.mood ?? null,
+  });
+
+  app.get(
+    '/api/v1/check-ins',
+    {
+      config: { rateLimit: RL_READ },
+      schema: { tags: ['applications'], summary: "List the caller's pending check-ins" },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.listMyPendingCheckIns({}, buildMetadata(req));
+        return reply.send({ data: res.checkIns.map(adopterCheckInView) });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  app.post<{
+    Params: { id: string };
+    Body: { mood: 'going_well' | 'some_challenges' | 'struggling'; note?: string };
+  }>(
+    '/api/v1/check-ins/:id/response',
+    {
+      config: { rateLimit: RL_WRITE },
+      schema: {
+        tags: ['applications'],
+        summary: 'Answer one of your check-ins',
+        body: {
+          type: 'object',
+          required: ['mood'],
+          properties: {
+            mood: { type: 'string', enum: ['going_well', 'some_challenges', 'struggling'] },
+            note: { type: 'string', maxLength: 1000 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.respondToCheckIn(
+          {
+            checkInId: req.params.id,
+            mood: req.body.mood,
+            ...(req.body.note !== undefined ? { note: req.body.note } : {}),
+          },
+          buildMetadata(req)
+        );
+        return reply.send({ data: res.checkIn ? adopterCheckInView(res.checkIn) : null });
       } catch (err) {
         return handleGrpcError(err, reply);
       }

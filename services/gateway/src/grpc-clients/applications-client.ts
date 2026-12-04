@@ -170,6 +170,14 @@ export type ApplicationsClient = {
     req: UpdateCheckInSettingsRequest,
     metadata: Metadata
   ): Promise<UpdateCheckInSettingsResponse>;
+  listMyPendingCheckIns(
+    req: ApplicationsV1.ListMyPendingCheckInsRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.ListMyPendingCheckInsResponse>;
+  respondToCheckIn(
+    req: ApplicationsV1.RespondToCheckInRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.RespondToCheckInResponse>;
   saveAgreementTemplateVersion(
     req: SaveAgreementTemplateVersionRequest,
     metadata: Metadata
@@ -310,6 +318,8 @@ export const createApplicationsClient = (
     addTimelineNote: (req, metadata) => callUnary(stub.addTimelineNote, req, metadata, false),
     updateCheckInSettings: (req, metadata) =>
       callUnary(stub.updateCheckInSettings, req, metadata, false),
+    // An answer is accepted once; a retried duplicate would be refused, so it is not retried.
+    respondToCheckIn: (req, metadata) => callUnary(stub.respondToCheckIn, req, metadata, false),
     // Saving inserts a new version each call, so it is not retried.
     saveAgreementTemplateVersion: (req, metadata) =>
       callUnary(stub.saveAgreementTemplateVersion, req, metadata, false),
@@ -338,6 +348,8 @@ export const createApplicationsClient = (
       callUnary(stub.getApplicationPreferences, req, metadata, true),
     listTimelineNotes: (req, metadata) => callUnary(stub.listTimelineNotes, req, metadata, true),
     getCheckInSettings: (req, metadata) => callUnary(stub.getCheckInSettings, req, metadata, true),
+    listMyPendingCheckIns: (req, metadata) =>
+      callUnary(stub.listMyPendingCheckIns, req, metadata, true),
     getCurrentAgreementTemplate: (req, metadata) =>
       callUnary(stub.getCurrentAgreementTemplate, req, metadata, true),
     listAgreementTemplateVersions: (req, metadata) =>

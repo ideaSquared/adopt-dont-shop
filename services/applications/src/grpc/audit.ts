@@ -83,6 +83,23 @@ export function checkInSettingsUpdated(
   });
 }
 
+// An adopter answered a post-adoption check-in (#1908). A check-in is answered at most once,
+// so the check-in id alone is a deterministic de-dup key. Details carry ids and the mood only:
+// the free-text note is personal data and never goes in here.
+export function checkInResponded(
+  checkInId: string,
+  audit: { actorUserId: string; details: Record<string, unknown> }
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.respond_check_in.${checkInId}`,
+    aggregateType: 'adoption_check_in',
+    aggregateId: checkInId,
+    actorUserId: audit.actorUserId,
+    action: 'respond',
+    details: audit.details,
+  });
+}
+
 // Adoption agreement template changes (issue #1951). Carry ids and the version number only:
 // never the template body or title, which are rescue-authored text and live in the versions table.
 export type AgreementAuditAction = 'templatePublished' | 'settingChanged';

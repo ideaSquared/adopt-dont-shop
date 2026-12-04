@@ -78,6 +78,7 @@ Scope is owner (adopter) or `rescue_id`; `super_admin` bypasses.
 | `SaveApplicationDraft` / `DeleteApplicationDraft` / `UpdateApplicationDefaults` / `UpdateApplicationPreferences` / `AddTimelineNote` | `applications.update` (owner/rescue scope)                  |
 | `UpdateHomeVisit` / `UpdateReferenceCheck`                                                                                           | `applications.review` (rescue scope)                        |
 | `CountAdoptedAdopters`                                                                                                               | `admin.reports` (service-to-service attribution read)       |
+| `ListMyPendingCheckIns` / `RespondToCheckIn`                                                                                         | `applications.read` / `.update` (caller's own only)         |
 
 Schema (`applications`): `application_events` (append-only event store — the
 source of truth), `applications` (read-model projection),
@@ -102,7 +103,9 @@ type / breed and applicant name / email current for the staff list search (lates
 wins); an hourly job backfills pet fields the events missed. The hourly `adoption-check-in-dispatch` job
 publishes `applications.checkInDue` once per post-adoption check-in when it falls due (it stamps
 `sent_at` in the same transaction); service.notifications sends the adopter the in-app
-notification and email.
+notification and email. When the adopter answers (`RespondToCheckIn`) the service publishes
+`applications.checkInResponded`, plus `applications.checkInStruggling` for a struggling answer;
+neither carries the free-text note.
 
 ## Environment variables consumed
 
