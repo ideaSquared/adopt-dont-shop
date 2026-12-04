@@ -71,7 +71,9 @@ const FOOTER_STYLE = `margin:8px 0 0;font-family:${FONT_SANS};font-size:12px;lin
 const footerLink = (siteUrl: string, path: string, label: string): string =>
   `<a href="${escapeHtml(`${siteUrl.replace(/\/+$/, '')}${path}`)}" style="color:${COLOR.textSecondary};text-decoration:underline;">${label}</a>`;
 
-export const renderEmailLayout = (input: EmailLayoutInput): string =>
+// The document around the card's content: page, card, brand band and footer.
+// `contentHtml` is trusted markup: callers escape or own what they pass.
+const renderShell = (parts: { siteUrl: string; title: string; contentHtml: string }): string =>
   [
     '<!DOCTYPE html>',
     '<html lang="en-GB">',
@@ -79,7 +81,7 @@ export const renderEmailLayout = (input: EmailLayoutInput): string =>
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="color-scheme" content="light">',
-    `<title>${escapeHtml(input.heading)}</title>`,
+    `<title>${escapeHtml(parts.title)}</title>`,
     '</head>',
     `<body style="margin:0;padding:0;background:${COLOR.body};font-family:${FONT_SANS};">`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLOR.body}" style="background:${COLOR.body};">`,
@@ -89,19 +91,45 @@ export const renderEmailLayout = (input: EmailLayoutInput): string =>
     `<tr><td bgcolor="${COLOR.primary}" style="padding:24px 32px;background:${COLOR.primary};background-image:linear-gradient(135deg,${COLOR.primary} 0%,${COLOR.primaryHover} 100%);font-family:${FONT_DISPLAY};font-size:22px;line-height:1;letter-spacing:-0.005em;color:${COLOR.onPrimary};">`,
     '<span style="font-weight:700;">Adopt</span><span style="font-weight:600;">DontShop</span>',
     '</td></tr>',
-    `<tr><td style="padding:32px;font-family:${FONT_SANS};">`,
-    `<h1 style="margin:0 0 24px;font-family:${FONT_DISPLAY};font-size:24px;font-weight:600;line-height:1.25;color:${COLOR.textPrimary};">${escapeHtml(input.heading)}</h1>`,
-    ...input.paragraphs.map(paragraph),
-    ...(input.action ? [button(input.action), linkFallback(input.action.url)] : []),
-    ...(input.footnotes ?? []).map(footnote),
-    `<p style="margin:24px 0 0;padding-top:24px;border-top:1px solid ${COLOR.border};font-size:16px;line-height:1.5;color:${COLOR.textPrimary};">The ${escapeHtml(APP_NAME)} team</p>`,
+    `<tr><td style="padding:32px;font-family:${FONT_SANS};font-size:16px;line-height:1.625;color:${COLOR.textSecondary};">`,
+    parts.contentHtml,
     '</td></tr>',
     '</table>',
     `<p style="${FOOTER_STYLE}margin-top:24px;">Sent by ${escapeHtml(APP_NAME)}</p>`,
-    `<p style="${FOOTER_STYLE}">${footerLink(input.siteUrl, '/privacy', 'Privacy policy')} &middot; ${footerLink(input.siteUrl, '/terms', 'Terms and conditions')}</p>`,
+    `<p style="${FOOTER_STYLE}">${footerLink(parts.siteUrl, '/privacy', 'Privacy policy')} &middot; ${footerLink(parts.siteUrl, '/terms', 'Terms and conditions')}</p>`,
     `<p style="${FOOTER_STYLE}">${escapeHtml(COMPANY_DETAILS)}</p>`,
     '</td></tr>',
     '</table>',
     '</body>',
     '</html>',
   ].join('');
+
+export const renderEmailLayout = (input: EmailLayoutInput): string =>
+  renderShell({
+    siteUrl: input.siteUrl,
+    title: input.heading,
+    contentHtml: [
+      `<h1 style="margin:0 0 24px;font-family:${FONT_DISPLAY};font-size:24px;font-weight:600;line-height:1.25;color:${COLOR.textPrimary};">${escapeHtml(input.heading)}</h1>`,
+      ...input.paragraphs.map(paragraph),
+      ...(input.action ? [button(input.action), linkFallback(input.action.url)] : []),
+      ...(input.footnotes ?? []).map(footnote),
+      `<p style="margin:24px 0 0;padding-top:24px;border-top:1px solid ${COLOR.border};font-size:16px;line-height:1.5;color:${COLOR.textPrimary};">The ${escapeHtml(APP_NAME)} team</p>`,
+    ].join(''),
+  });
+
+// An email whose HTML somebody wrote: a stored template or a message an admin
+// composed. The markup goes into the card as it is, so it gets the same brand
+// band and footer as every other email. A whole document is reduced to the
+// inside of its <body> first, so it is not nested inside ours.
+const BODY_RE = /<body[^>]*>([\s\S]*)<\/body>/i;
+
+export const wrapAuthoredEmailHtml = (input: {
+  siteUrl: string;
+  subject: string;
+  html: string;
+}): string =>
+  renderShell({
+    siteUrl: input.siteUrl,
+    title: input.subject,
+    contentHtml: BODY_RE.exec(input.html)?.[1] ?? input.html,
+  });

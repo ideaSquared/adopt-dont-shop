@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { renderEmailLayout } from './layout.js';
+import { renderEmailLayout, wrapAuthoredEmailHtml } from './layout.js';
 
 describe('renderEmailLayout', () => {
   it('wraps the message in a branded document with a heading and the paragraphs', () => {
@@ -83,5 +83,34 @@ describe('renderEmailLayout', () => {
     expect(html).not.toContain('<i>');
     expect(html).not.toContain('<img>');
     expect(html).toContain('&lt;script&gt;');
+  });
+});
+
+describe('wrapAuthoredEmailHtml', () => {
+  it('puts authored markup, unescaped, inside the branded document with the footer', () => {
+    const html = wrapAuthoredEmailHtml({
+      siteUrl: 'https://example.com',
+      subject: 'News',
+      html: '<p>Hi <strong>Jane</strong></p>',
+    });
+
+    expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
+    expect(html).toContain('<p>Hi <strong>Jane</strong></p>');
+    expect(html).toContain('#E11D48');
+    expect(html).toContain('href="https://example.com/privacy"');
+    expect(html).toContain('<title>News</title>');
+  });
+
+  it('takes only the body of a whole authored document, so documents are not nested', () => {
+    const html = wrapAuthoredEmailHtml({
+      siteUrl: 'https://example.com',
+      subject: 'News',
+      html: '<!DOCTYPE html><html><head><title>Old</title></head><body class="x"><p>Hi</p></body></html>',
+    });
+
+    expect(html).toContain('<p>Hi</p>');
+    expect(html.match(/<html/g)).toHaveLength(1);
+    expect(html.match(/<body/g)).toHaveLength(1);
+    expect(html).not.toContain('Old');
   });
 });
