@@ -23080,6 +23080,70 @@
         }
       }
     },
+    "/api/v1/check-ins": {
+      "get": {
+        "summary": "List the caller's pending check-ins",
+        "tags": [
+          "applications"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/check-ins/{id}/response": {
+      "post": {
+        "summary": "Answer one of your check-ins",
+        "tags": [
+          "applications"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "mood"
+                ],
+                "properties": {
+                  "mood": {
+                    "type": "string",
+                    "enum": [
+                      "going_well",
+                      "some_challenges",
+                      "struggling"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/profile/application-preferences": {
       "get": {
         "tags": [

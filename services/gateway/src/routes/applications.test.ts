@@ -59,6 +59,8 @@ function makeClient(): {
     'listTimelineNotes',
     'getCheckInSettings',
     'updateCheckInSettings',
+    'listMyPendingCheckIns',
+    'respondToCheckIn',
     'getLandlordConsent',
     'updateLandlordConsent',
   ]) {
@@ -1069,6 +1071,104 @@ describe('applications routes', () => {
         notes: 'left a voicemail',
         contactedAt: '2026-06-05T10:00:00.000Z',
       });
+    });
+  });
+
+  describe('adopter check-ins (#1908)', () => {
+    const CHECK_IN_ID = '33333333-3333-4333-8333-333333333333';
+    const RESPOND_URL = `/api/v1/check-ins/${CHECK_IN_ID}/response`;
+    const CHECK_IN = {
+      checkInId: CHECK_IN_ID,
+      applicationId: 'app-1',
+      rescueId: 'rsc-1',
+      petId: 'pet-1',
+      offsetDays: 3,
+      dueAt: '2026-06-04T08:00:00.000Z',
+      sentAt: '2026-06-04T09:00:00.000Z',
+    };
+
+    it('GET /api/v1/check-ins returns the caller’s pending check-ins', async () => {
+      mocks.listMyPendingCheckIns.mockResolvedValue({ checkIns: [CHECK_IN] });
+      const res = await app.inject({ method: 'GET', url: '/api/v1/check-ins', headers: ADOPTER });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({
+        data: [{ ...CHECK_IN, respondedAt: null, mood: null }],
+      });
+      expect(mocks.listMyPendingCheckIns.mock.calls[0][0]).toEqual({});
+    });
+
+    it('POST /response forwards the mood and note and returns the answered check-in', async () => {
+      mocks.respondToCheckIn.mockResolvedValue({
+        checkIn: { ...CHECK_IN, respondedAt: '2026-06-05T10:00:00.000Z', mood: 'struggling' },
+      });
+      const res = await app.inject({
+        method: 'POST',
+        url: RESPOND_URL,
+        headers: ADOPTER,
+        payload: { mood: 'struggling', note: 'Barking at night' },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().data).toMatchObject({
+        checkInId: CHECK_IN_ID,
+        mood: 'struggling',
+        respondedAt: '2026-06-05T10:00:00.000Z',
+      });
+      expect(res.json().data).not.toHaveProperty('note');
+      expect(mocks.respondToCheckIn.mock.calls[0][0]).toEqual({
+        checkInId: CHECK_IN_ID,
+        mood: 'struggling',
+        note: 'Barking at night',
+      });
+    });
+
+    it('POST /response without a note sends none', async () => {
+      mocks.respondToCheckIn.mockResolvedValue({ checkIn: { ...CHECK_IN, mood: 'going_well' } });
+      await app.inject({
+        method: 'POST',
+        url: RESPOND_URL,
+        headers: ADOPTER,
+        payload: { mood: 'going_well' },
+      });
+      expect(mocks.respondToCheckIn.mock.calls[0][0]).toEqual({
+        checkInId: CHECK_IN_ID,
+        mood: 'going_well',
+      });
+    });
+
+    it.each([
+      ['an unknown mood', { mood: 'fine' }],
+      ['a missing mood', { note: 'hello' }],
+      ['a note over 1000 characters', { mood: 'going_well', note: 'x'.repeat(1001) }],
+    ])('POST /response rejects %s with 400', async (_label, payload) => {
+      const res = await app.inject({ method: 'POST', url: RESPOND_URL, headers: ADOPTER, payload });
+      expect(res.statusCode).toBe(400);
+      expect(mocks.respondToCheckIn).not.toHaveBeenCalled();
+    });
+
+    it('POST /response does not echo a rejected note back', async () => {
+      const note = `secret-home-detail ${'x'.repeat(1001)}`;
+      const res = await app.inject({
+        method: 'POST',
+        url: RESPOND_URL,
+        headers: ADOPTER,
+        payload: { mood: 'going_well', note },
+      });
+      expect(res.statusCode).toBe(400);
+      expect(res.body).not.toContain('secret-home-detail');
+    });
+
+    it.each([
+      ['a second answer', grpcStatus.FAILED_PRECONDITION, 409],
+      ['another adopter’s check-in', grpcStatus.NOT_FOUND, 404],
+    ])('POST /response maps %s to %s', async (_label, code, httpStatus) => {
+      mocks.respondToCheckIn.mockRejectedValue({ code, details: 'nope' });
+      const res = await app.inject({
+        method: 'POST',
+        url: RESPOND_URL,
+        headers: ADOPTER,
+        payload: { mood: 'going_well' },
+      });
+      expect(res.statusCode).toBe(httpStatus);
     });
   });
 
