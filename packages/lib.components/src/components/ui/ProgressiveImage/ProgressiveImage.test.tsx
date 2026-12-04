@@ -174,6 +174,62 @@ describe('ProgressiveImage', () => {
       expect(screen.queryByText('Loading cat...')).not.toBeInTheDocument();
     });
 
+    it('shows an image that had already finished loading when it mounted', () => {
+      // A cached image can be complete before React attaches onLoad, so no
+      // load event ever reaches the component.
+      const complete = vi
+        .spyOn(HTMLImageElement.prototype, 'complete', 'get')
+        .mockReturnValue(true);
+      const naturalWidth = vi
+        .spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get')
+        .mockReturnValue(640);
+      const onLoad = vi.fn();
+
+      try {
+        render(
+          <ProgressiveImage
+            src='https://cdn.example/cat.jpg'
+            alt='A cat'
+            eager
+            onLoad={onLoad}
+            placeholder={<div>Loading cat...</div>}
+          />
+        );
+
+        expect(screen.getByAltText('A cat')).toBeInTheDocument();
+        expect(screen.queryByText('Loading cat...')).not.toBeInTheDocument();
+        expect(onLoad).toHaveBeenCalledTimes(1);
+      } finally {
+        complete.mockRestore();
+        naturalWidth.mockRestore();
+      }
+    });
+
+    it('keeps the placeholder for an image that is complete but failed to decode', () => {
+      const complete = vi
+        .spyOn(HTMLImageElement.prototype, 'complete', 'get')
+        .mockReturnValue(true);
+      const naturalWidth = vi
+        .spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get')
+        .mockReturnValue(0);
+
+      try {
+        render(
+          <ProgressiveImage
+            src='https://cdn.example/broken.jpg'
+            alt='A cat'
+            eager
+            placeholder={<div>Loading cat...</div>}
+          />
+        );
+
+        expect(screen.getByText('Loading cat...')).toBeInTheDocument();
+      } finally {
+        complete.mockRestore();
+        naturalWidth.mockRestore();
+      }
+    });
+
     it('shows the placeholder again when the src changes, until the new image loads', () => {
       const { rerender } = render(
         <ProgressiveImage

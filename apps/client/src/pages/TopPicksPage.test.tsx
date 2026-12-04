@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderWithProviders, screen, waitFor, fireEvent } from '@/test-utils';
+import { renderWithProviders, screen, waitFor, fireEvent, within } from '@/test-utils';
 
 const getTopPicks = vi.fn();
 const mockNavigate = vi.fn();
@@ -106,6 +106,21 @@ describe('TopPicksPage (signed in)', () => {
     expect(await screen.findByRole('heading', { name: /top picks for you/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Buddy' })).toBeInTheDocument();
     expect(screen.getByLabelText('Great match')).toBeInTheDocument();
+  });
+
+  it('links to the preferences quiz from the header when there are picks', async () => {
+    getTopPicks.mockResolvedValue([buildPick()]);
+
+    renderWithProviders(<TopPicksPage />);
+
+    const header = (await screen.findByRole('heading', { name: /top picks for you/i })).closest(
+      'header'
+    );
+    expect(header).not.toBeNull();
+    const link = within(header as HTMLElement).getByRole('link', {
+      name: 'Update preferences',
+    });
+    expect(link).toHaveAttribute('href', '/onboarding');
   });
 
   it('requests the top-picks endpoint with a limit', async () => {

@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 
 import { AUTH_FILES, URLS } from './playwright.config';
 import { fetchCsrfToken } from './helpers/csrf';
+import { devStackRefusal } from './helpers/dev-stack-guard';
 import { ROLES, type RoleKey } from './fixtures/roles';
 import { loginViaUI } from './helpers/auth';
 
@@ -161,6 +162,11 @@ async function loginAndPersist(roleKey: RoleKey): Promise<void> {
 }
 
 export default async function globalSetup(_config: FullConfig): Promise<void> {
+  const refusal = devStackRefusal(URLS.api, process.env);
+  if (refusal) {
+    throw new Error(refusal);
+  }
+
   const skipHealth = process.env.E2E_SKIP_HEALTH === '1';
   if (!skipHealth) {
     await Promise.all([

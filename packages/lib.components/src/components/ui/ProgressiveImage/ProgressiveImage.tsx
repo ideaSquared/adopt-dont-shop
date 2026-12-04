@@ -45,6 +45,7 @@ export const ProgressiveImage: React.FC<ProgressiveImageProps> = ({
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const [erroredSrc, setErroredSrc] = useState<string | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const loaded = loadedSrc === src;
   const errored = erroredSrc === src;
 
@@ -86,6 +87,18 @@ export const ProgressiveImage: React.FC<ProgressiveImageProps> = ({
     onError?.();
   }, [onError, src]);
 
+  // A cached image can finish before React attaches onLoad, so `load` never
+  // reaches us. Check the element itself once it is in the DOM.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (!shouldLoad || !img || loadedSrc === src) {
+      return;
+    }
+    if (img.complete && img.naturalWidth > 0) {
+      handleLoad();
+    }
+  }, [shouldLoad, src, loadedSrc, handleLoad]);
+
   const showPlaceholder = !loaded && !errored;
   const showErrorFallback = errored;
 
@@ -96,6 +109,7 @@ export const ProgressiveImage: React.FC<ProgressiveImageProps> = ({
           <picture>
             <source type='image/webp' srcSet={webpSrc} />
             <img
+              ref={imgRef}
               src={src}
               alt={alt}
               draggable={draggable}
@@ -108,6 +122,7 @@ export const ProgressiveImage: React.FC<ProgressiveImageProps> = ({
           </picture>
         ) : (
           <img
+            ref={imgRef}
             src={src}
             alt={alt}
             draggable={draggable}
