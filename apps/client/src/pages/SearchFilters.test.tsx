@@ -150,4 +150,50 @@ describe('SearchFilters', () => {
     );
     expect(screen.getByText('Permission denied')).toBeInTheDocument();
   });
+
+  describe('Filters toggle (phones)', () => {
+    it('starts collapsed with a Filters button and no count when nothing is set', () => {
+      renderWithProviders(<SearchFilters {...defaultProps} />);
+
+      const toggle = screen.getByRole('button', { name: /^filters$/i });
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.getByTestId('filters-body')).toHaveAttribute('data-collapsed', 'true');
+    });
+
+    it('shows how many filters are active in the button label', () => {
+      renderWithProviders(
+        <SearchFilters
+          {...defaultProps}
+          filters={buildFilters({ type: 'dog', size: 'small' })}
+          geolocation={buildGeo({ hasLocation: true })}
+        />
+      );
+
+      expect(screen.getByRole('button', { name: /filters \(3\)/i })).toBeInTheDocument();
+    });
+
+    it('does not count the typed search text or sorting as filters', () => {
+      renderWithProviders(<SearchFilters {...defaultProps} searchQuery='labrador' />);
+
+      expect(screen.getByRole('button', { name: /^filters$/i })).toBeInTheDocument();
+    });
+
+    it('expands and collapses the filter fields when the button is pressed', () => {
+      renderWithProviders(<SearchFilters {...defaultProps} />);
+      const toggle = screen.getByRole('button', { name: /^filters$/i });
+
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByTestId('filters-body')).toHaveAttribute('data-collapsed', 'false');
+
+      fireEvent.click(toggle);
+      expect(screen.getByTestId('filters-body')).toHaveAttribute('data-collapsed', 'true');
+    });
+
+    it('keeps the search box outside the collapsible part', () => {
+      renderWithProviders(<SearchFilters {...defaultProps} />);
+
+      expect(screen.getByTestId('filters-body')).not.toContainElement(screen.getByRole('search'));
+    });
+  });
 });

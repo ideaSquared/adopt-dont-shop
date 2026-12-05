@@ -27,6 +27,7 @@ export const filtersHeader = style({
 });
 
 export const filtersTitle = style({
+  '@media': { [media.down('md')]: { display: 'none' } },
   margin: 0,
   fontSize: vars.typography.size.lg,
   fontWeight: vars.typography.weight.semibold,
@@ -50,6 +51,38 @@ export const searchBar = style({
 export const searchField = style({
   flex: 1,
   minWidth: 0,
+});
+
+// Phone-only toggle; hidden from md up, where the filters are always visible.
+export const filtersToggle = style({
+  display: 'none',
+  alignItems: 'center',
+  gap: vars.spacing['2'],
+  minHeight: vars.size.touchTarget,
+  padding: `0 ${vars.spacing['3']}`,
+  background: 'transparent',
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
+  borderRadius: vars.border.radius.base,
+  color: 'inherit',
+  font: 'inherit',
+  fontWeight: vars.typography.weight.semibold,
+  cursor: 'pointer',
+  '@media': {
+    [media.down('md')]: { display: 'inline-flex' },
+  },
+});
+
+export const filtersToggleIcon = style({
+  transition: 'transform 0.15s',
+  selectors: { '&[data-open="true"]': { transform: 'rotate(180deg)' } },
+});
+
+export const filtersBody = style({
+  '@media': {
+    [media.down('md')]: {
+      selectors: { '&[data-collapsed="true"]': { display: 'none' } },
+    },
+  },
 });
 
 export const filtersGrid = style({
