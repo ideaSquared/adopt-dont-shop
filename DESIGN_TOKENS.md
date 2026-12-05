@@ -226,9 +226,9 @@ Before writing your own CSS, check whether
 [`lib.components`](./packages/lib.components/src/index.ts) already exports what you
 need. Frequently overlooked, grouped:
 
-- **Layout**: `Stack` / `Container` / `SplitPaneDetail` — instead of manual flex/grid; `NavSidebar` for app navigation
+- **Layout**: `Stack` / `Container` — instead of manual flex/grid; `NavSidebar` for app navigation
 - **Data**: `DataTable` / `QueryBoundary` / `SearchToolbar` / `FilterPanel` / `EntityInspector`
-- **Form**: `FormSection` / `FormRow` / `FormField` / `Input` (not the deprecated `TextInput`) / `DateRangePicker` / `Stepper`
+- **Form**: `FormSection` / `FormRow` / `FormField` / `Input` / `DateRangePicker` / `Stepper`
 - **States**: `EmptyState` / `ErrorState` — empty/error/loading/search states with consistent styling
 - **Charts**: `MetricCard` / `LineChart` / `BarChart` / `PieChart` / `AreaChart`
 - **Foundation**: `Card` (+ `CardHeader` / `CardContent` / `CardFooter`), `Badge` / `Alert` / `Heading` / `Text` / `Logo` / `SkipLink`

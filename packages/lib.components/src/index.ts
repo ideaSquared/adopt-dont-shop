@@ -32,8 +32,6 @@ export type {
   MatchReasonChipsProps,
 } from './components/ui/MatchReasonChips';
 export { Button } from './components/ui/Button';
-export { DropdownButton } from './components/ui/DropdownButton/DropdownButton';
-export type { DropdownButtonProps } from './components/ui/DropdownButton/DropdownButton';
 export { DropdownMenu } from './components/ui/DropdownMenu';
 export type { DropdownMenuItem, DropdownMenuProps } from './components/ui/DropdownMenu';
 export { Tooltip } from './components/ui/Tooltip/Tooltip';
@@ -68,9 +66,6 @@ export { CheckboxInput } from './components/form/CheckboxInput';
 export { SelectInput } from './components/form/SelectInput/';
 export type { SelectOption } from './components/form/SelectInput/';
 export { TextArea } from './components/form/TextArea';
-// `TextInput` is deprecated — prefer `Input`. Still exported for existing
-// consumers; do not add new call sites.
-export { TextInput } from './components/form/TextInput';
 export { Input } from './components/ui/Input';
 export { FormField, FormRow, FormSection } from './components/form/FormField';
 export type {
@@ -143,7 +138,6 @@ export type {
   SelectInputProps,
   StackProps,
   TextAreaProps,
-  TextInputProps,
 } from './types';
 
 export type { ConfirmDialogProps } from './components/ui/ConfirmDialog';

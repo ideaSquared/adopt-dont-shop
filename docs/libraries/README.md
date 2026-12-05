@@ -75,10 +75,7 @@ Form:
 - [`FileUpload`](../../packages/lib.components/src/components/form/FileUpload/README.md) — file upload control
 - [`FilterPanel` (GenericFilters)](../../packages/lib.components/src/components/form/FilterPanel/README.md) — generic filter bar (not exported; name collision)
 - [`FormField`](../../packages/lib.components/src/components/form/FormField/README.md) — field + `FormRow` / `FormSection` scaffolding
-- [`MarkdownEditor`](../../packages/lib.components/src/components/form/MarkdownEditor/README.md) — markdown editor (not exported)
-- [`RadioInput`](../../packages/lib.components/src/components/form/RadioInput/README.md) — radio group (not exported)
 - [`TextArea`](../../packages/lib.components/src/components/form/TextArea/README.md) — multiline text
-- [`TextInput`](../../packages/lib.components/src/components/form/TextInput/README.md) — deprecated; use `Input`
 - [`Input`](../../packages/lib.components/docs/Input.md) — standard text input
 
 Layout:
@@ -95,11 +92,9 @@ UI:
 
 - [`Button`](../../packages/lib.components/docs/Button.md) — standard button
 - [`DateTime`](../../packages/lib.components/src/components/ui/DateTime/README.md) — formatted date/time
-- [`DropdownButton`](../../packages/lib.components/src/components/ui/DropdownButton/README.md) — button-styled dropdown menu
 - [`DropdownMenu` (Dropdown)](../../packages/lib.components/src/components/ui/DropdownMenu/README.md) — click-to-open menu of actions and links
 - [`EmptyState`](../../packages/lib.components/src/components/ui/EmptyState/README.md) — empty/no-data state
 - [`ErrorState`](../../packages/lib.components/src/components/ui/ErrorState/README.md) — error state with retry
-- [`ImageGallery`](../../packages/lib.components/src/components/ui/ImageGallery/README.md) — carousel/grid gallery (not exported)
 - [`Modal`](../../packages/lib.components/docs/Modal.md) — portalled dialog
 - [`PageHeader`](../../packages/lib.components/src/components/ui/PageHeader/README.md) — page `<h1>` + description + actions
 - [`ConfirmDialog`](../../packages/lib.components/docs/ConfirmDialog.md) — confirm/cancel dialog

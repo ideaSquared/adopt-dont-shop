@@ -19,7 +19,6 @@ describe('expanded hit area', () => {
     ['../components/form/SelectInput/SelectInput.css.ts', 'expandHitAreaRelative', 2],
     ['../components/data/SearchToolbar/SearchToolbar.css.ts', 'expandHitAreaRelative', 1],
     ['../components/ui/Badge.css.ts', 'expandHitAreaRelative', 1],
-    ['../components/ui/ImageGallery/ImageGallery.css.ts', 'expandHitAreaRelative', 1],
     ['../components/ui/Alert.css.ts', 'expandHitArea', 1],
   ])('%s composes the shared hit area', (file, name, uses) => {
     const source = read(file);

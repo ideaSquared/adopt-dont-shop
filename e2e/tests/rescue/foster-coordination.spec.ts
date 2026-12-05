@@ -100,7 +100,7 @@ test.describe('foster coordination', () => {
 
     await page.goto('/foster');
     await dismissCookieBannerWhenShown(page);
-    await page.getByRole('button', { name: 'New Placement' }).click();
+    await page.getByRole('button', { name: 'New foster placement' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'New Foster Placement' });
     await dialog.getByPlaceholder('Search pets by name or breed...').fill(name);

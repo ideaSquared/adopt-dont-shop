@@ -35,8 +35,8 @@ const rowFor = (label: string, valueOf: (plan: RescuePlan) => string): PlanCompa
  * from what the backend enforces. Only lists what is actually limited today.
  */
 export const PLAN_COMPARISON_ROWS: ReadonlyArray<PlanComparisonRow> = [
-  rowFor('Active pet listings', plan => formatLimit(PLAN_LIMITS[plan].maxActivePets)),
-  rowFor('Staff seats', plan => formatLimit(PLAN_LIMITS[plan].maxStaffSeats)),
+  rowFor('Pets you can list at once', plan => formatLimit(PLAN_LIMITS[plan].maxActivePets)),
+  rowFor('Team members', plan => formatLimit(PLAN_LIMITS[plan].maxStaffSeats)),
   rowFor('Analytics', plan => (planHasFeature(plan, 'analytics') ? 'Included' : 'Not included')),
 ];
 

@@ -99,7 +99,7 @@ describe('PlanPage', () => {
       within(table).getByRole('columnheader', { name: /Free.*Your plan/ })
     ).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Growth' })).toBeInTheDocument();
-    const pets = within(table).getByRole('row', { name: /Active pet listings/ });
+    const pets = within(table).getByRole('row', { name: /Pets you can list at once/ });
     expect(pets).toHaveTextContent('Up to 25');
     expect(pets).toHaveTextContent('Up to 100');
     expect(pets).toHaveTextContent('Unlimited');

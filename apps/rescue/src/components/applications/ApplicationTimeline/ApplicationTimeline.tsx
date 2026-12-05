@@ -209,7 +209,7 @@ export const ApplicationTimeline: React.FC<ApplicationTimelineProps> = ({
                   </p>
                   {event.data && Object.keys(event.data).length > 0 && (
                     <div className={styles.timelineData}>
-                      <strong>Additional Details:</strong>
+                      <strong>Details:</strong>
                       {typeof event.data.oldStatus === 'string' &&
                       typeof event.data.newStatus === 'string' ? (
                         <div className={styles.statusChangeBlock}>
