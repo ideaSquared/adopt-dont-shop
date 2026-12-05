@@ -122,6 +122,20 @@ const parseMaxOpenApplications = (raw: string): { value: number | null; valid: b
 
 const MAX_IMAGES = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const HEIC_MESSAGE =
+  'iPhone HEIC photos are not supported yet. Choose the photo from your photo library or save it as a JPG first.';
+
+// FileUpload words every type rejection as "<file name> is not an accepted file type" and joins
+// several with ", ". HEIC/HEIF photos get their own explanation; other types keep the generic one.
+const explainRejection = (message: string): string =>
+  Array.from(
+    new Set(
+      message
+        .split(', ')
+        .map(part => (/\.hei[cf] is not an accepted file type$/i.test(part) ? HEIC_MESSAGE : part))
+    )
+  ).join(', ');
+
 const ACCEPTED_IMAGE_TYPES = 'image/png,image/jpeg,image/jpg,image/webp,image/gif';
 
 type UploadedImage = {
@@ -481,7 +495,8 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
   // ones (onFilesSelect), synchronously in the same change event. Hold the rejection until that
   // event finishes so handleFilesSelected shows it instead of clearing it.
   const uploadRejectionRef = useRef<string | null>(null);
-  const handleUploadRejected = (message: string) => {
+  const handleUploadRejected = (rawMessage: string) => {
+    const message = explainRejection(rawMessage);
     uploadRejectionRef.current = message;
     setImageError(message);
     queueMicrotask(() => {

@@ -211,6 +211,32 @@ describe('PetFormModal — image upload field (ADS-574)', () => {
     expect(uploadImage).not.toHaveBeenCalled();
   });
 
+  it('explains that iPhone HEIC photos are not supported, instead of the generic message', async () => {
+    const uploadImage = vi.fn(() => Promise.resolve(makeUploadResponse('x')));
+    renderWithProviders(
+      <PetFormModal
+        isOpen={true}
+        onClose={() => {}}
+        onSubmit={() => Promise.resolve()}
+        uploadImage={uploadImage}
+      />
+    );
+
+    const fileInput = screen.getByLabelText(/add pet photos/i);
+    const heicPhoto = new File(['heic'], 'IMG_0001.HEIC', { type: 'image/heic' });
+    await act(async () => {
+      fireEvent.change(fileInput, { target: { files: [heicPhoto] } });
+    });
+
+    expect(
+      await screen.findByText(
+        'iPhone HEIC photos are not supported yet. Choose the photo from your photo library or save it as a JPG first.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/not an accepted file type/i)).not.toBeInTheDocument();
+    expect(uploadImage).not.toHaveBeenCalled();
+  });
+
   it('keeps the rejection message when a selection mixes an image and a non-image', async () => {
     const uploadImage = vi.fn(() => Promise.resolve(makeUploadResponse('x')));
     renderWithProviders(
