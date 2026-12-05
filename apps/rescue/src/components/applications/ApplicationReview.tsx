@@ -257,12 +257,16 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
                 </p>
               )}
               {petIdForLinks && (
-                <p className={styles.headerSubtitle}>
-                  <Link to={`/pets/${petIdForLinks}`}>View pet card</Link>
+                <p className={`${styles.headerSubtitle} ${styles.headerLinks}`}>
+                  <Link className={styles.headerLink} to={`/pets/${petIdForLinks}`}>
+                    View pet card
+                  </Link>
                   {activePlacementForPet && (
                     <>
-                      {' · '}
-                      <Link to={`/foster?petId=${petIdForLinks}`}>View foster placement</Link>
+                      <span aria-hidden="true">·</span>
+                      <Link className={styles.headerLink} to={`/foster?petId=${petIdForLinks}`}>
+                        View foster placement
+                      </Link>
                     </>
                   )}
                 </p>
