@@ -16,11 +16,20 @@ import {
 } from '@adopt-dont-shop/lib.components';
 import { getStatusDisplay } from '@adopt-dont-shop/lib.types';
 import { useHasPermission } from '@adopt-dont-shop/lib.auth';
-import { APPLICATIONS_PROCESS } from '@adopt-dont-shop/lib.permissions';
+import {
+  APPLICATIONS_APPROVE,
+  APPLICATIONS_PROCESS,
+  APPLICATIONS_REJECT,
+} from '@adopt-dont-shop/lib.permissions';
 import { useStaff } from '../../hooks/useStaff';
 import { useActiveFosterPlacement } from './useActiveFosterPlacement';
 import StageTransitionPanel from './StageTransitionPanel';
-import { ApplicationStage, STAGE_CONFIG, StageAction } from '../../types/applicationStages';
+import {
+  ApplicationStage,
+  STAGE_CONFIG,
+  StageAction,
+  getNextStepAction,
+} from '../../types/applicationStages';
 import { VisitSchedulingContainer } from './VisitScheduling/VisitSchedulingContainer';
 import { ReferenceChecksContainer } from './ReferenceChecks/ReferenceChecksContainer';
 import { ApplicationTimelineContainer } from './ApplicationTimeline/ApplicationTimelineContainer';
@@ -71,8 +80,15 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
   const statusPanelRef = useRef<HTMLDivElement>(null);
   const stagePanelRef = useRef<HTMLDivElement>(null);
   const [showStageTransition, setShowStageTransition] = useState(false);
+  const [initialStageAction, setInitialStageAction] = useState<StageAction | undefined>();
+  const [isMovingToNextStep, setIsMovingToNextStep] = useState(false);
   const reviewPermission = useHasPermission(APPLICATIONS_PROCESS);
   const canTransitionStage = reviewPermission.allowed && !reviewPermission.isLoading;
+  const approvePermission = useHasPermission(APPLICATIONS_APPROVE);
+  const rejectPermission = useHasPermission(APPLICATIONS_REJECT);
+  const canDecide =
+    (approvePermission.allowed && !approvePermission.isLoading) ||
+    (rejectPermission.allowed && !rejectPermission.isLoading);
 
   const petIdForLinks = application?.petId;
   const activePlacementForPet = useActiveFosterPlacement(petIdForLinks);
@@ -212,6 +228,27 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
     }
   };
 
+  const handleNextStep = async (nextStep: StageAction) => {
+    if (nextStep.requiresInput) {
+      setInitialStageAction(nextStep);
+      setShowStageTransition(true);
+      return;
+    }
+    try {
+      setIsMovingToNextStep(true);
+      await handleStageTransition(nextStep);
+      toast.success(
+        `Moved to ${nextStep.nextStage ? STAGE_CONFIG[nextStep.nextStage].label : 'next stage'}`
+      );
+    } catch {
+      toast.error("We couldn't update this application. Check your connection and try again.", {
+        action: { label: 'Retry', onClick: () => handleNextStep(nextStep) },
+      });
+    } finally {
+      setIsMovingToNextStep(false);
+    }
+  };
+
   if (loading) {
     return (
       <Modal isOpen onClose={onClose} title="Loading application details..." size="sm">
@@ -242,10 +279,28 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
 
   // Transition Stage / Update Status. In the header on a wide screen; on a phone they are
   // pinned to the bottom of the full-screen dialog so they stay in reach while scrolling.
+  // A final decision needs approve or reject on top of review; without either the panel
+  // would have nothing to offer, so there is no next step to show.
+  const stepAction = hasStatusOptions ? getNextStepAction(getCurrentStage()) : undefined;
+  const nextStep = stepAction?.type === 'MAKE_DECISION' && !canDecide ? undefined : stepAction;
+  const nextStage = nextStep?.nextStage;
   const actionButtons = (
     <>
+      {canTransitionStage && nextStep && nextStage && (
+        <Button onClick={() => handleNextStep(nextStep)} disabled={isMovingToNextStep}>
+          Move to {STAGE_CONFIG[nextStage].label}
+        </Button>
+      )}
       {canTransitionStage && (
-        <Button onClick={() => setShowStageTransition(true)}>Move stage</Button>
+        <Button
+          variant={nextStep ? 'secondary' : 'primary'}
+          onClick={() => {
+            setInitialStageAction(undefined);
+            setShowStageTransition(true);
+          }}
+        >
+          Move stage
+        </Button>
       )}
       <Button variant="secondary" onClick={toggleStatusUpdate}>
         Change status
@@ -373,7 +428,9 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
         {showStageTransition && (
           <div ref={stagePanelRef}>
             <StageTransitionPanel
+              key={initialStageAction?.type ?? 'none'}
               currentStage={getCurrentStage()}
+              initialAction={initialStageAction}
               onClose={() => setShowStageTransition(false)}
               onTransition={handleStageTransition}
             />

@@ -102,16 +102,18 @@ const confirmationFor = (
 
 interface StageTransitionPanelProps {
   currentStage: ApplicationStage;
+  initialAction?: StageAction;
   onClose: () => void;
   onTransition: (action: StageAction, notes?: string) => Promise<void>;
 }
 
 const StageTransitionPanel: React.FC<StageTransitionPanelProps> = ({
   currentStage,
+  initialAction,
   onClose,
   onTransition,
 }) => {
-  const [selectedAction, setSelectedAction] = useState<StageAction | null>(null);
+  const [selectedAction, setSelectedAction] = useState<StageAction | null>(initialAction ?? null);
   const [notes, setNotes] = useState('');
   const [choice, setChoice] = useState<string | null>(null);
   const [visitAt, setVisitAt] = useState('');
