@@ -31,14 +31,23 @@ export const ApplicationProgress: React.FC<ApplicationProgressProps> = ({
     description: step.description,
   }));
 
+  const activeTitle = steps[currentStep - 1]?.title;
+
   return (
-    <Stepper
-      steps={stepperSteps}
-      activeStep={currentStep - 1}
-      onStepClick={index => onStepClick(index + 1)}
-      isStepDisabled={index => index + 1 >= currentStep}
-      className={styles.progressContainer}
-      data-testid='application-stepper'
-    />
+    <>
+      {/* Phones: one compact line instead of the full vertical step list. */}
+      <p className={styles.compactProgress}>
+        Step {currentStep} of {steps.length}
+        {activeTitle ? ` — ${activeTitle}` : ''}
+      </p>
+      <Stepper
+        steps={stepperSteps}
+        activeStep={currentStep - 1}
+        onStepClick={index => onStepClick(index + 1)}
+        isStepDisabled={index => index + 1 >= currentStep}
+        className={styles.progressContainer}
+        data-testid='application-stepper'
+      />
+    </>
   );
 };
