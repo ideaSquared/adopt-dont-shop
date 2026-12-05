@@ -10,7 +10,10 @@ The suite exercises real user journeys across the three React apps (`app.client`
 >
 > - `gateway-smoke` — gateway health + seeded-persona login (always on).
 > - `a11y`, `a11y-rescue`, `a11y-admin` — axe-core `@smoke` accessibility gate (WCAG 2.2 AA tags) against the main pages of app.client, app.rescue and app.admin (always on). Tolerated violations are listed per rule and per page in `tests/a11y/known-violations.ts`; see `docs/ACCESSIBILITY.md`.
-> - `mobile-client`, `mobile-rescue`, `mobile-admin` — touch-emulated Pixel 7 profiles running `tests/mobile/no-horizontal-scroll.spec.ts` (touch screen reported, no sideways scroll on the main routes). `mobile-webkit-client` (iPhone 14, WebKit) is opt-in: `pnpm exec playwright install webkit` then `E2E_WEBKIT=1`.
+> - `mobile-client`, `mobile-rescue`, `mobile-admin` — touch-emulated Pixel 7 profiles running `tests/mobile/no-horizontal-scroll.spec.ts` (touch screen reported, no sideways scroll on the main routes) and `tests/mobile/tap-targets-<app>.spec.ts` (main buttons and navigation controls at least 44px tall: client home/search/login and the bottom tab bar, rescue login/menu drawer/pinned application-review buttons, admin login; asserted through `helpers/tap-target.ts`). `mobile-webkit-client` (iPhone 14, WebKit) is opt-in: `pnpm exec playwright install webkit` then `E2E_WEBKIT=1`. WebKit/iPhone is not part of the default or CI profiles (owner decision, #2120).
+
+- `phone-client`, `phone-rescue`, `phone-admin` — the same Pixel 7 (Chromium) device, one project per app (baseURL and saved login differ), running the app's existing `@smoke` journeys on a phone. Each has a project-level `grep: /@smoke/`, so even a full run only repeats the `@smoke` tests there. A failure is a mobile bug or a desktop-only selector: fix the app or make the helper handle both layouts (sidebar vs menu button / bottom bar); never skip the test.
+
 > - `client/registration-and-login.spec.ts` — the `@smoke` public-registration + failed-login journey (runs unauthenticated).
 > - `client/adoption-application.spec.ts` — the `@smoke` full adoption journey (submit → rescue approves → adopter sees approval). The `apiAs` fixture and `seeds.ts` mutation helpers now authenticate with Bearer tokens (no CSRF), matching the gateway.
 >
@@ -288,6 +291,8 @@ Existing `@smoke` tests:
 
 - `tests/client/registration-and-login.spec.ts` — _a new adopter can register via the public API_
 - `tests/client/adoption-application.spec.ts` — _full adoption journey: submit application → rescue approves → adopter sees approval_
+
+The `@smoke` journeys of `tests/client`, `tests/rescue` and `tests/admin` also run on a phone through the `phone-*` projects (see above); they need no extra workflow step because CI already runs every project with `--grep @smoke`. They add one more browser run per `@smoke` journey (and the tap-target specs) to the smoke job; the added minutes are noted on the PR that introduced them.
 
 If you want broader PR coverage, the lever is to tag more specs as `@smoke` (see below) — the workflow itself does not need to change.
 
