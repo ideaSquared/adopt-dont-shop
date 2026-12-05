@@ -87,7 +87,7 @@ describe('Rescue Dashboard', () => {
 
     renderWithProviders(<Dashboard />);
 
-    expect(screen.getByRole('heading', { name: 'Rescue Dashboard' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
   });
 
   it('shows an error card with recovery actions when the fetch fails', () => {

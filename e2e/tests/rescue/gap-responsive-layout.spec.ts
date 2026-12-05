@@ -10,9 +10,9 @@ import { dismissCookieBannerPatiently } from '../../helpers/cookie-banner-patien
  * opens it and lets the user move between pages.
  */
 const PAGES = [
-  { path: '/', heading: 'Rescue Dashboard' },
-  { path: '/pets', heading: 'Pet Management' },
-  { path: '/applications', heading: 'Application Management' },
+  { path: '/', heading: 'Dashboard' },
+  { path: '/pets', heading: 'Pets' },
+  { path: '/applications', heading: 'Applications' },
 ] as const;
 
 const VIEWPORTS = [
@@ -45,7 +45,7 @@ for (const viewport of VIEWPORTS) {
     test('RES-102: the sidebar collapses behind a menu button that opens it', async ({ page }) => {
       await page.goto('/pets');
       await dismissCookieBannerPatiently(page);
-      await expect(page.getByRole('heading', { name: 'Pet Management', exact: true })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Pets', exact: true })).toBeVisible({
         timeout: 30_000,
       });
 
@@ -58,9 +58,9 @@ for (const viewport of VIEWPORTS) {
       await menuButton.click();
       await page.getByRole('link', { name: 'Applications' }).click();
       await expect(page).toHaveURL(/\/applications$/);
-      await expect(
-        page.getByRole('heading', { name: 'Application Management', exact: true })
-      ).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole('heading', { name: 'Applications', exact: true })).toBeVisible({
+        timeout: 30_000,
+      });
     });
   });
 }
