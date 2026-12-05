@@ -193,7 +193,7 @@ const RescueProfileForm: React.FC<RescueProfileFormProps> = ({
 
   return (
     <Card className={styles.formContainer}>
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={handleSubmit} noValidate className={styles.formWithSaveBar}>
         <div className={styles.formSection}>
           <h3 className={styles.sectionTitle}>Basic Information</h3>
           <div className={styles.formRow}>
@@ -357,7 +357,11 @@ const RescueProfileForm: React.FC<RescueProfileFormProps> = ({
           </div>
         </div>
 
-        <div className={styles.buttonGroup}>
+        <div
+          className={styles.buttonGroup}
+          data-testid="save-bar"
+          data-unsaved={hasChanges ? 'true' : 'false'}
+        >
           <Button
             type="button"
             variant="outline"

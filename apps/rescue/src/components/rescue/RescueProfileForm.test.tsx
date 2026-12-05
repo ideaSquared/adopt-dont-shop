@@ -247,3 +247,19 @@ describe('RescueProfileForm reset', () => {
     expect(name).toHaveValue('Happy Tails');
   });
 });
+
+describe('RescueProfileForm save bar', () => {
+  it('only offers the pinned save bar while there are unsaved changes', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    renderWithProviders(<RescueProfileForm rescue={buildRescue()} onSave={onSave} />);
+    const bar = screen.getByTestId('save-bar');
+    expect(bar).toHaveAttribute('data-unsaved', 'false');
+
+    fireEvent.change(screen.getByLabelText(/rescue name/i), { target: { value: 'Changed Name' } });
+    expect(bar).toHaveAttribute('data-unsaved', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(bar).toHaveAttribute('data-unsaved', 'false'));
+  });
+});

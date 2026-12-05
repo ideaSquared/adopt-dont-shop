@@ -1,9 +1,16 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const formContainer = style({
   padding: vars.spacing['5'],
   marginBottom: vars.spacing['5'],
+  '@media': {
+    // The card's backdrop blur makes it the containing block for fixed children,
+    // which would stop the save bar pinning to the screen.
+    [media.down('md')]: {
+      backdropFilter: 'none',
+    },
+  },
 });
 
 export const formSection = style({
@@ -57,6 +64,10 @@ globalStyle(`${listItem} > :first-child`, {
   marginBottom: 0,
 });
 
+// On phones the buttons sit at the very bottom of a long page. While there are
+// unsaved edits they are pinned to the bottom of the screen instead, and with
+// nothing to save the bar is hidden. Fixed rather than sticky: the app shell's
+// main area has overflow: auto, which stops sticky from pinning.
 export const buttonGroup = style({
   display: 'flex',
   gap: vars.spacing['3'],
@@ -64,6 +75,41 @@ export const buttonGroup = style({
   marginTop: vars.spacing['5'],
   paddingTop: vars.spacing['4'],
   borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
+  '@media': {
+    [media.down('md')]: {
+      position: 'fixed',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      marginTop: 0,
+      padding: `${vars.spacing['3']} ${vars.spacing['3']} calc(${vars.spacing['3']} + env(safe-area-inset-bottom, 0px))`,
+      background: vars.background.surface,
+      zIndex: vars.zIndex.sticky,
+      boxShadow: vars.shadows.base,
+      selectors: {
+        '&[data-unsaved="false"]': {
+          display: 'none',
+        },
+      },
+    },
+  },
+});
+
+globalStyle(`${buttonGroup} > button`, {
+  '@media': {
+    [media.down('md')]: {
+      flex: 1,
+    },
+  },
+});
+
+// Room under the form so the pinned bar never covers the last field.
+export const formWithSaveBar = style({
+  '@media': {
+    [media.down('md')]: {
+      paddingBottom: `calc(${vars.size.touchTarget} + ${vars.spacing['6']})`,
+    },
+  },
 });
 
 export const checkboxWrapper = style({
