@@ -439,6 +439,7 @@ export interface User {
   lastLoginAt?: string | undefined;
   createdAt: string;
   updatedAt: string;
+  county?: string | undefined;
 }
 
 /**
@@ -867,6 +868,7 @@ export interface UpdateAccountRequest {
   addressLine1?: string | undefined;
   addressLine2?: string | undefined;
   postalCode?: string | undefined;
+  county?: string | undefined;
 }
 
 export interface UpdateAccountResponse {
@@ -1682,6 +1684,7 @@ function createBaseUser(): User {
     lastLoginAt: undefined,
     createdAt: "",
     updatedAt: "",
+    county: undefined,
   };
 }
 
@@ -1740,6 +1743,9 @@ export const User: MessageFns<User> = {
     }
     if (message.updatedAt !== "") {
       writer.uint32(146).string(message.updatedAt);
+    }
+    if (message.county !== undefined) {
+      writer.uint32(154).string(message.county);
     }
     return writer;
   },
@@ -1901,6 +1907,14 @@ export const User: MessageFns<User> = {
             message.updatedAt = reader.string();
             continue;
           }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.county = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1977,6 +1991,7 @@ export const User: MessageFns<User> = {
         : isSet(object.updated_at)
         ? globalThis.String(object.updated_at)
         : "",
+      county: isSet(object.county) ? globalThis.String(object.county) : undefined,
     };
   },
 
@@ -2036,6 +2051,9 @@ export const User: MessageFns<User> = {
     if (message.updatedAt !== "") {
       obj.updatedAt = message.updatedAt;
     }
+    if (message.county !== undefined) {
+      obj.county = message.county;
+    }
     return obj;
   },
 
@@ -2062,6 +2080,7 @@ export const User: MessageFns<User> = {
     message.lastLoginAt = object.lastLoginAt ?? undefined;
     message.createdAt = object.createdAt ?? "";
     message.updatedAt = object.updatedAt ?? "";
+    message.county = object.county ?? undefined;
     return message;
   },
 };
@@ -6118,6 +6137,7 @@ function createBaseUpdateAccountRequest(): UpdateAccountRequest {
     addressLine1: undefined,
     addressLine2: undefined,
     postalCode: undefined,
+    county: undefined,
   };
 }
 
@@ -6155,6 +6175,9 @@ export const UpdateAccountRequest: MessageFns<UpdateAccountRequest> = {
     }
     if (message.postalCode !== undefined) {
       writer.uint32(90).string(message.postalCode);
+    }
+    if (message.county !== undefined) {
+      writer.uint32(98).string(message.county);
     }
     return writer;
   },
@@ -6260,6 +6283,14 @@ export const UpdateAccountRequest: MessageFns<UpdateAccountRequest> = {
             message.postalCode = reader.string();
             continue;
           }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.county = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6309,6 +6340,7 @@ export const UpdateAccountRequest: MessageFns<UpdateAccountRequest> = {
         : isSet(object.postal_code)
         ? globalThis.String(object.postal_code)
         : undefined,
+      county: isSet(object.county) ? globalThis.String(object.county) : undefined,
     };
   },
 
@@ -6347,6 +6379,9 @@ export const UpdateAccountRequest: MessageFns<UpdateAccountRequest> = {
     if (message.postalCode !== undefined) {
       obj.postalCode = message.postalCode;
     }
+    if (message.county !== undefined) {
+      obj.county = message.county;
+    }
     return obj;
   },
 
@@ -6366,6 +6401,7 @@ export const UpdateAccountRequest: MessageFns<UpdateAccountRequest> = {
     message.addressLine1 = object.addressLine1 ?? undefined;
     message.addressLine2 = object.addressLine2 ?? undefined;
     message.postalCode = object.postalCode ?? undefined;
+    message.county = object.county ?? undefined;
     return message;
   },
 };

@@ -470,6 +470,7 @@ export const registerAuthRoutes = async (
                   language: { type: 'string' },
                   country: { type: 'string' },
                   city: { type: 'string' },
+                  county: { type: 'string' },
                 },
               },
               roles: {
@@ -1169,6 +1170,7 @@ export const registerAuthRoutes = async (
                   language: { type: 'string' },
                   country: { type: 'string' },
                   city: { type: 'string' },
+                  county: { type: 'string' },
                 },
               },
             },
@@ -1229,6 +1231,7 @@ export const registerAuthRoutes = async (
                   language: { type: 'string' },
                   country: { type: 'string' },
                   city: { type: 'string' },
+                  county: { type: 'string' },
                 },
               },
               roles: {
