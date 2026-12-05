@@ -107,6 +107,13 @@ export const ProfileCompletionMeter: React.FC = () => {
     <div className={styles.meter} role='region' aria-label='Profile completion'>
       <div className={styles.header}>
         <span className={styles.headerLabel}>Profile {completion.percent}% complete</span>
+        <Link
+          to='/profile'
+          className={styles.compactLink}
+          onClick={() => logEvent('profile_meter_clicked', 1, { target: 'summary' })}
+        >
+          Finish your profile
+        </Link>
         <Button
           variant='ghost'
           size='sm'
