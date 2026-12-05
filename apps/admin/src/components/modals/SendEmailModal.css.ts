@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const formGroup = style({
   marginBottom: vars.spacing['4'],
@@ -31,6 +31,8 @@ export const infoValue = style({
   fontSize: vars.typography.size.base,
   color: vars.text.primary,
   fontWeight: vars.typography.weight.medium,
+  // A long recipient email wraps instead of being cut off.
+  overflowWrap: 'anywhere',
 });
 
 export const helpText = style({
@@ -44,6 +46,11 @@ export const templateGrid = style({
   gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
   gap: vars.spacing['2'],
   marginBottom: vars.spacing['4'],
+  '@media': {
+    [media.down('sm')]: {
+      gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+    },
+  },
 });
 
 export const templateCard = style({

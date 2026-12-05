@@ -56,7 +56,12 @@ export function ChatPage() {
 
   return (
     <div className={styles.chatContainer}>
-      <div className={styles.header}>
+      <div
+        className={styles.header}
+        // On phones the page heading is hidden while a conversation is open, so the
+        // conversation header and the messages get the screen.
+        data-conversation-open={Boolean(activeConversation && conversationId)}
+      >
         <h1>Messages</h1>
         <p>Connect with rescue organizations about pet adoptions</p>
       </div>

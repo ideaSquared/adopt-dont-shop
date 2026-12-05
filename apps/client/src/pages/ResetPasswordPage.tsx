@@ -21,6 +21,9 @@ const resetPasswordSchema = z
 
 type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
+const MISSING_TOKEN_MESSAGE =
+  "This reset link has expired or isn't complete. Request a new one and we'll email you a fresh link.";
+
 export const ResetPasswordPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +56,7 @@ export const ResetPasswordPage: React.FC = () => {
   // Validate token exists
   useEffect(() => {
     if (!token) {
-      setError('Invalid or missing reset token. Please request a new password reset link.');
+      setError(MISSING_TOKEN_MESSAGE);
       logEvent('password_reset_token_missing', 1, {});
       return;
     }
@@ -76,7 +79,7 @@ export const ResetPasswordPage: React.FC = () => {
 
   const onSubmit = async (data: ResetPasswordFormData) => {
     if (!token) {
-      setError('Invalid or missing reset token. Please request a new password reset link.');
+      setError(MISSING_TOKEN_MESSAGE);
       return;
     }
 
@@ -128,6 +131,35 @@ export const ResetPasswordPage: React.FC = () => {
       setIsLoading(false);
     }
   };
+
+  // No token means the link is incomplete or expired: there is nothing to submit, so
+  // skip the form and point to the one thing that helps.
+  if (!token && !isSuccess) {
+    return (
+      <AuthLayout
+        title='This link has expired or is incomplete'
+        footer={
+          <Link className={styles.backToLoginLink} to='/login'>
+            Back to Login
+          </Link>
+        }
+      >
+        <Alert className={styles.styledAlert} variant='error'>
+          {MISSING_TOKEN_MESSAGE}
+        </Alert>
+        <Button
+          type='button'
+          size='lg'
+          variant='primary'
+          onClick={() => navigate('/forgot-password')}
+          isFullWidth
+          className={styles.fullWidthTopGap}
+        >
+          Send me a new link
+        </Button>
+      </AuthLayout>
+    );
+  }
 
   if (isSuccess) {
     return (

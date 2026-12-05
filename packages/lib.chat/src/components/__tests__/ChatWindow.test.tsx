@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { ChatWindow } from '../ChatWindow';
 import {
   buildChatContextValue,
@@ -61,5 +61,103 @@ describe('ChatWindow header', () => {
 
     expect(screen.getByText('General conversation')).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+});
+
+describe('ChatWindow composer and scrolling', () => {
+  const setPointer = (coarse: boolean) => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: coarse && query.includes('pointer: coarse'),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      onchange: null,
+      dispatchEvent: vi.fn(),
+    }));
+  };
+
+  const renderOpenConversation = (sendMessage = vi.fn(async () => {})) => {
+    renderWithChatContext(<ChatWindow />, {
+      value: buildChatContextValue({
+        activeConversation: buildTestConversation({ rescueName: 'Paws Rescue' }),
+        sendMessage,
+      }),
+    });
+    return sendMessage;
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const typeMessage = (text: string) =>
+    fireEvent.change(screen.getByLabelText('Message input'), { target: { value: text } });
+
+  it('sends the message when Enter is pressed with a mouse and keyboard', async () => {
+    setPointer(false);
+    const sendMessage = renderOpenConversation();
+    typeMessage('Hello there');
+
+    const notPrevented = fireEvent.keyDown(screen.getByLabelText('Message input'), {
+      key: 'Enter',
+    });
+
+    expect(notPrevented).toBe(false);
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1));
+  });
+
+  it('leaves Enter alone to add a new line on a touch screen', () => {
+    setPointer(true);
+    const sendMessage = renderOpenConversation();
+    typeMessage('Hello there');
+
+    const notPrevented = fireEvent.keyDown(screen.getByLabelText('Message input'), {
+      key: 'Enter',
+    });
+
+    expect(notPrevented).toBe(true);
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('still sends from the Send button on a touch screen', async () => {
+    setPointer(true);
+    const sendMessage = renderOpenConversation();
+    typeMessage('Hello there');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1));
+  });
+
+  it('keeps the page still when a conversation opens by scrolling only the message list', () => {
+    setPointer(false);
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderOpenConversation();
+
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('scrolls the nearest scrolling ancestor to the newest message when the list itself does not scroll', () => {
+    setPointer(false);
+    const scrollHeight = vi
+      .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+      .mockReturnValue(1000);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+    const scroller = document.createElement('div');
+    scroller.style.overflowY = 'auto';
+    document.body.appendChild(scroller);
+
+    renderWithChatContext(<ChatWindow />, {
+      value: buildChatContextValue({
+        activeConversation: buildTestConversation({ rescueName: 'Paws Rescue' }),
+      }),
+      container: scroller.appendChild(document.createElement('div')),
+    });
+
+    expect(scroller.scrollTop).toBe(scrollHeight.getMockImplementation()?.call(scroller) ?? 1000);
+    scroller.remove();
   });
 });

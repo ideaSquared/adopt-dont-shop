@@ -35,6 +35,8 @@ export interface ReportDetailModalProps {
   siblingIds?: ReadonlyArray<string>;
   /** Called when prev/next is clicked, passes the target report ID. */
   onNavigate?: (reportId: string) => void;
+  /** When provided, open reports show a worded "Take action" button in the dialog footer. */
+  onTakeAction?: (report: Report) => void;
 }
 
 const SEVERITY_VARIANTS: Readonly<Record<string, StatusBadgeVariant>> = {
@@ -462,10 +464,13 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
   report,
   siblingIds,
   onNavigate,
+  onTakeAction,
 }) => {
   if (!report) {
     return null;
   }
+
+  const isOpenReport = report.status === 'pending' || report.status === 'under_review';
 
   const breadcrumbSegments: ReadonlyArray<BreadcrumbSegment> = [
     { label: 'Moderation', to: '/moderation' },
@@ -496,7 +501,24 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
   });
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={report.title} size='xl' showCloseButton={false}>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={report.title}
+      size='xl'
+      showCloseButton={false}
+      footer={
+        onTakeAction && isOpenReport ? (
+          <Button
+            variant='primary'
+            startIcon={<Shield size='1em' />}
+            onClick={() => onTakeAction(report)}
+          >
+            Take action
+          </Button>
+        ) : undefined
+      }
+    >
       <div className={styles.breadcrumbWrap}>
         <ModalBreadcrumbNav
           segments={breadcrumbSegments}

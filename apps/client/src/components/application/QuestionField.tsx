@@ -46,6 +46,9 @@ type QuestionFieldProps = {
 
 const INPUT_TYPES = { date: 'date', email: 'email', phone: 'tel' } as const;
 
+// Lets phones offer saved details for the contact fields.
+const AUTOCOMPLETE = { email: 'email', tel: 'tel' } as const;
+
 const asString = (value: unknown): string => (typeof value === 'string' ? value : '');
 
 const asStringArray = (value: unknown): string[] =>
@@ -78,6 +81,7 @@ export const QuestionField: React.FC<QuestionFieldProps> = ({
       onChange={e => onChange(e.target.value || undefined)}
       aria-required={ariaRequired}
       aria-label={ariaLabel}
+      autoComplete={type === 'email' || type === 'tel' ? AUTOCOMPLETE[type] : undefined}
     />
   );
 

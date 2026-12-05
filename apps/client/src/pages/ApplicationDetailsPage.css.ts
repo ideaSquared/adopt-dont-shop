@@ -55,16 +55,27 @@ export const infoLabel = style({
   fontWeight: vars.typography.weight.medium,
   color: vars.text.tertiary,
   minWidth: '120px',
+  flexShrink: 0,
 });
 
 export const infoValue = style({
   color: vars.text.primary,
   textAlign: 'right',
   flex: '1',
+  // Long unbroken strings (URLs, ids) wrap instead of widening the page.
+  minWidth: 0,
+  overflowWrap: 'anywhere',
+});
+
+export const statusSummary = style({
+  margin: `0 0 ${vars.spacing['4']} 0`,
+  fontSize: vars.typography.size.lg,
+  color: vars.text.primary,
 });
 
 export const buttonGroup = style({
   display: 'flex',
+  flexWrap: 'wrap',
   gap: vars.spacing['3'],
   marginTop: vars.spacing['5'],
 });

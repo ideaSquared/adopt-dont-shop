@@ -25,7 +25,11 @@ type FlagField = { key: FlagKey; label: string; description: string };
 
 const CHANNELS: ReadonlyArray<FlagField> = [
   { key: 'emailEnabled', label: 'Email', description: 'Send notifications to your inbox' },
-  { key: 'pushEnabled', label: 'Browser alerts', description: 'Pop-up alerts in your browser' },
+  {
+    key: 'pushEnabled',
+    label: 'Notifications on this device',
+    description: 'Pop-up alerts in your browser',
+  },
 ];
 
 const CATEGORIES: ReadonlyArray<FlagField> = [
@@ -123,7 +127,7 @@ const PreferencesEditor = ({ saved }: EditorProps) => {
 
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
-      <FormSection title='Channels' description='How we reach you.'>
+      <FormSection title='How we contact you'>
         <div className={styles.fieldStack}>
           {/* ADS-1325: no SMS option — there is no SMS provider behind it. */}
           {CHANNELS.map(renderFlag)}
@@ -139,7 +143,7 @@ const PreferencesEditor = ({ saved }: EditorProps) => {
         <summary className={styles.moreOptionsToggle}>More options</summary>
         <FormSection
           title='Quiet hours'
-          description='Pause browser alerts and emails overnight. Leave both empty to turn quiet hours off.'
+          description='Pause notifications on this device and emails overnight. Leave both empty to turn quiet hours off.'
         >
           <div className={styles.quietHoursGrid}>
             <FormField label='Quiet hours start' htmlFor='quiet-hours-start' error={startError}>

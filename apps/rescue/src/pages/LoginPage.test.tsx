@@ -37,11 +37,14 @@ vi.mock('@adopt-dont-shop/lib.auth', async () => {
     LoginForm: ({
       showForgotPassword,
       onForgotPassword,
+      helperText,
     }: {
       showForgotPassword?: boolean;
       onForgotPassword?: () => void;
+      helperText?: React.ReactNode;
     }) => (
       <div data-testid="login-form">
+        {helperText}
         {showForgotPassword && onForgotPassword && (
           <button onClick={onForgotPassword}>Forgot your password?</button>
         )}
@@ -79,5 +82,16 @@ describe('Rescue LoginPage', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Forgot your password?' }));
 
     expect(window.location.pathname).toBe('/forgot-password');
+  });
+
+  it('points new rescues to registration and invited staff to their email, without app jargon', () => {
+    renderWithProviders(<LoginPage />);
+
+    expect(screen.getByRole('link', { name: 'Register your rescue' })).toHaveAttribute(
+      'href',
+      '/register-rescue'
+    );
+    expect(screen.getByText(/open the link in your invitation email/i)).toBeInTheDocument();
+    expect(screen.queryByText(/client app|admin app/i)).not.toBeInTheDocument();
   });
 });

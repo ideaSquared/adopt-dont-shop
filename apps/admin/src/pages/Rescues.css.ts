@@ -29,3 +29,7 @@ export const actionButtons = style({
   display: 'flex',
   gap: vars.spacing['2'],
 });
+
+export const actionLabel = style({
+  marginInlineStart: vars.spacing['1'],
+});

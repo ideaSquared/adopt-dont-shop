@@ -225,7 +225,7 @@ export const Modal: React.FC<ModalProps> = ({
         onKeyDown={handleKeyDown}
       >
         {(title || header) && (
-          <div className={styles.modalHeader}>
+          <div className={clsx(styles.modalHeader, showCloseButton && styles.modalHeaderClosable)}>
             {header ?? (
               <h2 id={titleId} className={styles.modalTitle}>
                 {title}

@@ -50,3 +50,31 @@ export const filterActions = style({
     },
   },
 });
+
+// On phones only the search box is always visible; the other filters sit behind a toggle.
+export const moreFiltersToggle = style({
+  display: 'none',
+  '@media': {
+    [media.down('md')]: {
+      display: 'inline-flex',
+      alignSelf: 'flex-start',
+    },
+  },
+});
+
+export const secondaryFilters = style({
+  display: 'contents',
+  '@media': {
+    [media.down('md')]: {
+      display: 'none',
+    },
+  },
+});
+
+export const secondaryFiltersOpen = style({
+  '@media': {
+    [media.down('md')]: {
+      display: 'contents',
+    },
+  },
+});

@@ -96,6 +96,32 @@ describe('EntityInspector', () => {
     expect(screen.getByText('Overview body')).toBeInTheDocument();
   });
 
+  it('keeps the active tab when the parent re-renders with a new tabs array', async () => {
+    const user = userEvent.setup();
+    const makeTabs = () => baseTabs.map(tab => ({ ...tab }));
+    const { rerender } = render(
+      <EntityInspector header={<h3>X</h3>} tabs={makeTabs()} resetTabsOnKeyChange='user-1' />
+    );
+
+    await user.click(screen.getByRole('tab', { name: 'Activity' }));
+    rerender(
+      <EntityInspector header={<h3>X</h3>} tabs={makeTabs()} resetTabsOnKeyChange='user-1' />
+    );
+
+    expect(screen.getByText('Activity body')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Activity' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('falls back to the default tab when the active tab is removed from tabs', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<EntityInspector header={<h3>X</h3>} tabs={baseTabs} />);
+
+    await user.click(screen.getByRole('tab', { name: 'Activity' }));
+    rerender(<EntityInspector header={<h3>X</h3>} tabs={baseTabs.slice(0, 2)} />);
+
+    expect(screen.getByText('Overview body')).toBeInTheDocument();
+  });
+
   it('exposes a tablist with a linked tabpanel for the active tab', () => {
     render(<EntityInspector header={<h3>X</h3>} tabs={baseTabs} />);
 

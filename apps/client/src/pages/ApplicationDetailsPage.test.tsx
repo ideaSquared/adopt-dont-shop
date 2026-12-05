@@ -196,6 +196,38 @@ describe('ApplicationDetailsPage pet and rescue', () => {
   });
 });
 
+describe('ApplicationDetailsPage plain-language status', () => {
+  it('says what happens next for a submitted application', async () => {
+    getApplicationByIdMock.mockResolvedValue(makeApplication());
+
+    render(<ApplicationDetailsPage />);
+
+    expect(await screen.findByText(/the rescue is reading your application/i)).toBeInTheDocument();
+  });
+
+  it('labels the rescue notes as a message from the rescue', async () => {
+    getApplicationByIdMock.mockResolvedValue({
+      ...makeApplication(),
+      reviewNotes: 'Please call us on Monday',
+    });
+
+    render(<ApplicationDetailsPage />);
+
+    expect(await screen.findByText('Message from the rescue')).toBeInTheDocument();
+    expect(screen.queryByText('Review Notes')).not.toBeInTheDocument();
+  });
+
+  it('goes back to the applications list rather than the profile', async () => {
+    getApplicationByIdMock.mockResolvedValue(makeApplication());
+
+    render(<ApplicationDetailsPage />);
+
+    expect(
+      await screen.findByRole('button', { name: 'Back to my applications' })
+    ).toBeInTheDocument();
+  });
+});
+
 describe('ApplicationDetailsPage withdrawing', () => {
   beforeEach(() => {
     vi.clearAllMocks();

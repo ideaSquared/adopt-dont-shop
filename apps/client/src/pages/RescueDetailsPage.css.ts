@@ -6,6 +6,11 @@ export const pageContainer = style({
   maxWidth: '1200px',
   margin: '0 auto',
   padding: vars.spacing['5'],
+  '@media': {
+    [media.down('md')]: {
+      padding: vars.spacing['3'],
+    },
+  },
 });
 
 export const backButton = style({
@@ -18,6 +23,11 @@ export const rescueHeader = style({
   padding: vars.spacing['6'],
   marginBottom: vars.spacing['6'],
   textAlign: 'center',
+  '@media': {
+    [media.down('md')]: {
+      padding: vars.spacing['4'],
+    },
+  },
 });
 
 globalStyle(`${rescueHeader} h1`, {
@@ -25,6 +35,12 @@ globalStyle(`${rescueHeader} h1`, {
   fontWeight: vars.typography.weight.bold,
   marginBottom: vars.spacing['3'],
   color: vars.text.primary,
+  overflowWrap: 'anywhere',
+  '@media': {
+    [media.down('md')]: {
+      fontSize: vars.typography.size['3xl'],
+    },
+  },
 });
 
 globalStyle(`${rescueHeader} .rescue-meta`, {
@@ -123,6 +139,11 @@ globalStyle(`${contactCard} .contact-item .icon`, {
   height: '20px',
   fill: vars.text.tertiary,
   flexShrink: 0,
+});
+
+globalStyle(`${contactCard} .contact-item .details`, {
+  minWidth: 0,
+  overflowWrap: 'anywhere',
 });
 
 globalStyle(`${contactCard} .contact-item .details .label`, {

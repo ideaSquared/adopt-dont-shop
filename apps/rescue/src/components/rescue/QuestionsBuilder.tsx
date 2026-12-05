@@ -269,6 +269,7 @@ const QuestionsBuilder: React.FC<QuestionsBuilderProps> = ({ rescueId }) => {
   const [showForm, setShowForm] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [formData, setFormData] = useState<QuestionFormData>(defaultFormData);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [formErrors, setFormErrors] = useState<Partial<Record<keyof QuestionFormData, string>>>({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -290,6 +291,8 @@ const QuestionsBuilder: React.FC<QuestionsBuilderProps> = ({ rescueId }) => {
   const loading = questionsQuery.isLoading;
   const loadError = questionsQuery.error instanceof Error ? questionsQuery.error.message : null;
   const loadQuestions = () => questionsQuery.refetch();
+
+  const hasAdvancedError = !!(formErrors.questionKey || formErrors.conditionalLogic);
 
   const validateForm = (): boolean => {
     const errors: Partial<Record<keyof QuestionFormData, string>> = {};
@@ -325,6 +328,7 @@ const QuestionsBuilder: React.FC<QuestionsBuilderProps> = ({ rescueId }) => {
     setEditingQuestion(null);
     setFormData(defaultFormData);
     setFormErrors({});
+    setAdvancedOpen(false);
     setShowForm(true);
   };
 
@@ -345,6 +349,7 @@ const QuestionsBuilder: React.FC<QuestionsBuilderProps> = ({ rescueId }) => {
       stage: question.stage,
     });
     setFormErrors({});
+    setAdvancedOpen(!!question.conditionalLogic);
     setShowForm(true);
   };
 
@@ -609,24 +614,6 @@ const QuestionsBuilder: React.FC<QuestionsBuilderProps> = ({ rescueId }) => {
             </div>
 
             <div className={styles.formGroup}>
-              <FormField
-                label="Question key *"
-                htmlFor="question-key"
-                error={formErrors.questionKey}
-                description="Unique identifier (auto-generated from question text)"
-              >
-                <Input
-                  id="question-key"
-                  data-testid="question-key-input"
-                  value={formData.questionKey}
-                  onChange={e => handleFieldChange('questionKey', e.target.value)}
-                  placeholder="e.g. has_garden"
-                  aria-invalid={!!formErrors.questionKey}
-                />
-              </FormField>
-            </div>
-
-            <div className={styles.formGroup}>
               <FormField label="Placeholder text" htmlFor="question-placeholder">
                 <Input
                   id="question-placeholder"
@@ -670,24 +657,6 @@ const QuestionsBuilder: React.FC<QuestionsBuilderProps> = ({ rescueId }) => {
             )}
 
             <div className={styles.formGroupFullWidth}>
-              <FormField
-                label="Conditional logic (optional, JSON)"
-                htmlFor="conditional-logic"
-                error={formErrors.conditionalLogic}
-                description="Show this question only when a specific condition is met"
-              >
-                <TextArea
-                  id="conditional-logic"
-                  data-testid="conditional-logic-input"
-                  value={formData.conditionalLogic}
-                  onChange={e => handleFieldChange('conditionalLogic', e.target.value)}
-                  placeholder={'{"showWhen": {"questionKey": "has_pets", "operator": "is_true"}}'}
-                  rows={3}
-                />
-              </FormField>
-            </div>
-
-            <div className={styles.formGroupFullWidth}>
               <SelectInput
                 label="Application stage"
                 options={STAGE_OPTIONS}
@@ -710,6 +679,54 @@ const QuestionsBuilder: React.FC<QuestionsBuilderProps> = ({ rescueId }) => {
                 onChange={e => handleFieldChange('isRequired', e.target.checked)}
               />
             </div>
+
+            <details
+              className={styles.advancedOptions}
+              open={advancedOpen || hasAdvancedError}
+              onToggle={e => setAdvancedOpen(e.currentTarget.open)}
+              data-testid="question-advanced-options"
+            >
+              <summary className={styles.advancedSummary}>Advanced options</summary>
+              <div className={styles.advancedBody}>
+                <div className={styles.formGroup}>
+                  <FormField
+                    label="Question key *"
+                    htmlFor="question-key"
+                    error={formErrors.questionKey}
+                    description="Unique identifier (auto-generated from question text)"
+                  >
+                    <Input
+                      id="question-key"
+                      data-testid="question-key-input"
+                      value={formData.questionKey}
+                      onChange={e => handleFieldChange('questionKey', e.target.value)}
+                      placeholder="e.g. has_garden"
+                      aria-invalid={!!formErrors.questionKey}
+                    />
+                  </FormField>
+                </div>
+
+                <div className={styles.formGroupFullWidth}>
+                  <FormField
+                    label="Conditional logic (optional, JSON)"
+                    htmlFor="conditional-logic"
+                    error={formErrors.conditionalLogic}
+                    description="Show this question only when a specific condition is met"
+                  >
+                    <TextArea
+                      id="conditional-logic"
+                      data-testid="conditional-logic-input"
+                      value={formData.conditionalLogic}
+                      onChange={e => handleFieldChange('conditionalLogic', e.target.value)}
+                      placeholder={
+                        '{"showWhen": {"questionKey": "has_pets", "operator": "is_true"}}'
+                      }
+                      rows={3}
+                    />
+                  </FormField>
+                </div>
+              </div>
+            </details>
           </div>
 
           <div className={styles.formActions}>

@@ -1,5 +1,6 @@
 import { keyframes, style } from '@vanilla-extract/css';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 const float = keyframes({
@@ -34,6 +35,9 @@ export const container = style({
   padding: vars.spacing['6'],
   textAlign: 'center',
   overflow: 'hidden',
+  '@media': {
+    [media.down('md')]: { padding: vars.spacing['4'] },
+  },
 });
 
 export const scene = style({
@@ -134,6 +138,8 @@ export const suggestions = style({
 });
 
 export const suggestionLink = style({
+  display: 'inline-flex',
+  alignItems: 'center',
   color: vars.text.link,
   textDecoration: 'none',
   padding: `${vars.spacing['1']} ${vars.spacing['3']}`,
@@ -141,6 +147,9 @@ export const suggestionLink = style({
   border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   fontSize: '0.875rem',
   transition: 'all 0.15s ease',
+  '@media': {
+    [media.down('md')]: { minHeight: vars.size.touchTarget, paddingTop: 0, paddingBottom: 0 },
+  },
   ':hover': {
     backgroundColor: vars.colors.primaryBgSubtle,
     borderColor: vars.colors.primaryBorderSubtle,

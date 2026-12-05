@@ -194,6 +194,7 @@ export const sliderValue = style({
 
 export const slider = style({
   width: '100%',
+  minHeight: vars.size.touchTarget,
   accentColor: vars.colors.primary,
   cursor: 'pointer',
 });

@@ -9,12 +9,6 @@ export const container = recipe({
     marginRight: 'auto',
     paddingLeft: vars.spacing['3'],
     paddingRight: vars.spacing['3'],
-    '@media': {
-      '(max-width: 768px)': {
-        paddingLeft: vars.spacing['2'],
-        paddingRight: vars.spacing['2'],
-      },
-    },
   },
   variants: {
     size: {

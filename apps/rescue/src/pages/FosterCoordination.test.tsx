@@ -257,6 +257,29 @@ describe('FosterCoordination', () => {
     expect(mockedPet.getPetsByRescue).toHaveBeenCalledWith('rescue-1', 1, 100);
   });
 
+  it('shows the foster email on its own line, labelled for the phone card layout', async () => {
+    mockedFoster.list.mockResolvedValueOnce([
+      {
+        placementId: 'pl-1',
+        petId: 'pet-1',
+        fosterUserId: 'staff-1',
+        rescueId: 'rescue-1',
+        startDate: '2026-01-01',
+        endDate: null,
+        status: 'active',
+        notes: null,
+        createdAt: '2026-01-01',
+        updatedAt: '2026-01-01',
+      },
+    ]);
+
+    renderAt('/foster');
+
+    const cell = (await screen.findByText(/^Ada\b/)).closest('td');
+    expect(cell).toHaveAttribute('data-label', 'Foster user');
+    expect(cell?.querySelector('span')?.textContent).toContain('@');
+  });
+
   it('creates a placement using the picker-selected pet and foster user', async () => {
     const user = userEvent.setup();
     renderAt('/foster');

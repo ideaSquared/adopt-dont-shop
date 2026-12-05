@@ -16,6 +16,7 @@ import {
   SelectInput,
   Stack,
   TextArea,
+  toast,
   useConfirm,
 } from '@adopt-dont-shop/lib.components';
 import {
@@ -103,6 +104,8 @@ const BroadcastNotifications: React.FC = () => {
     mutationFn: (request: Parameters<typeof sendBroadcast>[0]) => sendBroadcast(request),
     onSuccess: broadcast => {
       setResult(broadcast);
+      // The result alert sits below the form, often off-screen on a phone.
+      toast.success(`Broadcast sent to ${broadcast.targetCount} users`);
       // Clear the composer on success so a stale title/body doesn't
       // re-fire on the next click. Channels and audience are preserved
       // because admins often send a series to the same cohort.

@@ -593,3 +593,49 @@ describe('ReportDetailModal — activity tab', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
+
+describe('ReportDetailModal — take action', () => {
+  beforeEach(() => {
+    mockUseReports.mockReturnValue({ data: { data: [] }, isLoading: false, error: null });
+    mockUseUserSanctions.mockReturnValue({ data: [], isLoading: false, error: null });
+    mockUseEntityActivity.mockReturnValue({ data: [], isLoading: false, error: null });
+  });
+
+  it('offers a worded Take action button that acts on the open report', async () => {
+    const onTakeAction = vi.fn();
+    const report = makeReport({ status: 'pending' });
+    render(
+      <ReportDetailModal isOpen onClose={vi.fn()} report={report} onTakeAction={onTakeAction} />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Take action' }));
+
+    expect(onTakeAction).toHaveBeenCalledWith(report);
+  });
+
+  it('offers the button while a report is under review', () => {
+    render(
+      <ReportDetailModal
+        isOpen
+        onClose={vi.fn()}
+        report={makeReport({ status: 'under_review' })}
+        onTakeAction={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'Take action' })).toBeInTheDocument();
+  });
+
+  it('hides the button once a report is resolved', () => {
+    render(
+      <ReportDetailModal
+        isOpen
+        onClose={vi.fn()}
+        report={makeReport({ status: 'resolved' })}
+        onTakeAction={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: 'Take action' })).not.toBeInTheDocument();
+  });
+});

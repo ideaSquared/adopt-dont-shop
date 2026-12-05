@@ -80,6 +80,9 @@ export const toc = style({
 
 export const tocSummary = style({
   cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
   color: vars.text.primary,
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.semibold,

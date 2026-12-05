@@ -304,6 +304,9 @@ const Moderation: React.FC = () => {
       }
 
       handleCloseActionModal();
+      toast.success(
+        actionData.actionType === 'no_action' ? 'Report dismissed' : 'Action recorded on the report'
+      );
       // A ban or suspension is applied after the action is recorded: make the
       // sanctions view fetch afresh so it shows the new action as pending.
       void refreshUserSanctions();
@@ -471,6 +474,7 @@ const Moderation: React.FC = () => {
               onClick={() => handleOpenDetailModal(report)}
             >
               <Eye size='1em' aria-hidden />
+              <span className={styles.actionLabel}>View</span>
             </Button>
             {report.status === 'pending' || report.status === 'under_review' ? (
               <Button
@@ -482,6 +486,7 @@ const Moderation: React.FC = () => {
                 disabled={isActionLoading}
               >
                 <Shield size='1em' aria-hidden />
+                <span className={styles.actionLabel}>Take Action</span>
               </Button>
             ) : null}
           </div>
@@ -491,7 +496,14 @@ const Moderation: React.FC = () => {
   ];
 
   if (error) {
-    return <ErrorState size='sm' title={`Error loading reports: ${error.message}`} />;
+    return (
+      <ErrorState
+        size='sm'
+        title={`Error loading reports: ${error.message}`}
+        message='Check your connection, then try again.'
+        onRetry={() => void refetch()}
+      />
+    );
   }
 
   return (
@@ -633,6 +645,10 @@ const Moderation: React.FC = () => {
         isOpen={isDetailModalOpen}
         onClose={handleCloseDetailModal}
         report={detailReport}
+        onTakeAction={report => {
+          handleCloseDetailModal();
+          handleOpenActionModal(report);
+        }}
       />
 
       <ActionSelectionModal

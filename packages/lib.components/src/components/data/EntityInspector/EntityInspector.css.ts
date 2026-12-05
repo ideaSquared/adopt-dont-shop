@@ -1,4 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 export const panel = style({
@@ -40,6 +41,9 @@ export const closeButton = style({
   cursor: 'pointer',
   flexShrink: 0,
   fontSize: '1rem',
+  '@media': {
+    [media.down('md')]: { width: vars.size.touchTarget, height: vars.size.touchTarget },
+  },
   ':hover': {
     background: vars.background.muted,
     color: vars.text.primary,

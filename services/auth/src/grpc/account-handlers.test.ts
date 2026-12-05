@@ -39,6 +39,7 @@ function userRowFixture(overrides: Record<string, unknown> = {}) {
     language: 'en',
     country: 'GB',
     city: 'London',
+    county: null,
     last_login_at: null,
     locked_until: null,
     login_attempts: 0,
@@ -1008,6 +1009,15 @@ describe('updateAccount', () => {
     expect(sql).toContain('first_name = $1');
     expect(sql).toContain('timezone = $2');
     expect(sql).not.toContain('last_name');
+  });
+
+  it('saves the county and returns it on the user', async () => {
+    mocks.clientScript([userRowFixture({ county: 'Kent' })]);
+    const res = await updateAccount(mocks.deps, PRINCIPAL, { county: 'Kent' });
+    expect(res.user?.county).toBe('Kent');
+    const [sql, params] = realQueries(mocks.clientMock.query)[0] as [string, unknown[]];
+    expect(sql).toContain('county = $1');
+    expect(params[0]).toBe('Kent');
   });
 
   // Decoded payloads of every event published on `subject`.

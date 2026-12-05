@@ -342,3 +342,10 @@ export const headerTitle = style({
     },
   },
 });
+
+export const headerActions = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: vars.spacing['2'],
+  marginTop: vars.spacing['3'],
+});
