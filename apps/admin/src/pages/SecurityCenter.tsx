@@ -41,6 +41,7 @@ import {
   useUnlockAccount,
 } from './SecurityCenter.queries';
 import * as styles from './SecurityCenter.css';
+import { LargerScreenNotice } from '@/components/ui';
 
 type TabKey = 'mfa' | 'sessions' | 'ip-rules' | 'login-history' | 'recovery' | 'suspicious';
 
@@ -465,6 +466,7 @@ const IpRulesTab: React.FC<IpRulesTabProps> = ({ initialIp = '' }) => {
         </>
       }
     >
+      <LargerScreenNotice />
       <div className={styles.inlineForm}>
         <Input
           placeholder='Filter rules by address'

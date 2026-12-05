@@ -19,6 +19,7 @@ import { formatCustomDate } from '@adopt-dont-shop/lib.utils';
 import { CircleCheck, Download, Heart, MessageSquare, Users } from 'lucide-react';
 import { usePlatformMetrics, useDashboardAnalytics } from '../hooks';
 import * as styles from './Analytics.css';
+import { LargerScreenNotice } from '@/components/ui';
 
 const PIE_COLORS = [
   vars.chart['1'],
@@ -106,6 +107,7 @@ const Analytics: React.FC = () => {
 
   return (
     <Stack spacing='lg'>
+      <LargerScreenNotice />
       <PageHeader
         title='Platform Analytics'
         description='Comprehensive analytics and data insights'
