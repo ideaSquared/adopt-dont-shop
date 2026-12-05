@@ -142,7 +142,8 @@ globalStyle(`${filterGroup} select`, {
   padding: vars.spacing['2'],
   border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.sm,
-  fontSize: vars.typography.size.sm,
+  // 16px so iOS Safari does not zoom the page on focus.
+  fontSize: vars.typography.size.base,
 });
 
 globalStyle(`${filterGroup} input`, {
@@ -151,7 +152,8 @@ globalStyle(`${filterGroup} input`, {
   padding: vars.spacing['2'],
   border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.sm,
-  fontSize: vars.typography.size.sm,
+  // 16px so iOS Safari does not zoom the page on focus.
+  fontSize: vars.typography.size.base,
 });
 
 globalStyle(`${filterGroup} select:focus-visible`, {

@@ -27,10 +27,10 @@ export const AnonymousFirstLikeModal: React.FC<AnonymousFirstLikeModalProps> = (
   onCtaClick,
 }) => {
   return (
-    <Modal isOpen onClose={onDismiss} size='sm' title="It's a Match!">
+    <Modal isOpen onClose={onDismiss} size='sm' title={`You liked ${petName}`}>
       <div className={styles.body}>
         {petImage && <img src={petImage} alt={petName} className={styles.image} />}
-        <p className={styles.subtitle}>You and {petName} could be a match. Sign up to apply.</p>
+        <p className={styles.subtitle}>Create a free account to save your likes and apply.</p>
         <Link
           to={`/register?petId=${encodeURIComponent(petId)}`}
           className={styles.cta}

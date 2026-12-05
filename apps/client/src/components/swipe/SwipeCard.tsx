@@ -72,8 +72,8 @@ type MatchTier = { label: string; variant: 'pawfect' | 'match' };
 // (dating-app pattern: only highlight standouts).
 const getMatchTier = (score: number | null): MatchTier | null => {
   if (score === null || score < 70) return null;
-  if (score >= 90) return { label: 'Pawfect Match', variant: 'pawfect' };
-  return { label: 'Great Match', variant: 'match' };
+  if (score >= 90) return { label: 'Excellent fit for you', variant: 'pawfect' };
+  return { label: 'Good fit for you', variant: 'match' };
 };
 
 export const SwipeCard: React.FC<SwipeCardProps> = ({
@@ -411,7 +411,7 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({
                 onClick={openSignup}
                 aria-label='Sign up to see your match score'
               >
-                <Lock size='1em' /> See Your Match
+                <Lock size='1em' /> Sign up to see your match
               </button>
             ) : (
               matchTier && (
