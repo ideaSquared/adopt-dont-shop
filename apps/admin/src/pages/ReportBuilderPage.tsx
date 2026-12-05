@@ -20,6 +20,7 @@ import {
   useUpdateReport,
   type ReportConfig,
 } from '@adopt-dont-shop/lib.analytics';
+import { LargerScreenNotice } from '@/components/ui';
 
 /**
  * ADS-105: Custom report builder page.
@@ -120,6 +121,7 @@ const ReportBuilderPage: React.FC = () => {
 
   return (
     <Stack spacing='lg'>
+      <LargerScreenNotice />
       <PageHeader
         title={id ? 'Edit report' : 'New report'}
         description='Build a custom analytics report. Click Preview to run it.'

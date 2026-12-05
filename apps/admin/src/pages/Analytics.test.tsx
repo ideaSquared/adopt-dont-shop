@@ -82,6 +82,12 @@ describe('Analytics filters', () => {
     useDashboardAnalyticsSpy.mockClear();
   });
 
+  it('tells phone users the page works best on a larger screen', () => {
+    renderWithProviders(<Analytics />);
+
+    expect(screen.getByRole('note')).toHaveTextContent(/works best on a larger screen/i);
+  });
+
   it('renders the analytics data returned for the current range', () => {
     renderWithProviders(<Analytics />);
 
