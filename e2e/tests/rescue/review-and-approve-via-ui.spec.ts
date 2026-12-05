@@ -40,20 +40,34 @@ test.describe('rescue application review in the UI', () => {
       })
     ).toBeVisible();
 
-    const transition = async (action: RegExp, choice?: string) => {
+    // Approving, rejecting and withdrawing ask for confirmation before they apply.
+    const transition = async (
+      action: RegExp,
+      choice?: string,
+      confirmation?: { title: string; button: string }
+    ) => {
       await page.getByRole('button', { name: 'Transition Stage' }).click();
       await page.getByRole('button', { name: action }).click();
       if (choice) {
         await page.getByRole('button', { name: choice, exact: true }).click();
       }
       await page.getByRole('button', { name: 'Confirm Transition' }).click();
+      if (confirmation) {
+        await page
+          .getByRole('dialog', { name: confirmation.title })
+          .getByRole('button', { name: confirmation.button })
+          .click();
+      }
       await expect(
         page.getByRole('heading', { name: 'Transition Application Stage' })
       ).toBeHidden();
     };
 
     await transition(/begin reviewing/i);
-    await transition(/make the final approval/i, 'Approve');
+    await transition(/make the final approval/i, 'Approve', {
+      title: 'Approve this application?',
+      button: 'Approve application',
+    });
 
     await expect(row.getByRole('cell', { name: 'Approved', exact: true })).toBeVisible({
       timeout: 15_000,

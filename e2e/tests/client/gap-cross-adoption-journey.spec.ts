@@ -102,19 +102,33 @@ test.describe('X-001 full adoption journey', () => {
       await expect(row).toBeVisible({ timeout: 20_000 });
       await row.getByRole('button', { name: 'View' }).click();
 
-      const transition = async (action: RegExp, choice?: string) => {
+      // Approving asks for confirmation before it applies.
+      const transition = async (
+        action: RegExp,
+        choice?: string,
+        confirmation?: { title: string; button: string }
+      ) => {
         await rescue.getByRole('button', { name: 'Transition Stage' }).click();
         await rescue.getByRole('button', { name: action }).click();
         if (choice) {
           await rescue.getByRole('button', { name: choice, exact: true }).click();
         }
         await rescue.getByRole('button', { name: 'Confirm Transition' }).click();
+        if (confirmation) {
+          await rescue
+            .getByRole('dialog', { name: confirmation.title })
+            .getByRole('button', { name: confirmation.button })
+            .click();
+        }
         await expect(
           rescue.getByRole('heading', { name: 'Transition Application Stage' })
         ).toBeHidden();
       };
       await transition(/begin reviewing/i);
-      await transition(/make the final approval/i, 'Approve');
+      await transition(/make the final approval/i, 'Approve', {
+        title: 'Approve this application?',
+        button: 'Approve application',
+      });
       await expect(row.getByRole('cell', { name: 'Approved', exact: true })).toBeVisible({
         timeout: 15_000,
       });
