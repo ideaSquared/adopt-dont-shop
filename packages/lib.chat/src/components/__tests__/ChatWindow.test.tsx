@@ -139,4 +139,25 @@ describe('ChatWindow composer and scrolling', () => {
 
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
+
+  it('scrolls the nearest scrolling ancestor to the newest message when the list itself does not scroll', () => {
+    setPointer(false);
+    const scrollHeight = vi
+      .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+      .mockReturnValue(1000);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+    const scroller = document.createElement('div');
+    scroller.style.overflowY = 'auto';
+    document.body.appendChild(scroller);
+
+    renderWithChatContext(<ChatWindow />, {
+      value: buildChatContextValue({
+        activeConversation: buildTestConversation({ rescueName: 'Paws Rescue' }),
+      }),
+      container: scroller.appendChild(document.createElement('div')),
+    });
+
+    expect(scroller.scrollTop).toBe(scrollHeight.getMockImplementation()?.call(scroller) ?? 1000);
+    scroller.remove();
+  });
 });

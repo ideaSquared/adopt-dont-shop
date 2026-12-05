@@ -21,6 +21,22 @@ type ChatWindowProps = {
   headerActions?: ReactNode;
 };
 
+// The message list normally scrolls itself, but when a parent does not bound its height (or
+// an app wraps it in its own scrolling box) the nearest scrollable ancestor is the real scroller.
+const findScroller = (start: HTMLElement): HTMLElement => {
+  for (
+    let node: HTMLElement | null = start;
+    node && node !== document.body;
+    node = node.parentElement
+  ) {
+    const { overflowY } = window.getComputedStyle(node);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight) {
+      return node;
+    }
+  }
+  return start;
+};
+
 const isTouchInput = (): boolean =>
   typeof window !== 'undefined' &&
   typeof window.matchMedia === 'function' &&
@@ -53,23 +69,31 @@ export function ChatWindow({ onBack, headerActions }: ChatWindowProps) {
     if (!autoScroll || !container) {
       return;
     }
-    // Scroll the list itself: scrollIntoView would also scroll the page behind it.
-    container.scrollTo?.({ top: container.scrollHeight, behavior: getScrollBehavior() });
-    if (!container.scrollTo) {
-      container.scrollTop = container.scrollHeight;
+    // Scroll the element that really scrolls (see findScroller); scrollIntoView would
+    // also scroll the page behind it.
+    const scroller = findScroller(container);
+    scroller.scrollTo?.({ top: scroller.scrollHeight, behavior: getScrollBehavior() });
+    if (!scroller.scrollTo) {
+      scroller.scrollTop = scroller.scrollHeight;
     }
   }, [messages, activeConversation, autoScroll]);
 
-  const handleScroll = () => {
+  // Track whether the reader is near the bottom, on whichever element scrolls.
+  useEffect(() => {
     const container = messagesContainerRef.current;
     if (!container) {
       return;
     }
-    const threshold = 80;
-    const atBottom =
-      container.scrollHeight - container.scrollTop - container.clientHeight < threshold;
-    setAutoScroll(atBottom);
-  };
+    const scroller = findScroller(container);
+    const handleScroll = () => {
+      const threshold = 80;
+      const atBottom =
+        scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < threshold;
+      setAutoScroll(atBottom);
+    };
+    scroller.addEventListener('scroll', handleScroll);
+    return () => scroller.removeEventListener('scroll', handleScroll);
+  }, [messages, activeConversation]);
 
   const handleBackClick = () => {
     setActiveConversation(null);
@@ -224,11 +248,7 @@ export function ChatWindow({ onBack, headerActions }: ChatWindowProps) {
           </div>
         ) : (
           <>
-            <div
-              className={styles.messagesContainer}
-              ref={messagesContainerRef}
-              onScroll={handleScroll}
-            >
+            <div className={styles.messagesContainer} ref={messagesContainerRef}>
               <MessageList messages={messages} onToggleReaction={toggleReaction} />
               {typingUsers.length > 0 && (
                 <div className={styles.typingContainerWrap}>
