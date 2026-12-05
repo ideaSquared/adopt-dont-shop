@@ -62,10 +62,12 @@ export const filterButton = recipe({
     fontWeight: vars.typography.weight.medium,
     cursor: 'pointer',
     transition: `background-color ${vars.transitions.fast}, color ${vars.transitions.fast}, border-color ${vars.transitions.fast}`,
-    ':hover': {
-      background: vars.background.muted,
-    },
     '@media': {
+      '(hover: hover)': {
+        ':hover': {
+          background: vars.background.muted,
+        },
+      },
       '(prefers-reduced-motion: reduce)': { transition: 'none' },
     },
   },
@@ -90,10 +92,12 @@ export const actionLinkPrimary = style({
   transition: `background-color ${vars.transitions.fast}`,
   background: vars.colors.primary,
   color: vars.text.inverse,
-  ':hover': {
-    background: vars.colors.primaryHover,
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.colors.primaryHover,
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
@@ -266,6 +270,13 @@ export const errorMessageText = style({
 });
 
 export const retryButton = style({
+  '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.colors.primaryHover,
+      },
+    },
+  },
   padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   background: vars.colors.primary,
   color: vars.text.inverse,
@@ -273,9 +284,6 @@ export const retryButton = style({
   borderRadius: vars.border.radius.base,
   cursor: 'pointer',
   fontWeight: vars.typography.weight.medium,
-  ':hover': {
-    background: vars.colors.primaryHover,
-  },
 });
 
 // ADS-630: end-of-queue empty state.
@@ -319,6 +327,13 @@ export const emptyQueueActions = style({
 });
 
 export const emptyQueueNotifyButton = style({
+  '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.colors.primaryHover,
+      },
+    },
+  },
   padding: `${vars.spacing['2']} ${vars.spacing['4']}`,
   background: vars.colors.primary,
   color: vars.text.inverse,
@@ -326,9 +341,6 @@ export const emptyQueueNotifyButton = style({
   borderRadius: vars.border.radius.base,
   cursor: 'pointer',
   fontWeight: vars.typography.weight.semibold,
-  ':hover': {
-    background: vars.colors.primaryHover,
-  },
 });
 
 export const emptyQueueOptedIn = style({

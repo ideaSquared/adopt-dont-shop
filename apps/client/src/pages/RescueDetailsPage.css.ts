@@ -163,8 +163,12 @@ globalStyle(`${contactCard} .website-link`, {
 });
 
 globalStyle(`${contactCard} .website-link:hover`, {
-  color: vars.colors.infoActive,
-  textDecoration: 'underline',
+  '@media': {
+    '(hover: hover)': {
+      color: vars.colors.infoActive,
+      textDecoration: 'underline',
+    },
+  },
 });
 
 export const petsSection = style({});

@@ -25,13 +25,13 @@ export const preferencesLink = style({
   textDecoration: 'none',
   transition: `border-color ${vars.transitions.fast}`,
   selectors: {
-    '&:hover': { borderColor: vars.colors.primary },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
       outlineOffset: vars.border.focusOffset,
     },
   },
   '@media': {
+    '(hover: hover)': { selectors: { '&:hover': { borderColor: vars.colors.primary } } },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
@@ -50,16 +50,20 @@ export const card = style({
   cursor: 'pointer',
   transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
   selectors: {
-    '&:hover': {
-      transform: 'translateY(-3px)',
-      boxShadow: vars.shadows.lg,
-    },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
       outlineOffset: vars.border.focusOffset,
     },
   },
   '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          transform: 'translateY(-3px)',
+          boxShadow: vars.shadows.lg,
+        },
+      },
+    },
     '(prefers-reduced-motion: reduce)': {
       transition: 'none',
       selectors: { '&:hover': { transform: 'none' } },

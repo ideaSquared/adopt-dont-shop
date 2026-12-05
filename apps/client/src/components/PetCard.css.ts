@@ -9,11 +9,13 @@ export const styledCard = style({
   cursor: 'pointer',
   textDecoration: 'none',
   color: 'inherit',
-  ':hover': {
-    transform: 'translateY(-4px)',
-    boxShadow: vars.shadows.lg,
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        transform: 'translateY(-4px)',
+        boxShadow: vars.shadows.lg,
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
@@ -39,7 +41,11 @@ globalStyle(`${imageContainer} img`, {
 });
 
 globalStyle(`${imageContainer}:hover img`, {
-  transform: 'scale(1.05)',
+  '@media': {
+    '(hover: hover)': {
+      transform: 'scale(1.05)',
+    },
+  },
 });
 
 export const favoriteButton = style({
@@ -56,11 +62,13 @@ export const favoriteButton = style({
   justifyContent: 'center',
   cursor: 'pointer',
   transition: `background-color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
-  ':hover': {
-    background: vars.background.surface,
-    transform: 'scale(1.1)',
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.background.surface,
+        transform: 'scale(1.1)',
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });

@@ -93,14 +93,16 @@ export const iconLinkAnchorBase = style({
   color: vars.onMedia.text,
   textDecoration: 'none',
   transition: `background ${vars.transitions.fast}`,
-  ':hover': {
-    background: vars.onMedia.surfaceSubtle,
-  },
   ':focus-visible': {
     outline: `${vars.border.width.base} solid ${vars.onMedia.textMuted}`,
     outlineOffset: vars.border.focusOffset,
   },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.onMedia.surfaceSubtle,
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });

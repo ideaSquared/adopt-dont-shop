@@ -48,6 +48,13 @@ export const actions = style({
 });
 
 export const switchLink = style({
+  '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        color: vars.colors.primaryActive,
+      },
+    },
+  },
   background: 'none',
   border: 'none',
   padding: 0,
@@ -56,9 +63,6 @@ export const switchLink = style({
   cursor: 'pointer',
   textDecoration: 'underline',
   textAlign: 'left',
-  ':hover': {
-    color: vars.colors.primaryActive,
-  },
 });
 
 export const validationAlert = style({

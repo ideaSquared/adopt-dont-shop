@@ -52,83 +52,107 @@ export const actionButton = recipe({
       outlineOffset: vars.border.focusOffset,
     },
     selectors: {
-      '&:not(:disabled):hover': {
-        transform: 'translateY(-3px)',
-      },
       '&:not(:disabled):active': {
         transform: 'translateY(0) scale(0.95)',
       },
     },
     '@media': {
+      '(hover: hover)': {
+        selectors: {
+          '&:not(:disabled):hover': {
+            transform: 'translateY(-3px)',
+          },
+        },
+      },
       '(prefers-reduced-motion: reduce)': { transition: 'none' },
     },
   },
   variants: {
     variant: {
       undo: {
+        '@media': {
+          '(hover: hover)': {
+            selectors: {
+              '&:not(:disabled):hover': {
+                boxShadow: vars.shadows.lg,
+                background: vars.colors.warningBgSubtle,
+              },
+            },
+          },
+        },
         width: '48px',
         height: '48px',
         color: vars.colors.warning,
         boxShadow: vars.shadows.base,
         fontSize: vars.typography.size.xl,
-        selectors: {
-          '&:not(:disabled):hover': {
-            boxShadow: vars.shadows.lg,
-            background: vars.colors.warningBgSubtle,
-          },
-        },
       },
       pass: {
+        '@media': {
+          '(hover: hover)': {
+            selectors: {
+              '&:not(:disabled):hover': {
+                boxShadow: vars.shadows.xl,
+                background: vars.colors.dangerBgSubtle,
+              },
+            },
+          },
+        },
         width: '64px',
         height: '64px',
         color: vars.colors.danger,
         boxShadow: vars.shadows.lg,
         fontSize: vars.typography.size['3xl'],
-        selectors: {
-          '&:not(:disabled):hover': {
-            boxShadow: vars.shadows.xl,
-            background: vars.colors.dangerBgSubtle,
-          },
-        },
       },
       info: {
+        '@media': {
+          '(hover: hover)': {
+            selectors: {
+              '&:not(:disabled):hover': {
+                boxShadow: vars.shadows.lg,
+                background: vars.colors.secondaryBgSubtle,
+              },
+            },
+          },
+        },
         width: '48px',
         height: '48px',
         color: vars.colors.secondary,
         boxShadow: vars.shadows.base,
         fontSize: vars.typography.size.xl,
-        selectors: {
-          '&:not(:disabled):hover': {
-            boxShadow: vars.shadows.lg,
-            background: vars.colors.secondaryBgSubtle,
-          },
-        },
       },
       super: {
+        '@media': {
+          '(hover: hover)': {
+            selectors: {
+              '&:not(:disabled):hover': {
+                boxShadow: vars.shadows.lg,
+                background: vars.colors.infoBgSubtle,
+              },
+            },
+          },
+        },
         width: '48px',
         height: '48px',
         color: vars.colors.accentSky,
         boxShadow: vars.shadows.base,
         fontSize: vars.typography.size.xl,
-        selectors: {
-          '&:not(:disabled):hover': {
-            boxShadow: vars.shadows.lg,
-            background: vars.colors.infoBgSubtle,
-          },
-        },
       },
       like: {
+        '@media': {
+          '(hover: hover)': {
+            selectors: {
+              '&:not(:disabled):hover': {
+                boxShadow: vars.shadows.xl,
+                background: vars.colors.successBgSubtle,
+              },
+            },
+          },
+        },
         width: '64px',
         height: '64px',
         color: vars.colors.success,
         boxShadow: vars.shadows.lg,
         fontSize: vars.typography.size['3xl'],
-        selectors: {
-          '&:not(:disabled):hover': {
-            boxShadow: vars.shadows.xl,
-            background: vars.colors.successBgSubtle,
-          },
-        },
       },
     },
   },
