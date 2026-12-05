@@ -27,6 +27,26 @@ import { humanise } from '../../../utils/humanise';
 
 const formatStatusName = (status: string): string => getStatusDisplay('application', status).label;
 
+// Event details are free-form: nested objects and lists print as plain sentences, never JSON.
+const formatDetailValue = (value: unknown): string => {
+  if (value === null || value === undefined || value === '') {
+    return 'None';
+  }
+  if (typeof value === 'boolean') {
+    return value ? 'Yes' : 'No';
+  }
+  if (Array.isArray(value)) {
+    return value.length === 0 ? 'None' : value.map(formatDetailValue).join(', ');
+  }
+  if (typeof value === 'object') {
+    const entries = Object.entries(value);
+    return entries.length === 0
+      ? 'None'
+      : entries.map(([key, inner]) => `${humanise(key)}: ${formatDetailValue(inner)}`).join('; ');
+  }
+  return String(value);
+};
+
 const EVENT_TYPE_OPTIONS: { value: TimelineEventType; label: string }[] = [
   { value: TimelineEventType.NOTE_ADDED, label: 'Note' },
   { value: TimelineEventType.REFERENCE_CONTACTED, label: 'Reference Check' },
@@ -232,7 +252,7 @@ export const ApplicationTimeline: React.FC<ApplicationTimelineProps> = ({
                           {Object.entries(event.data).map(([key, value]) => (
                             <div key={key}>
                               <dt>{humanise(key)}:</dt>
-                              <dd>{typeof value === 'string' ? value : JSON.stringify(value)}</dd>
+                              <dd>{formatDetailValue(value)}</dd>
                             </div>
                           ))}
                         </dl>

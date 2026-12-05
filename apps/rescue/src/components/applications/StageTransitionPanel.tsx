@@ -5,7 +5,6 @@ import {
   type ConfirmOptions,
   FormField,
   Input,
-  Modal,
   TextArea,
   toast,
   useConfirm,
@@ -19,7 +18,7 @@ import {
   StageAction,
 } from '../../types/applicationStages';
 import { vars } from '@adopt-dont-shop/lib.components/theme';
-import * as styles from './StageTransitionModal.css';
+import * as styles from './StageTransitionPanel.css';
 
 type Choice = { value: string; label: string };
 
@@ -101,13 +100,13 @@ const confirmationFor = (
   return null;
 };
 
-interface StageTransitionModalProps {
+interface StageTransitionPanelProps {
   currentStage: ApplicationStage;
   onClose: () => void;
   onTransition: (action: StageAction, notes?: string) => Promise<void>;
 }
 
-const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
+const StageTransitionPanel: React.FC<StageTransitionPanelProps> = ({
   currentStage,
   onClose,
   onTransition,
@@ -201,14 +200,10 @@ const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
   };
 
   return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      title="Move application to another stage"
-      size="sm"
-      showCloseButton={false}
-      closeOnEscape={!confirmProps.isOpen}
-    >
+    <section className={styles.panel} aria-labelledby="stage-transition-title">
+      <h2 className={styles.title} id="stage-transition-title">
+        Move application to another stage
+      </h2>
       <p className={styles.subtitle}>Move this application to a new stage</p>
 
       {selectedAction && selectedAction.nextStage && (
@@ -331,8 +326,8 @@ const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
         </Button>
       </div>
       <ConfirmDialog {...confirmProps} />
-    </Modal>
+    </section>
   );
 };
 
-export default StageTransitionModal;
+export default StageTransitionPanel;

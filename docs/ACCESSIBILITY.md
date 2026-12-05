@@ -74,7 +74,9 @@ width rather than assuming it already complies.
 - **Zoom.** Never set `maximum-scale` or `user-scalable=no` in the viewport meta. Size text in `rem`
   so browser text-size settings apply.
 - **Touch targets.** Interactive controls are at least `vars.size.touchTarget` (44px) tall and wide
-  on touch screens (WCAG 2.5.8 sets a 24px floor; 44px is our target). Wrap the touch sizing in
+  on touch screens (WCAG 2.5.8 sets a 24px floor; 44px is our target). The shared `Button` and
+  single-line form controls switch to 44px below `md` (768px): by width, not `pointer: coarse`, so a
+  tablet in landscape keeps the dense desktop size. For your own controls, wrap the touch sizing in
   `@media (pointer: coarse)` if the dense desktop size has to stay on desktop.
 - **Inputs.** Text inputs use at least 16px (1rem) font size, or iOS Safari zooms the page when one
   is focused.
@@ -83,13 +85,14 @@ width rather than assuming it already complies.
   and give touch a visible default.
 - **Viewport height.** Use `100dvh`, not `100vh`, for full-height shells: on phones the browser
   toolbars make `100vh` taller than the visible screen.
-- **Safe areas.** Apps that draw edge to edge (`viewport-fit=cover`, as app.rescue does) pad fixed
+- **Safe areas.** Apps that draw edge to edge (`viewport-fit=cover`, as app.client and app.rescue do) pad fixed
   and sticky bars with `env(safe-area-inset-*)` on every side that touches the screen edge.
 - **Breakpoints.** Write queries with `media.up()` / `media.down()` from `lib.components/theme`, not
   literal widths (see `DESIGN_TOKENS.md`).
 - **Testing.** jsdom does no layout, so none of the above is checked by the component tests; the
   axe run skips target size for the same reason. Check pages at 360 and 390px in the browser, and
-  rely on the Playwright suite for sideways scroll.
+  rely on the Playwright suite for sideways scroll. Its axe smoke (`e2e/tests/a11y`, WCAG 2.2 AA)
+  runs in a real browser, where axe can measure target size, on the routes it visits.
 
 ## Automated and manual testing
 

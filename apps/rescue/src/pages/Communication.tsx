@@ -17,6 +17,7 @@ import {
   toast,
   useConfirm,
 } from '@adopt-dont-shop/lib.components';
+import { useIsPhone } from '@adopt-dont-shop/lib.components/theme';
 import { CHAT_UPDATE } from '@adopt-dont-shop/lib.permissions';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
@@ -79,23 +80,10 @@ function Communication() {
   const { allowed: hasChatUpdate, isLoading: permissionsLoading } = useHasPermission(CHAT_UPDATE);
   const canManageChat = hasChatUpdate && !permissionsLoading;
   const { confirm, confirmProps } = useConfirm();
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = useIsPhone();
   const [filter, setFilter] = useState<'active' | 'resolved'>(loadInitialFilter);
   const [isUpdating, setIsUpdating] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
-
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth <= 768);
-    };
-
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-
-    return () => {
-      window.removeEventListener('resize', checkMobile);
-    };
-  }, []);
 
   // ADS-643: support deep links from the dashboard (?conversation=<id>). When
   // the target conversation arrives in the list, select it and consume the

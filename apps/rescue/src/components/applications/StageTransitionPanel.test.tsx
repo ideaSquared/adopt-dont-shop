@@ -1,15 +1,11 @@
-/**
- * UX P0/P1 #7: the backdrop on this modal used to claim role="button" +
- * aria-label="Close modal". That announced an extra "Close modal" button
- * to screen readers when the only real close affordance is the inline
- * Cancel button. Backdrop must be presentational.
- */
 import React from 'react';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-vi.mock('./StageTransitionModal.css', () => {
+vi.mock('./StageTransitionPanel.css', () => {
   const STRING_EXPORTS = [
+    'panel',
+    'title',
     'subtitle',
     'stageDisplay',
     'stageBox',
@@ -66,51 +62,59 @@ const grantOnly = (granted: string[]) =>
   }));
 
 import { toast } from '@adopt-dont-shop/lib.components';
-import StageTransitionModal from './StageTransitionModal';
+import StageTransitionPanel from './StageTransitionPanel';
 
 beforeEach(() => {
   mockedUseHasPermission.mockReturnValue({ allowed: true, isLoading: false, error: null });
 });
 
-describe('StageTransitionModal backdrop accessibility', () => {
-  it('does not expose a "Close modal" button role on the backdrop', () => {
+/**
+ * Moving stage happens inside the review screen, not in a second dialog on
+ * top of it (a stacked dialog is awkward on a phone).
+ */
+describe('StageTransitionPanel placement', () => {
+  it('is a section of the page, not a dialog', () => {
     render(
-      <StageTransitionModal
+      <StageTransitionPanel
         currentStage="PENDING"
         onClose={vi.fn()}
         onTransition={vi.fn().mockResolvedValue(undefined)}
       />
     );
 
-    expect(screen.queryByRole('button', { name: /close modal/i })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(
+      screen.getByRole('region', { name: 'Move application to another stage' })
+    ).toBeInTheDocument();
   });
 
-  it('is announced as a modal dialog named after its heading, with focus inside', async () => {
+  it('closes when the reviewer cancels', () => {
+    const onClose = vi.fn();
     render(
-      <StageTransitionModal
+      <StageTransitionPanel
         currentStage="PENDING"
-        onClose={vi.fn()}
+        onClose={onClose}
         onTransition={vi.fn().mockResolvedValue(undefined)}
       />
     );
 
-    const dialog = screen.getByRole('dialog', { name: 'Move application to another stage' });
-    expect(dialog).toHaveAttribute('aria-modal', 'true');
-    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(onClose).toHaveBeenCalled();
   });
 });
 
 /**
  * Schedule Home Visit, Complete Visit and Make Final Decision each need a
  * value the bulk-update route requires (scheduledAt / outcome / the
- * approve-or-reject decision). The modal used to send only the action and
+ * approve-or-reject decision). The panel used to send only the action and
  * notes, so all three always failed with "... requires ...".
  */
-describe('StageTransitionModal actions that need a value', () => {
-  const renderModal = (currentStage: 'REVIEWING' | 'VISITING' | 'DECIDING') => {
+describe('StageTransitionPanel actions that need a value', () => {
+  const renderPanel = (currentStage: 'REVIEWING' | 'VISITING' | 'DECIDING') => {
     const onTransition = vi.fn().mockResolvedValue(undefined);
     render(
-      <StageTransitionModal
+      <StageTransitionPanel
         currentStage={currentStage}
         onClose={vi.fn()}
         onTransition={onTransition}
@@ -122,14 +126,14 @@ describe('StageTransitionModal actions that need a value', () => {
   const chooseAction = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
   it('asks for the decision before a final decision can be confirmed', () => {
-    renderModal('DECIDING');
+    renderPanel('DECIDING');
     chooseAction(/make final decision/i);
 
     expect(confirm()).toBeDisabled();
   });
 
   it('sends an approval decision once the reviewer confirms', async () => {
-    const onTransition = renderModal('DECIDING');
+    const onTransition = renderPanel('DECIDING');
     chooseAction(/make final decision/i);
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     fireEvent.click(confirm());
@@ -143,7 +147,7 @@ describe('StageTransitionModal actions that need a value', () => {
   });
 
   it('sends a rejection decision with the notes as the reason', async () => {
-    const onTransition = renderModal('REVIEWING');
+    const onTransition = renderPanel('REVIEWING');
     chooseAction(/make final decision/i);
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     fireEvent.change(screen.getByLabelText(/notes/i), { target: { value: 'Not a fit' } });
@@ -158,7 +162,7 @@ describe('StageTransitionModal actions that need a value', () => {
   });
 
   it('asks when the home visit is and sends it as an ISO timestamp', () => {
-    const onTransition = renderModal('REVIEWING');
+    const onTransition = renderPanel('REVIEWING');
     chooseAction(/schedule home visit/i);
     expect(confirm()).toBeDisabled();
 
@@ -177,7 +181,7 @@ describe('StageTransitionModal actions that need a value', () => {
   });
 
   it('asks how the home visit went before completing it', () => {
-    const onTransition = renderModal('VISITING');
+    const onTransition = renderPanel('VISITING');
     chooseAction(/complete visit/i);
     expect(confirm()).toBeDisabled();
 
@@ -191,11 +195,11 @@ describe('StageTransitionModal actions that need a value', () => {
   });
 });
 
-describe('StageTransitionModal confirmation of irreversible actions', () => {
+describe('StageTransitionPanel confirmation of irreversible actions', () => {
   const renderAt = (currentStage: 'PENDING' | 'REVIEWING' | 'VISITING') => {
     const onTransition = vi.fn().mockResolvedValue(undefined);
     render(
-      <StageTransitionModal
+      <StageTransitionPanel
         currentStage={currentStage}
         onClose={vi.fn()}
         onTransition={onTransition}
@@ -249,10 +253,10 @@ describe('StageTransitionModal confirmation of irreversible actions', () => {
   });
 });
 
-describe("StageTransitionModal decision options follow the reviewer's permissions", () => {
+describe("StageTransitionPanel decision options follow the reviewer's permissions", () => {
   const renderAt = (currentStage: 'PENDING' | 'REVIEWING' | 'DECIDING') =>
     render(
-      <StageTransitionModal
+      <StageTransitionPanel
         currentStage={currentStage}
         onClose={vi.fn()}
         onTransition={vi.fn().mockResolvedValue(undefined)}
@@ -285,11 +289,11 @@ describe("StageTransitionModal decision options follow the reviewer's permission
   });
 });
 
-describe('StageTransitionModal feedback', () => {
+describe('StageTransitionPanel feedback', () => {
   const renderPending = (onTransition: () => Promise<void>) => {
     const onClose = vi.fn();
     render(
-      <StageTransitionModal currentStage="PENDING" onClose={onClose} onTransition={onTransition} />
+      <StageTransitionPanel currentStage="PENDING" onClose={onClose} onTransition={onTransition} />
     );
     fireEvent.click(screen.getByRole('button', { name: /start review/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
