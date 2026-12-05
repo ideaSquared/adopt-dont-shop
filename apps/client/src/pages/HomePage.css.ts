@@ -112,13 +112,15 @@ export const step = style([
     border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
     boxShadow: vars.shadows.sm,
     transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
-    selectors: {
-      '&:hover': {
-        transform: `translateY(calc(-1 * ${vars.spacing['1']}))`,
-        boxShadow: vars.shadows.lg,
-      },
-    },
     '@media': {
+      '(hover: hover)': {
+        selectors: {
+          '&:hover': {
+            transform: `translateY(calc(-1 * ${vars.spacing['1']}))`,
+            boxShadow: vars.shadows.lg,
+          },
+        },
+      },
       '(prefers-reduced-motion: reduce)': {
         transition: 'none',
         selectors: {

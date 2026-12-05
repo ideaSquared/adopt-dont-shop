@@ -16,14 +16,14 @@ export const clocksContainer = style({
 });
 
 export const clockContainer = style({
-  backgroundColor: vars.background.overlay,
   padding: vars.spacing['2'],
-  borderRadius: vars.border.radius.base,
-  boxShadow: vars.shadows.sm,
 });
 
+// The same surface and text pairing as Tooltip: text.primary behind background.body text, which
+// clears WCAG AA in every theme (see DateTime.styles.test.ts).
 export const tooltipContent = style({
-  backgroundColor: vars.background.overlay,
+  backgroundColor: vars.text.primary,
+  color: vars.background.body,
   padding: vars.spacing['2'],
   borderRadius: vars.border.radius.lg,
   boxShadow: vars.shadows.base,
@@ -32,5 +32,5 @@ export const tooltipContent = style({
 });
 
 export const tooltipArrow = style({
-  fill: vars.background.overlay,
+  fill: vars.text.primary,
 });

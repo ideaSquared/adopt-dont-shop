@@ -12,7 +12,7 @@
  * - Filter selection persists in localStorage across mounts.
  */
 import React, { useState } from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { Conversation } from '@adopt-dont-shop/lib.chat';
@@ -485,5 +485,48 @@ describe('Communication page - connection, loading and error states', () => {
       'Error loading chat: Failed to load conversations'
     );
     expect(screen.queryByTestId('conversation-list')).not.toBeInTheDocument();
+  });
+});
+
+describe('Communication page - phone layout', () => {
+  const PHONE_QUERY = 'screen and (max-width: 768px)';
+  const originalMatchMedia = window.matchMedia;
+
+  const stubScreen = (isPhone: boolean) => {
+    window.matchMedia = ((query: string) => ({
+      matches: isPhone && query === PHONE_QUERY,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+  };
+
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  // Class names are not visible in tests. The phone layout wraps the list and the chat in one
+  // sliding container that is the only child of the chat area; the wide layout puts them side by
+  // side directly in the page.
+  const isPhoneLayout = () => {
+    const sharedWrapper = screen.getByTestId('chat-window').parentElement;
+    return sharedWrapper?.parentElement?.children.length === 1;
+  };
+
+  it('uses the phone layout from the very first render on a phone', () => {
+    stubScreen(true);
+    setupHooks({ conversations: [baseConversation({ id: 'conv-1' })] });
+    renderPage();
+    expect(isPhoneLayout()).toBe(true);
+  });
+
+  it('uses the side-by-side layout on a wider screen', () => {
+    stubScreen(false);
+    setupHooks({ conversations: [baseConversation({ id: 'conv-1' })] });
+    renderPage();
+    expect(isPhoneLayout()).toBe(false);
   });
 });

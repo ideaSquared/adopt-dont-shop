@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Link, Route, Routes } from 'react-router';
 import { toast } from '@adopt-dont-shop/lib.components';
 import { render, screen, fireEvent, waitFor } from '../test-utils';
@@ -243,5 +243,123 @@ describe('PetManagement delete', () => {
       expect(screen.queryByRole('dialog', { name: /delete pet: buddy/i })).not.toBeInTheDocument()
     );
     expect(screen.queryByText(/failed to delete pet/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('PetManagement search placement', () => {
+  const originalMatchMedia = window.matchMedia;
+
+  const pretendToBeAPhone = () => {
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })) as typeof window.matchMedia;
+  };
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  const comesBefore = (earlier: HTMLElement, later: HTMLElement) =>
+    Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  const findParts = async () => {
+    const search = await screen.findByLabelText('Search');
+    const total = await screen.findByText('Total Pets');
+    const chips = await screen.findByRole('group', { name: 'Filter pets by status' });
+    return { search, total, chips };
+  };
+
+  it('puts the search box before the pet counts and status chips on a phone', async () => {
+    pretendToBeAPhone();
+    renderAt('/pets');
+
+    const { search, total, chips } = await findParts();
+
+    expect(comesBefore(search, total)).toBe(true);
+    expect(comesBefore(search, chips)).toBe(true);
+  });
+
+  it('shows how many pets were found right under the search box on a phone', async () => {
+    pretendToBeAPhone();
+    vi.mocked(petManagementService.getMyRescuePets).mockResolvedValueOnce({
+      pets: [],
+      pagination: { page: 1, limit: 12, total: 64, totalPages: 6, hasNext: true, hasPrev: false },
+    });
+    renderAt('/pets');
+
+    const { search, total } = await findParts();
+    const found = await screen.findByText('64 pets found');
+
+    expect(comesBefore(search, found)).toBe(true);
+    expect(comesBefore(found, total)).toBe(true);
+  });
+
+  it('keeps the pet counts and status chips above the search box on a wide screen', async () => {
+    renderAt('/pets');
+
+    const { search, total, chips } = await findParts();
+
+    expect(comesBefore(total, search)).toBe(true);
+    expect(comesBefore(chips, search)).toBe(true);
+  });
+});
+
+describe('PetManagement header actions', () => {
+  const originalMatchMedia = window.matchMedia;
+
+  const pretendToBeAPhone = () => {
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })) as typeof window.matchMedia;
+  };
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it('keeps Add New Pet as the only top-level action on a phone and tucks Import CSV into a More actions menu', async () => {
+    pretendToBeAPhone();
+    renderAt('/pets');
+
+    expect(await screen.findByRole('button', { name: 'Add New Pet' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Import CSV' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(await screen.findByRole('menuitem', { name: 'Import CSV' })).toBeInTheDocument();
+  });
+
+  it('opens the CSV import from the More actions menu on a phone', async () => {
+    pretendToBeAPhone();
+    renderAt('/pets');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    const importItem = await screen.findByRole('menuitem', { name: 'Import CSV' });
+    await waitFor(() => expect(importItem).toBeEnabled());
+    fireEvent.click(importItem);
+
+    expect(await screen.findByText('Import pets from CSV')).toBeInTheDocument();
+  });
+
+  it('shows Import CSV beside Add New Pet on a wide screen', async () => {
+    renderAt('/pets');
+
+    expect(await screen.findByRole('button', { name: 'Import CSV' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add New Pet' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
   });
 });

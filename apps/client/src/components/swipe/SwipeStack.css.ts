@@ -143,7 +143,7 @@ export const skeletonCard = style({
   '@media': {
     [media.down('md')]: {
       maxWidth: 'min(92vw, 420px)',
-      height: 'min(70vh, 640px)',
+      height: ['min(70vh, 640px)', 'min(70dvh, 640px)'],
     },
     '(prefers-reduced-motion: reduce)': { animation: 'none' },
   },

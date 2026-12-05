@@ -76,13 +76,13 @@ export const bodyText = style({
 });
 
 export const link = style({
+  '@media': { '(hover: hover)': { selectors: { '&:hover': { color: vars.text.linkHover } } } },
   color: vars.text.link,
   fontWeight: vars.typography.weight.medium,
   textDecoration: 'underline',
   textUnderlineOffset: '2px',
   overflowWrap: 'anywhere',
   selectors: {
-    '&:hover': { color: vars.text.linkHover },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
       outlineOffset: vars.border.focusOffset,
@@ -147,23 +147,28 @@ const linkButtonBase = style({
 export const primaryLinkButton = style([
   linkButtonBase,
   {
+    '@media': {
+      '(hover: hover)': {
+        selectors: {
+          '&:hover': { background: vars.colors.primaryHover, color: vars.text.inverse },
+        },
+      },
+    },
     background: vars.colors.primary,
     color: vars.text.inverse,
-    selectors: {
-      // Restate the colour: the global `a:hover` rule would otherwise recolour the label.
-      '&:hover': { background: vars.colors.primaryHover, color: vars.text.inverse },
-    },
   },
 ]);
 
 export const outlineLinkButton = style([
   linkButtonBase,
   {
+    '@media': {
+      '(hover: hover)': {
+        selectors: { '&:hover': { borderColor: vars.colors.primary, color: vars.text.primary } },
+      },
+    },
     background: vars.background.surface,
     borderColor: vars.border.color.strong,
     color: vars.text.primary,
-    selectors: {
-      '&:hover': { borderColor: vars.colors.primary, color: vars.text.primary },
-    },
   },
 ]);

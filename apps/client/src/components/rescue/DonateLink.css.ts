@@ -4,6 +4,14 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 // A link styled like the outline Button (a real <a>, so it can open a new tab
 // and be announced as a link rather than a button inside a link).
 export const donateLink = style({
+  '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.colors.primaryBgSubtle,
+        borderColor: vars.colors.primaryBorderSubtle,
+      },
+    },
+  },
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -21,10 +29,6 @@ export const donateLink = style({
   background: 'transparent',
   border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
-  ':hover': {
-    background: vars.colors.primaryBgSubtle,
-    borderColor: vars.colors.primaryBorderSubtle,
-  },
   ':focus-visible': {
     outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
     outlineOffset: vars.border.focusOffset,

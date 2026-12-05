@@ -15,6 +15,9 @@ export const bar = style({
   boxSizing: 'border-box',
   height: `calc(${vars.size.bottomNav} + env(safe-area-inset-bottom, 0px))`,
   paddingBottom: 'env(safe-area-inset-bottom, 0)',
+  // Landscape: keep the tabs clear of the notch and rounded corners at the screen edges.
+  paddingLeft: 'env(safe-area-inset-left, 0px)',
+  paddingRight: 'env(safe-area-inset-right, 0px)',
   '@media': {
     [media.down('md')]: {
       display: 'flex',
