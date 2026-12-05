@@ -4,6 +4,7 @@ import { recipe } from '@vanilla-extract/recipes';
 import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 import { control, controlNarrowMin } from '../control.css';
+import { expandHitAreaRelative } from '../../../styles/hit-area.css';
 
 const slideUpAndFade = keyframes({
   from: { opacity: 0, transform: 'translateY(2px)' },
@@ -334,45 +335,51 @@ export const multiValue = style({
   overflow: 'hidden',
 });
 
-export const multiValueRemove = style({
-  background: 'none',
-  border: 'none',
-  cursor: 'pointer',
-  padding: 0,
-  width: '16px',
-  height: '16px',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  borderRadius: '50%',
-  transition: `background-color ${vars.transitions.fast}`,
-  color: vars.colors.primaryHover,
-  selectors: {
-    '&:hover': {
-      backgroundColor: vars.colors.primaryBorderSubtle,
+export const multiValueRemove = style([
+  expandHitAreaRelative,
+  {
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    padding: 0,
+    width: '16px',
+    height: '16px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: '50%',
+    transition: `background-color ${vars.transitions.fast}`,
+    color: vars.colors.primaryHover,
+    selectors: {
+      '&:hover': {
+        backgroundColor: vars.colors.primaryBorderSubtle,
+      },
     },
   },
-});
+]);
 
-export const clearButton = style({
-  background: 'none',
-  border: 'none',
-  cursor: 'pointer',
-  padding: 0,
-  width: '20px',
-  height: '20px',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  borderRadius: '50%',
-  transition: `background-color ${vars.transitions.fast}`,
-  color: vars.border.color.strong,
-  selectors: {
-    '&:hover': {
-      backgroundColor: vars.background.muted,
+export const clearButton = style([
+  expandHitAreaRelative,
+  {
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    padding: 0,
+    width: '20px',
+    height: '20px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: '50%',
+    transition: `background-color ${vars.transitions.fast}`,
+    color: vars.border.color.strong,
+    selectors: {
+      '&:hover': {
+        backgroundColor: vars.background.muted,
+      },
     },
   },
-});
+]);
 
 export const placeholder = style({
   color: vars.border.color.strong,

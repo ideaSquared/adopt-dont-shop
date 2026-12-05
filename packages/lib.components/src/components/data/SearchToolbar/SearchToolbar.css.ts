@@ -1,6 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
 import { vars } from '../../../styles/theme.css';
+import { expandHitAreaRelative } from '../../../styles/hit-area.css';
 
 export const container = style({
   display: 'flex',
@@ -59,30 +60,33 @@ export const chip = style({
   lineHeight: vars.typography.lineHeight.none,
 });
 
-export const chipRemove = style({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  flexShrink: 0,
-  width: '18px',
-  height: '18px',
-  padding: 0,
-  border: 'none',
-  borderRadius: vars.border.radius.pill,
-  backgroundColor: 'transparent',
-  color: 'inherit',
-  cursor: 'pointer',
-  transition: `background-color ${vars.transitions.fast}`,
-  selectors: {
-    '&:hover': {
-      backgroundColor: vars.colors.primaryBorderSubtle,
-    },
-    '&:focus-visible': {
-      outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
-      outlineOffset: '1px',
+export const chipRemove = style([
+  expandHitAreaRelative,
+  {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    width: '18px',
+    height: '18px',
+    padding: 0,
+    border: 'none',
+    borderRadius: vars.border.radius.pill,
+    backgroundColor: 'transparent',
+    color: 'inherit',
+    cursor: 'pointer',
+    transition: `background-color ${vars.transitions.fast}`,
+    selectors: {
+      '&:hover': {
+        backgroundColor: vars.colors.primaryBorderSubtle,
+      },
+      '&:focus-visible': {
+        outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
+        outlineOffset: '1px',
+      },
     },
   },
-});
+]);
 
 globalStyle(`${chipRemove} svg`, {
   width: '12px',
