@@ -239,10 +239,10 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
   const actionButtons = (
     <>
       {canTransitionStage && (
-        <Button onClick={() => setShowStageTransition(true)}>Transition Stage</Button>
+        <Button onClick={() => setShowStageTransition(true)}>Move stage</Button>
       )}
       <Button variant="secondary" onClick={toggleStatusUpdate}>
-        Update Status
+        Change status
       </Button>
     </>
   );
@@ -358,7 +358,7 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
                 onClick={handleStatusUpdate}
                 disabled={!newStatus || !hasStatusOptions || isUpdatingStatus}
               >
-                {isUpdatingStatus ? 'Updating...' : 'Update Status'}
+                {isUpdatingStatus ? 'Saving...' : 'Save status'}
               </Button>
             </div>
           </div>

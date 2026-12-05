@@ -85,10 +85,10 @@ describe('ReferenceChecks — reference list', () => {
 describe('ReferenceChecks — update form', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('calls onToggleForm when Update Status is clicked', () => {
+  it('calls onToggleForm when Update this check is clicked', () => {
     const onToggleForm = vi.fn();
     render(<ReferenceChecks {...defaultProps} onToggleForm={onToggleForm} />);
-    fireEvent.click(screen.getByRole('button', { name: /update status/i }));
+    fireEvent.click(screen.getByRole('button', { name: /update this check/i }));
     expect(onToggleForm).toHaveBeenCalledWith('ref-1');
   });
 

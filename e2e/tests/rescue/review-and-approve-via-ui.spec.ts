@@ -46,12 +46,12 @@ test.describe('rescue application review in the UI', () => {
       choice?: string,
       confirmation?: { title: string; button: string }
     ) => {
-      await page.getByRole('button', { name: 'Transition Stage' }).click();
+      await page.getByRole('button', { name: 'Move stage' }).click();
       await page.getByRole('button', { name: action }).click();
       if (choice) {
         await page.getByRole('button', { name: choice, exact: true }).click();
       }
-      await page.getByRole('button', { name: 'Confirm Transition' }).click();
+      await page.getByRole('button', { name: 'Confirm', exact: true }).click();
       if (confirmation) {
         await page
           .getByRole('dialog', { name: confirmation.title })
@@ -59,7 +59,7 @@ test.describe('rescue application review in the UI', () => {
           .click();
       }
       await expect(
-        page.getByRole('heading', { name: 'Transition Application Stage' })
+        page.getByRole('heading', { name: 'Move application to another stage' })
       ).toBeHidden();
     };
 

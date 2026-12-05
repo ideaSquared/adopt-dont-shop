@@ -98,7 +98,7 @@ export const ReferenceChecks: React.FC<ReferenceChecksProps> = ({
 
             <div className={styles.referenceActions}>
               <Button variant="secondary" onClick={() => onToggleForm(reference.id)}>
-                {referenceUpdates[reference.id]?.showForm ? 'Cancel' : 'Update Status'}
+                {referenceUpdates[reference.id]?.showForm ? 'Cancel' : 'Update this check'}
               </Button>
             </div>
 
