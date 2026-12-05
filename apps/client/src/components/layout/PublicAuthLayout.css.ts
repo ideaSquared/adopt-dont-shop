@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const shell = style({
   minHeight: '100vh',
@@ -53,6 +53,12 @@ export const main = style({
   alignItems: 'flex-start',
   justifyContent: 'center',
   padding: `${vars.spacing['5']} ${vars.spacing['3']}`,
+  '@media': {
+    // The auth card adds its own padding; trim this layer on phones so the form is wider.
+    [media.down('sm')]: {
+      padding: `${vars.spacing['4']} ${vars.spacing['2']}`,
+    },
+  },
 });
 
 export const footer = style({
