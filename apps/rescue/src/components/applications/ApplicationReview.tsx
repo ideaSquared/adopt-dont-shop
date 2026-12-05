@@ -160,6 +160,7 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
     try {
       setIsUpdatingStatus(true);
       await onStatusUpdate(newStatus, statusNotes);
+      toast.success(`Application marked as ${statusLabel(newStatus).toLowerCase()}`);
       setLocalApplicationStatus(newStatus);
       onRefresh?.();
       setShowStatusUpdate(false);
@@ -167,10 +168,9 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
       setNewStatus('');
     } catch (err) {
       console.error('Failed to update application status:', err);
-      toast.error(
-        `Failed to update application status: ${err instanceof Error ? err.message : 'Unknown error'}`,
-        { action: { label: 'Retry', onClick: handleStatusUpdate } }
-      );
+      toast.error("We couldn't update this application. Check your connection and try again.", {
+        action: { label: 'Retry', onClick: handleStatusUpdate },
+      });
     } finally {
       setIsUpdatingStatus(false);
     }

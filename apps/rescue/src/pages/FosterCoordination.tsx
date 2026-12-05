@@ -15,6 +15,7 @@ import {
   PageHeader,
   SelectInput,
   TextArea,
+  toast,
   useConfirm,
   ConfirmDialog,
   SkeletonCard,
@@ -160,6 +161,7 @@ const FosterCoordination: React.FC = () => {
         startDate: new Date(form.startDate).toISOString(),
         notes: form.notes.trim() || undefined,
       });
+      toast.success('Foster placement created');
       setShowCreate(false);
       setForm({ petId: '', fosterUserId: '', startDate: '', notes: '' });
       setPetSearch('');
@@ -190,6 +192,7 @@ const FosterCoordination: React.FC = () => {
         id: endingId,
         payload: { outcome: endForm.outcome, notes: endForm.notes.trim() || undefined },
       });
+      toast.success('Foster placement ended');
       setEndingId(null);
       setEndForm({ outcome: 'return_to_rescue', notes: '' });
     } catch (err) {
