@@ -250,22 +250,35 @@ const RegisterRescue = () => {
   if (submitted) {
     return (
       <div className={styles.pageContainer}>
-        <div className={styles.card}>
+        <div className={`${styles.card} ${styles.cardWithoutBar}`}>
           <div className={styles.successContainer}>
             <Heading level="h2" className={styles.successTitle}>
               Registration Successful
             </Heading>
             <Text className={styles.successMessage}>
-              Thank you for registering <strong>{formData.name}</strong>. For a new account, your
-              application is pending approval by our team and you will be able to manage your rescue
-              once it is approved. We have sent a verification email to{' '}
-              <strong>{formData.email}</strong>; please check your inbox and click the verification
-              link to activate your account. If you already have an account with this email, sign in
-              instead.
+              Thank you for registering <strong>{formData.name}</strong>.
+            </Text>
+            <h3 className={styles.nextStepsTitle}>What happens next</h3>
+            <ol className={styles.nextSteps}>
+              <li>
+                <strong>Check your email.</strong> We have sent a verification link to{' '}
+                <strong>{formData.email}</strong>. Click it to activate your account.
+              </li>
+              <li>
+                <strong>We review your application.</strong> For a new account, your application is
+                pending approval by our team.
+              </li>
+              <li>
+                <strong>Sign in.</strong> Once your rescue is approved you can sign in and start
+                managing it.
+              </li>
+            </ol>
+            <Text className={styles.successNote}>
+              If you already have an account with this email, sign in instead.
             </Text>
             <div className={styles.buttonRowCentered}>
               <Button variant="primary" onClick={() => navigate('/login')}>
-                Go to Login
+                Back to sign in
               </Button>
             </div>
           </div>

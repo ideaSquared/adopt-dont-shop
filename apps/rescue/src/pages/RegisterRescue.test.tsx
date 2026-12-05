@@ -228,6 +228,31 @@ describe('RegisterRescue wizard', () => {
     expect(screen.getByText(/verif/i)).toBeInTheDocument();
   });
 
+  it('lists what happens next as three short steps and offers a way back to sign in', async () => {
+    mockPost.mockResolvedValueOnce({ success: true });
+
+    renderComponent();
+    fillStep1();
+    clickNext();
+    fillStep2();
+    clickNext();
+    fillStep3();
+    clickNext();
+    clickNext();
+    fireEvent.click(screen.getByText('Submit Registration'));
+
+    await screen.findByText('Registration Successful');
+    expect(screen.getByRole('heading', { name: 'What happens next' })).toBeInTheDocument();
+    const steps = screen.getAllByRole('listitem').map(item => item.textContent ?? '');
+    expect(steps).toHaveLength(3);
+    expect(steps[0]).toMatch(/check your email.*jane@example\.com/i);
+    expect(steps[1]).toMatch(/pending approval/i);
+    expect(steps[2]).toMatch(/sign in/i);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/login');
+  });
+
   it('keeps the success message neutral for an email that may already have an account', async () => {
     mockPost.mockResolvedValueOnce({ success: true });
 
