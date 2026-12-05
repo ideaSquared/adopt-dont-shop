@@ -224,9 +224,28 @@ const FosterCoordination: React.FC = () => {
     return match ? `${match.firstName} ${match.lastName} <${match.email}>` : id;
   };
 
+  const staffName = (id: string): string => {
+    const match = staff.find(s => s.userId === id);
+    return match ? `${match.firstName} ${match.lastName}` : id;
+  };
+  const staffEmail = (id: string): string => staff.find(s => s.userId === id)?.email ?? '';
+
   const placementColumns: DataTableColumn[] = [
     { key: 'pet', label: 'Pet' },
-    { key: 'foster', label: 'Foster user' },
+    {
+      key: 'foster',
+      label: 'Foster user',
+      // Name, then the email on its own line that may wrap, so a long address
+      // does not stretch the column on a phone.
+      render: (_value, row) => (
+        <div>
+          {String(row.fosterName)}
+          {row.fosterEmail ? (
+            <span className={styles.fosterEmail}>{String(row.fosterEmail)}</span>
+          ) : null}
+        </div>
+      ),
+    },
     { key: 'start', label: 'Start' },
     { key: 'end', label: 'End' },
     { key: 'status', label: 'Status' },
@@ -260,6 +279,8 @@ const FosterCoordination: React.FC = () => {
   const placementRows = visiblePlacements.map(p => ({
     pet: petLabel(p.petId),
     foster: staffLabel(p.fosterUserId),
+    fosterName: staffName(p.fosterUserId),
+    fosterEmail: staffEmail(p.fosterUserId),
     start: formatDate(p.startDate),
     end: p.endDate ? formatDate(p.endDate) : '—',
     status: p.status,
@@ -314,6 +335,7 @@ const FosterCoordination: React.FC = () => {
           <DataTable
             frameless
             title="Foster placements"
+            responsive="cards"
             columns={placementColumns}
             rows={placementRows}
             emptyMessage="No foster placements found."
