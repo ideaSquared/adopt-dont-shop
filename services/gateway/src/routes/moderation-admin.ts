@@ -105,6 +105,25 @@ async function withReportNames(
   }));
 }
 
+// Attach the assignee's display name (name only, never email) to ticket
+// views, so any role that may read a ticket can see who it is assigned to
+// without admin.users.read. Unresolvable or unassigned → null.
+async function withAssigneeNames<T extends { assignedTo: string | null }>(
+  views: ReadonlyArray<T>,
+  authClient: AuthClient | undefined,
+  meta: Metadata
+): Promise<Array<T & { assignedToName: string | null }>> {
+  const names = await lookupUserNames(
+    views.map(v => v.assignedTo ?? ''),
+    authClient,
+    meta
+  );
+  return views.map(v => ({
+    ...v,
+    assignedToName: (v.assignedTo !== null && names.get(v.assignedTo)) || null,
+  }));
+}
+
 const RL_WRITE = { max: 30, timeWindow: '1 minute' } as const;
 const RL_READ = { max: 120, timeWindow: '1 minute' } as const;
 
@@ -802,10 +821,15 @@ export const registerModerationAdminRoutes = async (
         userId: q.user,
       };
       try {
-        const res = await client.listSupportTickets(grpcReq, buildMetadata(req));
+        const meta = buildMetadata(req);
+        const res = await client.listSupportTickets(grpcReq, meta);
         return reply.send({
           success: true,
-          data: res.tickets.map(supportTicketToView),
+          data: await withAssigneeNames(
+            res.tickets.map(supportTicketToView),
+            nameClients.authClient,
+            meta
+          ),
           pagination: buildPaginationEnvelope({
             mode: 'offset',
             page: pagination.page,
@@ -841,15 +865,21 @@ export const registerModerationAdminRoutes = async (
     },
     async (req, reply) => {
       try {
+        const meta = buildMetadata(req);
         const res = await client.getSupportTicket(
           { ticketId: req.params.id, includeResponses: true },
-          buildMetadata(req)
+          meta
         );
         if (res.ticket === undefined) {
           return reply.code(404).send({ error: 'ticket not found' });
         }
+        const [ticket] = await withAssigneeNames(
+          [supportTicketToView(res.ticket)],
+          nameClients.authClient,
+          meta
+        );
         return reply.send({
-          data: supportTicketToView(res.ticket),
+          data: ticket,
           responses: res.responses.map(supportTicketResponseToView),
         });
       } catch (err) {
@@ -1069,14 +1099,20 @@ export const registerModerationAdminRoutes = async (
     },
     async (req, reply) => {
       try {
+        const meta = buildMetadata(req);
         const res = await client.getSupportTicket(
           { ticketId: req.params.id, includeResponses: true },
-          buildMetadata(req)
+          meta
         );
         if (res.ticket === undefined) {
           return reply.code(404).send({ error: 'ticket not found' });
         }
-        return reply.send(dataEnvelope(supportTicketWithThreadToView(res.ticket, res.responses)));
+        const [thread] = await withAssigneeNames(
+          [supportTicketWithThreadToView(res.ticket, res.responses)],
+          nameClients.authClient,
+          meta
+        );
+        return reply.send(dataEnvelope(thread));
       } catch (err) {
         return handleGrpcError(err, reply);
       }
