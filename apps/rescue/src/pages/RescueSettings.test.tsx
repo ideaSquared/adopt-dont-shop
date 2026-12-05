@@ -197,3 +197,15 @@ describe('RescueSettings donation link', () => {
     expect(await screen.findByTestId('profile-form')).toHaveAttribute('data-donation-url', '');
   });
 });
+
+describe('RescueSettings load failure', () => {
+  it('shows a plain message instead of the raw error', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.mocked(apiService.get).mockImplementationOnce(() => Promise.resolve({ data: {} }));
+
+    renderWithRoute('/settings');
+
+    expect(await screen.findByText(/we couldn't load your settings/i)).toBeInTheDocument();
+    expect(screen.queryByText(/no rescue id found/i)).not.toBeInTheDocument();
+  });
+});

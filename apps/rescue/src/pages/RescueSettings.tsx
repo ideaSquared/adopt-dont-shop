@@ -109,11 +109,7 @@ const RescueSettings: React.FC = () => {
   });
   const rescue = profileQuery.data ?? null;
   const loading = profileQuery.isLoading;
-  const error = profileQuery.error
-    ? profileQuery.error instanceof Error
-      ? profileQuery.error.message
-      : 'Failed to load rescue settings. Please try again.'
-    : null;
+  const loadFailed = profileQuery.isError;
   const reloadRescue = () =>
     queryClient.invalidateQueries({ queryKey: ['rescue', 'settings-profile'] });
 
@@ -165,7 +161,7 @@ const RescueSettings: React.FC = () => {
     );
   }
 
-  if (error) {
+  if (loadFailed) {
     return (
       <div className={pageStack}>
         <PageHeader
@@ -173,7 +169,10 @@ const RescueSettings: React.FC = () => {
           title="Settings"
           description="Configure your rescue profile, adoption policies, and application questions."
         />
-        <ErrorState title="Unable to Load Settings" message={error} />
+        <ErrorState
+          title="We couldn't load your settings"
+          message="Check your connection and try again."
+        />
       </div>
     );
   }

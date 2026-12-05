@@ -35,7 +35,10 @@ type UseVisitSchedulingProps = {
 type VisitUpdate = {
   visitId: string;
   data: Record<string, unknown>;
-  failure: string;
+  /** Finishes "We couldn't ___ this visit": e.g. "cancel". */
+  action: string;
+  /** Shown once it worked. */
+  done: string;
   onDone: () => void;
 };
 
@@ -85,7 +88,8 @@ export const useVisitScheduling = ({
     setCompleteForm(EMPTY_COMPLETE_FORM);
   };
 
-  const errorText = (error: unknown) => (error instanceof Error ? error.message : 'Unknown error');
+  const failureMessage = (action: string) =>
+    `We couldn't ${action} this visit. Check your connection and try again.`;
 
   const scheduleVisit = useMutation({
     mutationFn: async () => {
@@ -97,13 +101,14 @@ export const useVisitScheduling = ({
       });
     },
     onSuccess: () => {
+      toast.success('Visit scheduled');
       setVisitForm(EMPTY_VISIT_FORM);
       setShowScheduleVisit(false);
       onRefresh?.();
     },
     onError: error => {
       console.error('Failed to schedule visit:', error);
-      toast.error(`Failed to schedule visit: ${errorText(error)}`, {
+      toast.error(failureMessage('schedule'), {
         action: { label: 'Retry', onClick: () => scheduleVisit.mutate() },
       });
     },
@@ -116,12 +121,13 @@ export const useVisitScheduling = ({
       await onUpdateVisit(visitId, data);
     },
     onSuccess: (_result, update) => {
+      toast.success(update.done);
       update.onDone();
       onRefresh?.();
     },
     onError: (error, update) => {
-      console.error(`Failed to ${update.failure}:`, error);
-      toast.error(`Failed to ${update.failure}: ${errorText(error)}`, {
+      console.error(`Failed to ${update.action} visit:`, error);
+      toast.error(failureMessage(update.action), {
         action: { label: 'Retry', onClick: () => updateVisit.mutate(update) },
       });
     },
@@ -133,7 +139,8 @@ export const useVisitScheduling = ({
     updateVisit.mutate({
       visitId,
       data: { status: 'in_progress', startedAt: new Date().toISOString() },
-      failure: 'mark visit as in progress',
+      action: 'start',
+      done: 'Visit started',
       onDone: () => undefined,
     });
 
@@ -145,7 +152,8 @@ export const useVisitScheduling = ({
         scheduledTime: rescheduleForm.scheduledTime,
         notes: rescheduleForm.reason ? `Rescheduled: ${rescheduleForm.reason}` : undefined,
       },
-      failure: 'reschedule visit',
+      action: 'reschedule',
+      done: 'Visit rescheduled',
       onDone: () => {
         setRescheduleForm(EMPTY_RESCHEDULE_FORM);
         setEditingVisit(null);
@@ -165,7 +173,8 @@ export const useVisitScheduling = ({
     updateVisit.mutate({
       visitId,
       data,
-      failure: 'complete visit',
+      action: 'complete',
+      done: 'Visit marked as complete',
       onDone: () => {
         setCompleteForm(EMPTY_COMPLETE_FORM);
         setCompletingVisit(null);
@@ -181,7 +190,8 @@ export const useVisitScheduling = ({
     updateVisit.mutate({
       visitId,
       data: { status: 'cancelled', cancelReason: reason, cancelledAt: new Date().toISOString() },
-      failure: 'cancel visit',
+      action: 'cancel',
+      done: 'Visit cancelled',
       onDone: () => {
         setCancellingVisit(null);
         setCancelReason('');
