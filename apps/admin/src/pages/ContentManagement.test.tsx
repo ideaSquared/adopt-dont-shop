@@ -169,6 +169,15 @@ describe('ContentManagement page', () => {
     expect(screen.getByText('New Content', { selector: 'h2' })).toBeInTheDocument();
   });
 
+  it('shows a visible text label on each row action button', async () => {
+    renderPage();
+    await waitFor(() => screen.getByText('Welcome Page'));
+    const editButton = screen.getAllByTitle('Edit')[0];
+    expect(editButton).toHaveTextContent('Edit');
+    expect(screen.getAllByTitle('Publish')[0]).toHaveTextContent('Publish');
+    expect(screen.getAllByTitle('Delete')[0]).toHaveTextContent('Delete');
+  });
+
   it('opens edit modal with pre-filled data when edit button is clicked', async () => {
     renderPage();
     await waitFor(() => screen.getByText('Welcome Page'));

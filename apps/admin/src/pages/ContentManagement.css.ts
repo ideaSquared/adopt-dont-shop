@@ -8,6 +8,8 @@ export const actionGroup = style({
   alignItems: 'center',
 });
 
+export const actionLabel = style({ marginInlineStart: vars.spacing['1'] });
+
 export const slugCell = style({
   fontFamily: vars.typography.family.mono,
   fontSize: vars.typography.size.xs,

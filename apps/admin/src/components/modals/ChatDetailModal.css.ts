@@ -115,6 +115,8 @@ export const messageActions = style({
   alignItems: 'center',
 });
 
+export const messageActionLabel = style({ marginInlineStart: vars.spacing['1'] });
+
 export const actionButton = style({
   display: 'flex',
   alignItems: 'center',
