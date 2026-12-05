@@ -343,6 +343,94 @@ describe('moderation admin reports', () => {
   });
 });
 
+describe('moderation admin support tickets carry the assignee name', () => {
+  const authClient = {
+    getUserName: vi.fn(({ userId }: { userId: string }) =>
+      userId === 'mod-gone'
+        ? Promise.reject(new Error('not found'))
+        : Promise.resolve({ userId, firstName: 'Sam', lastName: 'Lee' })
+    ),
+  } as unknown as AuthClient;
+
+  let app: FastifyInstance;
+  let mocks: Record<string, ReturnType<typeof vi.fn>>;
+
+  beforeEach(async () => {
+    const made = makeClient();
+    mocks = made.mocks;
+    app = Fastify({ logger: false });
+    await registerModerationAdminRoutes(app, { client: made.client, authClient });
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  it('names the assignee on the ticket detail, next to the id and nothing else', async () => {
+    mocks.getSupportTicket.mockResolvedValueOnce({
+      ticket: { ...TICKET, assignedTo: 'mod-1' },
+      responses: [],
+    });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/admin/support/tickets/tkt-1',
+      headers: ADMIN,
+    });
+    const { data } = res.json() as { data: Record<string, unknown> };
+    expect(data.assignedTo).toBe('mod-1');
+    expect(data.assignedToName).toBe('Sam Lee');
+    expect(JSON.stringify(data)).not.toMatch(/assignedToEmail/);
+  });
+
+  it('names the assignee on the ticket list', async () => {
+    mocks.listSupportTickets.mockResolvedValueOnce({
+      tickets: [
+        { ...TICKET, assignedTo: 'mod-1' },
+        { ...TICKET, ticketId: 'tkt-2' },
+      ],
+      total: 2,
+    });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/admin/support/tickets',
+      headers: ADMIN,
+    });
+    const { data } = res.json() as { data: Array<Record<string, unknown>> };
+    expect(data[0].assignedToName).toBe('Sam Lee');
+    expect(data[1].assignedToName).toBeNull();
+  });
+
+  it('names the assignee on the ticket thread', async () => {
+    mocks.getSupportTicket.mockResolvedValueOnce({
+      ticket: { ...TICKET, assignedTo: 'mod-1' },
+      responses: [],
+    });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/admin/support/tickets/tkt-1/messages',
+      headers: ADMIN,
+    });
+    const { data } = res.json() as { data: Record<string, unknown> };
+    expect(data.assignedToName).toBe('Sam Lee');
+  });
+
+  it('still returns the ticket, with a null name, when the assignee cannot be resolved', async () => {
+    mocks.getSupportTicket.mockResolvedValueOnce({
+      ticket: { ...TICKET, assignedTo: 'mod-gone' },
+      responses: [],
+    });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/admin/support/tickets/tkt-1',
+      headers: ADMIN,
+    });
+    expect(res.statusCode).toBe(200);
+    const { data } = res.json() as { data: Record<string, unknown> };
+    expect(data.assignedTo).toBe('mod-gone');
+    expect(data.assignedToName).toBeNull();
+  });
+});
+
 describe('moderation admin reports carry display names', () => {
   // Partial client stubs: the enrichment only reaches getUserName / get.
   const authClient = {
