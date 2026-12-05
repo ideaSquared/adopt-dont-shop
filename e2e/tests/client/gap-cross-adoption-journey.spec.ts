@@ -108,12 +108,12 @@ test.describe('X-001 full adoption journey', () => {
         choice?: string,
         confirmation?: { title: string; button: string }
       ) => {
-        await rescue.getByRole('button', { name: 'Transition Stage' }).click();
+        await rescue.getByRole('button', { name: 'Move stage' }).click();
         await rescue.getByRole('button', { name: action }).click();
         if (choice) {
           await rescue.getByRole('button', { name: choice, exact: true }).click();
         }
-        await rescue.getByRole('button', { name: 'Confirm Transition' }).click();
+        await rescue.getByRole('button', { name: 'Confirm', exact: true }).click();
         if (confirmation) {
           await rescue
             .getByRole('dialog', { name: confirmation.title })
@@ -121,7 +121,7 @@ test.describe('X-001 full adoption journey', () => {
             .click();
         }
         await expect(
-          rescue.getByRole('heading', { name: 'Transition Application Stage' })
+          rescue.getByRole('heading', { name: 'Move application to another stage' })
         ).toBeHidden();
       };
       await transition(/begin reviewing/i);

@@ -5,7 +5,7 @@ notifications with the imperative `toast` function. It is built in-house and
 styled with vanilla-extract, which compiles to a static CSS file, so toasts
 render styled under the production CSP (`style-src 'self'`, no
 `'unsafe-inline'`): no inline `style` attributes and no `<style>` injected at
-runtime. This supersedes the legacy `Toast` / `ToastContainer`.
+runtime.
 
 ## Usage
 

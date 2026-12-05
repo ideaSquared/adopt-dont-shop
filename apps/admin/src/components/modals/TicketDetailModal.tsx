@@ -59,6 +59,14 @@ const OverviewTab: React.FC<{
   ticket: SupportTicket;
   onClose: () => void;
 }> = ({ ticket, onClose }) => {
+  // The ticket carries the assignee's name; the raw id is never shown.
+  const renderAssignee = () => {
+    if (!ticket.assignedTo) {
+      return <span className={styles.emptyValue}>Unassigned</span>;
+    }
+    return ticket.assignedToName || 'Unknown staff member';
+  };
+
   const renderCustomer = () => {
     if (!ticket.userName) {
       return <span className={styles.emptyValue}>Not provided</span>;
@@ -92,9 +100,7 @@ const OverviewTab: React.FC<{
             <User size='1em' />
             Assigned To
           </div>
-          <div className={styles.detailValue}>
-            {ticket.assignedTo || <span className={styles.emptyValue}>Unassigned</span>}
-          </div>
+          <div className={styles.detailValue}>{renderAssignee()}</div>
         </div>
 
         <div className={styles.detailItem}>

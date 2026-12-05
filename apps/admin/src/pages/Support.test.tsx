@@ -19,6 +19,8 @@ const sampleTickets = [
     userId: 'user-1',
     userName: 'Alice Tester',
     userEmail: 'alice@test.com',
+    assignedTo: 'staff-7',
+    assignedToName: 'Priya Shah',
     responses: [],
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -72,11 +74,13 @@ vi.mock('../components/modals/TicketDetailModal', () => ({
   TicketDetailModal: ({
     isOpen,
     onClose,
+    onReply,
     ticket,
   }: {
     isOpen: boolean;
     onClose: () => void;
-    ticket: { ticketId: string; subject: string } | null;
+    onReply: (content: string, isInternal: boolean) => Promise<void>;
+    ticket: { ticketId: string; subject: string; assignedToName?: string | null } | null;
   }) => {
     if (!isOpen || !ticket) {
       return null;
@@ -85,6 +89,10 @@ vi.mock('../components/modals/TicketDetailModal', () => ({
       <div data-testid='ticket-detail-modal'>
         <div data-testid='ticket-detail-id'>{ticket.ticketId}</div>
         <div data-testid='ticket-detail-subject'>{ticket.subject}</div>
+        <div data-testid='ticket-detail-assignee'>{ticket.assignedToName ?? 'no name'}</div>
+        <button type='button' onClick={() => void onReply('Thanks', false)} data-testid='reply'>
+          Reply
+        </button>
         <button type='button' onClick={onClose} data-testid='ticket-detail-close'>
           Close
         </button>
@@ -185,5 +193,27 @@ describe('Support deep-linking via /support/:ticketId', () => {
     // Both ticket rows remain visible by their (intact) email cells.
     expect(screen.getByText(/alice@test\.com/)).toBeInTheDocument();
     expect(screen.getByText(/bob@test\.com/)).toBeInTheDocument();
+  });
+});
+
+describe('Support ticket assignee after a reply', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('keeps the assignee name when the reply response does not carry it', async () => {
+    // The reply endpoint returns the ticket without the assignee's name.
+    const { assignedToName: _name, ...withoutName } = sampleTickets[0];
+    addResponseMock.mockResolvedValue(withoutName);
+    renderSupportAt('/support/ticket-1');
+    await waitFor(() => {
+      expect(screen.getByTestId('ticket-detail-assignee')).toHaveTextContent('Priya Shah');
+    });
+
+    fireEvent.click(screen.getByTestId('reply'));
+
+    await waitFor(() => expect(addResponseMock).toHaveBeenCalled());
+    await waitFor(() => expect(refetchMock).toHaveBeenCalled());
+    expect(screen.getByTestId('ticket-detail-assignee')).toHaveTextContent('Priya Shah');
   });
 });

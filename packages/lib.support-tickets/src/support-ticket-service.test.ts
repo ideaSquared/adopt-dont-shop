@@ -114,6 +114,27 @@ describe('SupportTicketService', () => {
       expectTicket(ticket);
     });
 
+    it('keeps the assignee name the API sends next to the assignee id', async () => {
+      mockApi.get.mockResolvedValue({
+        data: { ...baseTicket, assignedTo: 'user-7', assignedToName: 'Priya Shah' },
+      });
+
+      const ticket = await service.getTicketById('ticket_1700000000_abc');
+
+      expect(ticket.assignedTo).toBe('user-7');
+      expect(ticket.assignedToName).toBe('Priya Shah');
+    });
+
+    it('accepts a null assignee name', async () => {
+      mockApi.get.mockResolvedValue({
+        data: { ...baseTicket, assignedTo: 'user-7', assignedToName: null },
+      });
+
+      const ticket = await service.getTicketById('ticket_1700000000_abc');
+
+      expect(ticket.assignedToName).toBeNull();
+    });
+
     it('rejects when ticket data is missing required fields', async () => {
       mockApi.get.mockResolvedValue({ data: { ticketId: 'x' } });
 
@@ -253,8 +274,19 @@ describe('SupportTicketService', () => {
   });
 
   describe('addResponse', () => {
+    // What POST /responses answers with: the stored response, not the ticket.
+    const storedResponse = {
+      responseId: 'resp-1',
+      ticketId: 'ticket_1700000000_abc',
+      responderId: 'staff-1',
+      content: 'Thanks for reaching out',
+      isInternal: false,
+      createdAt: '2026-01-02T00:00:00Z',
+    };
+
     it('posts a response to the ticket', async () => {
-      mockApi.post.mockResolvedValue({ data: baseTicket });
+      mockApi.post.mockResolvedValue({ data: storedResponse });
+      mockApi.get.mockResolvedValue({ data: baseTicket });
 
       await service.addResponse('ticket_1700000000_abc', {
         content: 'Thanks for reaching out',
@@ -265,6 +297,33 @@ describe('SupportTicketService', () => {
         '/api/v1/admin/support/tickets/ticket_1700000000_abc/responses',
         { content: 'Thanks for reaching out', isInternal: false }
       );
+    });
+
+    it('returns the ticket with the new response in its conversation', async () => {
+      mockApi.post.mockResolvedValue({ data: storedResponse });
+      mockApi.get.mockResolvedValue({
+        data: {
+          ...baseTicket,
+          responses: [
+            {
+              responseId: 'resp-1',
+              responderId: 'staff-1',
+              responderType: 'staff',
+              content: 'Thanks for reaching out',
+              isInternal: false,
+              createdAt: '2026-01-02T00:00:00Z',
+            },
+          ],
+        },
+      });
+
+      const ticket = await service.addResponse('ticket_1700000000_abc', {
+        content: 'Thanks for reaching out',
+        isInternal: false,
+      });
+
+      expect(ticket.ticketId).toBe('ticket_1700000000_abc');
+      expect(ticket.responses.map(r => r.content)).toEqual(['Thanks for reaching out']);
     });
   });
 

@@ -62,8 +62,14 @@ describe('PrivacyTools', () => {
 
   it('renders both privacy actions', () => {
     renderWithProviders(<PrivacyTools />);
-    expect(screen.getByText('Data Export (GDPR Art. 20)')).toBeInTheDocument();
-    expect(screen.getByText('Account Deletion (GDPR Art. 17)')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: "Download a user's data" })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: "Delete a user's account" })).toBeInTheDocument();
+  });
+
+  it('keeps the legal references as secondary text', () => {
+    renderWithProviders(<PrivacyTools />);
+    expect(screen.getByText(/GDPR Art\. 20/)).toBeInTheDocument();
+    expect(screen.getByText(/GDPR Art\. 17/)).toBeInTheDocument();
   });
 
   it('successfully exports user data when api call resolves', async () => {

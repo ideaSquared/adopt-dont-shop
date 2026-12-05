@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Lets docker.yml skip re-booting the production stack on a push to main that changed nothing an
-// image or the smoke test is made from (docs, CI scripts, other workflows, ...). Such a commit's
-// images would be byte-for-byte the previous commit's, so its production smoke test passing still
-// holds. (Copying unchanged images to the new commit's tag is scripts/image-keys.mjs's job.)
+// Lets docker.yml skip re-booting the production stack when ship.yml verifies a commit that changed
+// nothing an image or the smoke test is made from (docs, CI scripts, other workflows, ...) since the
+// commit live on staging. Such a commit's images would be byte-for-byte that commit's, so its
+// production smoke test passing still holds. (Copying unchanged images to the new commit's tag is scripts/image-keys.mjs's job.)
 //
 //   node scripts/smoke-reuse.mjs decide   writes reuse=true|false to GITHUB_OUTPUT
 //
@@ -50,8 +50,8 @@ const PREFIX = 'ghcr.io/ideasquared/adopt-dont-shop';
 const short = sha => sha.slice(0, 7);
 
 export const reuseDecision = ({ event, ref, imageChanged, deployChanged, before, checkRuns }) => {
-  if (event !== 'push' || ref !== 'refs/heads/main') {
-    return { reuse: false, reason: 'not a push to main: running the full smoke test' };
+  if (event !== 'workflow_dispatch' || ref !== 'refs/heads/main') {
+    return { reuse: false, reason: 'not a deploy run on main: running the full smoke test' };
   }
   if (imageChanged === 'true' || deployChanged === 'true') {
     return {
@@ -60,7 +60,7 @@ export const reuseDecision = ({ event, ref, imageChanged, deployChanged, before,
     };
   }
   if (!before || /^0+$/.test(before)) {
-    return { reuse: false, reason: 'no previous commit to reuse: running the full smoke test' };
+    return { reuse: false, reason: 'no deployed commit to reuse: running the full smoke test' };
   }
   const latest = checkRuns?.check_runs?.[0];
   if (latest?.status !== 'completed' || latest.conclusion !== 'success') {

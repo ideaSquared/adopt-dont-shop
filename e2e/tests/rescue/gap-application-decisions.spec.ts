@@ -43,7 +43,7 @@ const openReview = async (page: Page, petName: string): Promise<void> => {
   const row = page.getByRole('row').filter({ hasText: petName });
   await expect(row).toBeVisible({ timeout: 30_000 });
   await row.getByRole('button', { name: 'View' }).click();
-  await expect(page.getByRole('button', { name: 'Transition Stage' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Move stage' })).toBeVisible();
 };
 
 const transition = async (
@@ -55,7 +55,7 @@ const transition = async (
     confirmation?: { title: string; button: string };
   } = {}
 ): Promise<void> => {
-  await page.getByRole('button', { name: 'Transition Stage' }).click();
+  await page.getByRole('button', { name: 'Move stage' }).click();
   await page.getByRole('button', { name: action }).click();
   if (options.choice) {
     await page.getByRole('button', { name: options.choice, exact: true }).click();
@@ -63,7 +63,7 @@ const transition = async (
   if (options.notes) {
     await page.getByLabel('Notes (optional)').fill(options.notes);
   }
-  await page.getByRole('button', { name: 'Confirm Transition' }).click();
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   // Approving, rejecting and withdrawing ask for confirmation before they apply.
   if (options.confirmation) {
     await page
@@ -71,7 +71,9 @@ const transition = async (
       .getByRole('button', { name: options.confirmation.button })
       .click();
   }
-  await expect(page.getByRole('heading', { name: 'Transition Application Stage' })).toBeHidden();
+  await expect(
+    page.getByRole('heading', { name: 'Move application to another stage' })
+  ).toBeHidden();
 };
 
 test.describe('deciding on an application', () => {
@@ -161,7 +163,7 @@ test.describe('deciding on an application', () => {
     await dismissCookieBannerWhenShown(page);
 
     await expect(page).toHaveURL(new RegExp(`/applications/${applicationId}$`));
-    await expect(page.getByRole('button', { name: 'Transition Stage' })).toBeVisible({
+    await expect(page.getByRole('button', { name: 'Move stage' })).toBeVisible({
       timeout: 30_000,
     });
     await expect(

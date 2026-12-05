@@ -345,7 +345,7 @@ const PetManagement: React.FC = () => {
         <PageHeader
           className={pageHeaderCard}
           title="Pets"
-          description="Manage your rescue's pet inventory, medical records, and adoption status."
+          description="Add and update your pets, their health records and adoption status."
           actions={
             <div className={styles.headerActions}>
               <Button variant="outline" onClick={() => setShowCsvImport(true)} disabled={!rescueId}>

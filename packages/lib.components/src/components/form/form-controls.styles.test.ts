@@ -19,19 +19,16 @@ describe('shared control phone sizing', () => {
 
   it.each([
     ['../ui/Input.css.ts', '...controlNarrow,', 2],
-    ['./TextInput/TextInput.css.ts', '...controlNarrow,', 4],
     ['./SelectInput/SelectInput.css.ts', '...controlNarrowMin,', 2],
     ['./DateInput/DateInput.css.ts', '...controlNarrow,', 1],
     ['./TextArea/TextArea.css.ts', '...controlNarrowFont,', 1],
-    ['./MarkdownEditor/MarkdownEditor.css.ts', '...controlNarrowFont,', 1],
   ])('%s applies the phone sizing to its sm and md controls', (file, spread, expected) => {
     expect(count(read(file), spread)).toBe(expected);
   });
 
-  it('gives the checkbox row, radio option and date preset buttons a 44px tap target', () => {
+  it('gives the checkbox row and date preset buttons a 44px tap target', () => {
     for (const file of [
       './CheckboxInput/CheckboxInput.css.ts',
-      './RadioInput/RadioInput.css.ts',
       './DateRangePicker/DateRangePicker.css.ts',
     ]) {
       const source = read(file);

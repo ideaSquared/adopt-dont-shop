@@ -38,15 +38,14 @@ The canonical list lives in [`src/index.ts`](src/index.ts), grouped:
   `media.down()` helpers for media queries (`vars.breakpoints` cannot be used in one).
 - **Hooks**: `useConfirm`, `useToast`, `useDebouncedValue`, `useFilterParamSetter`.
 - **Foundation**: `Logo`, `Avatar`, `Badge`, `StatusBadge`, `Button`, `DateTime`, `Heading`,
-  `Spinner`, `DotSpinner`, `Text`, `DropdownMenu`, `DropdownButton`, `Tooltip`, `MatchReasonChips`, `Skeleton` (+
+  `Spinner`, `DotSpinner`, `Text`, `DropdownMenu`, `Tooltip`, `MatchReasonChips`, `Skeleton` (+
   `SkeletonCard` / `SkeletonText` / `SkeletonTableRow`).
-- **Layout**: `Container`, `Stack`, `PageHeader`, `SplitPaneDetail`, `Card` (+ `CardHeader` /
+- **Layout**: `Container`, `Stack`, `PageHeader`, `Card` (+ `CardHeader` /
   `CardContent` / `CardFooter`).
 - **Data**: `EntityInspector`, `QueryBoundary`, `SearchToolbar`.
 - **Form**: `CheckboxInput`, `SelectInput`, `TextArea`, `Input`, `FileUpload`,
   `FormField` (+ `FormRow` / `FormSection`), `DateRangePicker` (+
-  `createDefaultDateRangePresets`). `TextInput` is deprecated — prefer `Input`;
-  it is still exported for existing consumers, do not add new call sites.
+  `createDefaultDateRangePresets`).
 - **Feedback**: `Alert`, `Modal`, `ConfirmDialog`, `EmptyState`, `ErrorState`, `ErrorBoundary`, `NotFoundPage`,
   `Stepper`. `Toaster` / `toast` (ADS-125) is the current toast system: an
   in-house component styled by vanilla-extract, so it renders styled under the
@@ -54,9 +53,8 @@ The canonical list lives in [`src/index.ts`](src/index.ts), grouped:
   `toast.success|error|warning|info(message, { action?, duration? })` from
   anywhere; `toast.dismiss(id?)` closes one or all. See
   [`Toaster/README.md`](src/components/ui/Toaster/README.md) for defaults and
-  accessibility. The legacy `Toast` / `ToastContainer` remain for existing call
-  sites.
-- **Navigation**: `Breadcrumbs`, `Footer`, `Header`, `Navbar`, `NavSidebar`, `Tabs` (+
+  accessibility.
+- **Navigation**: `Footer`, `NavSidebar`, `Tabs` (+
   `SIDEBAR_COLLAPSED_WIDTH` / `SIDEBAR_EXPANDED_WIDTH` /
   `SIDEBAR_MOBILE_MAX_WIDTH`).
 - **Charts** (ADS-105): `ChartFrame`, `LineChart`, `BarChart`, `PieChart`,

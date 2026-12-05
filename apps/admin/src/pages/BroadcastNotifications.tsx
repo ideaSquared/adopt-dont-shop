@@ -242,8 +242,9 @@ const BroadcastNotifications: React.FC = () => {
 
             {result && (
               <Alert variant='success' title='Broadcast sent.'>
-                Target: {result.targetCount}, in-app delivered: {result.deliveredInApp}, skipped by
-                prefs: {result.skippedByPrefs}, skipped by DND: {result.skippedByDnd}.
+                Audience: {result.targetCount} users. Delivered in-app: {result.deliveredInApp}.
+                Skipped because of notification settings: {result.skippedByPrefs}. Skipped because
+                of Do Not Disturb: {result.skippedByDnd}.
               </Alert>
             )}
 

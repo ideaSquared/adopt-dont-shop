@@ -123,7 +123,7 @@ test.describe('closing out a report (ADM-072)', () => {
     const modal = page.getByRole('dialog', { name: 'Take Moderation Action' });
     await chooseSelectOption(page, modal.getByLabel('Action Type'), 'Issue Warning');
     await modal.getByLabel(/^Reason/).fill(actionReason);
-    await modal.getByRole('button', { name: 'Take Action' }).click();
+    await modal.getByRole('button', { name: 'Issue warning' }).click();
 
     await expect(row.getByText('Resolved', { exact: true })).toBeVisible({ timeout: 15_000 });
 

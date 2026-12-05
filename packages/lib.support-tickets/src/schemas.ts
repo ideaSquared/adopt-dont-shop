@@ -54,6 +54,9 @@ export const SupportTicketSchema = z.object({
   userEmail: z.string().email(),
   userName: z.string().nullable().optional(),
   assignedTo: z.string().nullable().optional(),
+  // First and last name of the assignee. The ticket list, detail and messages
+  // responses carry it; the reply, assign, update and escalate responses do not.
+  assignedToName: z.string().nullable().optional(),
   status: TicketStatusSchema,
   priority: TicketPrioritySchema,
   category: TicketCategorySchema,

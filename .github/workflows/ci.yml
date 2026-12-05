@@ -12,6 +12,11 @@ on:
     # opts the PR into the (otherwise skipped) Playwright E2E job. See test-e2e.
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
+    inputs:
+      base:
+        description: Commit to diff against, so only what changed since it is verified. ship.yml passes the commit live on staging. Empty runs everything.
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -417,12 +422,13 @@ jobs:
       # (`turbo ls --affected`) plus a few non-package paths, see
       # scripts/ci-affected.mjs. A lib change reaches only the apps that
       # depend on it; a service change reaches only backend and e2e. Root
-      # configs, this workflow and a missing base (manual run, first push of a
-      # branch) run everything.
+      # configs, this workflow and a missing base (manual run without `base`,
+      # first push of a branch) run everything. ship.yml passes the commit live
+      # on staging as `base`, so a deploy verifies everything merged since.
       - name: Detect affected areas
         id: affected
         env:
-          CI_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          CI_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || inputs.base || github.event.before }}
         run: node scripts/ci-affected.mjs
 
   # ============================================================================
@@ -777,10 +783,12 @@ jobs:
     needs: [changes]
     # E2E is opt-in on PRs (too slow to pay on every push): runs on a PR
     # labelled `run-e2e`, or on workflow_dispatch, which is how ship.yml runs
-    # it on main before every deploy. Otherwise skipped — which `ci-required`
+    # it on main before every deploy: there it runs when anything merged since
+    # the commit live on staging (`base`) reaches the stack, and always on a
+    # manual run without `base`. Otherwise skipped — which `ci-required`
     # treats as success.
     if: |
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && (inputs.base == '' || needs.changes.outputs.e2e == 'true')) ||
       (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-e2e'))
     runs-on: ubuntu-latest
     timeout-minutes: 45

@@ -98,11 +98,10 @@ export class SupportTicketService {
    * Add a response to a ticket
    */
   async addResponse(ticketId: string, data: AddResponseRequest): Promise<SupportTicket> {
-    const response = await apiService.post<{ data: unknown }>(
-      `${this.baseUrl}/tickets/${ticketId}/responses`,
-      data
-    );
-    return SupportTicketSchema.parse(response.data);
+    // The endpoint answers with the stored response, not the ticket, so the
+    // ticket and its conversation are read back.
+    await apiService.post(`${this.baseUrl}/tickets/${ticketId}/responses`, data);
+    return this.getTicketMessages(ticketId);
   }
 
   /**

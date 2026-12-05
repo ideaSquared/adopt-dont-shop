@@ -278,7 +278,10 @@ Deploys go through [ideaSquared/shipper](https://github.com/ideaSquared/shipper)
   Guard on `main`'s head and waits for all four (`scripts/ship-verify.mjs`). One deploy runs and one
   waits; a newer push replaces the waiting one (GitHub shows it as cancelled), so merges that land
   during a deploy share the next one and the heavy checks run once per deploy, not once per merge.
-  If a check fails, nothing deploys: fix `main` (or re-run the failed workflow), then re-run Ship.
+  CI and Docker are given the commit live on staging as `base` and verify what merged since it, so a
+  range that cannot reach the stack (docs only, say) skips the E2E suite, the image builds and the
+  stack boot. If a check fails, nothing deploys: fix `main` (or re-run the failed workflow), then
+  re-run Ship.
 - **Production** is manual only, always: nothing deploys it from a push or a schedule. It takes a
   commit only once it is live on staging: `ship deploy ads production`. That runs
   `ship.yml`, which runs shipper's gate, then `deploy.yml` (its own CI and production-smoke gates,

@@ -100,6 +100,45 @@ describe('TicketDetailModal — breadcrumb navigation', () => {
   });
 });
 
+describe('TicketDetailModal — assignee', () => {
+  const renderWith = (overrides: Partial<SupportTicket>) =>
+    render(
+      <TicketDetailModal
+        isOpen
+        onClose={vi.fn()}
+        ticket={makeTicket(overrides)}
+        onReply={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+
+  it('shows Unassigned when the ticket has no assignee', () => {
+    renderWith({ assignedTo: null, assignedToName: null });
+
+    expect(screen.getByText('Unassigned')).toBeInTheDocument();
+  });
+
+  it('shows the assignee by the name on the ticket, not by id', () => {
+    renderWith({ assignedTo: 'u7', assignedToName: 'Priya Shah' });
+
+    expect(screen.getByText('Priya Shah')).toBeInTheDocument();
+    expect(screen.queryByText('u7')).not.toBeInTheDocument();
+  });
+
+  it('falls back to a neutral label, never the raw id, when the name is null', () => {
+    renderWith({ assignedTo: 'u7', assignedToName: null });
+
+    expect(screen.getByText('Unknown staff member')).toBeInTheDocument();
+    expect(screen.queryByText('u7')).not.toBeInTheDocument();
+  });
+
+  it('falls back to the neutral label when the response carries no name field', () => {
+    renderWith({ assignedTo: 'u7' });
+
+    expect(screen.getByText('Unknown staff member')).toBeInTheDocument();
+    expect(screen.queryByText('u7')).not.toBeInTheDocument();
+  });
+});
+
 describe('TicketDetailModal — phones', () => {
   it('opens full-screen on phones', () => {
     render(

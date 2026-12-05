@@ -1,8 +1,7 @@
 # Input
 
 The standard single-line text input with a label, helper/error text, size and
-visual variants, and optional start/end icons. Prefer this over the deprecated
-`TextInput`. Extends the native `<input>` attributes.
+visual variants, and optional start/end icons. Extends the native `<input>` attributes.
 
 ## Usage
 
