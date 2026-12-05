@@ -55,6 +55,10 @@ export const itemMeta = style({
 export const relatedUserEmailLink = style({
   color: vars.colors.primary,
   textDecoration: 'none',
+  // A full touch target on phones; the text stays small.
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
   ':hover': {
     textDecoration: 'underline',
   },

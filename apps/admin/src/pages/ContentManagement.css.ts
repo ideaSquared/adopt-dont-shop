@@ -1,11 +1,21 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const actionGroup = style({
   display: 'flex',
   gap: vars.spacing['2'],
   alignItems: 'center',
+});
+
+// Row action buttons are 32px by default; give them a full touch target on phones.
+globalStyle(`${actionGroup} button`, {
+  '@media': {
+    [media.down('sm')]: {
+      minWidth: vars.size.touchTarget,
+      minHeight: vars.size.touchTarget,
+    },
+  },
 });
 
 export const slugCell = style({
