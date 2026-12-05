@@ -25,5 +25,9 @@ globalStyle(`${signupPrompt} a`, {
 });
 
 globalStyle(`${signupPrompt} a:hover`, {
-  textDecoration: 'underline',
+  '@media': {
+    '(hover: hover)': {
+      textDecoration: 'underline',
+    },
+  },
 });

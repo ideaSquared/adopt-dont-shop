@@ -40,10 +40,14 @@ export const option = recipe({
         cursor: 'default',
       },
       false: {
-        selectors: {
-          '&:hover': {
-            color: vars.text.primary,
-            background: vars.colors.primaryBgSubtle,
+        '@media': {
+          '(hover: hover)': {
+            selectors: {
+              '&:hover': {
+                color: vars.text.primary,
+                background: vars.colors.primaryBgSubtle,
+              },
+            },
           },
         },
       },

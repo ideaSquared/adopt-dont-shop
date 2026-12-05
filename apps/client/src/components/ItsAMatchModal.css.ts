@@ -112,23 +112,29 @@ export const primaryButton = style({
   textAlign: 'center',
   transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
   boxShadow: vars.shadows.lg,
-  ':hover': {
-    transform: 'translateY(-2px)',
-    boxShadow: vars.shadows.xl,
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        transform: 'translateY(-2px)',
+        boxShadow: vars.shadows.xl,
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 
 export const dismissButton = style({
+  '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        color: vars.text.primary,
+      },
+    },
+  },
   background: 'transparent',
   color: vars.text.secondary,
   border: 'none',
   padding: vars.spacing['2'],
   fontSize: vars.typography.size.sm,
   cursor: 'pointer',
-  ':hover': {
-    color: vars.text.primary,
-  },
 });
