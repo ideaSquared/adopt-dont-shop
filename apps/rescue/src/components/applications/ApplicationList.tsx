@@ -18,6 +18,7 @@ import { ApplicationStatus } from '@adopt-dont-shop/lib.applications';
 import ApplicationStats from './ApplicationStats';
 import ApplicationFilters from './ApplicationFilters';
 import * as styles from './ApplicationList.css';
+import { humanise } from '../../utils/humanise';
 
 // Helper functions for progress calculation - Updated for 5-stage workflow
 const getApplicationProgress = (application: ApplicationListItem) => {
@@ -102,24 +103,13 @@ const getActionButtons = (
   const stage = application.stage || 'PENDING';
   const select = () => onSelect(application);
 
-  // Stage-based actions
-  switch (stage) {
-    case 'PENDING':
-      actions.push({ label: 'Start Review', action: select, variant: 'primary' as const });
-      break;
-    case 'REVIEWING':
-      actions.push({ label: 'Schedule Visit', action: select, variant: 'primary' as const });
-      break;
-    case 'VISITING':
-    case 'DECIDING':
-      actions.push({ label: 'View Details', action: select, variant: 'secondary' as const });
-      break;
-    case 'RESOLVED':
-      actions.push({ label: 'View Details', action: select, variant: 'secondary' as const });
-      break;
-    default:
-      actions.push({ label: 'View', action: select, variant: 'secondary' as const });
-  }
+  // Every button opens the review window, where the stage is moved on, so the
+  // label says that rather than promising the step itself.
+  actions.push(
+    stage === 'RESOLVED'
+      ? { label: 'View Details', action: select, variant: 'secondary' as const }
+      : { label: 'Review Application', action: select, variant: 'primary' as const }
+  );
 
   return actions.slice(0, 2);
 };
@@ -288,7 +278,7 @@ const ApplicationList: React.FC<ApplicationListProps> = ({
         return (
           <StatusBadge
             variant={PRIORITY_VARIANTS[app.priority ?? ''] ?? 'neutral'}
-            label={app.priority ?? ''}
+            label={humanise(app.priority ?? '')}
           />
         );
       },
@@ -373,6 +363,10 @@ const ApplicationList: React.FC<ApplicationListProps> = ({
   ];
 
   const tableRows = applications.map(a => ({ id: a.id }));
+
+  const hasActiveFilter = Object.values(filter).some(value =>
+    Array.isArray(value) ? value.length > 0 : Boolean(value)
+  );
 
   // Convert complex ApplicationFilter to simple string-based filters for UI
   const getDateRangeValue = () => {
@@ -522,10 +516,21 @@ const ApplicationList: React.FC<ApplicationListProps> = ({
           </span>
         )}
         {!loading && applications.length === 0 ? (
-          <EmptyState title="No applications found matching your criteria." />
+          hasActiveFilter ? (
+            <EmptyState
+              title="No applications match your filters"
+              description="Try a different search, or clear the filters to see every application."
+            />
+          ) : (
+            <EmptyState
+              title="No applications yet"
+              description="Applications will appear here when adopters apply for your pets."
+            />
+          )
         ) : (
           <DataTable
             frameless
+            responsive="cards"
             loading={loading}
             columns={columns}
             rows={tableRows}

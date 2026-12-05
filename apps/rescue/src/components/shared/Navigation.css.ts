@@ -16,7 +16,8 @@ export const mobileBar = style({
       display: 'flex',
       alignItems: 'center',
       gap: vars.spacing['2'],
-      padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
+      // Clear the notch / status bar in the installed (standalone) app.
+      padding: `calc(${vars.spacing['2']} + env(safe-area-inset-top, 0px)) calc(${vars.spacing['3']} + env(safe-area-inset-right, 0px)) ${vars.spacing['2']} calc(${vars.spacing['3']} + env(safe-area-inset-left, 0px))`,
       position: 'sticky',
       top: 0,
       zIndex: vars.zIndex.sticky,
@@ -27,6 +28,8 @@ export const mobileBar = style({
 });
 
 export const mobileMenuButton = style({
+  // The Button's own padding left ~10px for the icon inside the 44px box.
+  padding: 0,
   width: vars.size.touchTarget,
   height: vars.size.touchTarget,
   color: vars.gray['100'],

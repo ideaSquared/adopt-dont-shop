@@ -104,7 +104,7 @@ const UNPARKED: Record<'client' | 'rescue' | 'admin', string[]> = {
     //   there's NO CSRF gate (a bad-creds login is 401 not 403), no /csrf-token
     //   endpoint (404), and a tokenless protected read is 401.
     // - logout-flow: a Bearer-authenticated logout revokes the refresh token
-    //   (200), then the SPA falls back to "Login Required" once wiped.
+    //   (200), then the SPA falls back to "Sign in required" once wiped.
     //   (The rate-limit spec moved to the gateway-limits project below: it
     //   needs a gateway with production limits, which the e2e stack lifts.)
     '**/api-auth-contract.spec.ts',
@@ -382,6 +382,35 @@ export default defineConfig({
         storageState: AUTH_FILES.admin,
       },
     },
+    // Mobile: touch-emulated phone profiles (Pixel 7, Chromium) for each app, so
+    // `(pointer: coarse)` / `(hover: none)` rules run and the sideways-scroll
+    // gate in tests/mobile applies at a real phone width.
+    {
+      name: 'mobile-client',
+      testDir: './tests/mobile',
+      use: { ...devices['Pixel 7'], baseURL: URLS.client },
+    },
+    {
+      name: 'mobile-rescue',
+      testDir: './tests/mobile',
+      use: { ...devices['Pixel 7'], baseURL: URLS.rescue, storageState: AUTH_FILES.rescue },
+    },
+    {
+      name: 'mobile-admin',
+      testDir: './tests/mobile',
+      use: { ...devices['Pixel 7'], baseURL: URLS.admin, storageState: AUTH_FILES.admin },
+    },
+    // WebKit (iPhone 14) is opt-in: CI installs Chromium only. Run it with
+    // `E2E_WEBKIT=1` after `playwright install webkit`.
+    ...(process.env.E2E_WEBKIT
+      ? [
+          {
+            name: 'mobile-webkit-client',
+            testDir: './tests/mobile',
+            use: { ...devices['iPhone 14'], baseURL: URLS.client },
+          },
+        ]
+      : []),
     // Each project runs only its UNPARKED specs (see above); the rest stay
     // parked. global-setup logs in every role via the UI and writes its
     // storageState, so a project starts authenticated as soon as it's

@@ -435,6 +435,7 @@ const ContentManagement: React.FC = () => {
               onClick={() => openEditContent(item)}
             >
               <Pencil size='1em' aria-hidden />
+              <span className={styles.actionLabel}>Edit</span>
             </Button>
             {item.status !== 'published' && (
               <Button
@@ -445,6 +446,7 @@ const ContentManagement: React.FC = () => {
                 onClick={() => handlePublish(item)}
               >
                 <Eye size='1em' aria-hidden />
+                <span className={styles.actionLabel}>Publish</span>
               </Button>
             )}
             {item.status === 'published' && (
@@ -456,6 +458,7 @@ const ContentManagement: React.FC = () => {
                 onClick={() => handleUnpublish(item)}
               >
                 <EyeOff size='1em' aria-hidden />
+                <span className={styles.actionLabel}>Unpublish</span>
               </Button>
             )}
             {item.status !== 'archived' && (
@@ -467,6 +470,7 @@ const ContentManagement: React.FC = () => {
                 onClick={() => handleArchive(item)}
               >
                 <Archive size='1em' aria-hidden />
+                <span className={styles.actionLabel}>Archive</span>
               </Button>
             )}
             <Button
@@ -477,6 +481,7 @@ const ContentManagement: React.FC = () => {
               onClick={() => handleDeleteContent(item)}
             >
               <Trash2 size='1em' aria-hidden />
+              <span className={styles.actionLabel}>Delete</span>
             </Button>
           </div>
         );

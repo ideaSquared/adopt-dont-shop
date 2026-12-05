@@ -66,7 +66,7 @@ const AcceptInvitation: React.FC = () => {
 
   const loadError = (() => {
     if (!token) {
-      return 'Invalid invitation link. No token provided.';
+      return 'This invitation link is not valid. Ask the person who invited you to send you a new one.';
     }
     if (detailsQuery.isError) {
       return 'Failed to load invitation details. The link may be invalid or expired.';
@@ -254,7 +254,7 @@ const AcceptInvitation: React.FC = () => {
                     {role ? <> as {role}</> : null}
                   </>
                 ) : (
-                  <>You've been invited to join a rescue organization</>
+                  <>You've been invited to join a rescue organisation</>
                 )}
               </strong>
               You're registering with: {invitationEmail}

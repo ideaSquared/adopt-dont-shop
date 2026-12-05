@@ -31,7 +31,7 @@ const DELETION_GRACE_DAYS = 30;
 const USER_SELECT = `
   user_id, email, password, first_name, last_name, email_verified,
   phone_verified, two_factor_enabled, status, user_type,
-  profile_image_url, bio, timezone, language, country, city,
+  profile_image_url, bio, timezone, language, country, city, county,
   last_login_at, locked_until, login_attempts, created_at, updated_at
 `;
 

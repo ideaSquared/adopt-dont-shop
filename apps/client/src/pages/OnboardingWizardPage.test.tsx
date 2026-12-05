@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -265,6 +265,53 @@ describe('OnboardingWizardPage', () => {
     expect(screen.getByText('Dog, Cat')).toBeInTheDocument();
     // 'Medium' appears in multiple review rows (sizes + energy); verify at least one exists
     expect(screen.getAllByText('Medium').length).toBeGreaterThanOrEqual(1);
+  });
+
+  describe('distance in miles (stored in km)', () => {
+    const goToDistanceStep = async (user: ReturnType<typeof userEvent.setup>) => {
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: 'Home & Lifestyle' })).toBeInTheDocument();
+      });
+      await user.click(screen.getByRole('button', { name: /^next$/i }));
+      await user.click(screen.getByRole('button', { name: /^next$/i }));
+    };
+
+    it('shows a stored kilometre distance as miles', async () => {
+      const user = userEvent.setup();
+      getMock.mockResolvedValue({
+        preferred_types: [],
+        preferred_sizes: [],
+        preferred_age_groups: [],
+        preferred_energy: [],
+        lifestyle: {},
+        max_distance_km: 25,
+        open_to_special_needs: false,
+        notify_new_matches: false,
+        allergies: null,
+      });
+      renderPage();
+      await goToDistanceStep(user);
+
+      expect(screen.getByRole('slider', { name: /max distance in miles/i })).toHaveValue('16');
+      expect(screen.getByText('16 miles')).toBeInTheDocument();
+    });
+
+    it('sends the chosen miles to the API as kilometres', async () => {
+      const user = userEvent.setup();
+      putMock.mockResolvedValue(undefined);
+      renderPage();
+      await goToDistanceStep(user);
+
+      fireEvent.change(screen.getByRole('slider', { name: /max distance in miles/i }), {
+        target: { value: '40' },
+      });
+      await user.click(screen.getByRole('button', { name: /^next$/i }));
+      await user.click(screen.getByRole('button', { name: /save preferences/i }));
+
+      await waitFor(() => expect(putMock).toHaveBeenCalledTimes(1));
+      const [payload] = putMock.mock.calls[0] as [Record<string, unknown>];
+      expect(payload.max_distance_km).toBe(64);
+    });
   });
 
   // ADS-688: profile reload must preserve the granular children/pets selection

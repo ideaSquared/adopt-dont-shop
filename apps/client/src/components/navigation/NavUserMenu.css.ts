@@ -4,6 +4,9 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 export const triggerButton = style({
   display: 'inline-flex',
   alignItems: 'center',
+  justifyContent: 'center',
+  minWidth: vars.size.touchTarget,
+  minHeight: vars.size.touchTarget,
   gap: vars.spacing['2'],
   background: 'transparent',
   border: 'none',
@@ -22,6 +25,18 @@ export const triggerButton = style({
   '@media': {
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
+});
+
+// Bottom tab bar variant: avatar with its label stacked underneath, like the other tabs.
+export const triggerWithLabel = style({
+  flexDirection: 'column',
+  gap: vars.spacing['1'],
+  color: vars.text.secondary,
+});
+
+export const triggerLabel = style({
+  fontSize: vars.typography.size.xs,
+  lineHeight: 1.2,
 });
 
 export const identity = style({

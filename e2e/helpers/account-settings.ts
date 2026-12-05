@@ -9,7 +9,7 @@ export async function openProfileSettings(page: Page): Promise<void> {
 /**
  * The shared account settings (lib.account) list each setting as a row with a
  * "Change …" button. Open the row titled `label` (as shown on screen, e.g.
- * 'Email', 'Two-factor sign-in') and return it, so queries stay inside that
+ * 'Email', 'Extra sign-in security') and return it, so queries stay inside that
  * row's form.
  */
 export async function openSettingsSection(page: Page, label: string): Promise<Locator> {

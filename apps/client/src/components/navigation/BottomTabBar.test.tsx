@@ -85,7 +85,9 @@ describe('BottomTabBar', () => {
       '/favorites'
     );
     expect(within(nav).getByRole('link', { name: /messages/i })).toHaveAttribute('href', '/chat');
-    expect(within(nav).getByRole('button', { name: /user menu/i })).toBeInTheDocument();
+    // The account menu sits in the bar with a visible "Account" label like the other tabs.
+    const account = within(nav).getByRole('button', { name: /user menu/i });
+    expect(account).toHaveTextContent('Account');
   });
 
   it('routes Top Picks to /match/top-picks when preferences are set', () => {

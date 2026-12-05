@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import clsx from 'clsx';
 import { Button, FormField, Input, SelectInput } from '@adopt-dont-shop/lib.components';
 import { getStatusDisplay } from '@adopt-dont-shop/lib.types';
 import * as styles from './ApplicationFilters.css';
@@ -107,6 +108,12 @@ const ApplicationFilters: React.FC<ApplicationFiltersProps> = ({
   onFilterChange,
   onClearFilters,
 }) => {
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
+  const activeSecondaryCount = [
+    ...SELECT_FILTERS.map(f => filterValue(filters, f.key)),
+    filters.petBreed,
+  ].filter(Boolean).length;
+
   return (
     <div className={styles.filtersContainer}>
       <div className={styles.filtersHeader}>
@@ -126,28 +133,44 @@ const ApplicationFilters: React.FC<ApplicationFiltersProps> = ({
           </FormField>
         </div>
 
-        {SELECT_FILTERS.map(filter => (
-          <div key={filter.key} className={styles.filterGroup}>
-            <SelectInput
-              label={filter.label}
-              value={filterValue(filters, filter.key)}
-              onChange={value => onFilterChange(filter.key, selectValue(value))}
-              options={filter.options}
-              fullWidth
-            />
-          </div>
-        ))}
+        <Button
+          variant="outline"
+          className={styles.moreFiltersToggle}
+          aria-expanded={showMoreFilters}
+          aria-controls="application-secondary-filters"
+          onClick={() => setShowMoreFilters(prev => !prev)}
+        >
+          {showMoreFilters ? 'Hide filters' : 'More filters'}
+          {activeSecondaryCount > 0 ? ` (${activeSecondaryCount})` : ''}
+        </Button>
 
-        <div className={styles.filterGroup}>
-          <FormField label="Pet Breed" htmlFor="petBreed">
-            <Input
-              id="petBreed"
-              type="text"
-              placeholder="Search breed (e.g. golden, lab, persian)..."
-              value={filters.petBreed}
-              onChange={e => onFilterChange('petBreed', e.target.value)}
-            />
-          </FormField>
+        <div
+          id="application-secondary-filters"
+          className={clsx(styles.secondaryFilters, showMoreFilters && styles.secondaryFiltersOpen)}
+        >
+          {SELECT_FILTERS.map(filter => (
+            <div key={filter.key} className={styles.filterGroup}>
+              <SelectInput
+                label={filter.label}
+                value={filterValue(filters, filter.key)}
+                onChange={value => onFilterChange(filter.key, selectValue(value))}
+                options={filter.options}
+                fullWidth
+              />
+            </div>
+          ))}
+
+          <div className={styles.filterGroup}>
+            <FormField label="Pet Breed" htmlFor="petBreed">
+              <Input
+                id="petBreed"
+                type="text"
+                placeholder="Search breed (e.g. golden, lab, persian)..."
+                value={filters.petBreed}
+                onChange={e => onFilterChange('petBreed', e.target.value)}
+              />
+            </FormField>
+          </div>
         </div>
       </div>
 

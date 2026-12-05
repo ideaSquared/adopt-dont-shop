@@ -1072,8 +1072,6 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     onClose: (id: string) => void;
     position: string;
   }) => React.createElement('div', { role: 'status', ...props }, message),
-  ToastContainer: ({ children }: { children: React.ReactNode }) =>
-    React.createElement('div', { 'data-testid': 'toast-container' }, children),
   // EntityInspector — minimal mock that renders the header, every tab as a
   // role="tab" button, the close button (if onClose provided), and the
   // active tab body. Mirrors the real component's a11y surface so tests
@@ -1082,6 +1080,7 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     header,
     tabs,
     defaultTabId,
+    resetTabsOnKeyChange,
     onClose,
     closeLabel,
     'data-testid': testId,
@@ -1089,6 +1088,7 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     header: React.ReactNode;
     tabs: ReadonlyArray<{ id: string; label: string; content: React.ReactNode }>;
     defaultTabId?: string;
+    resetTabsOnKeyChange?: string | number;
     onClose?: () => void;
     closeLabel?: string;
     'data-testid'?: string;
@@ -1096,6 +1096,13 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     const initialId =
       defaultTabId && tabs.some(t => t.id === defaultTabId) ? defaultTabId : (tabs[0]?.id ?? null);
     const [activeId, setActiveId] = React.useState<string | null>(initialId);
+    // Mirrors the real component: the selection resets whenever `tabs` (a new
+    // array each render in most callers), `defaultTabId` or the key changes.
+    React.useEffect(() => {
+      setActiveId(
+        defaultTabId && tabs.some(t => t.id === defaultTabId) ? defaultTabId : (tabs[0]?.id ?? null)
+      );
+    }, [resetTabsOnKeyChange, defaultTabId, tabs]);
     const active = tabs.find(t => t.id === activeId) ?? null;
     return React.createElement(
       'div',

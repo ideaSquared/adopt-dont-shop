@@ -30,6 +30,7 @@ export async function eraseAuth(
             profile_image_url = NULL,
             country = NULL,
             city = NULL,
+            county = NULL,
             address_line_1 = NULL,
             address_line_2 = NULL,
             postal_code = NULL,

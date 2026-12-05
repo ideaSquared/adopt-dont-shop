@@ -1,4 +1,5 @@
 import { style } from '@vanilla-extract/css';
+import { media } from '../../styles/breakpoints';
 import { vars } from '../../styles/theme.css';
 
 export const layout = style({
@@ -6,6 +7,11 @@ export const layout = style({
   gridTemplateColumns: '1fr 2fr',
   gap: '16px',
   alignItems: 'start',
+  '@media': {
+    [media.down('md')]: {
+      gridTemplateColumns: '1fr',
+    },
+  },
 });
 
 export const sidebar = style({
@@ -23,6 +29,11 @@ export const widgetRow = style({
   borderRadius: '6px',
   background: vars.background.surface,
   fontSize: '13px',
+  '@media': {
+    [media.down('md')]: {
+      gap: '8px',
+    },
+  },
 });
 
 export const buttonRow = style({
@@ -56,6 +67,12 @@ export const columnsButton = style({
   background: 'transparent',
   color: 'inherit',
   cursor: 'pointer',
+  '@media': {
+    [media.down('md')]: {
+      minWidth: vars.size.touchTarget,
+      minHeight: vars.size.touchTarget,
+    },
+  },
 });
 
 export const columnsButtonActive = style({
@@ -75,7 +92,7 @@ export const widgetsList = style({
 });
 
 export const widgetMeta = style({
-  fontSize: '11px',
+  fontSize: vars.typography.size.xs,
   color: '#6b7280',
 });
 
@@ -84,8 +101,26 @@ export const widgetActions = style({
   gap: '4px',
 });
 
+// Move up / move down / remove: 44px tap targets on narrow screens.
+export const widgetActionButton = style({
+  '@media': {
+    [media.down('md')]: {
+      minWidth: vars.size.touchTarget,
+      minHeight: vars.size.touchTarget,
+    },
+  },
+});
+
 export const saveButton = style({
   marginLeft: 'auto',
+});
+
+export const actionButton = style({
+  '@media': {
+    [media.down('md')]: {
+      minHeight: vars.size.touchTarget,
+    },
+  },
 });
 
 export const emptyPreview = style({

@@ -196,7 +196,7 @@ const Applications: React.FC = () => {
     <div className={pageStack}>
       <PageHeader
         className={pageHeaderCard}
-        title="Application Management"
+        title="Applications"
         description="Review and process adoption applications."
       />
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import clsx from 'clsx';
 import { Button, FormField, Input, SelectInput } from '@adopt-dont-shop/lib.components';
 import * as styles from './PetFilters.css';
 
@@ -39,7 +40,7 @@ const FILTER_SELECTS = {
       { value: 'adopted', label: 'Adopted' },
       { value: 'foster', label: 'Foster' },
       { value: 'medical_hold', label: 'Medical Hold' },
-      { value: 'behavioral_hold', label: 'Behavioral Hold' },
+      { value: 'behavioral_hold', label: 'Behavioural Hold' },
       { value: 'not_available', label: 'Not Available' },
     ],
   },
@@ -121,6 +122,16 @@ const PetFilters: React.FC<PetFiltersProps> = ({ filters, onFilterChange, onClea
       }
     };
   }, []);
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
+  const activeSecondaryCount = [
+    filters.type,
+    filters.status,
+    filters.size,
+    filters.breed,
+    filters.ageGroup,
+    filters.gender,
+  ].filter(Boolean).length;
+
   const renderFilterSelect = (field: FilterSelectField) => (
     <div className={styles.filterGroup}>
       <FormField label={FILTER_SELECTS[field].label} htmlFor={`pet-filter-${field}`}>
@@ -154,27 +165,43 @@ const PetFilters: React.FC<PetFiltersProps> = ({ filters, onFilterChange, onClea
           </FormField>
         </div>
 
-        {renderFilterSelect('type')}
+        <Button
+          variant="outline"
+          className={styles.moreFiltersToggle}
+          aria-expanded={showMoreFilters}
+          aria-controls="pet-secondary-filters"
+          onClick={() => setShowMoreFilters(prev => !prev)}
+        >
+          {showMoreFilters ? 'Hide filters' : 'More filters'}
+          {activeSecondaryCount > 0 ? ` (${activeSecondaryCount})` : ''}
+        </Button>
 
-        {renderFilterSelect('status')}
+        <div
+          id="pet-secondary-filters"
+          className={clsx(styles.secondaryFilters, showMoreFilters && styles.secondaryFiltersOpen)}
+        >
+          {renderFilterSelect('type')}
 
-        {renderFilterSelect('size')}
+          {renderFilterSelect('status')}
 
-        <div className={styles.filterGroup}>
-          <FormField label="Breed" htmlFor="pet-filter-breed">
-            <Input
-              id="pet-filter-breed"
-              type="text"
-              placeholder="Enter breed..."
-              value={localBreed}
-              onChange={e => handleBreedChange(e.target.value)}
-            />
-          </FormField>
+          {renderFilterSelect('size')}
+
+          <div className={styles.filterGroup}>
+            <FormField label="Breed" htmlFor="pet-filter-breed">
+              <Input
+                id="pet-filter-breed"
+                type="text"
+                placeholder="Enter breed..."
+                value={localBreed}
+                onChange={e => handleBreedChange(e.target.value)}
+              />
+            </FormField>
+          </div>
+
+          {renderFilterSelect('ageGroup')}
+
+          {renderFilterSelect('gender')}
         </div>
-
-        {renderFilterSelect('ageGroup')}
-
-        {renderFilterSelect('gender')}
       </div>
 
       <div className={styles.filterActions}>

@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const container = style({
   display: 'flex',
@@ -9,6 +9,21 @@ export const container = style({
   background: vars.background.muted,
   borderRadius: vars.border.radius.sm,
   flexWrap: 'wrap',
+  '@media': {
+    [media.down('md')]: {
+      // Pinned to the bottom of the screen while rows are selected, so ticking a row
+      // visibly does something where the user tapped. Fixed rather than sticky: the
+      // app shell's main area has overflow: auto, which stops sticky from pinning.
+      position: 'fixed',
+      left: vars.spacing['3'],
+      right: vars.spacing['3'],
+      bottom: `calc(${vars.spacing['3']} + env(safe-area-inset-bottom, 0px))`,
+      zIndex: vars.zIndex.sticky,
+      maxHeight: '60vh',
+      overflowY: 'auto',
+      boxShadow: vars.shadows.base,
+    },
+  },
 });
 
 export const spacer = style({
@@ -32,10 +47,10 @@ export const confirmRow = style({
 
 export const reasonInput = style({
   flex: 1,
-  minWidth: '12rem',
+  minWidth: 'min(12rem, 100%)',
   padding: `${vars.spacing['1']} ${vars.spacing['2']}`,
 });
 
 export const templateSelect = style({
-  minWidth: '14rem',
+  minWidth: 'min(14rem, 100%)',
 });

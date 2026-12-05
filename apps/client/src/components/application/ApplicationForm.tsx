@@ -89,6 +89,17 @@ const SaveStatusMessage: React.FC<{ status: SaveStatus; lastSaved: Date | null }
   return null;
 };
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// 1990-04-12 -> 12 April 1990. UTC so the date never shifts with the viewer's time zone.
+const formatIsoDate = (iso: string): string =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
 const formatAnswerValue = (value: unknown): string => {
   if (value === null || value === undefined || value === '') {
     return '—';
@@ -110,6 +121,9 @@ const formatAnswerValue = (value: unknown): string => {
     }
     return value.join(', ');
   }
+  if (typeof value === 'string' && ISO_DATE.test(value)) {
+    return formatIsoDate(value);
+  }
   return String(value);
 };
 
@@ -117,8 +131,15 @@ const ReviewStep: React.FC<{
   categories: CategoryGroup[];
   answers: Record<string, unknown>;
   referencesConsented: boolean;
+  showConsentError: boolean;
   onReferencesConsentChange: (consented: boolean) => void;
-}> = ({ categories, answers, referencesConsented, onReferencesConsentChange }) => (
+}> = ({
+  categories,
+  answers,
+  referencesConsented,
+  showConsentError,
+  onReferencesConsentChange,
+}) => (
   <div className={styles.reviewContainer}>
     <h2 className={styles.reviewTitle}>One last look 👀</h2>
     <p className={styles.reviewDescription}>
@@ -155,11 +176,17 @@ const ReviewStep: React.FC<{
           checked={referencesConsented}
           onChange={e => onReferencesConsentChange(e.target.checked)}
           aria-required='true'
+          aria-invalid={showConsentError && !referencesConsented}
         />
         <span className={styles.reviewLabel}>
           I confirm my references have agreed to be contacted about this application.
         </span>
       </label>
+      {showConsentError && !referencesConsented && (
+        <p className={styles.consentError} role='alert'>
+          Tick the box above to confirm your references
+        </p>
+      )}
     </div>
   </div>
 );
@@ -184,6 +211,15 @@ export const ApplicationForm: React.FC<ApplicationFormProps> = ({
   const totalSteps = categories.length + 1;
   const isFirstStep = currentStep === 1;
   const isReviewStep = currentStep === totalSteps;
+  const [showConsentError, setShowConsentError] = useState(false);
+
+  const handleSubmit = () => {
+    if (!referencesConsented) {
+      setShowConsentError(true);
+      return;
+    }
+    onSubmit();
+  };
 
   const renderStep = () => {
     if (isReviewStep) {
@@ -192,6 +228,7 @@ export const ApplicationForm: React.FC<ApplicationFormProps> = ({
           categories={categories}
           answers={answers}
           referencesConsented={referencesConsented}
+          showConsentError={showConsentError}
           onReferencesConsentChange={onReferencesConsentChange}
         />
       );
@@ -245,8 +282,10 @@ export const ApplicationForm: React.FC<ApplicationFormProps> = ({
           {isReviewStep ? (
             <Button
               variant='primary'
-              onClick={onSubmit}
-              disabled={isSubmitting || !referencesConsented}
+              onClick={handleSubmit}
+              disabled={isSubmitting}
+              // Announced as unavailable but still tappable, so tapping explains what to tick.
+              aria-disabled={isSubmitting || !referencesConsented}
               isLoading={isSubmitting}
             >
               Send my application 💌

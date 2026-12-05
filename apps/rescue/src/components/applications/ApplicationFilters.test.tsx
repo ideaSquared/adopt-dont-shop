@@ -68,3 +68,31 @@ describe('ApplicationFilters', () => {
     expect(onClearFilters).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('ApplicationFilters on phones', () => {
+  it('keeps search visible and lets the other filters be shown or hidden', () => {
+    renderFilters();
+
+    const toggle = screen.getByRole('button', { name: 'More filters' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(toggle);
+
+    expect(screen.getByRole('button', { name: 'Hide filters' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+  });
+
+  it('says how many of the hidden filters are in use', () => {
+    render(
+      <ApplicationFilters
+        filters={{ ...EMPTY_FILTERS, status: 'submitted', petBreed: 'lab', search: 'jane' }}
+        onFilterChange={vi.fn()}
+        onClearFilters={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'More filters (2)' })).toBeInTheDocument();
+  });
+});

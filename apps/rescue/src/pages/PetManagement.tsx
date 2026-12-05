@@ -15,6 +15,7 @@ import { PetListSkeleton } from '../components/skeletons';
 import UpgradePrompt from '../components/plans/UpgradePrompt';
 import { planLimitMessage } from '../components/plans/plan-catalogue';
 import { useRescuePlan } from '../hooks/useRescuePlan';
+import { getStatusDisplay } from '@adopt-dont-shop/lib.types';
 import {
   Pet,
   PetStatus,
@@ -22,7 +23,6 @@ import {
   type PetCreateData,
   type PetUpdateData,
 } from '@adopt-dont-shop/lib.pets';
-import { apiService } from '@adopt-dont-shop/lib.api';
 import PetGrid from '../components/pets/PetGrid';
 import PetFilters from '../components/pets/PetFilters.tsx';
 import PetFormModal from '../components/pets/PetFormModal.tsx';
@@ -39,31 +39,29 @@ type PetStats = {
   available: number;
   pending: number;
   adopted: number;
+  foster: number;
   onHold: number;
-};
-
-type DashboardStatsResponse = {
-  data: {
-    totalAnimals?: number;
-    availableForAdoption?: number;
-    pendingApplications?: number;
-    adoptedPets?: number;
-  };
+  medicalHold: number;
+  behavioralHold: number;
+  notAvailable: number;
 };
 
 const NO_PETS: Pet[] = [];
 const NO_RESCUE_MESSAGE = 'not associated with a rescue';
 
-// Map dashboard data to our stats format
-const fetchPetStats = async (): Promise<PetStats> => {
-  // Try to get stats using the dashboard endpoint which works
-  const dashboardData = await apiService.get<DashboardStatsResponse>('/api/v1/dashboard/rescue');
+// Per-status pet counts for the rescue, from the same pet statistics the plan page uses.
+const fetchPetStats = async (rescueId: string): Promise<PetStats> => {
+  const counts = await petManagementService.getPetStatistics(rescueId);
   return {
-    total: dashboardData.data.totalAnimals || 0,
-    available: dashboardData.data.availableForAdoption || 0,
-    pending: dashboardData.data.pendingApplications || 0,
-    adopted: dashboardData.data.adoptedPets || 0,
-    onHold: 0, // Not available in dashboard data
+    total: counts.total,
+    available: counts.available,
+    pending: counts.pending,
+    adopted: counts.adopted,
+    foster: counts.foster,
+    onHold: counts.medicalHold + counts.behavioralHold,
+    medicalHold: counts.medicalHold,
+    behavioralHold: counts.behavioralHold,
+    notAvailable: counts.notAvailable,
   };
 };
 
@@ -149,13 +147,15 @@ const PetManagement: React.FC = () => {
     retry: false,
   });
   const statsQuery = useQuery({
-    queryKey: ['pets', 'rescue-stats'],
-    queryFn: fetchPetStats,
+    queryKey: ['pets', 'rescue-stats', rescueId],
+    queryFn: () => fetchPetStats(rescueId as string),
+    enabled: !!rescueId,
     retry: false,
   });
   const stats = statsQuery.data ?? null;
 
   const pets = petsQuery.data?.pets ?? NO_PETS;
+  const totalPets = petsQuery.data?.pagination.total ?? 0;
   const totalPages = petsQuery.data?.pagination.totalPages ?? 1;
   const hasNext = petsQuery.data?.pagination.hasNext ?? false;
   const hasPrev = petsQuery.data?.pagination.hasPrev ?? false;
@@ -166,7 +166,7 @@ const PetManagement: React.FC = () => {
       return null;
     }
     if (err instanceof Error && err.message.includes(NO_RESCUE_MESSAGE)) {
-      return 'You need to be associated with a rescue organization to manage pets.';
+      return 'You need to be associated with a rescue organisation to manage pets.';
     }
     return err instanceof Error ? err.message : 'Failed to fetch pets';
   })();
@@ -210,9 +210,19 @@ const PetManagement: React.FC = () => {
 
   const loading = petsQuery.isFetching || deleteMutation.isPending || statusMutation.isPending;
 
-  const handleStatusChange = async (petId: string, newStatus: PetStatus, notes?: string) => {
+  const changeStatus = async (
+    petId: string,
+    newStatus: PetStatus,
+    notes?: string,
+    undoTo?: PetStatus
+  ) => {
     try {
       await statusMutation.mutateAsync({ petId, status: newStatus, notes });
+      toast.success(`Status changed to ${getStatusDisplay('pet', newStatus).label}`, {
+        action: undoTo
+          ? { label: 'Undo', onClick: () => void changeStatus(petId, undoTo) }
+          : undefined,
+      });
     } catch (err) {
       console.error('Failed to update pet status:', err);
       setActionError(
@@ -220,6 +230,11 @@ const PetManagement: React.FC = () => {
           (err instanceof Error ? err.message : 'Failed to update pet status')
       );
     }
+  };
+
+  const handleStatusChange = (petId: string, newStatus: PetStatus, notes?: string) => {
+    const previous = pets.find(pet => pet.pet_id === petId)?.status;
+    return changeStatus(petId, newStatus, notes, previous);
   };
 
   const handlePetSaved = () => {
@@ -232,9 +247,11 @@ const PetManagement: React.FC = () => {
 
   const handleDeletePet = async (petId: string, reason?: string) => {
     try {
+      const name = pets.find(pet => pet.pet_id === petId)?.name;
       await deleteMutation.mutateAsync({ petId, reason });
       // Clear any previous errors
       setActionError(null);
+      toast.success(name ? `${name} deleted` : 'Pet deleted');
     } catch (err) {
       console.error('Failed to delete pet:', err);
       setActionError(err instanceof Error ? err.message : 'Failed to delete pet');
@@ -299,7 +316,7 @@ const PetManagement: React.FC = () => {
   if (petsQuery.isLoading) {
     return (
       <Container className={pageStack}>
-        <PageHeader className={pageHeaderCard} title="Pet Management" />
+        <PageHeader className={pageHeaderCard} title="Pets" />
         <PetListSkeleton />
       </Container>
     );
@@ -327,7 +344,7 @@ const PetManagement: React.FC = () => {
       <div className={pageStack}>
         <PageHeader
           className={pageHeaderCard}
-          title="Pet Management"
+          title="Pets"
           description="Manage your rescue's pet inventory, medical records, and adoption status."
           actions={
             <div className={styles.headerActions}>
@@ -370,10 +387,10 @@ const PetManagement: React.FC = () => {
                       available: stats.available,
                       pending: stats.pending,
                       adopted: stats.adopted,
-                      foster: 0, // Not available in dashboard data
-                      medical_hold: 0, // Not available in dashboard data
-                      behavioral_hold: 0, // Not available in dashboard data
-                      not_available: 0, // Not available in dashboard data
+                      foster: stats.foster,
+                      medical_hold: stats.medicalHold,
+                      behavioral_hold: stats.behavioralHold,
+                      not_available: stats.notAvailable,
                     }
                   : {}
               }
@@ -439,6 +456,12 @@ const PetManagement: React.FC = () => {
           resultSummary={bulkResult}
         />
 
+        {petsQuery.data && (
+          <p className={styles.resultCount} role="status">
+            {totalPets === 1 ? '1 pet found' : `${totalPets} pets found`}
+          </p>
+        )}
+
         {/* Pet Grid */}
         <div className={styles.mainContent}>
           <PetGrid
@@ -451,6 +474,15 @@ const PetManagement: React.FC = () => {
             onToggleSelectPet={handleToggleSelectPet}
             onOpenCsvImport={rescueId ? () => setShowCsvImport(true) : undefined}
             onAddPet={() => setShowAddModal(true)}
+            filtersActive={Boolean(
+              searchFilter ||
+              typeFilter ||
+              sizeFilter ||
+              breedFilter ||
+              ageGroupFilter ||
+              genderFilter ||
+              statusFilter !== 'all'
+            )}
             pagination={{
               currentPage,
               totalPages,

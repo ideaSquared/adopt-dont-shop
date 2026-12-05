@@ -2,7 +2,7 @@ import { recipe } from '@vanilla-extract/recipes';
 import { globalStyle, style } from '@vanilla-extract/css';
 
 import { vars } from '../../../styles/theme.css';
-import { control } from '../control.css';
+import { control, controlNarrow } from '../control.css';
 
 export const container = recipe({
   base: {
@@ -62,12 +62,14 @@ export const inputWrapper = recipe({
         paddingLeft: control.paddingX,
         paddingRight: control.paddingX,
         fontSize: control.fontSize.sm,
+        ...controlNarrow,
       },
       md: {
         height: control.height.md,
         paddingLeft: control.paddingX,
         paddingRight: control.paddingX,
         fontSize: control.fontSize.md,
+        ...controlNarrow,
       },
       lg: {
         height: control.height.lg,
@@ -352,10 +354,12 @@ export const addon = recipe({
       sm: {
         height: control.height.sm,
         fontSize: vars.typography.size.sm,
+        ...controlNarrow,
       },
       md: {
         height: control.height.md,
         fontSize: vars.typography.size.base,
+        ...controlNarrow,
       },
       lg: {
         height: control.height.lg,

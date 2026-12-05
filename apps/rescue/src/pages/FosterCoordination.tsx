@@ -15,6 +15,7 @@ import {
   PageHeader,
   SelectInput,
   TextArea,
+  toast,
   useConfirm,
   ConfirmDialog,
   SkeletonCard,
@@ -160,6 +161,7 @@ const FosterCoordination: React.FC = () => {
         startDate: new Date(form.startDate).toISOString(),
         notes: form.notes.trim() || undefined,
       });
+      toast.success('Foster placement created');
       setShowCreate(false);
       setForm({ petId: '', fosterUserId: '', startDate: '', notes: '' });
       setPetSearch('');
@@ -190,6 +192,7 @@ const FosterCoordination: React.FC = () => {
         id: endingId,
         payload: { outcome: endForm.outcome, notes: endForm.notes.trim() || undefined },
       });
+      toast.success('Foster placement ended');
       setEndingId(null);
       setEndForm({ outcome: 'return_to_rescue', notes: '' });
     } catch (err) {
@@ -224,9 +227,28 @@ const FosterCoordination: React.FC = () => {
     return match ? `${match.firstName} ${match.lastName} <${match.email}>` : id;
   };
 
+  const staffName = (id: string): string => {
+    const match = staff.find(s => s.userId === id);
+    return match ? `${match.firstName} ${match.lastName}` : id;
+  };
+  const staffEmail = (id: string): string => staff.find(s => s.userId === id)?.email ?? '';
+
   const placementColumns: DataTableColumn[] = [
     { key: 'pet', label: 'Pet' },
-    { key: 'foster', label: 'Foster user' },
+    {
+      key: 'foster',
+      label: 'Foster user',
+      // Name, then the email on its own line that may wrap, so a long address
+      // does not stretch the column on a phone.
+      render: (_value, row) => (
+        <div>
+          {String(row.fosterName)}
+          {row.fosterEmail ? (
+            <span className={styles.fosterEmail}>{String(row.fosterEmail)}</span>
+          ) : null}
+        </div>
+      ),
+    },
     { key: 'start', label: 'Start' },
     { key: 'end', label: 'End' },
     { key: 'status', label: 'Status' },
@@ -238,9 +260,13 @@ const FosterCoordination: React.FC = () => {
       sortable: false,
       render: (_value, row) => (
         <>
-          <Link to={`/pets/${String(row.petId)}`}>View pet</Link>
+          <Link className={styles.rowLink} to={`/pets/${String(row.petId)}`}>
+            View pet
+          </Link>
           {' · '}
-          <Link to={`/applications?petId=${String(row.petId)}`}>Applications</Link>
+          <Link className={styles.rowLink} to={`/applications?petId=${String(row.petId)}`}>
+            Applications
+          </Link>
         </>
       ),
     },
@@ -260,6 +286,8 @@ const FosterCoordination: React.FC = () => {
   const placementRows = visiblePlacements.map(p => ({
     pet: petLabel(p.petId),
     foster: staffLabel(p.fosterUserId),
+    fosterName: staffName(p.fosterUserId),
+    fosterEmail: staffEmail(p.fosterUserId),
     start: formatDate(p.startDate),
     end: p.endDate ? formatDate(p.endDate) : '—',
     status: p.status,
@@ -271,7 +299,7 @@ const FosterCoordination: React.FC = () => {
     <div className={pageStack}>
       <PageHeader
         className={pageHeaderCard}
-        title="Foster Coordination"
+        title="Foster"
         description="Manage active and historical foster placements for your rescue."
         actions={<Button onClick={() => setShowCreate(true)}>New Placement</Button>}
       />
@@ -314,6 +342,7 @@ const FosterCoordination: React.FC = () => {
           <DataTable
             frameless
             title="Foster placements"
+            responsive="cards"
             columns={placementColumns}
             rows={placementRows}
             emptyMessage="No foster placements found."

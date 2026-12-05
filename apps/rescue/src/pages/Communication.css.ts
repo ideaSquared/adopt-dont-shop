@@ -41,6 +41,9 @@ export const chatContainer = style({
   '@media': {
     [media.down('md')]: {
       gridTemplateColumns: '1fr',
+      // A bounded row, so the thread scrolls inside it instead of the row growing
+      // to the thread's height and pushing the header out of reach.
+      gridTemplateRows: 'minmax(0, 1fr)',
     },
   },
 });
@@ -88,7 +91,9 @@ export const mobileView = style({
     [media.down('md')]: {
       display: 'grid',
       gridTemplateColumns: '1fr',
+      gridTemplateRows: 'minmax(0, 1fr)',
       height: '100%',
+      minHeight: 0,
     },
   },
 });

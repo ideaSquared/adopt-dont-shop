@@ -86,8 +86,16 @@ export const card = recipe({
     },
     hoverable: {
       true: {
+        // Hover lift only where a pointer can hover: on touch it would stick after a tap and
+        // the 1.02 scale pushes a full-width card past the screen edge.
+        '@media': {
+          '(hover: hover)': {
+            selectors: {
+              '&:hover': { transform: 'translateY(-4px) scale(1.02)', boxShadow: vars.shadows.xl },
+            },
+          },
+        },
         selectors: {
-          '&:hover': { transform: 'translateY(-4px) scale(1.02)', boxShadow: vars.shadows.xl },
           '&:active': { transform: 'translateY(-2px) scale(1.01)', boxShadow: vars.shadows.xl },
         },
       },
@@ -152,6 +160,7 @@ export const cardFooter = recipe({
     paddingTop: '0',
     marginTop: vars.spacing['3'],
     display: 'flex',
+    flexWrap: 'wrap',
     gap: vars.spacing['2'],
     alignItems: 'center',
     justifyContent: 'flex-end',

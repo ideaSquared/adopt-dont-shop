@@ -133,6 +133,17 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
       if (!ok) {
         return;
       }
+    } else if (newStatus === 'withdrawn') {
+      const ok = await confirm({
+        title: 'Withdraw this application?',
+        message: 'The application will be closed and the applicant will be notified by email.',
+        confirmText: 'Withdraw application',
+        cancelText: 'Go back',
+        variant: 'danger',
+      });
+      if (!ok) {
+        return;
+      }
     } else if (newStatus === 'approved') {
       const ok = await confirm({
         title: 'Approve this application?',
@@ -149,6 +160,7 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
     try {
       setIsUpdatingStatus(true);
       await onStatusUpdate(newStatus, statusNotes);
+      toast.success(`Application marked as ${statusLabel(newStatus).toLowerCase()}`);
       setLocalApplicationStatus(newStatus);
       onRefresh?.();
       setShowStatusUpdate(false);
@@ -156,10 +168,9 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
       setNewStatus('');
     } catch (err) {
       console.error('Failed to update application status:', err);
-      toast.error(
-        `Failed to update application status: ${err instanceof Error ? err.message : 'Unknown error'}`,
-        { action: { label: 'Retry', onClick: handleStatusUpdate } }
-      );
+      toast.error("We couldn't update this application. Check your connection and try again.", {
+        action: { label: 'Retry', onClick: handleStatusUpdate },
+      });
     } finally {
       setIsUpdatingStatus(false);
     }
@@ -240,13 +251,22 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
                     ? `${Math.floor((Date.now() - new Date(application.submittedAt).getTime()) / 86400000)} days ago`
                     : 'Recently'}
               </p>
-              {petIdForLinks && (
+              {STAGE_CONFIG[getCurrentStage()]?.description && (
                 <p className={styles.headerSubtitle}>
-                  <Link to={`/pets/${petIdForLinks}`}>View pet card</Link>
+                  {STAGE_CONFIG[getCurrentStage()].description}
+                </p>
+              )}
+              {petIdForLinks && (
+                <p className={`${styles.headerSubtitle} ${styles.headerLinks}`}>
+                  <Link className={styles.headerLink} to={`/pets/${petIdForLinks}`}>
+                    View pet card
+                  </Link>
                   {activePlacementForPet && (
                     <>
-                      {' · '}
-                      <Link to={`/foster?petId=${petIdForLinks}`}>View foster placement</Link>
+                      <span aria-hidden="true">·</span>
+                      <Link className={styles.headerLink} to={`/foster?petId=${petIdForLinks}`}>
+                        View foster placement
+                      </Link>
                     </>
                   )}
                 </p>
@@ -271,7 +291,7 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
               <Button variant="secondary" onClick={toggleStatusUpdate}>
                 Update Status
               </Button>
-              <Button variant="secondary" onClick={onClose} aria-label="Close">
+              <Button variant="ghost" onClick={onClose} aria-label="Close">
                 <X size="1em" aria-hidden="true" />
               </Button>
             </div>

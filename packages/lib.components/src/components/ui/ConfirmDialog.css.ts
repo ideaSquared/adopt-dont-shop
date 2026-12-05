@@ -10,6 +10,7 @@ export const messageText = style({
 
 export const buttonGroup = style({
   display: 'flex',
+  flexWrap: 'wrap',
   gap: vars.spacing['2'],
   justifyContent: 'flex-end',
   marginTop: vars.spacing['4'],

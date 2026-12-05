@@ -1,6 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import { media } from '../../styles/breakpoints';
 import { vars } from '../../styles/theme.css';
 
 export const scrollContainer = style({
@@ -12,6 +13,9 @@ export const table = style({
   width: '100%',
   borderCollapse: 'collapse',
   fontSize: '13px',
+  '@media': {
+    [media.down('md')]: { fontSize: vars.typography.size.sm },
+  },
 });
 
 export const th = style({
@@ -35,6 +39,9 @@ export const sortButton = style({
   color: 'inherit',
   font: 'inherit',
   fontWeight: 'inherit',
+  '@media': {
+    [media.down('md')]: { minHeight: vars.size.touchTarget },
+  },
 });
 
 export const td = style({
@@ -59,6 +66,9 @@ export const pagination = style({
   fontSize: '12px',
   color: vars.text.tertiary,
   paddingTop: '8px',
+  '@media': {
+    [media.down('md')]: { fontSize: vars.typography.size.sm, flexWrap: 'wrap' },
+  },
 });
 
 /**
@@ -69,7 +79,7 @@ export const pagination = style({
  */
 export const cardsTable = style({});
 
-const MOBILE = 'screen and (max-width: 640px)';
+const MOBILE = media.down('sm');
 
 globalStyle(`${cardsTable} thead`, {
   '@media': {
@@ -148,11 +158,30 @@ export const selectHeaderCell = style([
   },
 ]);
 
+// The native checkbox cannot take a pseudo-element, so a label around it is the tap target:
+// the 24px control sits centred in a 44px square below `md` (a click on the label toggles it).
+export const checkboxTarget = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  cursor: 'pointer',
+  '@media': {
+    [media.down('md')]: {
+      minWidth: vars.size.touchTarget,
+      minHeight: vars.size.touchTarget,
+    },
+  },
+});
+
 export const checkbox = style({
   cursor: 'pointer',
   width: vars.spacing['3'],
   height: vars.spacing['3'],
   accentColor: vars.colors.primary,
+  // 24px (the WCAG 2.2 minimum) on phones; a native checkbox cannot take a pseudo-element.
+  '@media': {
+    [media.down('md')]: { width: '1.5rem', height: '1.5rem' },
+  },
   selectors: {
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.colors.primary}`,

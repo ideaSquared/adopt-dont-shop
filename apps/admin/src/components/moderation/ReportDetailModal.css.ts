@@ -274,6 +274,25 @@ export const headerBadges = style({
 
 export const breadcrumbWrap = style({
   padding: `${vars.spacing['3']} ${vars.spacing['4']} 0`,
+  '@media': {
+    // The modal body already pads the content; don't pad twice on phones.
+    [media.down('sm')]: {
+      paddingInline: 0,
+    },
+  },
+});
+
+// The inspector draws its own bordered card; inside the modal on a phone that
+// is a card within a card, so strip it and let the modal be the only surface.
+export const inspectorEmbed = style({
+  '@media': {
+    [media.down('sm')]: {
+      background: 'transparent',
+      border: 'none',
+      borderRadius: 0,
+      boxShadow: 'none',
+    },
+  },
 });
 
 // ── Activity tab ────────────────────────────────────────────────

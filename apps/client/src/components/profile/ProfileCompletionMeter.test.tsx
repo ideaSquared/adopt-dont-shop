@@ -51,6 +51,15 @@ describe('ProfileCompletionMeter (ADS-629)', () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it('offers a single link to the profile page for the compact phone layout', () => {
+    useAuthMock.mockReturnValue({ user: incompleteUser, isAuthenticated: true });
+    renderWithProviders(<ProfileCompletionMeter />);
+    const link = screen.getByRole('link', { name: 'Finish your profile' });
+    expect(link).toHaveAttribute('href', '/profile');
+    fireEvent.click(link);
+    expect(mockLogEvent).toHaveBeenCalledWith('profile_meter_clicked', 1, { target: 'summary' });
+  });
+
   it('renders the meter and a row of segments for an authenticated user under 100%', () => {
     useAuthMock.mockReturnValue({ user: incompleteUser, isAuthenticated: true });
     renderWithProviders(<ProfileCompletionMeter />);

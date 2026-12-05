@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const meter = style({
   display: 'flex',
@@ -10,12 +10,31 @@ export const meter = style({
   border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
   margin: `0 0 ${vars.spacing['3']} 0`,
+  '@media': {
+    // In a flex column page (Discover) this drops the meter below the swipe
+    // actions on phones, so they stay on the first screen. No effect elsewhere.
+    [media.down('md')]: { order: 1, margin: `${vars.spacing['3']} 0 0` },
+  },
 });
 
 export const header = style({
   display: 'flex',
   justifyContent: 'space-between',
   alignItems: 'center',
+});
+
+// Phones only: the four section tiles are replaced by this one link so the
+// meter is a single line and Discover's swipe actions stay on the first screen.
+export const compactLink = style({
+  display: 'none',
+  marginLeft: 'auto',
+  marginRight: vars.spacing['2'],
+  color: vars.colors.primaryTextEmphasis,
+  fontWeight: vars.typography.weight.medium,
+  textDecoration: 'underline',
+  '@media': {
+    [media.down('md')]: { display: 'inline' },
+  },
 });
 
 export const headerLabel = style({
@@ -38,6 +57,9 @@ export const segments = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
   gap: vars.spacing['2'],
+  '@media': {
+    [media.down('md')]: { display: 'none' },
+  },
 });
 
 const segmentBase = {

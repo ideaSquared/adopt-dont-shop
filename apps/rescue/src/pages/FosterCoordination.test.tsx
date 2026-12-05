@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { toast } from '@adopt-dont-shop/lib.components';
 import FosterCoordination from './FosterCoordination';
 import { fosterService } from '../services/fosterService';
 import { petService } from '../services/libraryServices';
@@ -120,6 +121,7 @@ const mockedStaff = staffService as unknown as {
 describe('FosterCoordination', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(toast, 'success').mockImplementation(() => '');
     confirmSpy.mockResolvedValue(true);
     mockedFoster.list.mockResolvedValue([]);
     mockedFoster.create.mockResolvedValue({ placementId: 'pl-1' });
@@ -257,6 +259,29 @@ describe('FosterCoordination', () => {
     expect(mockedPet.getPetsByRescue).toHaveBeenCalledWith('rescue-1', 1, 100);
   });
 
+  it('shows the foster email on its own line, labelled for the phone card layout', async () => {
+    mockedFoster.list.mockResolvedValueOnce([
+      {
+        placementId: 'pl-1',
+        petId: 'pet-1',
+        fosterUserId: 'staff-1',
+        rescueId: 'rescue-1',
+        startDate: '2026-01-01',
+        endDate: null,
+        status: 'active',
+        notes: null,
+        createdAt: '2026-01-01',
+        updatedAt: '2026-01-01',
+      },
+    ]);
+
+    renderAt('/foster');
+
+    const cell = (await screen.findByText(/^Ada\b/)).closest('td');
+    expect(cell).toHaveAttribute('data-label', 'Foster user');
+    expect(cell?.querySelector('span')?.textContent).toContain('@');
+  });
+
   it('creates a placement using the picker-selected pet and foster user', async () => {
     const user = userEvent.setup();
     renderAt('/foster');
@@ -280,6 +305,7 @@ describe('FosterCoordination', () => {
           rescueId: 'rescue-1',
         })
       );
+      expect(toast.success).toHaveBeenCalledWith('Foster placement created');
     });
   });
 
@@ -318,6 +344,7 @@ describe('FosterCoordination', () => {
         'pl-1',
         expect.objectContaining({ outcome: 'return_to_rescue' })
       );
+      expect(toast.success).toHaveBeenCalledWith('Foster placement ended');
     });
   });
 

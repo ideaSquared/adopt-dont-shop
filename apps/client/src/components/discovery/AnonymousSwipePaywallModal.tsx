@@ -44,7 +44,7 @@ export const AnonymousSwipePaywallModal: React.FC<AnonymousSwipePaywallModalProp
             Sign up
           </Button>
           <Button variant='outline' isRounded onClick={handleLogIn}>
-            Log in
+            Sign in
           </Button>
         </div>
       </div>

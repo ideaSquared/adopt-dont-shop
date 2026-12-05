@@ -54,7 +54,7 @@ const Dashboard: React.FC = () => {
   if (loading) {
     return (
       <Container className={pageStack}>
-        <PageHeader className={pageHeaderCard} title="Rescue Dashboard" />
+        <PageHeader className={pageHeaderCard} title="Dashboard" />
         <DashboardSkeleton />
       </Container>
     );
@@ -65,18 +65,18 @@ const Dashboard: React.FC = () => {
       <Container className={pageStack}>
         <PageHeader
           className={pageHeaderCard}
-          title="Rescue Dashboard"
+          title="Dashboard"
           description="Welcome back! Here's what's happening with your rescue today."
         />
         <Card>
           <div className={styles.errorCard}>
-            <Alert variant="error">Unable to load dashboard data: {error}</Alert>
+            <Alert variant="error">We couldn't load your dashboard.</Alert>
             <Text className={styles.errorHint}>
-              This usually indicates an authentication issue. Please try logging in again.
+              Check your connection and try again. If it keeps happening, sign in again.
             </Text>
             <div className={styles.errorActions}>
               <Button variant="primary" onClick={() => window.location.reload()}>
-                Refresh Page
+                Try again
               </Button>
               <Button
                 variant="outline"
@@ -93,7 +93,7 @@ const Dashboard: React.FC = () => {
                   window.location.reload();
                 }}
               >
-                Clear Auth & Restart
+                Sign in again
               </Button>
             </div>
           </div>
@@ -107,7 +107,7 @@ const Dashboard: React.FC = () => {
       <Container className={pageStack}>
         <PageHeader
           className={pageHeaderCard}
-          title="Rescue Dashboard"
+          title="Dashboard"
           description="No dashboard data available."
         />
       </Container>
@@ -121,7 +121,7 @@ const Dashboard: React.FC = () => {
     <Container className={pageStack}>
       <PageHeader
         className={pageHeaderCard}
-        title="Rescue Dashboard"
+        title="Dashboard"
         description={`Welcome back, ${user?.firstName || 'Team Member'}. Here is what needs you today.`}
       />
 

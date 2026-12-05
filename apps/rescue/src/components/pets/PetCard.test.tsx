@@ -102,13 +102,13 @@ describe('PetCard inline status edit (ADS-646)', () => {
       .getAllByRole('option')
       .map(option => option.textContent);
 
-    expect(optionLabels).toEqual(expect.arrayContaining(['Medical Hold', 'Behavioral Hold']));
+    expect(optionLabels).toEqual(expect.arrayContaining(['Medical Hold', 'Behavioural Hold']));
     expect(optionLabels).not.toContain('Hold');
   });
 
   it.each([
     ['medical_hold', 'Medical Hold'],
-    ['behavioral_hold', 'Behavioral Hold'],
+    ['behavioral_hold', 'Behavioural Hold'],
   ])('sends %s when "%s" is chosen (RES-023)', async (status, label) => {
     const user = userEvent.setup();
     const onStatusChange = vi.fn();
@@ -127,6 +127,51 @@ describe('PetCard inline status edit (ADS-646)', () => {
     );
 
     expect(onStatusChange).toHaveBeenCalledWith('pet-1', status);
+  });
+
+  it('asks before marking a pet adopted and changes nothing until confirmed', async () => {
+    const user = userEvent.setup();
+    const onStatusChange = vi.fn();
+    renderWithProviders(
+      <PetCard
+        pet={buildPet({ status: 'available' })}
+        onStatusChange={onStatusChange}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /change status for buddy/i }),
+      screen.getByRole('option', { name: 'Adopted' })
+    );
+
+    expect(await screen.findByText('Mark Buddy as adopted?')).toBeInTheDocument();
+    expect(onStatusChange).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Mark as adopted' }));
+    expect(onStatusChange).toHaveBeenCalledWith('pet-1', 'adopted');
+  });
+
+  it('leaves the status alone when the adopted confirmation is cancelled', async () => {
+    const user = userEvent.setup();
+    const onStatusChange = vi.fn();
+    renderWithProviders(
+      <PetCard
+        pet={buildPet({ status: 'available' })}
+        onStatusChange={onStatusChange}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /change status for buddy/i }),
+      screen.getByRole('option', { name: 'Adopted' })
+    );
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    expect(onStatusChange).not.toHaveBeenCalled();
   });
 
   it('does not fire onStatusChange when the dropdown is left on the current status', async () => {

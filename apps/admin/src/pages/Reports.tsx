@@ -17,6 +17,7 @@ import {
 import { Plus } from 'lucide-react';
 import { useReports, useReportTemplates } from '@adopt-dont-shop/lib.analytics';
 import * as styles from './Reports.css';
+import { LargerScreenNotice } from '@/components/ui';
 
 /**
  * ADS-105: Admin Reports list page.
@@ -34,6 +35,7 @@ const Reports: React.FC = () => {
 
   return (
     <Stack spacing='lg'>
+      <LargerScreenNotice />
       <PageHeader
         title='Reports'
         description='Build, schedule, and share custom analytics reports.'

@@ -42,6 +42,11 @@ type UserDetailPanelProps = {
   onMessage: (user: AdminUser) => void;
 };
 
+const humanise = (value: string): string => {
+  const spaced = value.replace(/_/g, ' ');
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+};
+
 const getUserInitials = (
   firstName: string | null | undefined,
   lastName: string | null | undefined
@@ -109,12 +114,8 @@ const OverviewTab: React.FC<{ user: AdminUser }> = ({ user }) => (
       value={user.phoneNumber}
       emptyText='Not provided'
     />
-    <DetailField
-      icon={<User size='1em' />}
-      label='User Type'
-      value={user.userType.replace('_', ' ').toUpperCase()}
-    />
-    <DetailField icon={<Shield size='1em' />} label='Status' value={user.status.toUpperCase()} />
+    <DetailField icon={<User size='1em' />} label='User Type' value={humanise(user.userType)} />
+    <DetailField icon={<Shield size='1em' />} label='Status' value={humanise(user.status)} />
     <DetailField
       icon={<Shield size='1em' />}
       label='Email Verified'
@@ -409,6 +410,7 @@ const ActionsTab: React.FC<{
         onConfirm={reason => onSuspend(user.userId, reason)}
         title='Suspend User'
         message='Are you sure you want to suspend this user? They will not be able to access their account.'
+        warning='You can lift the suspension later by setting their status back to Active on the Edit tab.'
         userName={userName}
         isDanger
         requiresReason
@@ -420,7 +422,8 @@ const ActionsTab: React.FC<{
         onClose={() => setConfirmType(null)}
         onConfirm={reason => onDelete(user.userId, reason)}
         title='Delete User'
-        message='Are you sure you want to delete this user? This action cannot be undone and will permanently remove all user data.'
+        message='Are you sure you want to delete this user? This will permanently remove all user data.'
+        warning='This action cannot be undone.'
         userName={userName}
         isDanger
         requiresReason

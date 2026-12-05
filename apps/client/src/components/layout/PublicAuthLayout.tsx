@@ -8,7 +8,7 @@ export const PublicAuthLayout: React.FC = () => {
   const location = useLocation();
   const onLogin = location.pathname.startsWith('/login');
   const switchTo = onLogin ? '/register' : '/login';
-  const switchLabel = onLogin ? 'Sign up' : 'Log in';
+  const switchLabel = onLogin ? 'Sign up' : 'Sign in';
 
   return (
     <div className={styles.shell}>

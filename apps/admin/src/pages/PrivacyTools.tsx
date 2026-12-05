@@ -104,7 +104,7 @@ const PrivacyTools: React.FC = () => {
           type='text'
           value={userId}
           onChange={e => setUserId(e.target.value)}
-          placeholder='UUID of the target user'
+          placeholder='ID of the user'
         />
       </FormField>
 

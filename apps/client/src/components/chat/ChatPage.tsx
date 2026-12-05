@@ -33,13 +33,13 @@ export function ChatPage() {
     return (
       <div className={styles.chatContainer}>
         <div className={styles.loginPrompt}>
-          <h2>Login Required</h2>
+          <h2>Sign in required</h2>
           <p>
-            Please log in to access your messages. Connect with rescue organizations and stay
+            Please sign in to access your messages. Connect with rescue organizations and stay
             updated on your adoption applications.
           </p>
           <Link className={styles.ctaButton} to='/login'>
-            Sign In to View Messages
+            Sign in to view messages
           </Link>
         </div>
       </div>
@@ -56,7 +56,12 @@ export function ChatPage() {
 
   return (
     <div className={styles.chatContainer}>
-      <div className={styles.header}>
+      <div
+        className={styles.header}
+        // On phones the page heading is hidden while a conversation is open, so the
+        // conversation header and the messages get the screen.
+        data-conversation-open={Boolean(activeConversation && conversationId)}
+      >
         <h1>Messages</h1>
         <p>Connect with rescue organizations about pet adoptions</p>
       </div>

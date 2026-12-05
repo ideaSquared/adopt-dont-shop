@@ -2,7 +2,7 @@ import React, { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth, useHasPermission } from '@adopt-dont-shop/lib.auth';
-import { ErrorState, PageHeader, Tabs, toast } from '@adopt-dont-shop/lib.components';
+import { ErrorState, PageHeader, Tabs } from '@adopt-dont-shop/lib.components';
 import { SettingsFormSkeleton } from '../components/skeletons';
 import { apiService, rescueService } from '../services/libraryServices';
 import { RESCUE_SETTINGS_UPDATE } from '@adopt-dont-shop/lib.permissions';
@@ -109,11 +109,7 @@ const RescueSettings: React.FC = () => {
   });
   const rescue = profileQuery.data ?? null;
   const loading = profileQuery.isLoading;
-  const error = profileQuery.error
-    ? profileQuery.error instanceof Error
-      ? profileQuery.error.message
-      : 'Failed to load rescue settings. Please try again.'
-    : null;
+  const loadFailed = profileQuery.isError;
   const reloadRescue = () =>
     queryClient.invalidateQueries({ queryKey: ['rescue', 'settings-profile'] });
 
@@ -141,9 +137,8 @@ const RescueSettings: React.FC = () => {
       return;
     }
 
+    // The form shows the success toast; a second one here stacked over the top bar.
     await saveProfileMutation.mutateAsync({ rescueId: rescue.rescueId, profileData });
-    // ADS-125
-    toast.success('Rescue details saved');
   };
 
   const handleSavePolicies = async (policies: AdoptionPolicy) => {
@@ -166,15 +161,18 @@ const RescueSettings: React.FC = () => {
     );
   }
 
-  if (error) {
+  if (loadFailed) {
     return (
       <div className={pageStack}>
         <PageHeader
           className={pageHeaderCard}
-          title="Rescue Settings"
+          title="Settings"
           description="Configure your rescue profile, adoption policies, and application questions."
         />
-        <ErrorState title="Unable to Load Settings" message={error} />
+        <ErrorState
+          title="We couldn't load your settings"
+          message="Check your connection and try again."
+        />
       </div>
     );
   }
@@ -184,7 +182,7 @@ const RescueSettings: React.FC = () => {
       <div className={pageStack}>
         <PageHeader
           className={pageHeaderCard}
-          title="Rescue Settings"
+          title="Settings"
           description="Configure your rescue profile, adoption policies, and application questions."
         />
         <SettingsFormSkeleton />
@@ -197,7 +195,7 @@ const RescueSettings: React.FC = () => {
       <div className={pageStack}>
         <PageHeader
           className={pageHeaderCard}
-          title="Rescue Settings"
+          title="Settings"
           description="Configure your rescue profile, adoption policies, and application questions."
         />
         <ErrorState
@@ -212,7 +210,7 @@ const RescueSettings: React.FC = () => {
     <div className={pageStack}>
       <PageHeader
         className={pageHeaderCard}
-        title="Rescue Settings"
+        title="Settings"
         description="Configure your rescue profile, adoption policies, and application questions."
       />
 

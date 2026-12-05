@@ -73,6 +73,8 @@ vi.mock('./ApplicationReview.css', () => {
     'header',
     'headerContent',
     'headerLeft',
+    'headerLink',
+    'headerLinks',
     'headerRight',
     'headerSubtitle',
     'headerTitle',
@@ -343,6 +345,32 @@ describe('ApplicationReview - ADS-579 rejection confirmation', () => {
     await waitFor(() => {
       expect(onStatusUpdate).toHaveBeenCalledWith('rejected', '');
     });
+  });
+
+  it('asks before withdrawing and proceeds only on confirm', async () => {
+    const { onStatusUpdate } = renderReview();
+
+    openStatusPanelAndSelect('withdrawn');
+    clickUpdate();
+
+    const dialog = await screen.findByTestId('reject-confirm-dialog');
+    expect(dialog).toHaveTextContent(/withdraw this application/i);
+    expect(dialog).toHaveTextContent(/notified by email/i);
+    expect(onStatusUpdate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Withdraw application' }));
+
+    await waitFor(() => {
+      expect(onStatusUpdate).toHaveBeenCalledWith('withdrawn', '');
+    });
+  });
+
+  it('shows what the current stage means in the header', () => {
+    renderReview();
+
+    expect(
+      screen.getByText('Applications submitted and awaiting initial review')
+    ).toBeInTheDocument();
   });
 
   it('cancelling the rejection confirmation does NOT update status', async () => {

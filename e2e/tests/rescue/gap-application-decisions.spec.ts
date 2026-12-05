@@ -49,7 +49,11 @@ const openReview = async (page: Page, petName: string): Promise<void> => {
 const transition = async (
   page: Page,
   action: RegExp,
-  options: { choice?: string; notes?: string } = {}
+  options: {
+    choice?: string;
+    notes?: string;
+    confirmation?: { title: string; button: string };
+  } = {}
 ): Promise<void> => {
   await page.getByRole('button', { name: 'Transition Stage' }).click();
   await page.getByRole('button', { name: action }).click();
@@ -60,6 +64,13 @@ const transition = async (
     await page.getByLabel('Notes (optional)').fill(options.notes);
   }
   await page.getByRole('button', { name: 'Confirm Transition' }).click();
+  // Approving, rejecting and withdrawing ask for confirmation before they apply.
+  if (options.confirmation) {
+    await page
+      .getByRole('dialog', { name: options.confirmation.title })
+      .getByRole('button', { name: options.confirmation.button })
+      .click();
+  }
   await expect(page.getByRole('heading', { name: 'Transition Application Stage' })).toBeHidden();
 };
 
@@ -73,7 +84,10 @@ test.describe('deciding on an application', () => {
     try {
       await openReview(page, petName);
       await transition(page, /begin reviewing/i);
-      await transition(page, /make the final approval/i, { choice: 'Approve' });
+      await transition(page, /make the final approval/i, {
+        choice: 'Approve',
+        confirmation: { title: 'Approve this application?', button: 'Approve application' },
+      });
       await expect(
         page
           .getByRole('row')
@@ -105,7 +119,10 @@ test.describe('deciding on an application', () => {
     const reason = uniqueText('Garden is not secure enough');
     try {
       await openReview(page, petName);
-      await transition(page, /reject application/i, { notes: reason });
+      await transition(page, /reject application/i, {
+        notes: reason,
+        confirmation: { title: 'Reject this application?', button: 'Reject application' },
+      });
       await expect(
         page
           .getByRole('row')

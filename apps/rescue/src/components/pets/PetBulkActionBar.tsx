@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, SelectInput } from '@adopt-dont-shop/lib.components';
+import { Button, Modal, SelectInput } from '@adopt-dont-shop/lib.components';
 import type { PetStatus } from '@adopt-dont-shop/lib.pets';
 import * as styles from './PetBulkActionBar.css';
 
@@ -19,8 +19,13 @@ const STATUS_OPTIONS: { value: InlineStatus; label: string }[] = [
   { value: 'pending', label: 'Pending' },
   { value: 'adopted', label: 'Adopted' },
   { value: 'medical_hold', label: 'Medical Hold' },
-  { value: 'behavioral_hold', label: 'Behavioral Hold' },
+  { value: 'behavioral_hold', label: 'Behavioural Hold' },
 ];
+
+const pluralisePets = (count: number): string => `${count} ${count === 1 ? 'pet' : 'pets'}`;
+
+const statusLabelOf = (status: PetStatus): string =>
+  STATUS_OPTIONS.find(option => option.value === status)?.label ?? status;
 
 const toInlineStatus = (value: string | string[]): InlineStatus => {
   const match = STATUS_OPTIONS.find(option => option.value === value);
@@ -45,17 +50,19 @@ const PetBulkActionBar: React.FC<PetBulkActionBarProps> = ({
   resultSummary,
 }) => {
   const [pendingStatus, setPendingStatus] = useState<InlineStatus>('available');
+  // Both bulk actions touch every selected pet, so ask before running either.
+  const [confirming, setConfirming] = useState<PetBulkAction | null>(null);
 
   if (selectedCount === 0 && !resultSummary) {
     return null;
   }
 
-  const handleStatusApply = async () => {
-    await onBulkAction({ type: 'status', status: pendingStatus });
-  };
-
-  const handleArchive = async () => {
-    await onBulkAction({ type: 'archive' });
+  const confirmAction = async () => {
+    const action = confirming;
+    setConfirming(null);
+    if (action) {
+      await onBulkAction(action);
+    }
   };
 
   return (
@@ -76,10 +83,20 @@ const PetBulkActionBar: React.FC<PetBulkActionBarProps> = ({
             disabled={busy}
             options={STATUS_OPTIONS}
           />
-          <Button variant="primary" size="sm" onClick={handleStatusApply} disabled={busy}>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setConfirming({ type: 'status', status: pendingStatus })}
+            disabled={busy}
+          >
             {busy ? 'Working…' : 'Apply status'}
           </Button>
-          <Button variant="warning" size="sm" onClick={handleArchive} disabled={busy}>
+          <Button
+            variant="warning"
+            size="sm"
+            onClick={() => setConfirming({ type: 'archive' })}
+            disabled={busy}
+          >
             Archive
           </Button>
         </>
@@ -91,6 +108,34 @@ const PetBulkActionBar: React.FC<PetBulkActionBarProps> = ({
           <strong>{resultSummary.failedCount}</strong> failed.
         </span>
       )}
+
+      <Modal
+        isOpen={confirming !== null}
+        onClose={() => setConfirming(null)}
+        title={
+          confirming?.type === 'archive'
+            ? `Archive ${pluralisePets(selectedCount)}?`
+            : `Change ${pluralisePets(selectedCount)} to ${statusLabelOf(pendingStatus)}?`
+        }
+        size="sm"
+      >
+        <p>
+          {confirming?.type === 'archive'
+            ? 'Archived pets are hidden from public search and from your pet list. They are kept, not deleted.'
+            : `This sets the status of every selected pet to ${statusLabelOf(pendingStatus)}.`}
+        </p>
+        <div className={styles.dialogActions}>
+          <Button variant="outline" onClick={() => setConfirming(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant={confirming?.type === 'archive' ? 'warning' : 'primary'}
+            onClick={confirmAction}
+          >
+            {confirming?.type === 'archive' ? `Archive ${pluralisePets(selectedCount)}` : 'Apply'}
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 };

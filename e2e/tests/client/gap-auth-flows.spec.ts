@@ -239,6 +239,6 @@ test.describe('client authentication journeys', () => {
     await expect(second.getByRole('button', userMenuFor(account))).toBeVisible({
       timeout: 15_000,
     });
-    await expect(second.getByText(/login required/i)).toHaveCount(0);
+    await expect(second.getByText(/sign in required/i)).toHaveCount(0);
   });
 });

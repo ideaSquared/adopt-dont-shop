@@ -91,50 +91,39 @@ const renderList = (application: ApplicationListItem, onApplicationSelect = vi.f
   return { onApplicationSelect };
 };
 
-describe('ApplicationList stage action buttons', () => {
-  it('invokes onApplicationSelect when Start Review is clicked on a pending application', () => {
-    const application = buildApplication({ stage: 'PENDING' });
-    const { onApplicationSelect } = renderList(application);
+describe('ApplicationList row action button', () => {
+  it.each(['PENDING', 'REVIEWING', 'VISITING', 'DECIDING'] as const)(
+    'opens the review for a %s application with a label that says so',
+    stage => {
+      const application = buildApplication({ stage });
+      const { onApplicationSelect } = renderList(application);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start Review' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Review Application' }));
 
-    expect(onApplicationSelect).toHaveBeenCalledWith(application);
-  });
+      expect(onApplicationSelect).toHaveBeenCalledWith(application);
+    }
+  );
 
-  it('invokes onApplicationSelect when Schedule Visit is clicked on a reviewing application', () => {
-    const application = buildApplication({ stage: 'REVIEWING' });
-    const { onApplicationSelect } = renderList(application);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Schedule Visit' }));
-
-    expect(onApplicationSelect).toHaveBeenCalledWith(application);
-  });
-
-  it('invokes onApplicationSelect when View Details is clicked on a visiting application', () => {
-    const application = buildApplication({ stage: 'VISITING' });
-    const { onApplicationSelect } = renderList(application);
-
-    fireEvent.click(screen.getByRole('button', { name: 'View Details' }));
-
-    expect(onApplicationSelect).toHaveBeenCalledWith(application);
-  });
-
-  it('invokes onApplicationSelect when View Details is clicked on a deciding application', () => {
-    const application = buildApplication({ stage: 'DECIDING' });
-    const { onApplicationSelect } = renderList(application);
-
-    fireEvent.click(screen.getByRole('button', { name: 'View Details' }));
-
-    expect(onApplicationSelect).toHaveBeenCalledWith(application);
-  });
-
-  it('invokes onApplicationSelect when View Details is clicked on a resolved application', () => {
+  it('opens a resolved application with View Details', () => {
     const application = buildApplication({ stage: 'RESOLVED' });
     const { onApplicationSelect } = renderList(application);
 
     fireEvent.click(screen.getByRole('button', { name: 'View Details' }));
 
     expect(onApplicationSelect).toHaveBeenCalledWith(application);
+  });
+});
+
+describe('ApplicationList priority badge', () => {
+  it.each([
+    ['low', 'Low'],
+    ['normal', 'Normal'],
+    ['high', 'High'],
+  ])('shows the stored priority %j as the word %j', (priority, label) => {
+    renderList(buildApplication({ priority } as Partial<ApplicationListItem>));
+
+    expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    expect(screen.queryByText(priority)).not.toBeInTheDocument();
   });
 });
 
@@ -167,7 +156,7 @@ describe('ApplicationList load-state differentiation (UX P0/P1 #5)', () => {
   it('shows the empty state when not loading, no error, and no applications', () => {
     render(<ApplicationList {...baseProps} applications={[]} onApplicationSelect={vi.fn()} />);
 
-    expect(screen.getByText(/no applications found matching your criteria/i)).toBeInTheDocument();
+    expect(screen.getByText(/no applications yet/i)).toBeInTheDocument();
     expect(screen.queryByText(/error loading applications/i)).not.toBeInTheDocument();
   });
 
@@ -244,5 +233,29 @@ describe('ApplicationList sorting', () => {
     fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'status-asc' } });
 
     expect(onSortChange).toHaveBeenCalledWith({ field: 'status', direction: 'asc' });
+  });
+});
+
+describe('ApplicationList empty states', () => {
+  const renderEmpty = (filter: Record<string, unknown>) =>
+    render(
+      <ApplicationList
+        {...baseProps}
+        filter={filter}
+        applications={[]}
+        onApplicationSelect={vi.fn()}
+      />
+    );
+
+  it('says there are none yet when no filter is applied', () => {
+    renderEmpty({});
+
+    expect(screen.getByText('No applications yet')).toBeInTheDocument();
+  });
+
+  it('says nothing matches when a filter is applied', () => {
+    renderEmpty({ searchQuery: 'zzz' });
+
+    expect(screen.getByText('No applications match your filters')).toBeInTheDocument();
   });
 });

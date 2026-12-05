@@ -127,6 +127,7 @@ describe('BroadcastNotifications page', () => {
       expect(mockPreviewBroadcast).toHaveBeenCalledWith('all');
     });
     expect(await screen.findByText(/123 users/)).toBeInTheDocument();
+    expect(screen.getByText(/via In-app\./)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /send broadcast/i }));
 
@@ -141,6 +142,30 @@ describe('BroadcastNotifications page', () => {
     expect(args.channels).toEqual(['in_app']);
     expect(typeof args.idempotencyKey).toBe('string');
     expect(args.idempotencyKey.length).toBeGreaterThan(0);
+  });
+
+  it('confirms a sent broadcast with a toast, not only a result below the form', async () => {
+    const { toast } = await import('@adopt-dont-shop/lib.components');
+    const success = vi.spyOn(toast, 'success').mockImplementation(() => '');
+    mockPreviewBroadcast.mockResolvedValue(3);
+    mockSendBroadcast.mockResolvedValue({
+      audience: 'all',
+      targetCount: 3,
+      deliveredInApp: 3,
+      skippedByPrefs: 0,
+      skippedByDnd: 0,
+      channels: ['in_app'],
+    });
+
+    renderWithProviders(<BroadcastNotifications />);
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Hello' } });
+    fireEvent.change(screen.getByLabelText('Body'), { target: { value: 'Body text' } });
+    fireEvent.click(screen.getByRole('button', { name: /preview & send/i }));
+    await waitFor(() => expect(mockPreviewBroadcast).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: /send broadcast/i }));
+
+    await waitFor(() => expect(success).toHaveBeenCalledWith('Broadcast sent to 3 users'));
+    success.mockRestore();
   });
 
   it('surfaces an error message when the broadcast fails', async () => {

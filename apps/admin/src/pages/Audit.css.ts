@@ -137,3 +137,24 @@ export const subUserType = style({
 export const buttonIcon = style({
   marginRight: vars.spacing['2'],
 });
+
+export const summaryList = style({
+  display: 'grid',
+  gridTemplateColumns: 'max-content minmax(0, 1fr)',
+  gap: `${vars.spacing['2']} ${vars.spacing['4']}`,
+  margin: `0 0 ${vars.spacing['4']}`,
+  overflowWrap: 'anywhere',
+});
+
+globalStyle(`${summaryList} dt`, {
+  color: vars.text.tertiary,
+});
+
+globalStyle(`${summaryList} dd`, {
+  margin: 0,
+  color: vars.text.primary,
+});
+
+export const technicalDetails = style({
+  marginTop: vars.spacing['2'],
+});

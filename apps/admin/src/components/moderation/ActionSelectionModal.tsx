@@ -56,6 +56,28 @@ const actionTypeLabels: Record<ActionType, string> = {
   content_flagged: 'Flag Content for Review',
 };
 
+const submitLabels: Record<Exclude<ActionType, 'user_suspended'>, string> = {
+  no_action: 'Dismiss report',
+  warning_issued: 'Issue warning',
+  content_removed: 'Remove content',
+  user_banned: 'Ban user permanently',
+  account_restricted: 'Restrict account',
+  content_flagged: 'Flag content for review',
+};
+
+const describeSubmit = (actionType: ActionType | null, duration: number): string => {
+  if (actionType === null) {
+    return 'Take action';
+  }
+  if (actionType !== 'user_suspended') {
+    return submitLabels[actionType];
+  }
+  const option = DURATION_OPTIONS.find(o => o.days === duration);
+  return duration === INDEFINITE
+    ? 'Suspend user indefinitely'
+    : `Suspend user for ${option?.label ?? `${duration} days`}`;
+};
+
 const actionTypeDescriptions: Record<ActionType, string> = {
   no_action: 'Dismiss report without taking action',
   warning_issued: 'Issue a formal warning to the user',
@@ -89,8 +111,8 @@ const DURATION_SELECT_OPTIONS = DURATION_OPTIONS.map(option => ({
   label: option.label,
 }));
 
-const toActionType = (value: string | string[]): ActionType =>
-  ACTION_TYPES.find(type => type === value) ?? 'no_action';
+const toActionType = (value: string | string[]): ActionType | null =>
+  ACTION_TYPES.find(type => type === value) ?? null;
 
 const describeSuspensionEnd = (days: number): string =>
   days === INDEFINITE
@@ -105,13 +127,17 @@ export const ActionSelectionModal: React.FC<ActionSelectionModalProps> = ({
   isLoading = false,
   error = null,
 }) => {
-  const [actionType, setActionType] = useState<ActionType>('no_action');
+  const [actionType, setActionType] = useState<ActionType | null>(null);
   const [reason, setReason] = useState('');
   const [internalNotes, setInternalNotes] = useState('');
   const [duration, setDuration] = useState<number>(DEFAULT_DURATION_DAYS);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (actionType === null) {
+      return;
+    }
 
     if (!reason.trim()) {
       toast.error('Please provide a reason for this action');
@@ -150,8 +176,13 @@ export const ActionSelectionModal: React.FC<ActionSelectionModalProps> = ({
           <Button type='button' variant='outline' onClick={handleClose} disabled={isLoading}>
             Cancel
           </Button>
-          <Button type='submit' form={FORM_ID} variant='primary' disabled={isLoading}>
-            {isLoading ? 'Processing...' : 'Take Action'}
+          <Button
+            type='submit'
+            form={FORM_ID}
+            variant='primary'
+            disabled={isLoading || actionType === null}
+          >
+            {isLoading ? 'Processing...' : describeSubmit(actionType, duration)}
           </Button>
         </>
       }
@@ -169,8 +200,9 @@ export const ActionSelectionModal: React.FC<ActionSelectionModalProps> = ({
             label='Action Type'
             data-testid='actionType'
             required
-            helperText={actionTypeDescriptions[actionType]}
-            value={actionType}
+            helperText={actionType ? actionTypeDescriptions[actionType] : undefined}
+            placeholder='Choose an action'
+            value={actionType ?? ''}
             onChange={value => setActionType(toActionType(value))}
             options={ACTION_TYPE_OPTIONS}
             disabled={isLoading}

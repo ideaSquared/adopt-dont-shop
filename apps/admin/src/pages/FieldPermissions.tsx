@@ -30,6 +30,7 @@ import {
   useFieldPermissionOverrides,
 } from '../hooks/useFieldPermissions';
 import * as styles from './FieldPermissions.css';
+import { LargerScreenNotice } from '@/components/ui';
 
 const RESOURCES: ReadonlyArray<FieldPermissionResource> = [
   'users',
@@ -280,6 +281,7 @@ const FieldPermissions: React.FC = () => {
 
   return (
     <Stack spacing='lg'>
+      <LargerScreenNotice />
       <PageHeader
         title='Field Permissions'
         actions={

@@ -12,7 +12,7 @@
  */
 
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import { renderWithProviders, screen, waitFor } from '../test-utils';
+import { renderWithProviders, screen, waitFor, within } from '../test-utils';
 import userEvent from '@testing-library/user-event';
 import { AuditLogLevel, AuditLogStatus, type AuditLog } from '@adopt-dont-shop/lib.audit-logs';
 import Audit from '../pages/Audit';
@@ -104,6 +104,20 @@ describe('Audit page', () => {
     expect(await screen.findByText(/Error loading audit logs: boom/i)).toBeInTheDocument();
   });
 
+  it('offers a retry that reloads the logs after a failure', async () => {
+    mockGetAuditLogs.mockRejectedValueOnce(new Error('boom'));
+    mockGetAuditLogs.mockResolvedValue(paginated([makeLog()]));
+
+    renderWithProviders(<Audit />);
+
+    const retry = await screen.findByRole('button', { name: /try again/i });
+    expect(screen.getByText(/check your connection/i)).toBeInTheDocument();
+    await userEvent.click(retry);
+
+    await waitFor(() => expect(mockGetAuditLogs.mock.calls.length).toBeGreaterThan(1));
+    expect(await screen.findByText('Jane Admin')).toBeInTheDocument();
+  });
+
   it('re-runs the query with the selected action filter', async () => {
     mockGetAuditLogs.mockResolvedValue(paginated([makeLog()]));
 
@@ -141,6 +155,24 @@ describe('Audit page', () => {
     expect(mockGetAuditLogs).toHaveBeenCalledWith(
       expect.objectContaining({ search: 'Bob', page: 1 })
     );
+  });
+
+  it('summarises the event in words and keeps the raw JSON behind a toggle', async () => {
+    mockGetAuditLogs.mockResolvedValue(paginated([makeLog()]));
+
+    renderWithProviders(<Audit />);
+    await screen.findByText('Jane Admin');
+    await userEvent.click(screen.getByRole('button', { name: 'View Details' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Audit Log Details' });
+    expect(within(dialog).getByText('What happened')).toBeInTheDocument();
+    expect(within(dialog).getByText('Update')).toBeInTheDocument();
+    expect(within(dialog).getByText('Succeeded')).toBeInTheDocument();
+    expect(within(dialog).getByText('jane@example.com')).toBeInTheDocument();
+    expect(within(dialog).getByText('User profile')).toBeInTheDocument();
+
+    const technical = within(dialog).getByText('Show technical details').closest('details');
+    expect(technical).not.toHaveAttribute('open');
   });
 
   it('opens and closes the detail modal for a log with details', async () => {

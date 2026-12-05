@@ -30,6 +30,7 @@ import {
   formatRelativeTime,
 } from '@adopt-dont-shop/lib.support-tickets';
 import { TicketDetailModal } from '../components/modals/TicketDetailModal';
+import { useNarrowColumns } from '@/hooks/useNarrowColumns';
 import * as styles from './Support.css';
 
 const PRIORITY_BADGE_VARIANTS: Record<string, 'error' | 'warning' | 'info' | 'neutral'> = {
@@ -344,6 +345,8 @@ const Support: React.FC = () => {
     },
   ];
 
+  const tableColumns = useNarrowColumns(columns);
+
   return (
     <Stack spacing='lg'>
       <PageHeader
@@ -380,7 +383,8 @@ const Support: React.FC = () => {
       <DataTable
         frameless
         surface
-        columns={columns}
+        columns={tableColumns}
+        responsive='cards'
         rows={tickets as unknown as Record<string, unknown>[]}
         loading={loading}
         emptyMessage='No support tickets found matching your criteria'

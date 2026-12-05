@@ -5,7 +5,7 @@ export const detailSection = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.spacing['4'],
-  maxHeight: '70vh',
+  maxHeight: ['70vh', '70dvh'],
   overflowY: 'auto',
 });
 

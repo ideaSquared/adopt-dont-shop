@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 
 import { Tabs } from '../../ui/Tabs';
 import * as styles from './EntityInspector.css';
@@ -62,12 +62,23 @@ export const EntityInspector: React.FC<EntityInspectorProps> = ({
 
   // Reset selection when the inspected entity changes. Callers pass the
   // entity id via resetTabsOnKeyChange so switching rows in a split-pane
-  // list doesn't leave a stale tab open.
-  useEffect(() => {
+  // list doesn't leave a stale tab open. Only that key (and defaultTabId)
+  // triggers a reset: callers often build `tabs` inline, so a new array
+  // identity on an ordinary re-render must not move the user off their tab.
+  const [resetKeys, setResetKeys] = useState({ resetTabsOnKeyChange, defaultTabId });
+  if (
+    resetKeys.resetTabsOnKeyChange !== resetTabsOnKeyChange ||
+    resetKeys.defaultTabId !== defaultTabId
+  ) {
+    setResetKeys({ resetTabsOnKeyChange, defaultTabId });
     setActiveTabId(resolveDefaultTabId(tabs, defaultTabId));
-  }, [resetTabsOnKeyChange, defaultTabId, tabs]);
+  }
 
-  const activeTab = tabs.find(tab => tab.id === activeTabId) ?? null;
+  // If the active tab is no longer offered, show the default one instead.
+  const activeTab =
+    tabs.find(tab => tab.id === activeTabId) ??
+    tabs.find(tab => tab.id === resolveDefaultTabId(tabs, defaultTabId)) ??
+    null;
 
   return (
     <div className={clsx(styles.panel, className)} data-testid={testId}>

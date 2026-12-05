@@ -1,5 +1,6 @@
 import { style, styleVariants } from '@vanilla-extract/css';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 export const region = style({
@@ -20,7 +21,7 @@ const bannerBase = style({
   borderRadius: vars.border.radius.base,
   border: `1px solid transparent`,
   '@media': {
-    '(min-width: 640px)': {
+    [media.up('sm')]: {
       flexDirection: 'row',
       alignItems: 'center',
     },
@@ -83,7 +84,7 @@ export const dismissButton = style({
   fontWeight: vars.typography.weight.medium,
   cursor: 'pointer',
   '@media': {
-    '(min-width: 640px)': {
+    [media.up('sm')]: {
       alignSelf: 'center',
     },
   },

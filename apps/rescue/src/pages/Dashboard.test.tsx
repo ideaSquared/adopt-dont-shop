@@ -87,10 +87,10 @@ describe('Rescue Dashboard', () => {
 
     renderWithProviders(<Dashboard />);
 
-    expect(screen.getByRole('heading', { name: 'Rescue Dashboard' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
   });
 
-  it('shows an error card with recovery actions when the fetch fails', () => {
+  it('shows a plain error card with recovery actions when the fetch fails', () => {
     useDashboardDataMock.mockReturnValue({
       dashboardData: null,
       recentActivities: [],
@@ -101,9 +101,11 @@ describe('Rescue Dashboard', () => {
 
     renderWithProviders(<Dashboard />);
 
-    expect(screen.getByText(/unable to load dashboard data: network down/i)).toBeInTheDocument();
+    expect(screen.getByText(/we couldn't load your dashboard/i)).toBeInTheDocument();
+    expect(screen.queryByText(/network down/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/authentication issue/i)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /clear auth & restart/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^sign in again$/i }));
     expect(clearTokensMock).toHaveBeenCalled();
     expect(clearCsrfTokenMock).toHaveBeenCalled();
     expect(reloadMock).toHaveBeenCalled();
