@@ -31,6 +31,7 @@ import PetCsvImportModal from '../components/pets/PetCsvImportModal.tsx';
 import PetBulkActionBar, { type PetBulkAction } from '../components/pets/PetBulkActionBar.tsx';
 import { usePet } from '../hooks/usePet';
 import { useMyRescueId } from '../hooks/useMyRescueId';
+import { useIsPhone } from '../hooks/useIsPhone';
 import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import * as styles from './PetManagement.css';
 
@@ -71,6 +72,7 @@ const PetManagement: React.FC = () => {
   const rescueId = useMyRescueId();
   const { petLimitReached } = useRescuePlan();
   const [searchParams, setSearchParams] = useSearchParams();
+  const isPhone = useIsPhone();
 
   // Filter state is driven by URL search params so refresh/back preserves it.
   const statusFilter = (searchParams.get('status') ?? 'all') as PetStatus | 'all';
@@ -339,6 +341,81 @@ const PetManagement: React.FC = () => {
 
   const visibleError = error !== dismissedError ? error : null;
 
+  const resultCountBlock = petsQuery.data ? (
+    <p className={styles.resultCount} role="status">
+      {totalPets === 1 ? '1 pet found' : `${totalPets} pets found`}
+    </p>
+  ) : null;
+
+  const statsBlock = stats ? (
+    <div className={styles.statsContainer}>
+      <MetricCard label="Total Pets" value={stats.total} />
+      <MetricCard label="Available" value={stats.available} />
+      <MetricCard label="Pending" value={stats.pending} />
+      <MetricCard label="Adopted" value={stats.adopted} />
+      <MetricCard label="On Hold" value={stats.onHold} />
+    </div>
+  ) : null;
+
+  const statusFilterBlock = (
+    <div className={styles.statusFilterSection}>
+      <PetStatusFilter
+        activeStatus={statusFilter === 'all' ? '' : statusFilter}
+        statusCounts={
+          stats
+            ? {
+                available: stats.available,
+                pending: stats.pending,
+                adopted: stats.adopted,
+                foster: stats.foster,
+                medical_hold: stats.medicalHold,
+                behavioral_hold: stats.behavioralHold,
+                not_available: stats.notAvailable,
+              }
+            : {}
+        }
+        onStatusChange={status => {
+          setFilterParam('status', status);
+        }}
+      />
+    </div>
+  );
+
+  const advancedFiltersBlock = (
+    <div className={styles.advancedFiltersSection}>
+      <PetFilters
+        filters={{
+          search: searchFilter,
+          type: typeFilter,
+          status: statusFilter === 'all' ? '' : statusFilter,
+          size: sizeFilter,
+          breed: breedFilter,
+          ageGroup: ageGroupFilter,
+          gender: genderFilter,
+        }}
+        onFilterChange={(key, value) => {
+          setFilterParam(key, value);
+        }}
+        onClearFilters={() => {
+          setSearchParams(
+            prev => {
+              const next = new URLSearchParams(prev);
+              // Keep petId if it was the original deep-link param
+              const keepKeys = new Set(['petId']);
+              for (const key of [...next.keys()]) {
+                if (!keepKeys.has(key)) {
+                  next.delete(key);
+                }
+              }
+              return next;
+            },
+            { replace: true }
+          );
+        }}
+      />
+    </div>
+  );
+
   return (
     <Container className={pageStack}>
       <div className={pageStack}>
@@ -365,73 +442,28 @@ const PetManagement: React.FC = () => {
           </UpgradePrompt>
         )}
 
-        {/* Statistics */}
-        {stats && (
-          <div className={styles.statsContainer}>
-            <MetricCard label="Total Pets" value={stats.total} />
-            <MetricCard label="Available" value={stats.available} />
-            <MetricCard label="Pending" value={stats.pending} />
-            <MetricCard label="Adopted" value={stats.adopted} />
-            <MetricCard label="On Hold" value={stats.onHold} />
-          </div>
-        )}
+        {/* On a phone the search comes first and the counts go below it: the counts alone are
+            ~1000px of scrolling before the search box otherwise. */}
+        {!isPhone && statsBlock}
 
         {/* Filters */}
         <div className={styles.filtersContainer}>
-          <div className={styles.statusFilterSection}>
-            <PetStatusFilter
-              activeStatus={statusFilter === 'all' ? '' : statusFilter}
-              statusCounts={
-                stats
-                  ? {
-                      available: stats.available,
-                      pending: stats.pending,
-                      adopted: stats.adopted,
-                      foster: stats.foster,
-                      medical_hold: stats.medicalHold,
-                      behavioral_hold: stats.behavioralHold,
-                      not_available: stats.notAvailable,
-                    }
-                  : {}
-              }
-              onStatusChange={status => {
-                setFilterParam('status', status);
-              }}
-            />
-          </div>
-          <div className={styles.advancedFiltersSection}>
-            <PetFilters
-              filters={{
-                search: searchFilter,
-                type: typeFilter,
-                status: statusFilter === 'all' ? '' : statusFilter,
-                size: sizeFilter,
-                breed: breedFilter,
-                ageGroup: ageGroupFilter,
-                gender: genderFilter,
-              }}
-              onFilterChange={(key, value) => {
-                setFilterParam(key, value);
-              }}
-              onClearFilters={() => {
-                setSearchParams(
-                  prev => {
-                    const next = new URLSearchParams(prev);
-                    // Keep petId if it was the original deep-link param
-                    const keepKeys = new Set(['petId']);
-                    for (const key of [...next.keys()]) {
-                      if (!keepKeys.has(key)) {
-                        next.delete(key);
-                      }
-                    }
-                    return next;
-                  },
-                  { replace: true }
-                );
-              }}
-            />
-          </div>
+          {isPhone ? (
+            <>
+              {advancedFiltersBlock}
+              {statusFilterBlock}
+            </>
+          ) : (
+            <>
+              {statusFilterBlock}
+              {advancedFiltersBlock}
+            </>
+          )}
         </div>
+
+        {isPhone && resultCountBlock}
+
+        {isPhone && statsBlock}
 
         {/* Error Message */}
         {visibleError && (
@@ -456,11 +488,7 @@ const PetManagement: React.FC = () => {
           resultSummary={bulkResult}
         />
 
-        {petsQuery.data && (
-          <p className={styles.resultCount} role="status">
-            {totalPets === 1 ? '1 pet found' : `${totalPets} pets found`}
-          </p>
-        )}
+        {!isPhone && resultCountBlock}
 
         {/* Pet Grid */}
         <div className={styles.mainContent}>
