@@ -1,5 +1,5 @@
 import React from 'react';
-import noImage from '../ImageGallery/no-image.png';
+import noImage from './no-image.png';
 import { ProgressiveImage } from '../ProgressiveImage';
 
 export type PetImageProps = {

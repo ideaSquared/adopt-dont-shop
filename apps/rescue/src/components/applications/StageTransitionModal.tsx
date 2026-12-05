@@ -183,7 +183,7 @@ const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
       COMPLETE_VISIT: 'Complete Visit',
       MAKE_DECISION: 'Make Final Decision',
       REJECT: 'Reject Application',
-      WITHDRAW: 'Withdraw Application',
+      WITHDRAW: 'Mark as withdrawn',
     };
     return labels[type] || type;
   };
@@ -204,7 +204,7 @@ const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
     <Modal
       isOpen
       onClose={onClose}
-      title="Transition Application Stage"
+      title="Move application to another stage"
       size="sm"
       showCloseButton={false}
       closeOnEscape={!confirmProps.isOpen}
@@ -309,7 +309,7 @@ const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
                   id="stage-transition-notes"
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
-                  placeholder="Add any notes about this stage transition..."
+                  placeholder="Add any notes about this change..."
                 />
               </FormField>
             </div>
@@ -327,7 +327,7 @@ const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
             !selectedAction || data === null || isSubmitting || availableActions.length === 0
           }
         >
-          {isSubmitting ? 'Transitioning...' : 'Confirm Transition'}
+          {isSubmitting ? 'Saving...' : 'Confirm'}
         </Button>
       </div>
       <ConfirmDialog {...confirmProps} />

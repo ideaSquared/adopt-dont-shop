@@ -18,8 +18,8 @@ disable-model-invocation: true
 | ------------ | ---------------------------- | ------------------------------------------------------------ |
 | `ui`         | `src/components/ui/`         | Standalone display components (Badge, Alert, Card, Modal)    |
 | `form`       | `src/components/form/`       | Form inputs and controls (Input, SelectInput, CheckboxInput) |
-| `layout`     | `src/components/layout/`     | Structural layout components (Container, Stack, BaseSidebar) |
-| `navigation` | `src/components/navigation/` | Navigation components (Navbar, Breadcrumbs, Footer)          |
+| `layout`     | `src/components/layout/`     | Structural layout components (Container, Stack, Card)        |
+| `navigation` | `src/components/navigation/` | Navigation components (NavSidebar, Tabs, Footer)             |
 | `data`       | `src/components/data/`       | Data display (tables, lists) — add here if data-heavy        |
 | `charts`     | `src/components/charts/`     | Charts and metrics (BarChart, LineChart, MetricCard)         |
 | `reports`    | `src/components/reports/`    | Report builder parts (ReportBuilder, ReportRenderer)         |

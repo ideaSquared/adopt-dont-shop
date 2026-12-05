@@ -22,6 +22,7 @@ import { BulkConfirmationModal } from '../components/modals';
 import { PetDetailPanel, EntityDetailLayout } from '../components/detail';
 import type { AdminPet, PetStatus } from '../services/petService';
 import { useNarrowColumns } from '@/hooks/useNarrowColumns';
+import { humanise } from '../utils/humanise';
 import * as styles from './Pets.css';
 
 type BulkPetActionType = 'publish' | 'unpublish' | 'archive' | 'feature' | 'unfeature';
@@ -269,7 +270,7 @@ const Pets: React.FC = () => {
             <div className={styles.petName}>{pet.name}</div>
             <div className={styles.petDetail}>
               <Package size={12} />
-              {pet.type} · {pet.breed}
+              {humanise(pet.type)} · {pet.breed}
             </div>
           </div>
         );

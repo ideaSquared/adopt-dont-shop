@@ -237,7 +237,7 @@ const FosterCoordination: React.FC = () => {
     { key: 'pet', label: 'Pet' },
     {
       key: 'foster',
-      label: 'Foster user',
+      label: 'Foster carer',
       // Name, then the email on its own line that may wrap, so a long address
       // does not stretch the column on a phone.
       render: (_value, row) => (
@@ -301,7 +301,7 @@ const FosterCoordination: React.FC = () => {
         className={pageHeaderCard}
         title="Foster"
         description="Manage active and historical foster placements for your rescue."
-        actions={<Button onClick={() => setShowCreate(true)}>New Placement</Button>}
+        actions={<Button onClick={() => setShowCreate(true)}>New foster placement</Button>}
       />
 
       {error && <Alert variant="error">{error}</Alert>}
@@ -396,7 +396,7 @@ const FosterCoordination: React.FC = () => {
               />
             </>
           </FormField>
-          <FormField label="Foster user" htmlFor="foster-user">
+          <FormField label="Foster carer" htmlFor="foster-user">
             <SelectInput
               data-testid="foster-user"
               options={[

@@ -95,7 +95,7 @@ const PrivacyTools: React.FC = () => {
     <div className={styles.container}>
       <PageHeader
         title='Privacy Tools'
-        description='GDPR / CCPA admin tooling: trigger data exports or deletion requests on behalf of users.'
+        description='Download a user’s data or schedule their account for deletion on their behalf. Used for GDPR and CCPA requests.'
       />
 
       <FormField label='User ID' htmlFor='privacy-user-id'>
@@ -109,8 +109,11 @@ const PrivacyTools: React.FC = () => {
       </FormField>
 
       <section className={styles.section}>
-        <Heading level='h2'>Data Export (GDPR Art. 20)</Heading>
-        <Text>Downloads a JSON archive of user-owned data.</Text>
+        <Heading level='h2'>Download a user&apos;s data</Heading>
+        <Text>
+          Downloads a file with all the data this user has given us (GDPR Art. 20, data
+          portability).
+        </Text>
         <Button variant='primary' onClick={handleExport} disabled={busy !== null}>
           <Download size='1em' className={styles.buttonIcon} />
           {busy === 'export' ? 'Exporting…' : 'Export user data'}
@@ -118,10 +121,10 @@ const PrivacyTools: React.FC = () => {
       </section>
 
       <section className={styles.section}>
-        <Heading level='h2'>Account Deletion (GDPR Art. 17)</Heading>
+        <Heading level='h2'>Delete a user&apos;s account</Heading>
         <Text>
-          Schedules account deletion with a 30-day grace window. Data is hard-anonymised after the
-          grace period.
+          Schedules the account for deletion in 30 days. After that, the user&apos;s personal
+          details are permanently removed (GDPR Art. 17, right to erasure).
         </Text>
         <div className={styles.fieldGroupSpaced}>
           <FormField label='Reason (optional, internal audit log)' htmlFor='privacy-reason'>

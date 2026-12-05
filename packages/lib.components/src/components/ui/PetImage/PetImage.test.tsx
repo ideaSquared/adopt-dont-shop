@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import noImage from '../ImageGallery/no-image.png';
+import noImage from './no-image.png';
 import { PetImage } from './PetImage';
 
 describe('PetImage', () => {

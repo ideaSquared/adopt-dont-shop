@@ -15,7 +15,7 @@ describe('PricingPage', () => {
     expect(within(table).getByRole('columnheader', { name: 'Free' })).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Growth' })).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Professional' })).toBeInTheDocument();
-    expect(within(table).getByRole('row', { name: /Staff seats/ })).toHaveTextContent(
+    expect(within(table).getByRole('row', { name: /Team members/ })).toHaveTextContent(
       'Up to 5Up to 15Unlimited'
     );
     expect(within(table).getByRole('row', { name: /Analytics/ })).toHaveTextContent(

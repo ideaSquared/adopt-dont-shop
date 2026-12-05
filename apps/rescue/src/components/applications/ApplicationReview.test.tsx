@@ -2,7 +2,7 @@
  * ADS-579: rejection confirmation flow.
  *
  * Behaviour under test: when a rescue staff member selects "rejected" in the
- * status dropdown and clicks "Update Status", a confirmation dialog must
+ * status dropdown and clicks "Save status", a confirmation dialog must
  * appear. The onStatusUpdate callback must only fire after the user confirms.
  * Cancelling must keep the application unchanged.
  *
@@ -310,15 +310,13 @@ const renderReview = (props: RenderProps = {}) => {
 };
 
 const openStatusPanelAndSelect = (status: string) => {
-  fireEvent.click(screen.getByRole('button', { name: /update status/i }));
+  fireEvent.click(screen.getByRole('button', { name: /change status/i }));
   const select = screen.getByLabelText(/new status/i) as HTMLSelectElement;
   fireEvent.change(select, { target: { value: status } });
 };
 
 const clickUpdate = () => {
-  const updateButtons = screen.getAllByRole('button', { name: /update status/i });
-  // The submit button is the second one (the first opens the panel).
-  fireEvent.click(updateButtons[updateButtons.length - 1]);
+  fireEvent.click(screen.getByRole('button', { name: /save status/i }));
 };
 
 describe('ApplicationReview - ADS-579 rejection confirmation', () => {
@@ -815,20 +813,20 @@ describe('ApplicationReview tabs', () => {
   });
 });
 
-describe('ApplicationReview - Transition Stage', () => {
-  it('offers Transition Stage to someone who can review applications', () => {
+describe('ApplicationReview - Move stage', () => {
+  it('offers Move stage to someone who can review applications', () => {
     renderReview();
-    expect(screen.getByRole('button', { name: 'Transition Stage' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Move stage' })).toBeInTheDocument();
   });
 
-  it('hides Transition Stage from someone without applications.review', () => {
+  it('hides Move stage from someone without applications.review', () => {
     mockedUseHasPermission.mockImplementation((permission: string) => ({
       allowed: permission !== 'applications.review',
       isLoading: false,
       error: null,
     }));
     renderReview();
-    expect(screen.queryByRole('button', { name: 'Transition Stage' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Move stage' })).toBeNull();
   });
 });
 
@@ -855,21 +853,21 @@ describe('ApplicationReview - on a phone', () => {
   const comesAfter = (later: HTMLElement, earlier: HTMLElement) =>
     Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-  it('pins Transition Stage and Update Status below the tabs instead of in the header', () => {
+  it('pins Move stage and Change status below the tabs instead of in the header', () => {
     pretendToBeAPhone();
     renderReview();
 
     const panel = screen.getByRole('tabpanel');
-    expect(comesAfter(screen.getByRole('button', { name: 'Transition Stage' }), panel)).toBe(true);
-    expect(comesAfter(screen.getByRole('button', { name: 'Update Status' }), panel)).toBe(true);
-    expect(screen.getAllByRole('button', { name: 'Update Status' })).toHaveLength(1);
+    expect(comesAfter(screen.getByRole('button', { name: 'Move stage' }), panel)).toBe(true);
+    expect(comesAfter(screen.getByRole('button', { name: 'Change status' }), panel)).toBe(true);
+    expect(screen.getAllByRole('button', { name: 'Change status' })).toHaveLength(1);
   });
 
-  it('still opens the status panel from the pinned Update Status button', () => {
+  it('still opens the status panel from the pinned Change status button', () => {
     pretendToBeAPhone();
     renderReview();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Update Status' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
 
     expect(screen.getByLabelText('New Status')).toBeInTheDocument();
   });
@@ -880,7 +878,7 @@ describe('ApplicationReview - on a phone', () => {
     Element.prototype.scrollIntoView = scrollIntoView;
     renderReview();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Update Status' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
 
     expect(scrollIntoView).toHaveBeenCalled();
   });
@@ -889,7 +887,7 @@ describe('ApplicationReview - on a phone', () => {
     renderReview();
 
     const panel = screen.getByRole('tabpanel');
-    expect(comesAfter(screen.getByRole('button', { name: 'Transition Stage' }), panel)).toBe(false);
-    expect(comesAfter(screen.getByRole('button', { name: 'Update Status' }), panel)).toBe(false);
+    expect(comesAfter(screen.getByRole('button', { name: 'Move stage' }), panel)).toBe(false);
+    expect(comesAfter(screen.getByRole('button', { name: 'Change status' }), panel)).toBe(false);
   });
 });

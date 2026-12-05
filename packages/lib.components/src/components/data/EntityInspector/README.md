@@ -1,8 +1,8 @@
 # EntityInspector
 
 A tabbed detail panel for a single entity: a presentation-agnostic header slot
-plus an ordered set of tabs. Used by the admin apps (often inside a
-`SplitPaneDetail`) to inspect a selected row.
+plus an ordered set of tabs. Used by the admin apps to inspect a selected
+row.
 
 ## Usage
 

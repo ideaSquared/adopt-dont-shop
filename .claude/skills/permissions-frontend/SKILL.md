@@ -220,7 +220,7 @@ const PetForm = ({ pet }: { pet: Pet }) => {
 
   return (
     <form>
-      {access.name === 'write' && <TextInput name="name" defaultValue={pet.name} />}
+      {access.name === 'write' && <Input name="name" defaultValue={pet.name} />}
       {access.name === 'read' && <ReadOnlyField label="Name" value={pet.name} />}
 
       {access.medical_notes === 'write' && (

@@ -103,11 +103,11 @@ const PlanPage: React.FC = () => {
         </div>
         <ul className={styles.usageList}>
           <UsageRow
-            label="Active pet listings"
+            label="Pets you can list at once"
             used={state.activePets}
             limit={limits.maxActivePets}
           />
-          <UsageRow label="Staff seats" used={state.staffSeats} limit={limits.maxStaffSeats} />
+          <UsageRow label="Team members" used={state.staffSeats} limit={limits.maxStaffSeats} />
         </ul>
       </PageSection>
 

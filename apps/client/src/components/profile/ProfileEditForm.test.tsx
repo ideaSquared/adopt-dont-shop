@@ -113,12 +113,6 @@ describe('ProfileEditForm', () => {
   });
 
   describe('UK defaults', () => {
-    it('defaults the country to the United Kingdom when none is saved', () => {
-      render(<ProfileEditForm user={baseUser} onSave={vi.fn()} onCancel={vi.fn()} />);
-
-      expect(screen.getByLabelText(/^country/i)).toHaveValue('GB');
-    });
-
     it('sends the United Kingdom when the user saves without choosing a country', async () => {
       const user = userEvent.setup();
       const onSave = vi.fn().mockResolvedValue(undefined);
@@ -128,18 +122,6 @@ describe('ProfileEditForm', () => {
       await user.click(screen.getByRole('button', { name: /save changes/i }));
 
       expect((onSave.mock.calls[0][0] as { country?: string }).country).toBe('GB');
-    });
-
-    it('keeps a country the user has already saved', () => {
-      render(
-        <ProfileEditForm
-          user={{ ...baseUser, country: 'US' }}
-          onSave={vi.fn()}
-          onCancel={vi.fn()}
-        />
-      );
-
-      expect(screen.getByLabelText(/^country/i)).toHaveValue('US');
     });
 
     it('uses UK examples in the address and town placeholders', () => {

@@ -101,7 +101,7 @@ const ApplicationStatsCards: React.FC = () => {
         icon={<CircleCheck size="1em" aria-hidden="true" />}
       />
       <MetricCard
-        label="Avg. Processing Time"
+        label="Average time to a decision"
         value={`${stats.avgProcessingTime} ${stats.avgProcessingTime === 1 ? 'day' : 'days'}`}
         icon={<Timer size="1em" aria-hidden="true" />}
       />

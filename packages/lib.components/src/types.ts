@@ -60,12 +60,6 @@ export type {
   TextAreaState,
   TextAreaVariant,
 } from './components/form/TextArea';
-export type {
-  TextInputProps,
-  TextInputSize,
-  TextInputState,
-  TextInputVariant,
-} from './components/form/TextInput';
 export type { ContainerProps, ContainerSize } from './components/layout/Container';
 export type {
   StackAlign,

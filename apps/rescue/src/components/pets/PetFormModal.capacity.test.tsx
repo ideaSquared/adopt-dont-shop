@@ -23,7 +23,7 @@ const { PetManagementService } = await vi.importActual<typeof import('@adopt-don
 );
 
 const API = 'http://localhost:5000';
-const CAP_LABEL = /max open applications \(leave blank for no limit\)/i;
+const CAP_LABEL = /most applications at once/i;
 
 let patchBodies: Record<string, unknown>[] = [];
 

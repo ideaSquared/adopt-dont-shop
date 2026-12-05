@@ -141,7 +141,7 @@ describe('ApplicationReview sub-action failures', () => {
 
     await user.click(screen.getByRole('tab', { name: /references/i }));
     const panel = screen.getByRole('tabpanel');
-    await user.click(within(panel).getByRole('button', { name: 'Update Status' }));
+    await user.click(within(panel).getByRole('button', { name: 'Update this check' }));
     await user.type(screen.getByLabelText('Notes'), 'Left a voicemail');
     await user.click(screen.getByRole('button', { name: 'Update Reference' }));
 
@@ -197,7 +197,7 @@ describe('ApplicationReview background refetch', () => {
     serviceMocks.addTimelineEvent.mockResolvedValue(undefined);
     const user = await openReview();
 
-    await user.click(screen.getByRole('button', { name: 'Update Status' }));
+    await user.click(screen.getByRole('button', { name: 'Change status' }));
     await user.type(screen.getByLabelText('Notes (optional)'), 'half typed note');
     await user.click(screen.getByRole('tab', { name: /timeline/i }));
 
