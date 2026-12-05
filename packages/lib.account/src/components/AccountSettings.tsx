@@ -79,6 +79,7 @@ const SettingRow = ({ section, isOpen, onToggle }: RowProps) => {
         <Button
           variant='secondary'
           size='sm'
+          className={styles.rowAction}
           aria-expanded={isOpen}
           aria-label={`${isOpen ? 'Close' : 'Change'} ${name}`}
           onClick={onToggle}
