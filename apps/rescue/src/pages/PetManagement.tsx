@@ -31,7 +31,7 @@ import PetCsvImportModal from '../components/pets/PetCsvImportModal.tsx';
 import PetBulkActionBar, { type PetBulkAction } from '../components/pets/PetBulkActionBar.tsx';
 import { usePet } from '../hooks/usePet';
 import { useMyRescueId } from '../hooks/useMyRescueId';
-import { useIsPhone } from '../hooks/useIsPhone';
+import { useIsPhone } from '@adopt-dont-shop/lib.components/theme';
 import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import * as styles from './PetManagement.css';
 
