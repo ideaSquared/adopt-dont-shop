@@ -31,11 +31,13 @@ export const addButton = style({
   cursor: 'pointer',
   position: 'relative',
   transition: `border-color ${vars.transitions.fast}, background ${vars.transitions.fast}`,
-  ':hover': {
-    borderColor: vars.colors.primary,
-    background: vars.colors.primaryBgSubtle,
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        borderColor: vars.colors.primary,
+        background: vars.colors.primaryBgSubtle,
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
@@ -203,11 +205,13 @@ export const removeButton = style({
   display: 'flex',
   alignItems: 'center',
   transition: `color ${vars.transitions.fast}, background ${vars.transitions.fast}`,
-  ':hover': {
-    color: vars.colors.dangerHover,
-    background: vars.colors.dangerBgSubtle,
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        color: vars.colors.dangerHover,
+        background: vars.colors.dangerBgSubtle,
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });

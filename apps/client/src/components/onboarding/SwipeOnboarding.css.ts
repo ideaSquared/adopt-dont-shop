@@ -106,11 +106,13 @@ export const primaryButton = style({
   fontWeight: vars.typography.weight.semibold,
   transition: `transform ${vars.transitions.base}, box-shadow ${vars.transitions.base}`,
   boxShadow: vars.shadows.base,
-  ':hover': {
-    transform: 'translateY(-2px)',
-    boxShadow: vars.shadows.lg,
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        transform: 'translateY(-2px)',
+        boxShadow: vars.shadows.lg,
+      },
+    },
     [media.down('md')]: {
       justifyContent: 'center',
     },

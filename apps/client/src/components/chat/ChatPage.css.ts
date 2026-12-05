@@ -185,11 +185,13 @@ export const ctaButton = style({
   fontWeight: vars.typography.weight.semibold,
   fontSize: vars.typography.size.base,
   transition: `background-color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
-  ':hover': {
-    background: vars.colors.primaryActive,
-    transform: 'translateY(-1px)',
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.colors.primaryActive,
+        transform: 'translateY(-1px)',
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });

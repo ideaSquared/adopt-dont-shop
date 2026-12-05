@@ -41,15 +41,19 @@ globalStyle(`${passwordRequirements} li`, {
 });
 
 export const backToLoginLink = style({
+  '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        textDecoration: 'underline',
+      },
+    },
+  },
   fontSize: vars.typography.size.sm,
   color: vars.colors.primary,
   textDecoration: 'none',
   textAlign: 'center',
   marginTop: vars.spacing['3'],
   display: 'block',
-  ':hover': {
-    textDecoration: 'underline',
-  },
 });
 
 export const styledAlert = style({

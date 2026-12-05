@@ -26,6 +26,16 @@ export const documentNav = style({
 });
 
 export const documentNavLink = style({
+  '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          color: vars.text.primary,
+          borderColor: vars.border.color.strong,
+        },
+      },
+    },
+  },
   padding: `${vars.spacing['1']} ${vars.spacing['3']}`,
   border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.pill,
@@ -34,10 +44,6 @@ export const documentNavLink = style({
   fontWeight: vars.typography.weight.medium,
   textDecoration: 'none',
   selectors: {
-    '&:hover': {
-      color: vars.text.primary,
-      borderColor: vars.border.color.strong,
-    },
     '&[aria-current="page"]': {
       background: vars.text.primary,
       borderColor: vars.text.primary,
@@ -104,6 +110,16 @@ export const tocList = style({
 });
 
 export const tocLink = style({
+  '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          background: vars.background.muted,
+          color: vars.text.primary,
+        },
+      },
+    },
+  },
   display: 'block',
   padding: `${vars.spacing['1']} ${vars.spacing['2']}`,
   borderRadius: vars.border.radius.base,
@@ -112,10 +128,6 @@ export const tocLink = style({
   lineHeight: vars.typography.lineHeight.snug,
   textDecoration: 'none',
   selectors: {
-    '&:hover': {
-      background: vars.background.muted,
-      color: vars.text.primary,
-    },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
       outlineOffset: vars.border.focusOffset,
@@ -177,7 +189,9 @@ globalStyle(`${article} a`, {
   overflowWrap: 'anywhere',
 });
 
-globalStyle(`${article} a:hover`, { color: vars.text.linkHover });
+globalStyle(`${article} a:hover`, {
+  '@media': { '(hover: hover)': { color: vars.text.linkHover } },
+});
 
 globalStyle(`${article} code`, {
   padding: `0 ${vars.spacing['1']}`,
