@@ -66,4 +66,49 @@ describe('ProfileEditForm', () => {
     expect(payload.firstName).toBe('Grace');
     expect(payload.email).toBe('ada@example.com');
   });
+
+  describe('County', () => {
+    const userWithCounty = { ...baseUser, county: 'West Yorkshire' };
+
+    it('shows the saved county in an optional text field', () => {
+      render(<ProfileEditForm user={userWithCounty} onSave={vi.fn()} onCancel={vi.fn()} />);
+
+      const county = screen.getByLabelText(/county/i);
+      expect(county).toHaveValue('West Yorkshire');
+      expect(county).not.toBeRequired();
+    });
+
+    it('no longer asks for a US state', () => {
+      render(<ProfileEditForm user={userWithCounty} onSave={vi.fn()} onCancel={vi.fn()} />);
+
+      expect(screen.queryByText(/^state$/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/select state/i)).not.toBeInTheDocument();
+    });
+
+    it('sends the edited county when saving', async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      render(<ProfileEditForm user={userWithCounty} onSave={onSave} onCancel={vi.fn()} />);
+
+      await user.clear(screen.getByLabelText(/county/i));
+      await user.type(screen.getByLabelText(/county/i), 'Kent');
+      await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+      expect(onSave).toHaveBeenCalledTimes(1);
+      expect((onSave.mock.calls[0][0] as { county?: string }).county).toBe('Kent');
+    });
+
+    it('lets the county be left empty', async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      render(<ProfileEditForm user={baseUser} onSave={onSave} onCancel={vi.fn()} />);
+
+      expect(screen.getByLabelText(/county/i)).toHaveValue('');
+      await user.type(screen.getByLabelText(/first name/i), 'x');
+      await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+      expect(onSave).toHaveBeenCalledTimes(1);
+      expect((onSave.mock.calls[0][0] as { county?: string }).county).toBe('');
+    });
+  });
 });

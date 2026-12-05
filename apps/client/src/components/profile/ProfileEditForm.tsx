@@ -12,9 +12,13 @@ import React, { useEffect, useState } from 'react';
 import { z } from 'zod';
 import * as styles from './ProfileEditForm.css';
 
+// The account API stores and returns the county as a top-level `county` string; the shared User
+// type does not declare it yet.
+type ProfileUser = User & { county?: string };
+
 interface ProfileEditFormProps {
-  user: User;
-  onSave: (updatedUser: Partial<User>) => Promise<void>;
+  user: ProfileUser;
+  onSave: (updatedUser: Partial<ProfileUser>) => Promise<void>;
   onCancel: () => void;
   isLoading?: boolean;
 }
@@ -75,10 +79,10 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
     phone: user.phone || user.phoneNumber || '',
     preferredContactMethod: user.preferredContactMethod || 'email',
     bio: user.bio || '',
+    county: user.county || '',
     location: {
       address: user.location?.address || user.addressLine1 || '',
       city: user.location?.city || user.city || '',
-      state: user.location?.state || '',
       zipCode: user.location?.zipCode || user.postalCode || '',
       country: user.location?.country || user.country || 'US',
     },
@@ -152,7 +156,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
 
     try {
       // Transform formData to match User interface
-      const userData: Partial<User> = {
+      const userData: Partial<ProfileUser> = {
         firstName: formData.firstName,
         lastName: formData.lastName,
         email: formData.email,
@@ -166,13 +170,13 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
           coordinates: [0, 0], // Default coordinates
           address: formData.location.address,
           city: formData.location.city,
-          state: formData.location.state,
           zipCode: formData.location.zipCode,
           country: formData.location.country,
         },
         // Legacy field mappings
         addressLine1: formData.location.address,
         city: formData.location.city,
+        county: formData.county.trim(),
         postalCode: formData.location.zipCode,
         country: formData.location.country,
       };
@@ -200,64 +204,6 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
     }
     onCancel();
   };
-
-  const usStates = [
-    'AL',
-    'AK',
-    'AZ',
-    'AR',
-    'CA',
-    'CO',
-    'CT',
-    'DE',
-    'FL',
-    'GA',
-    'HI',
-    'ID',
-    'IL',
-    'IN',
-    'IA',
-    'KS',
-    'KY',
-    'LA',
-    'ME',
-    'MD',
-    'MA',
-    'MI',
-    'MN',
-    'MS',
-    'MO',
-    'MT',
-    'NE',
-    'NV',
-    'NH',
-    'NJ',
-    'NM',
-    'NY',
-    'NC',
-    'ND',
-    'OH',
-    'OK',
-    'OR',
-    'PA',
-    'RI',
-    'SC',
-    'SD',
-    'TN',
-    'TX',
-    'UT',
-    'VT',
-    'VA',
-    'WA',
-    'WV',
-    'WI',
-    'WY',
-  ];
-
-  const stateOptions = [
-    { value: '', label: 'Select State' },
-    ...usStates.map(state => ({ value: state, label: state })),
-  ];
 
   return (
     <form id='profile-edit-form' className={styles.form} onSubmit={handleSubmit} noValidate>
@@ -369,16 +315,18 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
           />
         </FormField>
 
-        <div className={styles.formGroup}>
-          <SelectInput
-            label='State'
-            value={formData.location.state}
-            onChange={value => handleInputChange('location.state', singleValue(value))}
-            options={stateOptions}
+        <FormField label='County (optional)' htmlFor='county'>
+          <Input
+            id='county'
+            autoComplete='address-level1'
+            type='text'
+            value={formData.county}
+            onChange={e => handleInputChange('county', e.target.value)}
             disabled={isLoading}
-            fullWidth
+            maxLength={64}
+            placeholder='e.g. West Yorkshire'
           />
-        </div>
+        </FormField>
       </div>
 
       <div className={styles.formRow}>
