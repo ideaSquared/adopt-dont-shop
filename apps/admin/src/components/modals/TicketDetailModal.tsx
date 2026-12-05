@@ -30,7 +30,7 @@ import { CircleCheck, Clock, MessageSquare, Send, User } from 'lucide-react';
 import clsx from 'clsx';
 import * as styles from './TicketDetailModal.css';
 import { ModalBreadcrumbNav, type BreadcrumbSegment } from './ModalBreadcrumbNav';
-import { useEntityActivity } from '../../hooks';
+import { useEntityActivity, useUserById } from '../../hooks';
 
 type TicketDetailModalProps = {
   isOpen: boolean;
@@ -54,6 +54,21 @@ const PRIORITY_VARIANTS: Readonly<Record<string, StatusBadgeVariant>> = {
 };
 
 // ── Overview tab ──────────────────────────────────────────────────
+
+// The ticket carries only the assignee's id. Staff without permission to read
+// user records get the neutral label too, so the id is never shown.
+const AssigneeName: React.FC<{ assigneeId: string | null | undefined }> = ({ assigneeId }) => {
+  const assignee = useUserById(assigneeId || undefined);
+
+  if (!assigneeId) {
+    return <span className={styles.emptyValue}>Unassigned</span>;
+  }
+  if (assignee.isLoading) {
+    return <span className={styles.emptyValue}>Loading…</span>;
+  }
+  const name = [assignee.data?.firstName, assignee.data?.lastName].filter(Boolean).join(' ');
+  return <>{name || 'Unknown staff member'}</>;
+};
 
 const OverviewTab: React.FC<{
   ticket: SupportTicket;
@@ -93,7 +108,7 @@ const OverviewTab: React.FC<{
             Assigned To
           </div>
           <div className={styles.detailValue}>
-            {ticket.assignedTo || <span className={styles.emptyValue}>Unassigned</span>}
+            <AssigneeName assigneeId={ticket.assignedTo} />
           </div>
         </div>
 

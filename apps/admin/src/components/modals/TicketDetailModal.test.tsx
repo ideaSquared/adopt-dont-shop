@@ -5,8 +5,10 @@ import { TicketDetailModal } from './TicketDetailModal';
 import type { SupportTicket } from '@adopt-dont-shop/lib.support-tickets';
 
 const mockUseEntityActivity = vi.fn();
+const mockUseUserById = vi.fn();
 vi.mock('../../hooks', () => ({
   useEntityActivity: (...args: unknown[]) => mockUseEntityActivity(...args),
+  useUserById: (...args: unknown[]) => mockUseUserById(...args),
 }));
 
 const makeTicket = (overrides: Partial<SupportTicket> = {}): SupportTicket => ({
@@ -44,6 +46,7 @@ const makeTicket = (overrides: Partial<SupportTicket> = {}): SupportTicket => ({
 
 beforeEach(() => {
   mockUseEntityActivity.mockReturnValue({ data: [], isLoading: false, error: null });
+  mockUseUserById.mockReturnValue({ data: undefined, isLoading: false, isError: false });
 });
 
 describe('TicketDetailModal — breadcrumb navigation', () => {
@@ -97,6 +100,54 @@ describe('TicketDetailModal — breadcrumb navigation', () => {
     );
 
     expect(screen.getByRole('button', { name: /next item/i })).toBeDisabled();
+  });
+});
+
+describe('TicketDetailModal — assignee', () => {
+  const renderWith = (assignedTo: string | null) =>
+    render(
+      <TicketDetailModal
+        isOpen
+        onClose={vi.fn()}
+        ticket={makeTicket({ assignedTo })}
+        onReply={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+
+  it('shows Unassigned and looks nobody up when the ticket has no assignee', () => {
+    renderWith(null);
+
+    expect(screen.getByText('Unassigned')).toBeInTheDocument();
+    expect(mockUseUserById).toHaveBeenCalledWith(undefined);
+  });
+
+  it('shows the assignee by name, not by id', () => {
+    mockUseUserById.mockReturnValue({
+      data: { userId: 'u7', firstName: 'Priya', lastName: 'Shah', email: 'priya@example.com' },
+      isLoading: false,
+      isError: false,
+    });
+    renderWith('u7');
+
+    expect(mockUseUserById).toHaveBeenCalledWith('u7');
+    expect(screen.getByText('Priya Shah')).toBeInTheDocument();
+    expect(screen.queryByText('u7')).not.toBeInTheDocument();
+  });
+
+  it('falls back to a neutral label, never the raw id, when the lookup fails', () => {
+    mockUseUserById.mockReturnValue({ data: undefined, isLoading: false, isError: true });
+    renderWith('u7');
+
+    expect(screen.getByText('Unknown staff member')).toBeInTheDocument();
+    expect(screen.queryByText('u7')).not.toBeInTheDocument();
+  });
+
+  it('shows a loading label, not the raw id, while the name is being fetched', () => {
+    mockUseUserById.mockReturnValue({ data: undefined, isLoading: true, isError: false });
+    renderWith('u7');
+
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
+    expect(screen.queryByText('u7')).not.toBeInTheDocument();
   });
 });
 
