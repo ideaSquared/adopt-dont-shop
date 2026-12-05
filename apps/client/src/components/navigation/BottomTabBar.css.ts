@@ -11,6 +11,9 @@ export const bar = style({
   zIndex: vars.zIndex.sticky,
   background: vars.background.body,
   borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
+  // Exactly the space AppShell reserves (size.bottomNav + safe area), so no page content hides behind it.
+  boxSizing: 'border-box',
+  height: `calc(${vars.size.bottomNav} + env(safe-area-inset-bottom, 0px))`,
   paddingBottom: 'env(safe-area-inset-bottom, 0)',
   '@media': {
     [media.down('md')]: {
@@ -41,11 +44,12 @@ export const tabLinkBase = style({
   alignItems: 'center',
   justifyContent: 'center',
   gap: vars.spacing['1'],
-  padding: `${vars.spacing['2']} ${vars.spacing['1']}`,
+  padding: `${vars.spacing['1']} ${vars.spacing['1']}`,
   fontSize: vars.typography.size.xs,
   textDecoration: 'none',
   position: 'relative',
-  minHeight: vars.size.bottomNav,
+  minWidth: 0,
+  whiteSpace: 'nowrap',
   ':focus-visible': {
     outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
     outlineOffset: `calc(-1 * ${vars.border.focusOffset})`,
@@ -76,11 +80,4 @@ export const badgeOverlay = style({
   top: '6px',
   right: 'calc(50% - 20px)',
   pointerEvents: 'none',
-});
-
-export const meTab = style({
-  flex: 1,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
 });

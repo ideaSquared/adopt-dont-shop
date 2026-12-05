@@ -5,7 +5,6 @@ import { Badge } from '@adopt-dont-shop/lib.components';
 import { useAuth } from '@adopt-dont-shop/lib.auth';
 import { useChat } from '@/contexts/ChatContext';
 import { useMatchPreferences } from '@/hooks/useMatchPreferences';
-import { NavUserMenu } from './NavUserMenu';
 import * as styles from './BottomTabBar.css';
 
 type TabDef = {
@@ -78,11 +77,6 @@ export const BottomTabBar: React.FC = () => {
             </li>
           );
         })}
-        {isAuthenticated && (
-          <li className={styles.meTab}>
-            <NavUserMenu />
-          </li>
-        )}
       </ul>
     </nav>
   );

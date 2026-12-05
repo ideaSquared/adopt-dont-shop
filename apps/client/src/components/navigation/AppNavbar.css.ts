@@ -54,6 +54,13 @@ globalStyle(`${logo} [data-wordmark]`, {
   minWidth: 0,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
+  '@media': {
+    // Below the narrowest common phone width the wordmark would be cut ("AdoptDontSh…"),
+    // so show the logo mark alone; the link keeps its accessible name.
+    '(max-width: 380px)': {
+      display: 'none',
+    },
+  },
 });
 
 export const primaryLinks = style({
