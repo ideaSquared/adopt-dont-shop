@@ -180,7 +180,7 @@ describe('PetManagement deep link', () => {
     const group = await screen.findByRole('group', { name: 'Filter pets by status' });
     await waitFor(() => expect(group).toHaveTextContent(/Foster\s*3/));
     expect(group).toHaveTextContent(/Medical Hold\s*2/);
-    expect(group).toHaveTextContent(/Behavioral Hold\s*1/);
+    expect(group).toHaveTextContent(/Behavioural Hold\s*1/);
     expect(group).toHaveTextContent(/Not Available\s*4/);
     expect(petManagementService.getPetStatistics).toHaveBeenCalledWith('rescue-1');
     expect(screen.getByText('Total Pets')).toBeInTheDocument();
