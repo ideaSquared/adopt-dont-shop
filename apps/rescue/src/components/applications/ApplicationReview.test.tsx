@@ -73,6 +73,8 @@ vi.mock('./ApplicationReview.css', () => {
     'header',
     'headerContent',
     'headerLeft',
+    'headerLink',
+    'headerLinks',
     'headerRight',
     'headerSubtitle',
     'headerTitle',

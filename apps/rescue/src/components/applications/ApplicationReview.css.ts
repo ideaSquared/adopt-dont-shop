@@ -45,6 +45,20 @@ export const headerSubtitle = style({
   margin: `${vars.spacing['1']} 0 0 0`,
 });
 
+// Links under the title were 17px tall; give each a full touch target.
+export const headerLinks = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  columnGap: vars.spacing['2'],
+});
+
+export const headerLink = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
+});
+
 export const headerRight = style({
   display: 'flex',
   alignItems: 'center',
