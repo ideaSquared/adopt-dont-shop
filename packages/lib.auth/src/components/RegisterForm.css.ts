@@ -49,12 +49,14 @@ export const requirementItem = style({
   transition: 'color 0.2s ease',
 });
 
+// Text colours meet 4.5:1 on the white card (the old #10b981 / #ef4444 were ~2.5:1 / 3.8:1),
+// which matters now that the list is visible before anything is typed.
 export const requirementItemValid = style({
-  color: '#10b981',
+  color: vars.colors.successTextEmphasis,
 });
 
 export const requirementItemInvalid = style({
-  color: '#ef4444',
+  color: vars.colors.dangerTextEmphasis,
 });
 
 export const checkIcon = style({
@@ -69,7 +71,7 @@ export const checkIcon = style({
 });
 
 export const checkIconValid = style({
-  backgroundColor: '#10b981',
+  backgroundColor: vars.colors.successActive,
   color: 'white',
 });
 
