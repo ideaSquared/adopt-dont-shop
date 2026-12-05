@@ -529,6 +529,7 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
       </div>
       <EntityInspector
         data-testid='report-detail-inspector'
+        className={styles.inspectorEmbed}
         resetTabsOnKeyChange={report.reportId}
         onClose={onClose}
         closeLabel='Close report detail'
