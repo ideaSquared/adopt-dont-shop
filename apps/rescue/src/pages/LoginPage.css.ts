@@ -19,3 +19,13 @@ export const manageCookies = style({
   paddingTop: vars.spacing['3'],
   borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
+
+// The sign-in form's links (Forgot your password?, Register your rescue) are 17-22px tall by
+// default; give them a full touch target.
+export const authLinks = style({});
+
+globalStyle(`${authLinks} a`, {
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
+});
