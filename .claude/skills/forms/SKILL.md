@@ -13,14 +13,13 @@ Forms in this project follow a consistent stack:
 - **Schema** — Zod (shared with the backend via `lib.validation` where possible)
 - **Inputs** — `Input` from `lib.components` plus `SelectInput`, `CheckboxInput`,
   `TextArea`, `FileUpload` from `lib.components/src/components/form/`, wrapped in
-  `<FormField>` for label + error wiring. **Do not use `TextInput`** — it is deprecated
-  in the barrel in favour of `Input`.
+  `<FormField>` for label + error wiring.
 - **Submission** — through `apiService` (see `api-fetch` skill)
 - **Server state** — via React Query `useMutation` (see `react-query` skill)
 
 **CI gate:** `pnpm check:forms` (`scripts/check-form-primitives.mjs`) ratchets the count of raw
-`<input>/<select>/<textarea>` and `<TextInput>` downward and fails on any increase. New form code must
-use `FormField` + `Input`, not raw controls or `TextInput`.
+`<input>/<select>/<textarea>` downward and fails on any increase. New form code must
+use `FormField` + `Input`, not raw controls.
 
 ## The full pattern
 
@@ -298,6 +297,6 @@ The `handleSubmit` above calls this on `parsed.error`. If an app already has an 
 - Not handling the loading state on submit → double-submits
 - Skipping the postcode/phone formatter for UK fields → inconsistent display
   (see the `uk-localization` skill)
-- Using `TextInput` in new code → deprecated, and regresses `pnpm check:forms`; use `Input`
+- Using a raw `<input>` in new code → regresses `pnpm check:forms`; use `FormField` + `Input`
 
 Canonical doc: [`packages/lib.components/README.md`](../../../packages/lib.components/README.md).

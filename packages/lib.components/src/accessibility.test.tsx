@@ -18,7 +18,6 @@ import {
   DataTable,
   DateRangePicker,
   DrillDownModal,
-  DropdownButton,
   DropdownMenu,
   EmptyState,
   EntityInspector,
@@ -43,7 +42,6 @@ import {
   Stepper,
   Tabs,
   TextArea,
-  TextInput,
   Toaster,
   Tooltip,
   WidgetPicker,
@@ -129,10 +127,6 @@ const STATIC_CASES: ReadonlyArray<[string, () => React.ReactElement]> = [
     ),
   ],
   [
-    'DropdownButton',
-    () => <DropdownButton triggerLabel='Actions' items={[{ label: 'Edit', onClick: noop }]} />,
-  ],
-  [
     'DropdownMenu',
     () => <DropdownMenu triggerLabel='Menu' items={[{ label: 'Profile', onClick: noop }]} />,
   ],
@@ -195,7 +189,6 @@ const STATIC_CASES: ReadonlyArray<[string, () => React.ReactElement]> = [
   ['SelectInput', () => <SelectInput label='Species' options={SELECT_OPTIONS} />],
   ['TextArea', () => <TextArea label='Description' />],
   ['TextArea (error)', () => <TextArea label='Description' error='Description is required' />],
-  ['TextInput', () => <TextInput label='Email address' />],
   ['Input', () => <Input label='Email address' />],
   ['Input (error)', () => <Input label='Email address' error='Enter a valid email' />],
   [
