@@ -32,7 +32,11 @@ export const button = recipe({
     borderRadius: vars.border.radius.lg,
     transition: `all ${vars.transitions.fast}`,
     cursor: 'pointer',
-    whiteSpace: 'nowrap',
+    // A label wraps only when its single-line width cannot fit: maxWidth caps the button at its
+    // container, and as a flex item it shrinks no further than its longest word. Labels that fit
+    // keep their one-line look at every screen size.
+    whiteSpace: 'normal',
+    maxWidth: '100%',
     textDecoration: 'none',
     userSelect: 'none',
     overflow: 'hidden',
@@ -45,9 +49,9 @@ export const button = recipe({
       filter: 'grayscale(0.3)',
     },
     '@media': {
-      // Long labels wrap on a phone instead of being clipped. The 44px minimum height is set
-      // per size below: a base-level rule would lose to the size variants' own minHeight.
-      [media.down('md')]: { whiteSpace: 'normal', maxWidth: '100%', lineHeight: '1.25' },
+      // A wrapped label on a phone needs a little more line height. The 44px minimum height is
+      // set per size below: a base-level rule would lose to the size variants' own minHeight.
+      [media.down('md')]: { lineHeight: '1.25' },
       // Touch browsers keep :hover after a tap; do not leave the button lifted.
       '(hover: none)': { selectors: { '&:hover:not(:disabled)': { transform: 'none' } } },
       '(prefers-reduced-motion: reduce)': {

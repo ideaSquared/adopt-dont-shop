@@ -19,9 +19,20 @@ describe('Button phone sizing', () => {
     expect(source).not.toMatch(/max-width: 768px/);
   });
 
-  it('lets long labels wrap inside the available width on narrow screens', () => {
-    expect(source).toMatch(
-      /media\.down\('md'\)\]:\s*\{\s*whiteSpace:\s*'normal',\s*maxWidth:\s*'100%'/
-    );
+  it('lets long labels wrap inside the available width at every screen size', () => {
+    const base =
+      source.match(/export const button = recipe\(\{\s*base: \{[\s\S]*?\n {4}'@media'/)?.[0] ?? '';
+    expect(base).toMatch(/whiteSpace:\s*'normal'/);
+    expect(base).toMatch(/maxWidth:\s*'100%'/);
+    expect(source).not.toMatch(/nowrap/);
+  });
+
+  it('does not pin a button to its single-line width, so a long label can shrink and wrap', () => {
+    expect(source).not.toMatch(/flexShrink:\s*0,\s*\n\s*textDecoration/);
+    expect(source.match(/flexShrink/g)).toHaveLength(1); // the icon container only
+  });
+
+  it('only tightens the line height on narrow screens', () => {
+    expect(source).toMatch(/media\.down\('md'\)\]:\s*\{\s*lineHeight:\s*'1\.25'\s*\}/);
   });
 });
