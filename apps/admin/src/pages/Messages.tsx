@@ -340,6 +340,7 @@ const Messages: React.FC = () => {
               aria-label='View chat'
             >
               <Eye size='1em' aria-hidden />
+              <span className={styles.actionLabel}>View</span>
             </Button>
             {canManageChats && (
               <>
@@ -351,6 +352,7 @@ const Messages: React.FC = () => {
                   aria-label='Archive chat'
                 >
                   <Flag size='1em' aria-hidden />
+                  <span className={styles.actionLabel}>Archive</span>
                 </Button>
                 <Button
                   variant='outline'
@@ -360,6 +362,7 @@ const Messages: React.FC = () => {
                   aria-label='Delete chat'
                 >
                   <Trash size='1em' aria-hidden />
+                  <span className={styles.actionLabel}>Delete</span>
                 </Button>
               </>
             )}
