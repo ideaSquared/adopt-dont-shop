@@ -45,6 +45,8 @@ export const button = recipe({
     },
     '@media': {
       '(max-width: 768px)': { minHeight: vars.spacing['5'] },
+      // Touch browsers keep :hover after a tap; do not leave the button lifted.
+      '(hover: none)': { selectors: { '&:hover:not(:disabled)': { transform: 'none' } } },
       '(prefers-reduced-motion: reduce)': {
         transition: 'none',
         selectors: { '&::after': { animation: 'none' }, '&::before': { animation: 'none' } },
