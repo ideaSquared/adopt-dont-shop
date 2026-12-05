@@ -31,7 +31,7 @@ export default mergeConfig(
         ),
         '@adopt-dont-shop/lib.components/theme': path.resolve(
           __dirname,
-          '../lib.components/src/styles/theme.css.ts'
+          '../lib.components/src/theme.ts'
         ),
         '@adopt-dont-shop/lib.components': path.resolve(
           __dirname,

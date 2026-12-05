@@ -69,11 +69,11 @@ const PROVIDERS: ReadonlyArray<{ id: SocialProvider; label: string; Icon: React.
 /**
  * Social sign-in buttons (Google + Apple).
  *
- * This is a development scaffold: clicking a provider does NOT trigger a real
- * OAuth flow. Instead, the component renders a "dev placeholder" notice. A
- * future change will wire these buttons to real OAuth endpoints once the
+ * Without `onProviderSelected` this is a development scaffold: clicking a
+ * provider does NOT trigger a real OAuth flow, so the whole block renders
+ * nothing outside development builds. Pass `onProviderSelected` once the
  * backend supports provider redirect/callback and account linking by verified
- * email.
+ * email, and the block renders everywhere.
  */
 export const SocialSignInButtons: React.FC<SocialSignInButtonsProps> = ({
   actionLabel = 'Sign in',
@@ -81,6 +81,11 @@ export const SocialSignInButtons: React.FC<SocialSignInButtonsProps> = ({
   showDivider = true,
 }) => {
   const [stubMessage, setStubMessage] = useState<string | null>(null);
+  const isStub = !onProviderSelected;
+
+  if (isStub && !import.meta.env?.DEV) {
+    return null;
+  }
 
   const handleClick = (provider: SocialProvider) => {
     if (onProviderSelected) {
@@ -103,7 +108,7 @@ export const SocialSignInButtons: React.FC<SocialSignInButtonsProps> = ({
             className={styles.providerButton}
             onClick={() => handleClick(id)}
             data-provider={id}
-            aria-label={`${actionLabel} with ${label} (dev stub)`}
+            aria-label={isStub ? `${actionLabel} with ${label} (dev stub)` : undefined}
           >
             <Icon />
             <span>
@@ -117,7 +122,9 @@ export const SocialSignInButtons: React.FC<SocialSignInButtonsProps> = ({
           {stubMessage}
         </Alert>
       )}
-      <p className={styles.devNotice}>Dev placeholder — real OAuth flow not yet implemented.</p>
+      {isStub && (
+        <p className={styles.devNotice}>Dev placeholder — real OAuth flow not yet implemented.</p>
+      )}
       {showDivider && <div className={styles.divider}>or continue with email</div>}
     </div>
   );

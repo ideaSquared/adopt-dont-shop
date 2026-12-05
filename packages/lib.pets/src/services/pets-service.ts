@@ -3,6 +3,7 @@ import { ApiService, ApiResponse } from '@adopt-dont-shop/lib.api';
 import { Pet, PetSearchFilters, PaginatedResponse, PetsServiceConfig } from '../types';
 import { PetSchema } from '../schemas';
 import { PETS_ENDPOINTS } from '../constants/endpoints';
+import { PET_UNAVAILABLE_MESSAGE } from '../constants/messages';
 import { clientLocationOptions } from '../client-location';
 
 const camelToSnake = (key: string): string => key.replace(/([A-Z])/g, (m) => `_${m.toLowerCase()}`);
@@ -205,7 +206,7 @@ export class PetsService {
       if (response.success && response.data) {
         return normalisePet(response.data);
       } else {
-        throw new Error('Invalid API response structure');
+        throw new Error(PET_UNAVAILABLE_MESSAGE);
       }
     } catch (error) {
       if (this.config.debug) {
