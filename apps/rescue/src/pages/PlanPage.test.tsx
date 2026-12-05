@@ -114,6 +114,20 @@ describe('PlanPage', () => {
     expect(await screen.findByText(/cannot change your plan here yet/i)).toBeInTheDocument();
   });
 
+  it('offers a way to get in touch about the plan that is not available online yet', async () => {
+    rescueOn('free');
+    const user = userEvent.setup();
+    renderWithProviders(<PlanPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Upgrade to Growth' }));
+
+    const link = await screen.findByRole('link', { name: 'Interested? Contact us' });
+    expect(link).toHaveAttribute(
+      'href',
+      'mailto:privacy@adoptdontshop.app?subject=Interested%20in%20the%20Growth%20plan'
+    );
+  });
+
   it('offers no upgrade on the top plan', async () => {
     rescueOn('professional');
     renderWithProviders(<PlanPage />);

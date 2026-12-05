@@ -35,6 +35,10 @@ const UsageRow: React.FC<UsageRowProps> = ({ label, used, limit }) => (
   </li>
 );
 
+// The general-enquiries address the client app's Contact page gives; the rescue
+// app has no contact page of its own.
+const CONTACT_EMAIL = 'privacy@adoptdontshop.app';
+
 const UpgradeAction: React.FC<{ plan: RescuePlan }> = ({ plan }) => {
   const [asked, setAsked] = useState(false);
   const upgradeTo = nextPlanUp(plan);
@@ -49,7 +53,12 @@ const UpgradeAction: React.FC<{ plan: RescuePlan }> = ({ plan }) => {
       <div role="status">
         {asked && (
           <Alert variant="info" title="Online upgrades are coming soon">
-            You cannot change your plan here yet. We are working on it.
+            You cannot change your plan here yet. We are working on it.{' '}
+            <a
+              href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Interested in the ${PLAN_NAMES[upgradeTo]} plan`)}`}
+            >
+              Interested? Contact us
+            </a>
           </Alert>
         )}
       </div>
