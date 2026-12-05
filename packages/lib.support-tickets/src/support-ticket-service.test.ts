@@ -114,6 +114,27 @@ describe('SupportTicketService', () => {
       expectTicket(ticket);
     });
 
+    it('keeps the assignee name the API sends next to the assignee id', async () => {
+      mockApi.get.mockResolvedValue({
+        data: { ...baseTicket, assignedTo: 'user-7', assignedToName: 'Priya Shah' },
+      });
+
+      const ticket = await service.getTicketById('ticket_1700000000_abc');
+
+      expect(ticket.assignedTo).toBe('user-7');
+      expect(ticket.assignedToName).toBe('Priya Shah');
+    });
+
+    it('accepts a null assignee name', async () => {
+      mockApi.get.mockResolvedValue({
+        data: { ...baseTicket, assignedTo: 'user-7', assignedToName: null },
+      });
+
+      const ticket = await service.getTicketById('ticket_1700000000_abc');
+
+      expect(ticket.assignedToName).toBeNull();
+    });
+
     it('rejects when ticket data is missing required fields', async () => {
       mockApi.get.mockResolvedValue({ data: { ticketId: 'x' } });
 

@@ -186,8 +186,15 @@ const Support: React.FC = () => {
     const updatedTicket = await addResponse(selectedTicket.ticketId, { content, isInternal });
 
     // Create a new object reference to force React to re-render
-    // This is necessary because the modal might not detect the change otherwise
-    setSelectedTicket({ ...updatedTicket, responses: [...(updatedTicket.responses || [])] });
+    // This is necessary because the modal might not detect the change otherwise.
+    // The reply response does not carry the assignee's name, so keep the one
+    // already loaded rather than showing "Unknown staff member" until the
+    // refetch below returns.
+    setSelectedTicket({
+      ...updatedTicket,
+      assignedToName: updatedTicket.assignedToName ?? selectedTicket.assignedToName,
+      responses: [...(updatedTicket.responses || [])],
+    });
 
     // Refresh the tickets list in the background
     await refetch();
