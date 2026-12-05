@@ -19,7 +19,7 @@ const STATUS_OPTIONS: { value: InlineStatus; label: string }[] = [
   { value: 'pending', label: 'Pending' },
   { value: 'adopted', label: 'Adopted' },
   { value: 'medical_hold', label: 'Medical Hold' },
-  { value: 'behavioral_hold', label: 'Behavioral Hold' },
+  { value: 'behavioral_hold', label: 'Behavioural Hold' },
 ];
 
 const toInlineStatus = (value: string | string[]): InlineStatus => {

@@ -172,7 +172,7 @@ const StaffManagement: React.FC = () => {
 
     const confirmed = await confirm({
       title: 'Remove staff member?',
-      message: `Are you sure you want to remove ${staffMember.firstName} ${staffMember.lastName} from your staff?`,
+      message: `Are you sure you want to remove ${staffMember.firstName} ${staffMember.lastName} from your staff? They will lose access to the rescue straight away. You can invite them again later.`,
       confirmText: 'Remove',
       cancelText: 'Cancel',
       variant: 'danger',

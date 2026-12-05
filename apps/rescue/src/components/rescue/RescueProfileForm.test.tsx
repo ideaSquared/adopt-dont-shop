@@ -227,3 +227,23 @@ describe('RescueProfileForm', () => {
     expect(onSave.mock.calls[0][0].address.country).toBe('IE');
   });
 });
+
+describe('RescueProfileForm reset', () => {
+  it('asks before throwing away edits, and keeps them if the user goes back', async () => {
+    renderWithProviders(<RescueProfileForm rescue={buildRescue()} onSave={vi.fn()} />);
+    const name = screen.getByLabelText(/rescue name/i);
+    fireEvent.change(name, { target: { value: 'Changed Name' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+
+    expect(await screen.findByText('Discard your changes?')).toBeInTheDocument();
+    expect(name).toHaveValue('Changed Name');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(name).toHaveValue('Changed Name');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(name).toHaveValue('Happy Tails');
+  });
+});
