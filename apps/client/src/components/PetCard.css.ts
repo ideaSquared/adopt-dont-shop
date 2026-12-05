@@ -170,4 +170,6 @@ globalStyle(`${distanceBadge} svg`, {
 
 export const actionButton = style({
   flex: 1,
+  // 44px tap target (the small Button is 32px tall).
+  minHeight: vars.size.touchTarget,
 });

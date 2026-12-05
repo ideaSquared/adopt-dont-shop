@@ -29,6 +29,9 @@ export const logo = style({
 });
 
 export const switchLink = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
   // ADS-1326: primaryHover (#E11D48) measures ~4.7:1 on white but only
   // ~4.43:1 on the `normal` theme's warm-cream body — axe-core's smoke gate
   // caught it failing AA there. primaryActive (#BE123C) clears 4.5:1 with a
