@@ -137,7 +137,7 @@ _Status: Shipped._
 
 ### Mobile / PWA
 
-- Mobile-first responsive design
+- Responsive design, with a mobile-specific Communication view. Most styles are still desktop-first `max-width` rules; phone layouts are being brought up to the rules in `docs/ACCESSIBILITY.md` (Mobile and small screens)
 - Mobile-specific Communication view
 - **PWA enabled** via `vite-plugin-pwa`:
   - `registerType: 'autoUpdate'`

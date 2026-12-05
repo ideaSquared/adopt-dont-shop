@@ -6,7 +6,7 @@
  * rather than raw percentages — and that it never displays nonsensical values
  * like "7000% match" caused by an erroneous *100 multiplier.
  *
- * Also covers the logged-out funnel teaser ("See Your Match") which replaces
+ * Also covers the logged-out funnel teaser ("Sign up to see your match") which replaces
  * tier badges for anonymous users and routes to /register on click.
  */
 
@@ -86,26 +86,26 @@ describe('SwipeCard match tier display (authenticated)', () => {
     expect(screen.queryByText(/match/i)).toBeNull();
   });
 
-  it('shows "Great Match" for scores in the 70–89 range', () => {
+  it('shows "Good fit for you" for scores in the 70–89 range', () => {
     renderCard({ compatibilityScore: 75 });
-    expect(screen.getByText('Great Match')).toBeInTheDocument();
-    expect(screen.queryByText('Pawfect Match')).toBeNull();
+    expect(screen.getByText('Good fit for you')).toBeInTheDocument();
+    expect(screen.queryByText('Excellent fit for you')).toBeNull();
   });
 
-  it('shows "Great Match" at the lower 70 boundary', () => {
+  it('shows "Good fit for you" at the lower 70 boundary', () => {
     renderCard({ compatibilityScore: 70 });
-    expect(screen.getByText('Great Match')).toBeInTheDocument();
+    expect(screen.getByText('Good fit for you')).toBeInTheDocument();
   });
 
-  it('shows "Pawfect Match" for scores 90 and above', () => {
+  it('shows "Excellent fit for you" for scores 90 and above', () => {
     renderCard({ compatibilityScore: 92 });
-    expect(screen.getByText('Pawfect Match')).toBeInTheDocument();
-    expect(screen.queryByText('Great Match')).toBeNull();
+    expect(screen.getByText('Excellent fit for you')).toBeInTheDocument();
+    expect(screen.queryByText('Good fit for you')).toBeNull();
   });
 
-  it('upgrades to "Pawfect Match" exactly at the 90 boundary', () => {
+  it('upgrades to "Excellent fit for you" exactly at the 90 boundary', () => {
     renderCard({ compatibilityScore: 90 });
-    expect(screen.getByText('Pawfect Match')).toBeInTheDocument();
+    expect(screen.getByText('Excellent fit for you')).toBeInTheDocument();
   });
 
   it('does not surface raw percentages on the card', () => {
@@ -120,7 +120,7 @@ describe('SwipeCard funnel teaser (anonymous)', () => {
     mockIsAuthenticated = false;
   });
 
-  it('shows the locked "See Your Match" teaser on every card', () => {
+  it('shows the locked "Sign up to see your match" teaser on every card', () => {
     renderCard({ compatibilityScore: 50 });
     expect(screen.getByRole('button', { name: /sign up to see your match/i })).toBeInTheDocument();
   });
@@ -133,8 +133,8 @@ describe('SwipeCard funnel teaser (anonymous)', () => {
   it('replaces tier badges with the teaser regardless of score', () => {
     renderCard({ compatibilityScore: 95 });
     expect(screen.getByRole('button', { name: /sign up to see your match/i })).toBeInTheDocument();
-    expect(screen.queryByText('Pawfect Match')).toBeNull();
-    expect(screen.queryByText('Great Match')).toBeNull();
+    expect(screen.queryByText('Excellent fit for you')).toBeNull();
+    expect(screen.queryByText('Good fit for you')).toBeNull();
   });
 
   it('routes to the signup page when the teaser is clicked', () => {

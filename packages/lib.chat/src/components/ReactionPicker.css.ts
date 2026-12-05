@@ -7,11 +7,14 @@ export const pickerTrigger = style({
   justifyContent: 'center',
   width: '28px',
   height: '28px',
+  flexShrink: 0,
   borderRadius: '50%',
   border: 'none',
   background: 'transparent',
   cursor: 'pointer',
   fontSize: '1rem',
+  // Hover-capable pointers reveal the trigger on hover or keyboard focus; on
+  // touch screens there is no hover, so it is always shown at a 44px target.
   opacity: '0',
   transition: 'opacity 0.15s ease, background 0.15s ease',
   color: vars.text.secondary,
@@ -19,6 +22,19 @@ export const pickerTrigger = style({
     '&:hover': {
       background: vars.background.surface,
       opacity: '1',
+    },
+    '&:focus-visible': {
+      background: vars.background.surface,
+      opacity: '1',
+    },
+  },
+  '@media': {
+    '(hover: none)': {
+      opacity: '0.7',
+    },
+    '(pointer: coarse)': {
+      width: vars.size.touchTarget,
+      height: vars.size.touchTarget,
     },
   },
 });

@@ -156,7 +156,7 @@ describe('DiscoveryPage – anonymous first-like modal image', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("It's a Match!")).toBeInTheDocument();
+      expect(screen.getByText(/You liked/)).toBeInTheDocument();
     });
     expect(screen.queryByAltText('Biscuit')).toBeNull();
   });
@@ -178,7 +178,7 @@ describe('DiscoveryPage – anonymous first-like modal image', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("It's a Match!")).toBeInTheDocument();
+      expect(screen.getByText(/You liked/)).toBeInTheDocument();
     });
     expect(screen.getByAltText('Biscuit')).toHaveAttribute(
       'src',
