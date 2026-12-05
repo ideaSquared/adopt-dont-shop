@@ -5,6 +5,7 @@ import { PieChart } from '../charts/PieChart';
 import { AreaChart } from '../charts/AreaChart';
 import { MetricCard } from '../charts/MetricCard';
 import { DataTable } from '../charts/DataTable';
+import * as styles from './ReportRenderer.css';
 
 /**
  * ADS-105: Renders a saved report configuration + executed data.
@@ -76,6 +77,12 @@ const numericValue = (value: unknown, key: string): number => {
   return 0;
 };
 
+// React's CSSProperties has no index signature for custom properties, so merge them in.
+const withCssVars = (
+  base: React.CSSProperties,
+  cssVars: Record<`--${string}`, string | number>
+): React.CSSProperties => Object.assign({}, base, cssVars);
+
 export const ReportRenderer: React.FC<ReportRendererProps> = ({
   config,
   data,
@@ -84,17 +91,16 @@ export const ReportRenderer: React.FC<ReportRendererProps> = ({
   onDrilldown,
 }) => {
   const gridStyle = useMemo<React.CSSProperties>(
-    () => ({
-      display: 'grid',
-      gridTemplateColumns: `repeat(${config.layout.columns}, minmax(0, 1fr))`,
-      gap: `${config.layout.rowGap ?? 16}px`,
-      width: '100%',
-    }),
+    () =>
+      withCssVars(
+        { gap: `${config.layout.rowGap ?? 16}px` },
+        { '--report-columns': config.layout.columns }
+      ),
     [config.layout]
   );
 
   return (
-    <div style={gridStyle} data-testid='report-renderer'>
+    <div className={styles.grid} style={gridStyle} data-testid='report-renderer'>
       {config.widgets.map(widget => {
         const widgetData = data[widget.id];
         const onClick =
@@ -102,12 +108,12 @@ export const ReportRenderer: React.FC<ReportRendererProps> = ({
             ? () => onDrilldown(widget, widget.drilldown!.dimension)
             : undefined;
         const span = Math.min(widget.position.w, config.layout.columns);
-        const cellStyle: React.CSSProperties = {
-          gridColumn: `span ${span}`,
-          minHeight: `${(widget.position.h ?? 1) * 110}px`,
-        };
+        const cellStyle = withCssVars(
+          { minHeight: `${(widget.position.h ?? 1) * 110}px` },
+          { '--report-span': span }
+        );
         return (
-          <div key={widget.id} style={cellStyle}>
+          <div key={widget.id} className={styles.cell} style={cellStyle}>
             {renderWidget(widget, widgetData, { isLoading, error, onClick })}
           </div>
         );
