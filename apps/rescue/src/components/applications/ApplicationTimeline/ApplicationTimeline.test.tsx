@@ -104,6 +104,34 @@ describe('ApplicationTimeline — display', () => {
     expect(screen.queryByText(/"scheduledAt"/)).not.toBeInTheDocument();
   });
 
+  it('writes nested details as readable text instead of raw JSON', () => {
+    render(
+      <ApplicationTimeline
+        {...defaultProps}
+        timeline={[
+          {
+            ...sampleEvent,
+            data: {
+              visit: { date: 'Tuesday', visitorNames: ['Jane', 'Sam'] },
+              followUpRequired: true,
+              homeChecked: false,
+              previousNotes: null,
+              attempts: 2,
+            },
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByText('Date: Tuesday; Visitor names: Jane, Sam')).toBeInTheDocument();
+    expect(screen.getByText('Follow up required:')).toBeInTheDocument();
+    expect(screen.getByText('Yes')).toBeInTheDocument();
+    expect(screen.getByText('No')).toBeInTheDocument();
+    expect(screen.getByText('None')).toBeInTheDocument();
+    expect(screen.getByText('2')).toBeInTheDocument();
+    expect(screen.queryByText(/[{}[\]"]/)).not.toBeInTheDocument();
+  });
+
   it('shows a timeline error when timelineError is set', () => {
     render(<ApplicationTimeline {...defaultProps} timeline={[]} timelineError="DB unreachable" />);
     expect(screen.getByRole('alert')).toHaveTextContent(/failed to load timeline events/i);

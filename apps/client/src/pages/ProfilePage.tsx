@@ -255,6 +255,9 @@ export const ProfilePage: React.FC = () => {
             />
           ) : (
             <>
+              <div className={styles.sectionGap}>
+                <Button onClick={() => setIsEditingProfile(true)}>Edit Profile</Button>
+              </div>
               <div className={styles.profileInfo}>
                 <div className={styles.infoItem}>
                   <span className={styles.infoLabel}>Name</span>
@@ -301,9 +304,6 @@ export const ProfilePage: React.FC = () => {
                     <span className={styles.infoValue}>{user.bio}</span>
                   </div>
                 )}
-              </div>
-              <div className={styles.sectionTopGap}>
-                <Button onClick={() => setIsEditingProfile(true)}>Edit Profile</Button>
               </div>
               {user.userType === 'adopter' && <AdopterProfileSummary />}
             </>

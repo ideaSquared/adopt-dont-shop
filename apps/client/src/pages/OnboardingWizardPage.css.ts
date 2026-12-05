@@ -83,16 +83,20 @@ export const chip = style({
   userSelect: 'none',
   transition: `background ${vars.transitions.fast}, border-color ${vars.transitions.fast}, color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
   selectors: {
-    '&:hover': {
-      borderColor: vars.colors.primary,
-      transform: 'translateY(-1px)',
-    },
     '&:focus-within': {
       outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
       outlineOffset: vars.border.focusOffset,
     },
   },
   '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          borderColor: vars.colors.primary,
+          transform: 'translateY(-1px)',
+        },
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },
   },
 });
@@ -145,16 +149,20 @@ export const tile = style({
   textAlign: 'center',
   transition: `background ${vars.transitions.fast}, border-color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
   selectors: {
-    '&:hover': {
-      borderColor: vars.colors.primary,
-      transform: 'translateY(-1px)',
-    },
     '&:focus-within': {
       outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
       outlineOffset: vars.border.focusOffset,
     },
   },
   '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          borderColor: vars.colors.primary,
+          transform: 'translateY(-1px)',
+        },
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },
   },
 });

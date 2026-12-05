@@ -43,6 +43,7 @@ export const headerLabel = style({
 });
 
 export const dismissButton = style({
+  '@media': { '(hover: hover)': { ':hover': { color: vars.text.primary } } },
   background: 'transparent',
   border: 'none',
   fontSize: vars.typography.size.xl,
@@ -50,7 +51,6 @@ export const dismissButton = style({
   cursor: 'pointer',
   padding: `0 ${vars.spacing['1']}`,
   lineHeight: vars.typography.lineHeight.none,
-  ':hover': { color: vars.text.primary },
 });
 
 export const segments = style({
@@ -81,7 +81,10 @@ export const segmentDone = style({
   ...segmentBase,
   background: vars.colors.primaryBgSubtle,
   color: vars.colors.primaryTextEmphasis,
-  ':hover': { background: vars.colors.primaryBorderSubtle },
+  '@media': {
+    ...segmentBase['@media'],
+    '(hover: hover)': { ':hover': { background: vars.colors.primaryBorderSubtle } },
+  },
 });
 
 export const segmentTodo = style({
@@ -89,7 +92,10 @@ export const segmentTodo = style({
   background: vars.background.muted,
   color: vars.text.primary,
   border: `${vars.border.width.thin} dashed ${vars.border.color.strong}`,
-  ':hover': { background: vars.background.surface },
+  '@media': {
+    ...segmentBase['@media'],
+    '(hover: hover)': { ':hover': { background: vars.background.surface } },
+  },
 });
 
 export const segmentLabel = style({
