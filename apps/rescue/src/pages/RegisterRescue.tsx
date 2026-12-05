@@ -63,6 +63,27 @@ const initialFormData: FormData = {
 
 type FieldErrors = Partial<Record<keyof FormData, string>>;
 
+// What each field is, in the words browsers and password managers use to fill it in.
+const AUTOCOMPLETE: Partial<Record<keyof FormData, string>> = {
+  firstName: 'given-name',
+  lastName: 'family-name',
+  email: 'email',
+  password: 'new-password',
+  confirmPassword: 'new-password',
+  name: 'organization',
+  rescueEmail: 'email',
+  phone: 'tel',
+  address: 'street-address',
+  city: 'address-level2',
+  county: 'address-level1',
+  postcode: 'postal-code',
+  country: 'country',
+};
+
+// Shown under the password field up front, mirroring what validateStep checks.
+const PASSWORD_RULE =
+  'At least 8 characters, with a lowercase letter, an uppercase letter, a digit and a special character.';
+
 // The fields validateStep insists on; everything else is optional.
 const REQUIRED_FIELDS: ReadonlySet<keyof FormData> = new Set([
   'firstName',
@@ -201,12 +222,14 @@ const RegisterRescue = () => {
     field: keyof FormData,
     labelText: string,
     type = 'text',
-    placeholder = ''
+    placeholder = '',
+    description?: string
   ) => (
     <FormField
       label={labelText}
       htmlFor={field}
       required={REQUIRED_FIELDS.has(field)}
+      description={description}
       error={errors[field]}
       className={styles.field}
     >
@@ -214,6 +237,7 @@ const RegisterRescue = () => {
         id={field}
         name={field}
         type={type}
+        autoComplete={AUTOCOMPLETE[field]}
         required={REQUIRED_FIELDS.has(field)}
         placeholder={placeholder}
         value={formData[field]}
@@ -292,7 +316,7 @@ const RegisterRescue = () => {
                 {renderField('lastName', 'Last Name')}
               </div>
               {renderField('email', 'Email', 'email', 'you@example.com')}
-              {renderField('password', 'Password', 'password')}
+              {renderField('password', 'Password', 'password', '', PASSWORD_RULE)}
               {renderField('confirmPassword', 'Confirm Password', 'password')}
             </div>
           </>
@@ -326,7 +350,7 @@ const RegisterRescue = () => {
               </div>
               <div className={styles.fieldRow}>
                 {renderField('postcode', 'Postcode', 'text', 'SW1A 1AA')}
-                {renderField('country', 'Country Code', 'text', 'GB')}
+                {renderField('country', 'Country (2-letter code, e.g. GB)', 'text', 'GB')}
               </div>
             </div>
           </>
