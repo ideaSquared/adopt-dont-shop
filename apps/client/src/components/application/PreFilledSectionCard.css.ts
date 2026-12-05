@@ -11,6 +11,13 @@ export const card = style({
 });
 
 export const header = style({
+  '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.background.surface,
+      },
+    },
+  },
   display: 'flex',
   alignItems: 'center',
   gap: vars.spacing['3'],
@@ -21,9 +28,6 @@ export const header = style({
   cursor: 'pointer',
   textAlign: 'left',
   color: vars.text.primary,
-  ':hover': {
-    background: vars.background.surface,
-  },
 });
 
 export const iconWrap = style({

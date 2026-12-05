@@ -38,11 +38,13 @@ export const primaryButton = style({
   gap: vars.spacing['2'],
   transition: `transform ${vars.transitions.base}, box-shadow ${vars.transitions.base}`,
   boxShadow: vars.shadows.base,
-  ':hover': {
-    transform: 'translateY(-2px)',
-    boxShadow: vars.shadows.lg,
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        transform: 'translateY(-2px)',
+        boxShadow: vars.shadows.lg,
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
@@ -61,12 +63,14 @@ export const secondaryButton = style({
   justifyContent: 'center',
   gap: vars.spacing['2'],
   transition: `background-color ${vars.transitions.base}, color ${vars.transitions.base}, transform ${vars.transitions.base}`,
-  ':hover': {
-    background: vars.colors.primary,
-    color: vars.text.inverse,
-    transform: 'translateY(-2px)',
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.colors.primary,
+        color: vars.text.inverse,
+        transform: 'translateY(-2px)',
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });

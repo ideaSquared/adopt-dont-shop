@@ -19,15 +19,14 @@ import { useHasPermission } from '@adopt-dont-shop/lib.auth';
 import { APPLICATIONS_PROCESS } from '@adopt-dont-shop/lib.permissions';
 import { useStaff } from '../../hooks/useStaff';
 import { useActiveFosterPlacement } from './useActiveFosterPlacement';
-import StageTransitionModal from './StageTransitionModal';
+import StageTransitionPanel from './StageTransitionPanel';
 import { ApplicationStage, STAGE_CONFIG, StageAction } from '../../types/applicationStages';
 import { VisitSchedulingContainer } from './VisitScheduling/VisitSchedulingContainer';
 import { ReferenceChecksContainer } from './ReferenceChecks/ReferenceChecksContainer';
 import { ApplicationTimelineContainer } from './ApplicationTimeline/ApplicationTimelineContainer';
 import { ApplicationDetails } from './ApplicationDetails/ApplicationDetails';
 import { extractReferences } from './extractReferences';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
-import { useIsPhone } from '../../hooks/useIsPhone';
+import { useIsPhone, vars } from '@adopt-dont-shop/lib.components/theme';
 import * as styles from './ApplicationReview.css';
 import type { ApplicationReviewProps } from './applicationReviewTypes';
 
@@ -70,6 +69,7 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const isPhone = useIsPhone();
   const statusPanelRef = useRef<HTMLDivElement>(null);
+  const stagePanelRef = useRef<HTMLDivElement>(null);
   const [showStageTransition, setShowStageTransition] = useState(false);
   const reviewPermission = useHasPermission(APPLICATIONS_PROCESS);
   const canTransitionStage = reviewPermission.allowed && !reviewPermission.isLoading;
@@ -195,6 +195,12 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
     }
   }, [showStatusUpdate, isPhone]);
 
+  useEffect(() => {
+    if (showStageTransition && isPhone) {
+      stagePanelRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    }
+  }, [showStageTransition, isPhone]);
+
   const handleStageTransition = async (action: StageAction, notes?: string) => {
     try {
       await onStageTransition(action, notes);
@@ -257,7 +263,7 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
         fullScreenOnPhones
         footer={isPhone ? <div className={styles.phoneActions}>{actionButtons}</div> : undefined}
         showCloseButton={false}
-        closeOnEscape={!showStageTransition && !confirmProps.isOpen}
+        closeOnEscape={!confirmProps.isOpen}
       >
         <div className={styles.header}>
           <div className={styles.headerContent}>
@@ -364,6 +370,16 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
           </div>
         )}
 
+        {showStageTransition && (
+          <div ref={stagePanelRef}>
+            <StageTransitionPanel
+              currentStage={getCurrentStage()}
+              onClose={() => setShowStageTransition(false)}
+              onTransition={handleStageTransition}
+            />
+          </div>
+        )}
+
         <Tabs
           className={styles.content}
           aria-label="Application sections"
@@ -416,14 +432,6 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
           ]}
         />
       </Modal>
-
-      {showStageTransition && (
-        <StageTransitionModal
-          currentStage={getCurrentStage()}
-          onClose={() => setShowStageTransition(false)}
-          onTransition={handleStageTransition}
-        />
-      )}
 
       <ConfirmDialog {...confirmProps} data-testid="reject-confirm-dialog" />
     </>

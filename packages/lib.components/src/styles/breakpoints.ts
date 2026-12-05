@@ -7,8 +7,8 @@
 //   '@media': { [media.down('md')]: { flexDirection: 'column' } }
 //
 // Both `up` and `down` are inclusive of the breakpoint width, so `up('md')` and
-// `down('md')` both match at exactly 768px. Pick one direction per component
-// (mobile-first with `up`, or desktop-first with `down`) rather than pairing them.
+// `down('md')` both match at exactly 768px. Do not use both for the same property of the same
+// element. New and touched styles are mobile-first (`up`); see DESIGN_TOKENS.md.
 
 export const breakpoints = {
   xs: '480px',

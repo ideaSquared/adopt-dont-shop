@@ -138,3 +138,35 @@ describe('LoginForm async error announcement [C2-7]', () => {
     expect(alert).toHaveAttribute('aria-live', 'assertive');
   });
 });
+
+describe('LoginForm submit button', () => {
+  it('stays enabled while the fields are empty, so the form can say what is missing', () => {
+    renderLoginForm();
+
+    expect(screen.getByRole('button', { name: /sign in/i })).toBeEnabled();
+  });
+
+  it('shows an error under each empty field on submit and does not try to log in', async () => {
+    const user = userEvent.setup();
+    const login = vi.fn();
+    renderLoginForm(buildAuthValue({ login }));
+
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    expect(login).not.toHaveBeenCalled();
+    expect(screen.getByPlaceholderText(/enter your email/i)).toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
+    expect(screen.getByPlaceholderText(/enter your password/i)).toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
+  });
+
+  it('is disabled while a sign-in is in progress', () => {
+    renderLoginForm(buildAuthValue({ isLoading: true }));
+
+    expect(screen.getByRole('button', { name: /signing in/i })).toBeDisabled();
+  });
+});

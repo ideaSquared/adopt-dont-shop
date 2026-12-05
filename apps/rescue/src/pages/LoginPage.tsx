@@ -21,19 +21,22 @@ const LoginPage = () => {
         </div>
       }
     >
-      <LoginForm
-        onSuccess={handleSuccess}
-        showForgotPassword={true}
-        onForgotPassword={() => navigate('/forgot-password')}
-        helperText={
-          <div className={styles.helperText}>
-            <strong>Rescue staff only.</strong> If you were invited, open the link in your
-            invitation email to set up your account. <br />
-            New rescue? <Link to="/register-rescue">Register your rescue</Link>. <br />
-            Looking to adopt a pet? Use the adopter site. Running the platform? Use the admin site.
-          </div>
-        }
-      />
+      <div className={styles.authLinks}>
+        <LoginForm
+          onSuccess={handleSuccess}
+          showForgotPassword={true}
+          onForgotPassword={() => navigate('/forgot-password')}
+          helperText={
+            <div className={styles.helperText}>
+              <strong>Rescue staff only.</strong> If you were invited, open the link in your
+              invitation email to set up your account. <br />
+              New rescue? <Link to="/register-rescue">Register your rescue</Link>. <br />
+              Looking to adopt a pet? Use the adopter site. Running the platform? Use the admin
+              site.
+            </div>
+          }
+        />
+      </div>
     </AuthLayout>
   );
 };

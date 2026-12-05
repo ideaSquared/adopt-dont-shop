@@ -117,6 +117,13 @@ export const calloutBubble = recipe({
 });
 
 export const closeButton = style({
+  '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        color: vars.text.secondary,
+      },
+    },
+  },
   position: 'absolute',
   top: `calc(-1 * ${vars.spacing['2']})`,
   right: `calc(-1 * ${vars.spacing['2']})`,
@@ -133,9 +140,6 @@ export const closeButton = style({
   alignItems: 'center',
   justifyContent: 'center',
   fontSize: vars.typography.size.sm,
-  ':hover': {
-    color: vars.text.secondary,
-  },
 });
 
 export const floatingButton = style({
@@ -155,11 +159,13 @@ export const floatingButton = style({
   animationTimingFunction: vars.animations.easing.easeInOut,
   animationIterationCount: 'infinite',
   animationDelay: '0s, 1s',
-  ':hover': {
-    transform: 'scale(1.1)',
-    boxShadow: vars.shadows.xl,
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        transform: 'scale(1.1)',
+        boxShadow: vars.shadows.xl,
+      },
+    },
     [media.down('md')]: {
       width: '56px',
       height: '56px',
