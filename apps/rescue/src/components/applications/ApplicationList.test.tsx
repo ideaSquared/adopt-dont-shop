@@ -114,6 +114,19 @@ describe('ApplicationList row action button', () => {
   });
 });
 
+describe('ApplicationList priority badge', () => {
+  it.each([
+    ['low', 'Low'],
+    ['normal', 'Normal'],
+    ['high', 'High'],
+  ])('shows the stored priority %j as the word %j', (priority, label) => {
+    renderList(buildApplication({ priority } as Partial<ApplicationListItem>));
+
+    expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    expect(screen.queryByText(priority)).not.toBeInTheDocument();
+  });
+});
+
 describe('ApplicationList load-state differentiation (UX P0/P1 #5)', () => {
   it('shows the loading spinner and hides the empty/error UI while loading', () => {
     render(

@@ -261,11 +261,27 @@ globalStyle(`${timelineData} strong`, {
   marginBottom: vars.spacing['2'],
 });
 
-globalStyle(`${timelineData} pre`, {
+globalStyle(`${timelineData} dl`, {
+  margin: 0,
+  display: 'grid',
+  gap: vars.spacing['1'],
+});
+
+globalStyle(`${timelineData} dl > div`, {
+  display: 'flex',
+  flexWrap: 'wrap',
+  columnGap: vars.spacing['2'],
+});
+
+globalStyle(`${timelineData} dt`, {
+  color: vars.text.primary,
+  fontWeight: vars.typography.weight.medium,
+});
+
+globalStyle(`${timelineData} dd`, {
   margin: 0,
   color: vars.text.secondary,
-  fontFamily: vars.typography.family.mono,
-  overflowX: 'auto',
+  overflowWrap: 'anywhere',
 });
 
 export const addEventForm = style({

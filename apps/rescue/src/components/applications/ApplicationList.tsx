@@ -18,6 +18,7 @@ import { ApplicationStatus } from '@adopt-dont-shop/lib.applications';
 import ApplicationStats from './ApplicationStats';
 import ApplicationFilters from './ApplicationFilters';
 import * as styles from './ApplicationList.css';
+import { humanise } from '../../utils/humanise';
 
 // Helper functions for progress calculation - Updated for 5-stage workflow
 const getApplicationProgress = (application: ApplicationListItem) => {
@@ -277,7 +278,7 @@ const ApplicationList: React.FC<ApplicationListProps> = ({
         return (
           <StatusBadge
             variant={PRIORITY_VARIANTS[app.priority ?? ''] ?? 'neutral'}
-            label={app.priority ?? ''}
+            label={humanise(app.priority ?? '')}
           />
         );
       },

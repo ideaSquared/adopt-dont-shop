@@ -11,6 +11,7 @@ import type { StatusBadgeVariant } from '@adopt-dont-shop/lib.types';
 import { formatDate } from '@adopt-dont-shop/lib.utils';
 import type { ReferenceCheck } from '../../../types/applications';
 import * as styles from '../ApplicationReview.css';
+import { humanise } from '../../../utils/humanise';
 
 const REFERENCE_STATUS_VARIANTS: Record<string, StatusBadgeVariant> = {
   verified: 'success',
@@ -71,11 +72,11 @@ export const ReferenceChecks: React.FC<ReferenceChecksProps> = ({
               <div className={styles.referenceInfo}>
                 <h4 className={styles.referenceName}>{reference.contactName}</h4>
                 <p className={styles.referenceContact}>{reference.contactInfo}</p>
-                <p className={styles.referenceRelation}>Type: {reference.type}</p>
+                <p className={styles.referenceRelation}>Type: {humanise(reference.type)}</p>
               </div>
               <StatusBadge
                 variant={REFERENCE_STATUS_VARIANTS[currentRefStatus] ?? 'neutral'}
-                label={currentRefStatus}
+                label={humanise(currentRefStatus)}
               />
             </div>
 
