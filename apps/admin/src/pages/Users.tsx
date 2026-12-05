@@ -39,6 +39,7 @@ import {
 } from '../components/modals';
 import { UserDetailPanel, EntityDetailLayout } from '../components/detail';
 import { useNarrowColumns } from '@/hooks/useNarrowColumns';
+import { humanise } from '../utils/humanise';
 import * as styles from './Users.css';
 
 type BulkActionType = 'activate' | 'deactivate' | 'delete';
@@ -67,7 +68,7 @@ const getUserTypeBadgeLabel = (userType: string): string => {
     case 'adopter':
       return 'Adopter';
     default:
-      return userType;
+      return humanise(userType);
   }
 };
 

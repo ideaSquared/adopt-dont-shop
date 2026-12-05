@@ -10,6 +10,7 @@ import { formatDateTime, formatDisplayDate } from '@adopt-dont-shop/lib.utils';
 import { Archive, Calendar, Clock, House, Package, Star, Tag } from 'lucide-react';
 import type { AdminPet } from '@/services/petService';
 import { useEntityActivity } from '../../hooks';
+import { humanise } from '../../utils/humanise';
 import * as styles from './PetDetailPanel.css';
 
 type PetDetailPanelProps = {
@@ -59,7 +60,7 @@ const DetailField: React.FC<{
 const OverviewTab: React.FC<{ pet: AdminPet }> = ({ pet }) => (
   <div className={styles.detailGrid}>
     <DetailField icon={<Tag size='1em' />} label='ID' value={pet.petId} />
-    <DetailField icon={<Package size='1em' />} label='Type' value={pet.type} />
+    <DetailField icon={<Package size='1em' />} label='Type' value={humanise(pet.type)} />
     <DetailField icon={<Package size='1em' />} label='Breed' value={pet.breed} />
     <DetailField icon={<Tag size='1em' />} label='Status' value={pet.status} />
     <DetailField
@@ -139,7 +140,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ pet, onClose }) 
           <div className={styles.headerInfo}>
             <h3 className={styles.headerName}>{pet.name}</h3>
             <p className={styles.headerSubtitle}>
-              {pet.type} &middot; {pet.breed}
+              {humanise(pet.type)} &middot; {pet.breed}
             </p>
           </div>
           <div className={styles.headerBadges}>{getStatusBadge(pet.status, pet.archived)}</div>

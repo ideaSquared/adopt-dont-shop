@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import type { AdminUser, UserType, UserStatus } from '@/types';
 import { useEntityActivity } from '../../hooks';
+import { humanise } from '../../utils/humanise';
 import { ConfirmationModal } from '../modals/UserActionsMenu';
 import * as styles from './UserDetailPanel.css';
 
@@ -40,11 +41,6 @@ type UserDetailPanelProps = {
   onDelete: (userId: string, reason?: string) => Promise<void>;
   onResetPassword: (userId: string) => Promise<void>;
   onMessage: (user: AdminUser) => void;
-};
-
-const humanise = (value: string): string => {
-  const spaced = value.replace(/_/g, ' ');
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 };
 
 const getUserInitials = (

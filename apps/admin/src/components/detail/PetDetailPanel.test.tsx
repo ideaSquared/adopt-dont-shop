@@ -37,4 +37,11 @@ describe('PetDetailPanel', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Unavailable');
   });
+
+  it('shows the pet type as words, not the raw key', () => {
+    render(<PetDetailPanel pet={makePet({ type: 'small_mammal' })} onClose={() => undefined} />);
+
+    expect(screen.getAllByText(/Small mammal/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/small_mammal/)).not.toBeInTheDocument();
+  });
 });
