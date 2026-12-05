@@ -6,9 +6,11 @@
 //
 //   '@media': { [media.down('md')]: { flexDirection: 'column' } }
 //
-// Both `up` and `down` are inclusive of the breakpoint width, so `up('md')` and
-// `down('md')` both match at exactly 768px. Pick one direction per component
-// (mobile-first with `up`, or desktop-first with `down`) rather than pairing them.
+// `down` is inclusive of the breakpoint width (`down('md')` matches at exactly 768px, so an
+// iPad in portrait gets the compact layout). `up` starts just past it (`up('md')` matches from
+// 768.02px), so the two never match at the same width and a component that pairs them has no
+// overlap. Prefer one direction per component (mobile-first with `up`, or desktop-first with
+// `down`) regardless.
 
 export const breakpoints = {
   xs: '480px',
@@ -21,9 +23,12 @@ export const breakpoints = {
 
 export type BreakpointName = keyof typeof breakpoints;
 
+// Just past the breakpoint: 0.02px is the smallest step browsers distinguish from the whole pixel.
+const justPast = (name: BreakpointName): string => `${parseInt(breakpoints[name], 10) + 0.02}px`;
+
 export const media = {
-  /** `screen and (min-width: <breakpoint>)` */
-  up: (name: BreakpointName): string => `screen and (min-width: ${breakpoints[name]})`,
+  /** `screen and (min-width: <breakpoint + 0.02px>)`, strictly wider than `down(<breakpoint>)` */
+  up: (name: BreakpointName): string => `screen and (min-width: ${justPast(name)})`,
   /** `screen and (max-width: <breakpoint>)` */
   down: (name: BreakpointName): string => `screen and (max-width: ${breakpoints[name]})`,
 } as const;

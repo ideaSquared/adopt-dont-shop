@@ -201,7 +201,7 @@ export const header = style({
   display: 'flex',
   '@media': {
     [media.down('md')]: { flexDirection: 'column' }, // screen and (max-width: 768px)
-    [media.up('lg')]: { gap: vars.spacing['5'] }, //     screen and (min-width: 1024px)
+    [media.up('lg')]: { gap: vars.spacing['5'] }, //     screen and (min-width: 1024.02px)
   },
 });
 ```
@@ -215,9 +215,10 @@ export const header = style({
 | `xl`  | `1280px` |
 | `2xl` | `1536px` |
 
-`breakpoints.md` is the raw string (`'768px'`) for building other conditions. Both `up` and
-`down` include the breakpoint width, so pick one direction per component (mobile-first with
-`up`, or desktop-first with `down`) rather than pairing `down('md')` with `up('md')`.
+`breakpoints.md` is the raw string (`'768px'`) for building other conditions. `down('md')`
+includes 768px (`max-width: 768px`) and `up('md')` starts just past it (`min-width: 768.02px`),
+so the two never match at the same width. Still pick one direction per component
+(mobile-first with `up`, or desktop-first with `down`) rather than pairing them.
 Use the scale rather than ad-hoc widths such as 380, 600 or 769 px.
 
 ## Reusable components first
