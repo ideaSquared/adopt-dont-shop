@@ -5,7 +5,8 @@
 # - Staging: automatically on every push to main, or `ship deploy ads staging`. Each run verifies the
 #   commit it deploys: the `target` job starts CI (full E2E suite), Docker (production image smoke
 #   test, image publish), Schema Equivalence and Lib Test Guard on main's head and waits for all four
-#   (scripts/ship-verify.mjs). The concurrency group below keeps one run going and one queued, and a
+#   (scripts/ship-verify.mjs). CI and Docker get the commit live on staging as `base`, so they
+#   verify what merged since the last deploy and skip what that range cannot affect. The concurrency group below keeps one run going and one queued, and a
 #   newer push replaces the queued one, so merges that land during a deploy share the next run: the
 #   heavy checks run once per deploy, not once per merge.
 # - Production: MANUAL ONLY, always. Nothing here may deploy production from a push, a schedule or
@@ -49,6 +50,8 @@ jobs:
       # Start CI, Docker, Schema Equivalence and Lib Test Guard on this commit, and read their runs.
       actions: write
       contents: read
+      # Find the commit live on staging: CI and Docker verify what changed since it.
+      deployments: read
     outputs:
       environment: ${{ steps.verify.outputs.verified == 'true' && (inputs.environment || 'staging') || '' }}
     steps:

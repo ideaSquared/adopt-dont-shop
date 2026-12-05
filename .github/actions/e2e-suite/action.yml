@@ -2,8 +2,9 @@ name: 'E2E Suite (Playwright)'
 description: >-
   Full body of ci.yml's test-e2e job (ADS-953): builds the shared dev image,
   boots the isolated ads-e2e stack (docker-compose.e2e.yml, via
-  scripts/e2e-isolated.mjs), runs the Playwright suite against it, and tears it
-  down. Extracted into a composite action purely to shrink ci.yml; the job
+  scripts/e2e-isolated.mjs), runs the Playwright suite against it. The stack is
+  left up: the runner is thrown away after the job, and tearing it down took up
+  to three minutes. Extracted into a composite action purely to shrink ci.yml; the job
   itself (name, needs, if-gating, env, timeout) stays in ci.yml so its
   status-check identity is unchanged. See that job for the opt-in-on-PRs
   rationale (`run-e2e` label / push to main / workflow_dispatch).
@@ -132,7 +133,8 @@ runs:
     - name: Run Playwright against the isolated stack
       # scripts/e2e-isolated.mjs does the whole lifecycle: fresh secrets, boot
       # (the lib.* packages are built on the host first), wait for health, persona
-      # seed from the host, Playwright, and `down -v` of the ads-e2e project.
+      # seed from the host and Playwright. `--keep` skips its `down -v`: the
+      # runner is discarded after the job.
       # On failure it prints container status plus recent logs and writes the
       # full logs to docker-compose.log for the artifact below.
       #
@@ -154,13 +156,13 @@ runs:
       run: |
         if [ "${{ inputs.mode }}" = "smoke" ]; then
           echo "${{ github.event_name }} on ${{ github.ref }} - running @smoke subset"
-          node scripts/e2e-isolated.mjs
+          node scripts/e2e-isolated.mjs --keep
         elif [ -n "$SHARD_INDEX" ]; then
           echo "${{ github.event_name }} on ${{ github.ref }} - running full suite, shard ${SHARD_INDEX}/${SHARD_TOTAL}"
-          node scripts/e2e-isolated.mjs --full "--shard=${SHARD_INDEX}/${SHARD_TOTAL}" --reporter=list,github,blob
+          node scripts/e2e-isolated.mjs --full --keep "--shard=${SHARD_INDEX}/${SHARD_TOTAL}" --reporter=list,github,blob
         else
           echo "${{ github.event_name }} on ${{ github.ref }} - running full suite"
-          node scripts/e2e-isolated.mjs --full
+          node scripts/e2e-isolated.mjs --full --keep
         fi
 
     # ADS-386: Surface flaky-retry signal so engineers can see which tests
@@ -201,10 +203,3 @@ runs:
         path: e2e/blob-report/
         retention-days: 1
         if-no-files-found: ignore
-
-    - name: Tear down stack
-      # The script tears down after itself; this covers a cancelled or timed
-      # out job. Scoped to the ads-e2e project, idempotent.
-      if: always()
-      shell: bash
-      run: node scripts/e2e-isolated.mjs --down

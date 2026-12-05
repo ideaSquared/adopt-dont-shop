@@ -35,6 +35,11 @@ on:
     # opts the PR into the production smoke test (see prod-image-smoke).
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
+    inputs:
+      base:
+        description: Commit to diff against, so only what changed since it is verified. ship.yml passes the commit live on staging. Empty runs everything.
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -67,10 +72,18 @@ jobs:
       dev-image: ${{ steps.filter.outputs.dev-image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # With a `base` (ship.yml's run before a deploy) the filter diffs
+          # against that commit, which a shallow clone does not have.
+          fetch-depth: ${{ inputs.base && '0' || '1' }}
 
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4.0.3
         id: filter
         with:
+          # ship.yml passes the commit live on staging, so the filters cover
+          # everything merged since the last deploy. Empty on a PR or a manual
+          # run: the action's own default.
+          base: ${{ inputs.base }}
           filters: |
             docker:
               - 'apps/**'
@@ -143,9 +156,10 @@ jobs:
   build-apps:
     name: Build ${{ matrix.app }} Image
     needs: changes
-    # Run when image-affecting paths changed, or on a manual run (an explicit
-    # request to build, which change detection must not skip).
-    if: ${{ needs.changes.outputs.docker == 'true' || github.event_name == 'workflow_dispatch' }}
+    # Run when image-affecting paths changed, or on a manual run without a
+    # `base` (an explicit request to build, which change detection must not
+    # skip). ship.yml's run passes a `base`, so it builds only on a change.
+    if: ${{ needs.changes.outputs.docker == 'true' || (github.event_name == 'workflow_dispatch' && inputs.base == '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -244,7 +258,7 @@ jobs:
   build-services:
     name: Build ${{ matrix.service }} Image
     needs: changes
-    if: ${{ needs.changes.outputs.docker == 'true' || github.event_name == 'workflow_dispatch' }}
+    if: ${{ needs.changes.outputs.docker == 'true' || (github.event_name == 'workflow_dispatch' && inputs.base == '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -530,11 +544,13 @@ jobs:
   #   - PRs labelled `run-smoke`, and manual dispatch.
   # The gate job below reports the required check green when this is skipped.
   #
-  # It boots all 15, but pulls each service image whose inputs did not change
-  # (same content key, scripts/image-keys.mjs) instead of rebuilding it. Any
-  # doubt builds. The "reuse the previous commit's result" step below only ever
-  # applied to a push to main, which no longer runs this workflow, so it always
-  # answers "run the full smoke test" now.
+  # On ship.yml's run, when nothing an image or the smoke test is made from
+  # (the `docker` and `deploy` filters above) changed since the commit live on
+  # staging (`base`), the images would be that commit's, so this reuses its
+  # passing result instead of rebuilding and booting all 15 again
+  # (scripts/smoke-reuse.mjs). Otherwise it still boots all 15, but pulls each
+  # service image whose inputs did not change (same content key,
+  # scripts/image-keys.mjs) instead of rebuilding it. Any doubt builds.
   prod-image-smoke:
     name: Production Image Smoke (boot)
     needs: changes
@@ -562,7 +578,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      - name: Reuse the previous commit's result if no image input changed
+      - name: Reuse the deployed commit's result if no image input changed
         id: reuse
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -570,7 +586,7 @@ jobs:
           REF: ${{ github.ref }}
           IMAGE_CHANGED: ${{ needs.changes.outputs.docker }}
           DEPLOY_CHANGED: ${{ needs.changes.outputs.deploy }}
-          BEFORE: ${{ github.event.before }}
+          BEFORE: ${{ inputs.base }}
         run: node scripts/smoke-reuse.mjs decide
 
       # 15 images plus their build cache don't fit in the runner's default

@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
 
-import { WORKFLOWS, nextStep, runState } from './ship-verify.mjs';
+import { WORKFLOWS, liveSha, nextStep, runState } from './ship-verify.mjs';
 
 const run = (status, conclusion = null, event = 'workflow_dispatch') => ({
   status,
@@ -73,13 +73,36 @@ describe('nextStep', () => {
     });
   });
 
-  it('stops without deploying when a newer commit landed before the checks finished', () => {
+  it('stops without deploying when a newer commit landed before a check could be started', () => {
     expect(step({ 'ci.yml': 'missing' }, { isHead: false })).toEqual({ action: 'superseded' });
-    expect(step({ 'ci.yml': 'running' }, { isHead: false })).toEqual({ action: 'superseded' });
+    expect(step({ 'ci.yml': 'missing' }, { isHead: false, dispatched: ['ci.yml'] })).toEqual({
+      action: 'superseded',
+    });
+  });
+
+  it('keeps verifying a commit whose checks are all running when a newer commit lands', () => {
+    expect(step({ 'ci.yml': 'running' }, { isHead: false })).toEqual({ action: 'wait' });
   });
 
   it('still deploys a fully verified commit that is no longer the head', () => {
     expect(step({}, { isHead: false })).toEqual({ action: 'deploy' });
+  });
+});
+
+describe('liveSha', () => {
+  it('is the newest deployment that succeeded, skipping failed ones and the ones it replaced', () => {
+    expect(
+      liveSha([
+        { sha: 'c', state: 'failure' },
+        { sha: 'b', state: 'success' },
+        { sha: 'a', state: 'inactive' },
+      ])
+    ).toBe('b');
+  });
+
+  it('is undefined when nothing is live', () => {
+    expect(liveSha([])).toBeUndefined();
+    expect(liveSha([{ sha: 'a', state: 'failure' }])).toBeUndefined();
   });
 });
 
@@ -90,6 +113,12 @@ describe('WORKFLOWS', () => {
   it('can each be started by ship.yml', () => {
     WORKFLOWS.forEach(file => {
       expect(workflow(file)).toMatch(/^ {2}workflow_dispatch:/m);
+    });
+  });
+
+  it('can pass the deployed commit to CI and Docker', () => {
+    ['ci.yml', 'docker.yml'].forEach(file => {
+      expect(workflow(file)).toMatch(/^ {2}workflow_dispatch:\n {4}inputs:\n {6}base:/m);
     });
   });
 
