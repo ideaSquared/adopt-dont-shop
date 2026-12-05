@@ -208,6 +208,18 @@ describe('AccountSettings', () => {
     expect(mockSetThemeMode).toHaveBeenCalledWith('dark');
   });
 
+  it('names the default theme "Warm", not "Cosy"', () => {
+    render(<Harness initial='theme' />);
+
+    expect(screen.getAllByRole('radio').map(radio => radio.getAttribute('id'))).toEqual([
+      'account-theme-light',
+      'account-theme-normal',
+      'account-theme-dark',
+    ]);
+    expect(screen.getByRole('radio', { name: 'Warm' })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Cosy' })).not.toBeInTheDocument();
+  });
+
   it('keeps account deletion apart from the everyday settings', () => {
     render(<Harness />);
 

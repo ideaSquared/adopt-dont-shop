@@ -182,7 +182,7 @@ export const TwoFactorSettings: React.FC<TwoFactorSettingsProps> = ({ onStatusCh
           <span className={styles.statusBadge({ enabled: true })}>On</span>
         </div>
         <p className={styles.description}>
-          Two-factor sign-in is on. Each time you sign in, we will also ask for the 6-digit code
+          Extra sign-in security is on. Each time you sign in, we will also ask for the 6-digit code
           from the authenticator app on your phone.
         </p>
         {error && <Alert variant="error">{error}</Alert>}
@@ -191,7 +191,7 @@ export const TwoFactorSettings: React.FC<TwoFactorSettingsProps> = ({ onStatusCh
             Get new backup codes
           </Button>
           <Button variant="secondary" onClick={() => setDisablePhase('confirming')}>
-            Turn off two-factor sign-in
+            Turn off extra sign-in security
           </Button>
         </div>
       </div>
@@ -241,7 +241,7 @@ export const TwoFactorSettings: React.FC<TwoFactorSettingsProps> = ({ onStatusCh
     return (
       <div className={styles.container}>
         <p className={styles.description}>
-          Enter the 6-digit code from your authenticator app to turn off two-factor sign-in.
+          Enter the 6-digit code from your authenticator app to turn off extra sign-in security.
         </p>
         {error && <Alert variant="error">{error}</Alert>}
         <input
@@ -355,7 +355,7 @@ export const TwoFactorSettings: React.FC<TwoFactorSettingsProps> = ({ onStatusCh
       {error && <Alert variant="error">{error}</Alert>}
       <div>
         <Button onClick={handleStartSetup} disabled={isLoading}>
-          {isLoading ? 'Starting…' : 'Turn on two-factor sign-in'}
+          {isLoading ? 'Starting…' : 'Turn on extra sign-in security'}
         </Button>
       </div>
     </div>
