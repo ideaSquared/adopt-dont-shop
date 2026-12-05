@@ -73,9 +73,15 @@ describe('nextStep', () => {
     });
   });
 
-  it('stops without deploying when a newer commit landed before the checks finished', () => {
+  it('stops without deploying when a newer commit landed before a check could be started', () => {
     expect(step({ 'ci.yml': 'missing' }, { isHead: false })).toEqual({ action: 'superseded' });
-    expect(step({ 'ci.yml': 'running' }, { isHead: false })).toEqual({ action: 'superseded' });
+    expect(step({ 'ci.yml': 'missing' }, { isHead: false, dispatched: ['ci.yml'] })).toEqual({
+      action: 'superseded',
+    });
+  });
+
+  it('keeps verifying a commit whose checks are all running when a newer commit lands', () => {
+    expect(step({ 'ci.yml': 'running' }, { isHead: false })).toEqual({ action: 'wait' });
   });
 
   it('still deploys a fully verified commit that is no longer the head', () => {

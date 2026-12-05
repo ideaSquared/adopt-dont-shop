@@ -9,9 +9,11 @@
 //
 // A workflow is started only when the commit has no run of it yet: a run that already passed (a
 // redeploy) or is still going (Schema Equivalence and Lib Test Guard also run on the push) is
-// reused. workflow_dispatch can only target a branch, so runs are started only while the commit is
-// still main's head; once main has moved on, this stops without deploying and the newer commit's
-// own Ship run deploys.
+// reused. workflow_dispatch can only target a branch, so a run can be started only while the commit
+// is still main's head. If main moves on before every workflow has a run on this commit, this stops
+// without deploying and the newer commit's own Ship run deploys. Once they all have one, a newer
+// push no longer matters: this commit is verified and deployed, and the newer one follows in the
+// next run. (Giving up whenever main moved meant nothing deployed while merges kept landing.)
 //
 // CI and Docker are started with `base`, the commit live on staging, so they verify what merged
 // since the last deploy and skip what that range cannot affect (a docs-only range skips the E2E
@@ -50,10 +52,10 @@ export const nextStep = ({ states, dispatched, isHead }) => {
   const failed = workflows.filter(workflow => states[workflow] === 'failed');
   if (failed.length > 0) return { action: 'fail', workflows: failed };
   if (workflows.every(workflow => states[workflow] === 'passed')) return { action: 'deploy' };
-  if (!isHead) return { action: 'superseded' };
-  const toStart = workflows.filter(
-    workflow => states[workflow] === 'missing' && !dispatched.includes(workflow)
-  );
+  const missing = workflows.filter(workflow => states[workflow] === 'missing');
+  // A run can no longer be started on this commit (or one just started landed on the newer one).
+  if (missing.length > 0 && !isHead) return { action: 'superseded' };
+  const toStart = missing.filter(workflow => !dispatched.includes(workflow));
   if (toStart.length > 0) return { action: 'dispatch', workflows: toStart };
   return { action: 'wait' };
 };
