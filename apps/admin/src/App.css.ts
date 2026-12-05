@@ -6,5 +6,5 @@ export const pageLoader = style({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  height: '100vh',
+  height: ['100vh', '100dvh'],
 });

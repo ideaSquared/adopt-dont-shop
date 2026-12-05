@@ -1,6 +1,6 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 // Stack handles direction/gap; the className only adds page-level overrides.
 export const dashboardContainer = style({});
@@ -10,6 +10,12 @@ export const metricsGrid = style({
   gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
   gap: vars.spacing['4'],
   marginBottom: vars.spacing['5'],
+  '@media': {
+    // Two compact columns on a phone instead of one tall card per row.
+    [media.down('sm')]: {
+      gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+    },
+  },
 });
 
 export const metricLink = style({
@@ -51,6 +57,10 @@ export const attentionLink = style({
   fontSize: vars.typography.size.sm,
   color: vars.colors.primary,
   textDecoration: 'none',
+  // A full touch target on phones; the link text stays small.
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
 });
 
 export const attentionEmpty = style({
@@ -78,4 +88,10 @@ export const attentionItem = style({
 export const attentionMeta = style({
   fontSize: vars.typography.size.xs,
   color: vars.text.tertiary,
+});
+
+globalStyle(`${attentionItem} a`, {
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
 });
