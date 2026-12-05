@@ -167,9 +167,8 @@ export const CookieBanner = () => {
       <div className={styles.headerRow}>
         <h2 className={styles.title}>We use cookies</h2>
         <p className={styles.description}>
-          We use strictly necessary cookies to keep you signed in and to protect your account. With
-          your permission we also use analytics cookies to understand how the site is used so we can
-          improve it. Read our{' '}
+          We use necessary cookies to keep you signed in and protect your account, and analytics
+          cookies to improve the site if you allow them. Read our{' '}
           <a className={styles.policyLink} href={COOKIES_POLICY_HREF}>
             cookies policy
           </a>

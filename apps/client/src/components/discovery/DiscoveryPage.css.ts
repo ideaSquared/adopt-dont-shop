@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const pageContainer = style({
   minHeight: '100vh',
@@ -13,17 +13,34 @@ export const header = style({
   display: 'flex',
   justifyContent: 'space-between',
   alignItems: 'center',
+  flexWrap: 'wrap',
+  gap: vars.spacing['3'],
   marginBottom: vars.spacing['5'],
   padding: `0 ${vars.spacing['3']}`,
+  '@media': {
+    [media.down('md')]: {
+      marginBottom: vars.spacing['3'],
+    },
+  },
 });
 
 export const locationRow = style({
   padding: `0 ${vars.spacing['3']}`,
   marginBottom: vars.spacing['4'],
+  '@media': {
+    [media.down('md')]: {
+      marginBottom: vars.spacing['2'],
+    },
+  },
 });
 
 export const title = style({
   fontSize: vars.typography.size['3xl'],
+  '@media': {
+    [media.down('md')]: {
+      fontSize: vars.typography.size['2xl'],
+    },
+  },
   fontWeight: vars.typography.weight.bold,
   color: vars.text.primary,
   margin: 0,

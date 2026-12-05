@@ -247,7 +247,7 @@ describe('PetManagementService', () => {
     it('throws when the response is missing pagination', async () => {
       mockApiService.get.mockResolvedValueOnce({ success: true, data: [samplePet] });
 
-      await expect(service.getMyRescuePets()).rejects.toThrow('Invalid API response structure');
+      await expect(service.getMyRescuePets()).rejects.toThrow(/try again/i);
     });
 
     it('propagates API errors', async () => {
@@ -277,9 +277,7 @@ describe('PetManagementService', () => {
     it('throws when the response structure is invalid', async () => {
       mockApiService.get.mockResolvedValueOnce({ success: false });
 
-      await expect(service.getRescuePets('rescue-9')).rejects.toThrow(
-        'Invalid API response structure'
-      );
+      await expect(service.getRescuePets('rescue-9')).rejects.toThrow(/try again/i);
     });
   });
 

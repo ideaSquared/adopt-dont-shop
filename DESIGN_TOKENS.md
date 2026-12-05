@@ -181,7 +181,7 @@ vars.zIndex.base | docked | dropdown | sticky | overlay | modal | popover | toas
 ### Sizes
 
 ```ts
-vars.size.touchTarget; // 2.75rem (44px) — minimum interactive target
+vars.size.touchTarget; // 2.75rem (44px) — minimum interactive target on touch screens (the shared Button and form controls are still 32–40px; see docs/ACCESSIBILITY.md)
 vars.size.topNav; // 3.5rem (56px) — client top navbar height
 vars.size.bottomNav; // 3.5rem (56px) — client bottom tab bar height
 ```
