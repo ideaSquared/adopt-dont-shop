@@ -1,6 +1,6 @@
 import React from 'react';
 import { PLAN_HIERARCHY, type RescuePlan } from '@adopt-dont-shop/lib.types';
-import { useIsPhone } from '../../hooks/useIsPhone';
+import { useIsPhone } from '@adopt-dont-shop/lib.components/theme';
 import { PLAN_COMPARISON_ROWS, PLAN_NAMES } from './plan-catalogue';
 import * as styles from './PlanComparison.css';
 
