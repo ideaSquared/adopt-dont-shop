@@ -58,14 +58,21 @@ const MACRO_STEPS: readonly MacroStepDef[] = [
   },
   {
     id: 'pet_experience',
-    title: 'Your pet experience 🐾',
+    title: 'Your pets & experience 🐾',
     description: () => 'Your history with pets — good, messy, and everything in between.',
-    categories: [
-      'pet_ownership_experience',
-      'lifestyle_compatibility',
-      'pet_care_commitment',
-      'references_verification',
-    ],
+    categories: ['pet_ownership_experience'],
+  },
+  {
+    id: 'lifestyle',
+    title: 'Your lifestyle 🏡',
+    description: () => 'How a pet would fit into your days, and how you would care for them.',
+    categories: ['lifestyle_compatibility', 'pet_care_commitment'],
+  },
+  {
+    id: 'references',
+    title: 'Your references 📝',
+    description: () => 'Who can tell the rescue what you are like with animals.',
+    categories: ['references_verification'],
   },
   {
     id: 'this_pet',
@@ -229,6 +236,8 @@ export const ApplicationPage: React.FC = () => {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
   const [currentStep, setCurrentStep] = useState(1);
+  // Set when the adopter jumps to a section from the review step, so Continue returns there.
+  const [returnToStep, setReturnToStep] = useState<number | null>(null);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [prefilledKeys, setPrefilledKeys] = useState<Set<string>>(() => new Set());
   const [viewMode, setViewMode] = useState<'quick' | 'guided'>('guided');
@@ -352,14 +361,24 @@ export const ApplicationPage: React.FC = () => {
       const normalised = applyConditionalDefaults(updatedAnswers);
       setAnswers(normalised);
       scheduleSave(stageAnswers(normalised));
-      setCurrentStep(prev => prev + 1);
+      setCurrentStep(prev => returnToStep ?? prev + 1);
+      setReturnToStep(null);
     },
-    [scheduleSave, stageAnswers]
+    [scheduleSave, stageAnswers, returnToStep]
   );
 
   const handleStepBack = useCallback(() => {
+    setReturnToStep(null);
     setCurrentStep(prev => Math.max(1, prev - 1));
   }, []);
+
+  const handleEditStep = useCallback(
+    (step: number) => {
+      setReturnToStep(currentStep);
+      setCurrentStep(step);
+    },
+    [currentStep]
+  );
 
   // Without this, moving between steps leaves the user mid-page on the
   // bottom of the previous form. Scroll back to the top so the new step's
@@ -532,15 +551,7 @@ export const ApplicationPage: React.FC = () => {
         />
       ) : (
         <>
-          <ApplicationProgress
-            steps={steps}
-            currentStep={currentStep}
-            onStepClick={step => {
-              if (step < currentStep) {
-                setCurrentStep(step);
-              }
-            }}
-          />
+          <ApplicationProgress steps={steps} currentStep={currentStep} />
 
           {categories.length > 0 ? (
             <ApplicationForm
@@ -551,6 +562,7 @@ export const ApplicationPage: React.FC = () => {
               prefilledKeys={prefilledKeys}
               onStepComplete={handleStepComplete}
               onStepBack={handleStepBack}
+              onEditStep={handleEditStep}
               onSubmit={handleSubmit}
               onSaveDraft={saveNow}
               onChange={handleChange}
