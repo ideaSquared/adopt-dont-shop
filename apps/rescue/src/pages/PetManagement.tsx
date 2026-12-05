@@ -5,6 +5,7 @@ import {
   Alert,
   Container,
   Button,
+  DropdownMenu,
   ErrorState,
   MetricCard,
   PageHeader,
@@ -31,7 +32,7 @@ import PetCsvImportModal from '../components/pets/PetCsvImportModal.tsx';
 import PetBulkActionBar, { type PetBulkAction } from '../components/pets/PetBulkActionBar.tsx';
 import { usePet } from '../hooks/usePet';
 import { useMyRescueId } from '../hooks/useMyRescueId';
-import { useIsPhone } from '../hooks/useIsPhone';
+import { useIsPhone } from '@adopt-dont-shop/lib.components/theme';
 import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import * as styles from './PetManagement.css';
 
@@ -424,14 +425,40 @@ const PetManagement: React.FC = () => {
           title="Pets"
           description="Add and update your pets, their health records and adoption status."
           actions={
-            <div className={styles.headerActions}>
-              <Button variant="outline" onClick={() => setShowCsvImport(true)} disabled={!rescueId}>
-                Import CSV
-              </Button>
-              <Button variant="primary" onClick={() => setShowAddModal(true)}>
-                Add New Pet
-              </Button>
-            </div>
+            isPhone ? (
+              // Adding a pet is the one thing a volunteer does on a phone; CSV import is a
+              // desktop-sized job, so it sits in a menu instead of competing with it.
+              <div className={styles.headerActions}>
+                <Button variant="primary" onClick={() => setShowAddModal(true)}>
+                  Add New Pet
+                </Button>
+                <DropdownMenu
+                  triggerLabel="More actions"
+                  trigger={<Button variant="outline">More actions</Button>}
+                  align="end"
+                  items={[
+                    {
+                      label: 'Import CSV',
+                      onClick: () => setShowCsvImport(true),
+                      disabled: !rescueId,
+                    },
+                  ]}
+                />
+              </div>
+            ) : (
+              <div className={styles.headerActions}>
+                <Button
+                  variant="outline"
+                  onClick={() => setShowCsvImport(true)}
+                  disabled={!rescueId}
+                >
+                  Import CSV
+                </Button>
+                <Button variant="primary" onClick={() => setShowAddModal(true)}>
+                  Add New Pet
+                </Button>
+              </div>
+            )
           }
         />
 
