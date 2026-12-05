@@ -57,6 +57,12 @@ export const consentRow = style([
   },
 ]);
 
+export const consentError = style({
+  margin: `${vars.spacing['2']} 0 0 0`,
+  fontSize: vars.typography.size.sm,
+  color: vars.colors.dangerHover,
+});
+
 export const reviewLabel = style({
   fontSize: vars.typography.size.sm,
   color: vars.text.secondary,
@@ -82,7 +88,8 @@ export const navigationButtons = style({
       // navigation (Back / Continue / Send) to the bottom of the viewport
       // so the primary CTA is always reachable without scrolling to the end.
       position: 'sticky',
-      bottom: '0',
+      // Sit above the fixed bottom tab bar the app shell reserves space for.
+      bottom: `calc(${vars.size.bottomNav} + env(safe-area-inset-bottom, 0px))`,
       zIndex: vars.zIndex.sticky,
       background: vars.background.body,
       paddingBottom: vars.spacing['3'],
@@ -96,6 +103,8 @@ export const buttonGroup = style({
   gap: vars.spacing['3'],
   '@media': {
     [media.down('md')]: {
+      // Primary action on its own full-width row, "Save for later" beneath it.
+      flexDirection: 'column-reverse',
       width: '100%',
     },
   },
@@ -104,7 +113,8 @@ export const buttonGroup = style({
 globalStyle(`${buttonGroup} button`, {
   '@media': {
     [media.down('md')]: {
-      flex: '1',
+      width: '100%',
+      minHeight: vars.size.touchTarget,
     },
   },
 });
