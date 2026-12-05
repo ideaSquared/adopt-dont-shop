@@ -69,6 +69,18 @@ Styles are imported via `@adopt-dont-shop/lib.components/styles`. Each component
 owns its directory (`*.tsx`, `*.css.ts`, `*.test.tsx`, and where present
 `*.stories.tsx`).
 
+### Phones
+
+Components size for touch below the `md` breakpoint (768px): `Button` and the single-line form
+controls are at least 44px tall (`vars.size.touchTarget`), form text is 16px so iOS Safari does not
+zoom on focus, and small icon buttons get a larger tap area. Phone-specific behaviour you opt into or
+should know about: `Modal` `fullScreenOnPhones` (below), `Toaster` `mobileBottomOffset` and bottom
+placement ([`Toaster/README.md`](src/components/ui/Toaster/README.md)), and `Tooltip`, which opens on
+tap ([`Tooltip/README.md`](src/components/ui/Tooltip/README.md)). Write media queries with
+`media.up()` / `media.down()`, mobile-first for new styles. The reflow, zoom, safe-area and touch-target
+rules are in [`docs/ACCESSIBILITY.md`](../../docs/ACCESSIBILITY.md#mobile-and-small-screens) and
+[`DESIGN_TOKENS.md`](../../DESIGN_TOKENS.md).
+
 ### Modal on phones
 
 `Modal` is a centred dialog by default. Pass `fullScreenOnPhones` (default
