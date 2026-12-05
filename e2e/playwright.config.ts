@@ -104,7 +104,7 @@ const UNPARKED: Record<'client' | 'rescue' | 'admin', string[]> = {
     //   there's NO CSRF gate (a bad-creds login is 401 not 403), no /csrf-token
     //   endpoint (404), and a tokenless protected read is 401.
     // - logout-flow: a Bearer-authenticated logout revokes the refresh token
-    //   (200), then the SPA falls back to "Login Required" once wiped.
+    //   (200), then the SPA falls back to "Sign in required" once wiped.
     //   (The rate-limit spec moved to the gateway-limits project below: it
     //   needs a gateway with production limits, which the e2e stack lifts.)
     '**/api-auth-contract.spec.ts',

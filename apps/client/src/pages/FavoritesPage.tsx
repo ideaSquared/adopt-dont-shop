@@ -61,7 +61,7 @@ export const FavoritesPage: React.FC = () => {
     return (
       <Container className={styles.pageContainer}>
         <div className={styles.loginPrompt}>
-          <h2>Login Required</h2>
+          <h2>Sign in required</h2>
           <p>
             Please log in to view your favourite pets. Your favourites will be saved across all your
             devices.

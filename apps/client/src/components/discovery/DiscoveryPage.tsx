@@ -471,23 +471,23 @@ export const DiscoveryPage: React.FC = () => {
         )}
 
         <div className={styles.sessionStats}>
-          <div>Session Progress</div>
+          <div>This visit</div>
           <div className={styles.statsGrid}>
             <div className={styles.statItem}>
               <div className={styles.statNumber}>{session.totalSwipes}</div>
-              <div className={styles.statLabel}>Total</div>
+              <div className={styles.statLabel}>Viewed</div>
             </div>
             <div className={styles.statItem}>
               <div className={styles.statNumber}>{session.likes}</div>
-              <div className={styles.statLabel}>Likes</div>
+              <div className={styles.statLabel}>Liked</div>
             </div>
             <div className={styles.statItem}>
               <div className={styles.statNumber}>{session.superLikes}</div>
-              <div className={styles.statLabel}>Super</div>
+              <div className={styles.statLabel}>Super liked</div>
             </div>
             <div className={styles.statItem}>
               <div className={styles.statNumber}>{session.passes}</div>
-              <div className={styles.statLabel}>Pass</div>
+              <div className={styles.statLabel}>Passed</div>
             </div>
           </div>
         </div>

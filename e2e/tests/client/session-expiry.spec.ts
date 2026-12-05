@@ -11,7 +11,7 @@ test.describe('session expiry', () => {
   test('an anonymous user does not see the favorites list', async ({ browser }) => {
     // The client app doesn't hard-redirect anonymous users on protected
     // routes — instead each page renders its own login prompt.  /favorites
-    // is the cleanest example: it shows a "Login Required" panel when
+    // is the cleanest example: it shows a "Sign in required" panel when
     // the user has no session.  We assert on that surface (the boundary
     // the user actually sees) rather than on a /login URL that never
     // arrives.
@@ -21,8 +21,8 @@ test.describe('session expiry', () => {
       await page.goto('/favorites', { waitUntil: 'domcontentloaded', timeout: 60_000 });
 
       const loginPrompt = page
-        .getByRole('heading', { name: /login required/i })
-        .or(page.getByText(/login required/i))
+        .getByRole('heading', { name: /sign in required/i })
+        .or(page.getByText(/sign in required/i))
         .or(page.getByRole('link', { name: /sign in/i }))
         .first();
       await expect(loginPrompt).toBeVisible({ timeout: 20_000 });
@@ -58,7 +58,7 @@ test.describe('session expiry', () => {
     try {
       await page.getByRole('link', { name: /^Favou?rites/ }).click();
       await expect(page).toHaveURL(/\/favorites$/);
-      await expect(page.getByRole('heading', { name: /login required/i })).toBeVisible({
+      await expect(page.getByRole('heading', { name: /sign in required/i })).toBeVisible({
         timeout: 20_000,
       });
       await expect(userMenu).toHaveCount(0);
@@ -85,11 +85,11 @@ test.describe('session expiry', () => {
       await page.getByRole('menuitem', { name: /my applications/i }).click();
       await expect(page).toHaveURL(/\/applications$/);
       await expect(
-        page.getByRole('heading', { name: /please log in to view your applications/i })
+        page.getByRole('heading', { name: /please sign in to view your applications/i })
       ).toBeVisible({ timeout: 20_000 });
       await expect(userMenu).toHaveCount(0);
       await expect(page.locator('main')).not.toContainText(RAW_ERROR);
-      await expect(page.getByRole('link', { name: 'Log In', exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
     } finally {
       await session.close();
     }

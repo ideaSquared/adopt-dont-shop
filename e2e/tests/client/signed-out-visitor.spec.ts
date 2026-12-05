@@ -30,14 +30,14 @@ test.describe('signed-out visitor', () => {
   test('/applications asks the visitor to log in and lists nothing', async ({ page }) => {
     await page.goto('/applications');
 
-    await expect(page.getByText(/please log in to view your applications/i)).toBeVisible();
-    await expect(page.getByRole('button', { name: /log in/i })).toBeVisible();
+    await expect(page.getByText(/please sign in to view your applications/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /^sign in$/i })).toBeVisible();
   });
 
   test('/chat shows a login prompt instead of conversations', async ({ page }) => {
     await page.goto('/chat');
 
-    await expect(page.getByRole('heading', { name: /login required/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /sign in required/i })).toBeVisible();
     await expect(page.getByRole('link', { name: /sign in to view messages/i })).toHaveAttribute(
       'href',
       '/login'

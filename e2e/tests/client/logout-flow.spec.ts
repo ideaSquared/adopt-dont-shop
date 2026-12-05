@@ -10,7 +10,7 @@ import { ROLES } from '../../fixtures/roles';
  * the *refresh* token — which the gateway reads from its httpOnly cookie, not
  * the body (auth.ts) — and clear the auth cookies. Logout is a state-changing
  * request, so it carries the CSRF double-submit header like every mutation. We
- * then assert the React app drops to its anonymous "Login Required" surface
+ * then assert the React app drops to its anonymous "Sign in required" surface
  * once the browser session is wiped.
  */
 test.describe('logout flow', () => {
@@ -37,7 +37,7 @@ test.describe('logout flow', () => {
     }
 
     // Browser side: load the client origin while authenticated, wipe the
-    // session, then reload — the app must fall back to "Login Required".
+    // session, then reload — the app must fall back to "Sign in required".
     await page.goto('/favorites', { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await page.evaluate(() => {
       try {
@@ -50,8 +50,8 @@ test.describe('logout flow', () => {
     await page.context().clearCookies();
     await page.goto('/favorites', { waitUntil: 'domcontentloaded', timeout: 60_000 });
     const loginPrompt = page
-      .getByRole('heading', { name: /login required/i })
-      .or(page.getByText(/login required/i))
+      .getByRole('heading', { name: /sign in required/i })
+      .or(page.getByText(/sign in required/i))
       .or(page.getByRole('link', { name: /sign in/i }))
       .first();
     await expect(loginPrompt).toBeVisible({ timeout: 20_000 });
