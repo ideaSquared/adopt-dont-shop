@@ -272,4 +272,38 @@ describe('RegisterRescue wizard', () => {
     fireEvent.click(screen.getByText('Cancel'));
     expect(mockNavigate).toHaveBeenCalledWith('/login');
   });
+
+  describe('phone layout', () => {
+    it('shows which step the visitor is on as "Step N of 5"', () => {
+      renderComponent();
+      expect(screen.getByText('Step 1 of 5: Owner')).toBeInTheDocument();
+      expect(screen.getByRole('progressbar', { name: 'Registration progress' })).toHaveAttribute(
+        'aria-valuenow',
+        '1'
+      );
+
+      fillStep1();
+      clickNext();
+
+      expect(screen.getByText('Step 2 of 5: Organisation')).toBeInTheDocument();
+      expect(screen.getByRole('progressbar', { name: 'Registration progress' })).toHaveAttribute(
+        'aria-valuenow',
+        '2'
+      );
+    });
+
+    it('marks the required fields as required and leaves the optional ones alone', () => {
+      renderComponent();
+      expect(screen.getByLabelText('First Name')).toBeRequired();
+      expect(screen.getByLabelText('Email')).toBeRequired();
+      expect(screen.getByLabelText('Password')).toBeRequired();
+      expect(screen.getByText(/fields marked \* are required/i)).toBeInTheDocument();
+
+      fillStep1();
+      clickNext();
+
+      expect(screen.getByLabelText('Organisation Name')).toBeRequired();
+      expect(screen.getByLabelText('Phone (optional)')).not.toBeRequired();
+    });
+  });
 });

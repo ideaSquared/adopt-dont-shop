@@ -63,6 +63,21 @@ const initialFormData: FormData = {
 
 type FieldErrors = Partial<Record<keyof FormData, string>>;
 
+// The fields validateStep insists on; everything else is optional.
+const REQUIRED_FIELDS: ReadonlySet<keyof FormData> = new Set([
+  'firstName',
+  'lastName',
+  'email',
+  'password',
+  'confirmPassword',
+  'name',
+  'rescueEmail',
+  'address',
+  'city',
+  'postcode',
+  'country',
+]);
+
 const validateStep = (step: number, data: FormData): FieldErrors => {
   const errors: FieldErrors = {};
 
@@ -188,11 +203,18 @@ const RegisterRescue = () => {
     type = 'text',
     placeholder = ''
   ) => (
-    <FormField label={labelText} htmlFor={field} error={errors[field]} className={styles.field}>
+    <FormField
+      label={labelText}
+      htmlFor={field}
+      required={REQUIRED_FIELDS.has(field)}
+      error={errors[field]}
+      className={styles.field}
+    >
       <Input
         id={field}
         name={field}
         type={type}
+        required={REQUIRED_FIELDS.has(field)}
         placeholder={placeholder}
         value={formData[field]}
         onChange={e => updateField(field, e.target.value)}
@@ -231,7 +253,27 @@ const RegisterRescue = () => {
   return (
     <div className={styles.pageContainer}>
       <div className={styles.card}>
-        <Stepper steps={STEPS} activeStep={step - 1} className={styles.stepper} />
+        <div className={styles.fullStepper}>
+          <Stepper steps={STEPS} activeStep={step - 1} className={styles.stepper} />
+        </div>
+        <div className={styles.compactProgress}>
+          <p className={styles.compactProgressLabel}>
+            Step {step} of {TOTAL_STEPS}: {STEPS[step - 1].title}
+          </p>
+          <div
+            role="progressbar"
+            aria-label="Registration progress"
+            aria-valuemin={1}
+            aria-valuemax={TOTAL_STEPS}
+            aria-valuenow={step}
+            className={styles.compactProgressTrack}
+          >
+            <div
+              className={styles.compactProgressBar}
+              style={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
+            />
+          </div>
+        </div>
 
         {submitError && <Alert variant="error">{submitError}</Alert>}
 
@@ -243,6 +285,7 @@ const RegisterRescue = () => {
               Create your personal account to manage the rescue organisation.{' '}
               <Link to="/pricing">See what each plan includes</Link>.
             </p>
+            <p className={styles.requiredNote}>Fields marked * are required.</p>
             <div className={styles.fieldGroup}>
               <div className={styles.fieldRow}>
                 {renderField('firstName', 'First Name')}
@@ -260,6 +303,7 @@ const RegisterRescue = () => {
           <>
             <h2 className={styles.stepTitle}>Organisation Details</h2>
             <p className={styles.stepDescription}>Tell us about your rescue organisation.</p>
+            <p className={styles.requiredNote}>Fields marked * are required.</p>
             <div className={styles.fieldGroup}>
               {renderField('name', 'Organisation Name', 'text', 'Happy Tails Rescue')}
               {renderField('rescueEmail', 'Contact Email', 'email', 'contact@yourrescue.org')}
@@ -273,6 +317,7 @@ const RegisterRescue = () => {
           <>
             <h2 className={styles.stepTitle}>Address</h2>
             <p className={styles.stepDescription}>Where is your rescue organisation based?</p>
+            <p className={styles.requiredNote}>Fields marked * are required.</p>
             <div className={styles.fieldGroup}>
               {renderField('address', 'Address', 'text', '123 Rescue Lane')}
               <div className={styles.fieldRow}>
