@@ -62,6 +62,35 @@ move focus and select, only the active tab is in the Tab order, and tabs and pan
 generated `id` / `aria-controls` / `aria-labelledby`. Inactive panels stay mounted but `hidden`, so
 form state survives a tab switch. See `app.rescue` `UserSettings` for hash-persisted tabs.
 
+## Mobile and small screens
+
+Phones are the smallest screens we support. The rules below are what new and touched styles follow;
+parts of the code predate them (see the mobile audit tracked in #2055), so check a page at phone
+width rather than assuming it already complies.
+
+- **Reflow at 320 CSS px (WCAG 1.4.10).** A page must not scroll sideways at a 320px wide viewport,
+  except for content that is two-dimensional by nature (a wide data table scrolls inside its own
+  container). The `e2e/tests/a11y/reflow-320.spec.ts` smoke test checks a few routes.
+- **Zoom.** Never set `maximum-scale` or `user-scalable=no` in the viewport meta. Size text in `rem`
+  so browser text-size settings apply.
+- **Touch targets.** Interactive controls are at least `vars.size.touchTarget` (44px) tall and wide
+  on touch screens (WCAG 2.5.8 sets a 24px floor; 44px is our target). Wrap the touch sizing in
+  `@media (pointer: coarse)` if the dense desktop size has to stay on desktop.
+- **Inputs.** Text inputs use at least 16px (1rem) font size, or iOS Safari zooms the page when one
+  is focused.
+- **Hover is not available.** Anything revealed on hover (menus, action buttons, timestamps) must
+  also be reachable by tap and by keyboard focus. Put hover-only rules inside `@media (hover: hover)`
+  and give touch a visible default.
+- **Viewport height.** Use `100dvh`, not `100vh`, for full-height shells: on phones the browser
+  toolbars make `100vh` taller than the visible screen.
+- **Safe areas.** Apps that draw edge to edge (`viewport-fit=cover`, as app.rescue does) pad fixed
+  and sticky bars with `env(safe-area-inset-*)` on every side that touches the screen edge.
+- **Breakpoints.** Write queries with `media.up()` / `media.down()` from `lib.components/theme`, not
+  literal widths (see `DESIGN_TOKENS.md`).
+- **Testing.** jsdom does no layout, so none of the above is checked by the component tests; the
+  axe run skips target size for the same reason. Check pages at 360 and 390px in the browser, and
+  rely on the Playwright suite for sideways scroll.
+
 ## Automated and manual testing
 
 Accessibility is enforced by:
