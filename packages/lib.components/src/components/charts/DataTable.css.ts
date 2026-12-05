@@ -1,6 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import { media } from '../../styles/breakpoints';
 import { vars } from '../../styles/theme.css';
 
 export const scrollContainer = style({
@@ -153,6 +154,10 @@ export const checkbox = style({
   width: vars.spacing['3'],
   height: vars.spacing['3'],
   accentColor: vars.colors.primary,
+  // 24px (the WCAG 2.2 minimum) on phones; a native checkbox cannot take a pseudo-element.
+  '@media': {
+    [media.down('md')]: { width: '1.5rem', height: '1.5rem' },
+  },
   selectors: {
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
