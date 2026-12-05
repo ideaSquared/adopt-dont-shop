@@ -83,9 +83,9 @@ export const ApplicationDashboard: React.FC = () => {
     return (
       <div className={styles.container}>
         <div className={styles.emptyState}>
-          <h2>Please sign in to view your applications</h2>
+          <h2>Please log in to view your applications</h2>
           <Link to='/login'>
-            <Button>Sign in</Button>
+            <Button>Log In</Button>
           </Link>
         </div>
       </div>
