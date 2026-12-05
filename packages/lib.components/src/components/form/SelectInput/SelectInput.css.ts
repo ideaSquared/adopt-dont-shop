@@ -82,6 +82,8 @@ export const trigger = recipe({
     justifyContent: 'space-between',
     boxSizing: 'border-box',
     minWidth: '200px',
+    // A 200px floor crowds two-up rows on a phone; let the trigger shrink with its container.
+    '@media': { [media.down('md')]: { minWidth: 0 } },
     border: '1px solid',
     borderRadius: control.radius,
     backgroundColor: control.background,
@@ -182,7 +184,9 @@ export const content = style({
   border: `1px solid ${vars.border.color.default}`,
   borderRadius: vars.spacing['1'],
   boxShadow: vars.shadows.lg,
-  maxHeight: '300px',
+  // Never taller than the space Radix measures between the trigger and the screen edge
+  // (landscape, on-screen keyboard).
+  maxHeight: 'min(300px, var(--radix-select-content-available-height, 300px))',
   overflow: 'hidden',
   // Rendered in a portal: must sit above a Modal (zIndex.modal) when opened inside one.
   zIndex: vars.zIndex.popover,
