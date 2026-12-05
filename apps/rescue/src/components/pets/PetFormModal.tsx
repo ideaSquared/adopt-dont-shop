@@ -816,7 +816,8 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
               </FormField>
 
               <FormField
-                label="Max open applications (leave blank for no limit)"
+                label="Most applications at once"
+                description="Leave blank for no limit."
                 htmlFor="maxOpenApplications"
                 error={errors.maxOpenApplications}
               >

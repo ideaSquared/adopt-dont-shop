@@ -60,7 +60,7 @@ globalThis.ResizeObserver = vi.fn().mockImplementation(function () {
 });
 
 const openNewPlacement = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getByRole('button', { name: 'New Placement' }));
+  await user.click(screen.getByRole('button', { name: 'New foster placement' }));
   return screen.getByRole('dialog');
 };
 
@@ -159,7 +159,7 @@ describe('FosterCoordination', () => {
     expect(within(petList).getByRole('option', { name: /Whiskers/ })).toBeInTheDocument();
     await user.keyboard('{Escape}');
 
-    const staffList = await openPicker(user, dialog, 'Foster user');
+    const staffList = await openPicker(user, dialog, 'Foster carer');
     expect(within(staffList).getByRole('option', { name: /Ada Lovelace/ })).toBeInTheDocument();
   });
 
@@ -278,7 +278,7 @@ describe('FosterCoordination', () => {
     renderAt('/foster');
 
     const cell = (await screen.findByText(/^Ada\b/)).closest('td');
-    expect(cell).toHaveAttribute('data-label', 'Foster user');
+    expect(cell).toHaveAttribute('data-label', 'Foster carer');
     expect(cell?.querySelector('span')?.textContent).toContain('@');
   });
 
@@ -289,7 +289,7 @@ describe('FosterCoordination', () => {
 
     const petList = await openPicker(user, dialog, 'Pet');
     await user.click(await within(petList).findByRole('option', { name: /Buddy/ }));
-    const staffList = await openPicker(user, dialog, 'Foster user');
+    const staffList = await openPicker(user, dialog, 'Foster carer');
     await user.click(await within(staffList).findByRole('option', { name: /Ada Lovelace/ }));
     fireEvent.change(dialog.querySelector('input[type="date"]')!, {
       target: { value: '2026-05-20' },

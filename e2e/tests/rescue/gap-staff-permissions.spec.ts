@@ -86,7 +86,7 @@ test.describe('a limited staff member', () => {
         page.getByRole('term').filter({ hasText: 'Why do you want to adopt this pet?' })
       ).toBeHidden();
 
-      await expect(page.getByRole('button', { name: 'Transition Stage' })).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Move stage' })).toBeHidden();
     } finally {
       await context.close();
     }

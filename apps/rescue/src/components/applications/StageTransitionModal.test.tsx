@@ -94,7 +94,7 @@ describe('StageTransitionModal backdrop accessibility', () => {
       />
     );
 
-    const dialog = screen.getByRole('dialog', { name: 'Transition Application Stage' });
+    const dialog = screen.getByRole('dialog', { name: 'Move application to another stage' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
   });
@@ -118,7 +118,7 @@ describe('StageTransitionModal actions that need a value', () => {
     );
     return onTransition;
   };
-  const confirm = () => screen.getByRole('button', { name: 'Confirm Transition' });
+  const confirm = () => screen.getByRole('button', { name: 'Confirm' });
   const chooseAction = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
   it('asks for the decision before a final decision can be confirmed', () => {
@@ -203,7 +203,7 @@ describe('StageTransitionModal confirmation of irreversible actions', () => {
     );
     return onTransition;
   };
-  const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Confirm Transition' }));
+  const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
   it('asks before rejecting, naming that the applicant is emailed, and sends nothing until confirmed', async () => {
     const onTransition = renderAt('REVIEWING');
@@ -233,7 +233,7 @@ describe('StageTransitionModal confirmation of irreversible actions', () => {
 
   it('asks before withdrawing', async () => {
     const onTransition = renderAt('PENDING');
-    fireEvent.click(screen.getByRole('button', { name: /withdraw application/i }));
+    fireEvent.click(screen.getByRole('button', { name: /mark as withdrawn/i }));
     submit();
 
     expect(await screen.findByText('Withdraw this application?')).toBeInTheDocument();
@@ -292,7 +292,7 @@ describe('StageTransitionModal feedback', () => {
       <StageTransitionModal currentStage="PENDING" onClose={onClose} onTransition={onTransition} />
     );
     fireEvent.click(screen.getByRole('button', { name: /start review/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm Transition' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     return onClose;
   };
 
