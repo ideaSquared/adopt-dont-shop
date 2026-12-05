@@ -61,3 +61,13 @@ acceptance the production readiness check asked for.
 - The next contributor who reads the ruleset JSON and wonders why reviews are
   off has this ADR instead of having to ask.
 - A stale-base merge (the strict-status-checks gap) is closed immediately.
+
+## Update: merge queue
+
+`main` now takes pull requests through GitHub's merge queue, which runs the
+required checks on the exact commit that will land (`main` plus the queued pull
+requests). That closes the stale-base gap more completely than decision 1 did,
+and without asking every pull request to be updated by hand, so
+`strict_required_status_checks_policy` is back to `false`. Decision 2 and the
+promotion trigger are unchanged. See
+`.github/workflows/README.md#merge-queue`.
