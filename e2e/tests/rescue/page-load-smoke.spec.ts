@@ -22,12 +22,12 @@ const PAGES: PageCase[] = [
   {
     id: 'RES-010',
     path: '/',
-    heading: 'Rescue Dashboard',
+    heading: 'Dashboard',
     // Dashboard renders a list without unique keys.
     knownIssues: [/unique "key" prop/],
   },
-  { id: 'RES-020', path: '/pets', heading: 'Pet Management' },
-  { id: 'RES-030', path: '/applications', heading: 'Application Management' },
+  { id: 'RES-020', path: '/pets', heading: 'Pets' },
+  { id: 'RES-030', path: '/applications', heading: 'Applications' },
   {
     id: 'RES-040',
     path: '/staff',
@@ -35,14 +35,14 @@ const PAGES: PageCase[] = [
     // A rescue manager gets 403 listing their own rescue's pending invitations.
     knownIssues: [/403 GET .*\/rescues\/[^/]+\/invitations/, /AuthorizationError: forbidden/],
   },
-  { id: 'RES-050', path: '/settings', heading: 'Rescue Settings' },
+  { id: 'RES-050', path: '/settings', heading: 'Settings' },
   { id: 'RES-051', path: '/user-settings', heading: 'My Settings' },
-  { id: 'RES-060', path: '/communication', heading: 'Communication' },
-  { id: 'RES-080', path: '/foster', heading: 'Foster Coordination' },
+  { id: 'RES-060', path: '/communication', heading: 'Messages' },
+  { id: 'RES-080', path: '/foster', heading: 'Foster' },
   {
     id: 'RES-090',
     path: '/analytics',
-    heading: 'Analytics & Reporting',
+    heading: 'Analytics',
     // Charts compute NaN coordinates when there is no data to plot.
     knownIssues: [/NaN/],
   },

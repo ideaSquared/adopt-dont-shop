@@ -32,7 +32,7 @@
   "test:coverage": "Run tests for every workspace package via Turbo with coverage thresholds enforced (matches what CI runs — see .github/actions/run-package-tests).",
   "test:watch": "Vitest watch mode at the workspace root — reruns affected tests on save; pass a path/pattern to filter (ADS-944).",
   "test:changed": "Run only tests affected by files changed since origin/main (Vitest --changed; ADS-944).",
-  "test:e2e": "Run the full Playwright suite against a running Docker stack.",
+  "test:e2e": "Run the full Playwright suite against a running stack. Refuses the dev stack (localhost:4000) unless E2E_ALLOW_DEV_STACK=true, as the specs leave data behind; prefer e2e:isolated.",
   "test:e2e:single": "Run one Playwright spec: pnpm test:e2e:single tests/foo.spec.ts (path relative to e2e/).",
   "test:e2e:smoke": "Run only the @smoke-tagged Playwright specs.",
   "smoke:prod": "Build the 15 production images and boot the real production stack (prod compose, per-stack nginx, TLS edge gateway with a test certificate) locally, then check it through HTTPS. Same test as the Production Image Smoke CI job. Flags: --no-build, --keep.",

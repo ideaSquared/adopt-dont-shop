@@ -18,6 +18,7 @@ import {
 import { formatCustomDate } from '@adopt-dont-shop/lib.utils';
 import { RefreshCw, Shield, SquarePen, Trash, User } from 'lucide-react';
 import { AuditLogsService, AuditLogStatus, type AuditLog } from '@adopt-dont-shop/lib.audit-logs';
+import { useNarrowColumns } from '@/hooks/useNarrowColumns';
 import * as styles from './Audit.css';
 
 // Admin detail routes for the audited aggregate types that have one.
@@ -26,6 +27,12 @@ const ENTITY_ROUTES: Record<string, string> = {
   pet: '/pets',
   rescue: '/rescues',
   application: '/applications',
+};
+
+// 'user_profile' -> 'User profile'
+const humanise = (value: string | undefined): string => {
+  const words = (value ?? '').replace(/[_-]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : '—';
 };
 
 const getActionIconClass = (action: string): string => {
@@ -262,6 +269,8 @@ const Audit: React.FC = () => {
     },
   ];
 
+  const tableColumns = useNarrowColumns(columns);
+
   const filterConfig: FilterConfig[] = [
     {
       name: 'action',
@@ -329,13 +338,16 @@ const Audit: React.FC = () => {
         <ErrorState
           size='sm'
           title={`Error loading audit logs: ${error instanceof Error ? error.message : 'Unknown error'}`}
+          message='Check your connection, then try again.'
+          onRetry={() => void refetch()}
         />
       )}
 
       <DataTable
         frameless
         surface
-        columns={columns}
+        columns={tableColumns}
+        responsive='cards'
         rows={logs as unknown as Record<string, unknown>[]}
         loading={isLoading}
         emptyMessage='No audit logs found matching your criteria'
@@ -354,34 +366,54 @@ const Audit: React.FC = () => {
         size='lg'
       >
         {selectedLog && (
-          <pre className={styles.jsonBlock}>
-            {JSON.stringify(
-              {
-                id: selectedLog.id,
-                action: selectedLog.action,
-                level: selectedLog.level,
-                status: selectedLog.status,
-                timestamp: selectedLog.timestamp,
-                user: {
-                  id: selectedLog.user,
-                  name: selectedLog.userName,
-                  email: selectedLog.userEmail,
-                  type: selectedLog.userType,
-                },
-                entity: {
-                  category: selectedLog.category,
-                  entityId: selectedLog.metadata?.entityId,
-                },
-                details: selectedLog.metadata?.details || null,
-                network: {
-                  ipAddress: selectedLog.ip_address,
-                  userAgent: selectedLog.user_agent,
-                },
-              },
-              null,
-              2
-            )}
-          </pre>
+          <>
+            <dl className={styles.summaryList}>
+              <dt>What happened</dt>
+              <dd>{humanise(selectedLog.action)}</dd>
+              <dt>Result</dt>
+              <dd>{selectedLog.status === AuditLogStatus.SUCCESS ? 'Succeeded' : 'Failed'}</dd>
+              <dt>When</dt>
+              <dd>{formatCustomDate(new Date(selectedLog.timestamp), 'd MMMM yyyy, HH:mm')}</dd>
+              <dt>Who</dt>
+              <dd>
+                {selectedLog.userName || 'Unknown user'}
+                {selectedLog.userEmail && <div>{selectedLog.userEmail}</div>}
+              </dd>
+              <dt>Area</dt>
+              <dd>{humanise(selectedLog.category)}</dd>
+            </dl>
+            <details className={styles.technicalDetails}>
+              <summary>Show technical details</summary>
+              <pre className={styles.jsonBlock}>
+                {JSON.stringify(
+                  {
+                    id: selectedLog.id,
+                    action: selectedLog.action,
+                    level: selectedLog.level,
+                    status: selectedLog.status,
+                    timestamp: selectedLog.timestamp,
+                    user: {
+                      id: selectedLog.user,
+                      name: selectedLog.userName,
+                      email: selectedLog.userEmail,
+                      type: selectedLog.userType,
+                    },
+                    entity: {
+                      category: selectedLog.category,
+                      entityId: selectedLog.metadata?.entityId,
+                    },
+                    details: selectedLog.metadata?.details || null,
+                    network: {
+                      ipAddress: selectedLog.ip_address,
+                      userAgent: selectedLog.user_agent,
+                    },
+                  },
+                  null,
+                  2
+                )}
+              </pre>
+            </details>
+          </>
         )}
       </Modal>
     </Stack>

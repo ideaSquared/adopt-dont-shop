@@ -9,7 +9,7 @@ export const container = style({
 
 export const applicationGrid = style({
   display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
   gap: vars.spacing['4'],
 });
 
@@ -31,6 +31,12 @@ export const petInfo = style({
   alignItems: 'center',
   gap: vars.spacing['3'],
   marginBottom: vars.spacing['3'],
+  // Let the text column shrink so names ellipsise instead of pushing the button out.
+  minWidth: 0,
+});
+
+globalStyle(`${petInfo} > div:last-child`, {
+  minWidth: 0,
 });
 
 export const petThumbnail = style({
@@ -69,6 +75,10 @@ export const cardTopRow = style({
   justifyContent: 'space-between',
   alignItems: 'flex-start',
   gap: vars.spacing['2'],
+});
+
+globalStyle(`${cardTopRow} > button`, {
+  flexShrink: 0,
 });
 
 export const petDetailsH3 = style({

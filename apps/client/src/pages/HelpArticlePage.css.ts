@@ -15,6 +15,7 @@ export const header = style({
 export const backLink = style({
   display: 'inline-flex',
   alignItems: 'center',
+  minHeight: vars.size.touchTarget,
   gap: vars.spacing['2'],
   color: vars.text.secondary,
   textDecoration: 'none',
@@ -71,6 +72,13 @@ globalStyle(`${articleContent} img`, {
 globalStyle(`${articleContent} ul, ${articleContent} ol`, {
   paddingLeft: vars.spacing['5'],
   marginBottom: vars.spacing['4'],
+});
+
+// Wide CMS tables scroll inside the article instead of widening the page.
+globalStyle(`${articleContent} table`, {
+  display: 'block',
+  maxWidth: '100%',
+  overflowX: 'auto',
 });
 
 globalStyle(`${articleContent} blockquote`, {

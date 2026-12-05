@@ -112,7 +112,7 @@ describe('AccountSettings', () => {
       'Your details',
       'Email',
       'Password',
-      'Two-factor sign-in',
+      'Extra sign-in security',
       'Notifications',
       'Theme',
     ]);
@@ -123,8 +123,8 @@ describe('AccountSettings', () => {
 
     expect(row('Your details').getByText('Jane Smith')).toBeInTheDocument();
     expect(row('Email').getByText('jane@example.com')).toBeInTheDocument();
-    expect(row('Two-factor sign-in').getByText('Off')).toBeInTheDocument();
-    expect(row('Notifications').getByText('Email on, browser alerts off')).toBeInTheDocument();
+    expect(row('Extra sign-in security').getByText('Off')).toBeInTheDocument();
+    expect(row('Notifications').getByText('Email on, this device off')).toBeInTheDocument();
     expect(row('Theme').getByText('Light', { selector: 'p' })).toBeInTheDocument();
   });
 
@@ -132,7 +132,7 @@ describe('AccountSettings', () => {
     mockUser.current = { ...mockUser.current, twoFactorEnabled: true };
     render(<Harness />);
 
-    expect(row('Two-factor sign-in').getByText('On')).toBeInTheDocument();
+    expect(row('Extra sign-in security').getByText('On')).toBeInTheDocument();
   });
 
   it('keeps every form closed until the user asks to change something', () => {
@@ -147,7 +147,7 @@ describe('AccountSettings', () => {
     ['Change your details', 'Details controls'],
     ['Change email', 'Email controls'],
     ['Change password', 'Password controls'],
-    ['Change two-factor sign-in', 'Two-factor controls'],
+    ['Change extra sign-in security', 'Two-factor controls'],
     ['Change notifications', 'Notification controls'],
   ])('%s opens that form', (button, content) => {
     render(<Harness />);
@@ -186,7 +186,7 @@ describe('AccountSettings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
     expect(screen.getByText('ABCD-1234')).not.toBeVisible();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Change two-factor sign-in' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change extra sign-in security' }));
     expect(screen.getByText('ABCD-1234')).toBeVisible();
   });
 
@@ -194,8 +194,8 @@ describe('AccountSettings', () => {
     render(<Harness initial='two-factor' />);
     fireEvent.click(screen.getByRole('button', { name: 'Get backup codes' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close two-factor sign-in' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Change two-factor sign-in' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close extra sign-in security' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change extra sign-in security' }));
 
     expect(screen.getByText('ABCD-1234')).toBeVisible();
   });

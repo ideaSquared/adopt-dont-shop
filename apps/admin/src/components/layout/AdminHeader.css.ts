@@ -25,6 +25,7 @@ export const headerContainer = style({
   gap: vars.spacing['3'],
   '@media': {
     [MOBILE]: {
+      height: '56px',
       padding: `0 ${vars.spacing['3']}`,
     },
   },
@@ -39,6 +40,13 @@ export const mobileMenu = style({
       display: 'flex',
     },
   },
+});
+
+// The hamburger is the only way into navigation on a phone, so it gets a full
+// touch target rather than the small button size.
+export const mobileMenuButton = style({
+  minWidth: vars.size.touchTarget,
+  minHeight: vars.size.touchTarget,
 });
 
 export const headerActions = style({

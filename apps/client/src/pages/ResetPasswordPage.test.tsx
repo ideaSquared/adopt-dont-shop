@@ -69,13 +69,15 @@ describe('ResetPasswordPage submit-gate before token validation [C2-3]', () => {
     navigateMock.mockReset();
   });
 
-  it('renders the submit button disabled when no token is in the URL', () => {
+  it('hides the form and offers a new link when no token is in the URL', async () => {
     searchParamsValue = new URLSearchParams('');
 
     render(<ResetPasswordPage />);
 
-    const submit = screen.getByRole('button', { name: /reset password/i });
-    expect(submit).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /^reset password$/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/new password/i)).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: /send me a new link/i }));
+    expect(navigateMock).toHaveBeenCalledWith('/forgot-password');
   });
 });
 
@@ -90,7 +92,7 @@ describe('ResetPasswordPage async error announcement [C2-7]', () => {
     render(<ResetPasswordPage />);
 
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent(/invalid or missing reset token/i);
+    expect(alert).toHaveTextContent(/expired or isn't complete/i);
   });
 });
 

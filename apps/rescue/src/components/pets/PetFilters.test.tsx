@@ -127,3 +127,34 @@ describe('PetFilters alongside the add-pet form', () => {
     }
   });
 });
+
+describe('PetFilters on phones', () => {
+  it('keeps search visible and lets the other filters be shown or hidden', () => {
+    renderWithProviders(
+      <PetFilters filters={defaultFilters} onFilterChange={vi.fn()} onClearFilters={vi.fn()} />
+    );
+
+    const toggle = screen.getByRole('button', { name: 'More filters' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByLabelText('Search')).toBeInTheDocument();
+
+    fireEvent.click(toggle);
+
+    expect(screen.getByRole('button', { name: 'Hide filters' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+  });
+
+  it('says how many of the hidden filters are in use', () => {
+    renderWithProviders(
+      <PetFilters
+        filters={{ ...defaultFilters, type: 'dog', size: 'small', search: 'bud' }}
+        onFilterChange={vi.fn()}
+        onClearFilters={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'More filters (2)' })).toBeInTheDocument();
+  });
+});

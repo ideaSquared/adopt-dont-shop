@@ -29,6 +29,32 @@ export interface FileUploadProps {
   ref?: React.Ref<HTMLInputElement>;
 }
 
+const ACCEPT_LABELS: Record<string, string> = {
+  'image/jpeg': 'JPG',
+  'image/jpg': 'JPG',
+  '.jpg': 'JPG',
+  '.jpeg': 'JPG',
+  'image/png': 'PNG',
+  'image/webp': 'WebP',
+  'image/heic': 'HEIC',
+  'image/gif': 'GIF',
+  'application/pdf': 'PDF',
+  'image/*': 'images',
+};
+
+// "image/jpeg,image/png,.webp" -> "JPG, PNG or WebP": the raw accept string means nothing to most users.
+const describeAccept = (accept: string): string => {
+  const labels = accept
+    .split(',')
+    .map(type => type.trim().toLowerCase())
+    .filter(Boolean)
+    .map(type => ACCEPT_LABELS[type] ?? type.replace(/^\./, '').toUpperCase());
+  const unique = labels.filter((label, index) => labels.indexOf(label) === index);
+  return unique.length < 2
+    ? unique.join('')
+    : `${unique.slice(0, -1).join(', ')} or ${unique[unique.length - 1]}`;
+};
+
 const formatFileSize = (bytes: number): string => {
   if (bytes === 0) {
     return '0 Bytes';
@@ -250,8 +276,9 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         </div>
         <div className={styles.uploadText}>{placeholder}</div>
         <div className={styles.uploadSubtext}>
-          {accept && `Accepted formats: ${accept}`}
+          {accept && `Accepted formats: ${describeAccept(accept)}`}
           {maxSize && ` • Max size: ${formatFileSize(maxSize)}`}
+          {multiple && maxFiles && ` • Up to ${maxFiles} files`}
         </div>
       </div>
 

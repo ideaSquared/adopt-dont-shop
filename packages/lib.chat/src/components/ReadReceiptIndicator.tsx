@@ -24,10 +24,13 @@ export function ReadReceiptIndicator({ status, isOwn, readCount }: ReadReceiptIn
   const { icon, filled, label } = statusIcons[status];
 
   return (
-    <span className={styles.receiptWrapper} aria-label={label} title={label}>
-      <span className={styles.checkIcon[filled ? 'filled' : 'unfilled']}>{icon}</span>
+    <span className={styles.receiptWrapper}>
+      <span className={styles.checkIcon[filled ? 'filled' : 'unfilled']} aria-hidden="true">
+        {icon}
+      </span>
+      <span className={styles.receiptLabel}>{label}</span>
       {status === 'read' && readCount !== undefined && readCount > 1 && (
-        <span style={{ marginLeft: '0.125rem', fontSize: '0.625rem' }}>{readCount}</span>
+        <span style={{ marginLeft: '0.125rem', fontSize: '0.75rem' }}>{readCount}</span>
       )}
     </span>
   );

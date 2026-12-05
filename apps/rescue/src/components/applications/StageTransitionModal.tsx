@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
-import { Button, FormField, Input, Modal, TextArea, toast } from '@adopt-dont-shop/lib.components';
+import {
+  Button,
+  ConfirmDialog,
+  type ConfirmOptions,
+  FormField,
+  Input,
+  Modal,
+  TextArea,
+  toast,
+  useConfirm,
+} from '@adopt-dont-shop/lib.components';
 import { useHasPermission } from '@adopt-dont-shop/lib.auth';
 import { APPLICATIONS_APPROVE, APPLICATIONS_REJECT } from '@adopt-dont-shop/lib.permissions';
 import {
@@ -41,6 +51,56 @@ const actionData = (
   return undefined;
 };
 
+const doneMessage = (type: StageAction['type'], choice: string | null): string => {
+  if (type === 'MAKE_DECISION') {
+    return choice === 'approved' ? 'Application approved' : 'Application rejected';
+  }
+  const messages: Record<string, string> = {
+    START_REVIEW: 'Review started',
+    SCHEDULE_VISIT: 'Home visit scheduled',
+    COMPLETE_VISIT: 'Home visit completed',
+    REJECT: 'Application rejected',
+    WITHDRAW: 'Application withdrawn',
+  };
+  return messages[type] ?? 'Application updated';
+};
+
+// Rejecting, approving and withdrawing email the applicant and cannot be undone
+// from here, so each asks first. Other transitions need no confirmation.
+const confirmationFor = (
+  type: StageAction['type'] | undefined,
+  choice: string | null
+): ConfirmOptions | null => {
+  if (type === 'REJECT' || (type === 'MAKE_DECISION' && choice === 'rejected')) {
+    return {
+      title: 'Reject this application?',
+      message: 'The applicant will be notified by email. This cannot be undone.',
+      confirmText: 'Reject application',
+      cancelText: 'Go back',
+      variant: 'danger',
+    };
+  }
+  if (type === 'MAKE_DECISION' && choice === 'approved') {
+    return {
+      title: 'Approve this application?',
+      message: 'The applicant will be notified by email that they have been approved.',
+      confirmText: 'Approve application',
+      cancelText: 'Go back',
+      variant: 'info',
+    };
+  }
+  if (type === 'WITHDRAW') {
+    return {
+      title: 'Withdraw this application?',
+      message: 'The application will be closed and the applicant will be notified by email.',
+      confirmText: 'Withdraw application',
+      cancelText: 'Go back',
+      variant: 'danger',
+    };
+  }
+  return null;
+};
+
 interface StageTransitionModalProps {
   currentStage: ApplicationStage;
   onClose: () => void;
@@ -57,6 +117,7 @@ const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
   const [choice, setChoice] = useState<string | null>(null);
   const [visitAt, setVisitAt] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { confirm, confirmProps } = useConfirm();
 
   // Decisions need their own permissions on top of applications.review, which
   // opens this modal; the backend refuses them otherwise. Hidden until loaded.
@@ -91,19 +152,25 @@ const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
       return;
     }
 
+    const confirmation = confirmationFor(selectedAction.type, choice);
+    if (confirmation && !(await confirm(confirmation))) {
+      return;
+    }
+
     try {
       setIsSubmitting(true);
       await onTransition(
         data ? { ...selectedAction, data } : selectedAction,
         notes.trim() || undefined
       );
+      toast.success(doneMessage(selectedAction.type, choice));
       onClose();
     } catch (error) {
       console.error('Failed to transition stage:', error);
-      toast.error(
-        `Failed to transition stage: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        { action: { label: 'Retry', onClick: handleSubmit } }
-      );
+      // The detail is logged above; the volunteer gets a plain message and a way to retry.
+      toast.error("We couldn't update this application. Check your connection and try again.", {
+        action: { label: 'Retry', onClick: handleSubmit },
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -140,6 +207,7 @@ const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
       title="Transition Application Stage"
       size="sm"
       showCloseButton={false}
+      closeOnEscape={!confirmProps.isOpen}
     >
       <p className={styles.subtitle}>Move this application to a new stage</p>
 
@@ -262,6 +330,7 @@ const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
           {isSubmitting ? 'Transitioning...' : 'Confirm Transition'}
         </Button>
       </div>
+      <ConfirmDialog {...confirmProps} />
     </Modal>
   );
 };

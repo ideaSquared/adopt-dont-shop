@@ -1,11 +1,16 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const container = style({
   padding: vars.spacing['4'],
   display: 'grid',
   gap: vars.spacing['4'],
   maxWidth: '48rem',
+  '@media': {
+    [media.down('md')]: {
+      padding: 0,
+    },
+  },
 });
 
 export const fieldGroupSpaced = style({

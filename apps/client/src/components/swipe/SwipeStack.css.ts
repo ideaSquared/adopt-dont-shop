@@ -17,7 +17,8 @@ export const stackContainer = style({
   justifyContent: 'center',
   '@media': {
     [media.down('md')]: {
-      height: 'min(70vh, 660px)',
+      // Leave room for the navbar, page header, location row, action buttons and tab bar.
+      height: `clamp(320px, calc(100dvh - ${vars.size.topNav} - ${vars.size.bottomNav} - 26rem), 660px)`,
       maxWidth: 'min(92vw, 420px)',
     },
   },

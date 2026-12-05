@@ -1,6 +1,7 @@
 import { keyframes, style, styleVariants } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 // Compiled to a static .css file at build time, so the toasts are styled under a
@@ -23,19 +24,20 @@ const viewportBase = style({
   pointerEvents: 'none',
 });
 
+// Offsets add the device safe-area inset so toasts clear a notch or the home indicator.
+const inset = (side: 'top' | 'right' | 'bottom' | 'left'): string =>
+  `calc(${vars.spacing['3']} + env(safe-area-inset-${side}, 0px))`;
+
 export const viewport = styleVariants({
-  'top-left': [viewportBase, { top: vars.spacing['3'], left: vars.spacing['3'] }],
-  'top-center': [
-    viewportBase,
-    { top: vars.spacing['3'], left: '50%', transform: 'translateX(-50%)' },
-  ],
-  'top-right': [viewportBase, { top: vars.spacing['3'], right: vars.spacing['3'] }],
-  'bottom-left': [viewportBase, { bottom: vars.spacing['3'], left: vars.spacing['3'] }],
+  'top-left': [viewportBase, { top: inset('top'), left: inset('left') }],
+  'top-center': [viewportBase, { top: inset('top'), left: '50%', transform: 'translateX(-50%)' }],
+  'top-right': [viewportBase, { top: inset('top'), right: inset('right') }],
+  'bottom-left': [viewportBase, { bottom: inset('bottom'), left: inset('left') }],
   'bottom-center': [
     viewportBase,
-    { bottom: vars.spacing['3'], left: '50%', transform: 'translateX(-50%)' },
+    { bottom: inset('bottom'), left: '50%', transform: 'translateX(-50%)' },
   ],
-  'bottom-right': [viewportBase, { bottom: vars.spacing['3'], right: vars.spacing['3'] }],
+  'bottom-right': [viewportBase, { bottom: inset('bottom'), right: inset('right') }],
 });
 
 export const region = style({
@@ -169,5 +171,11 @@ export const closeButton = style([
     fontSize: vars.typography.size.lg,
     lineHeight: vars.typography.lineHeight.none,
     selectors: { '&:hover': { opacity: 0.75 } },
+    '@media': {
+      [media.down('md')]: {
+        width: vars.size.touchTarget,
+        height: vars.size.touchTarget,
+      },
+    },
   },
 ]);

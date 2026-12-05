@@ -57,7 +57,7 @@ test.describe('signing out', () => {
       await dismissCookieBannerWhenShown(page);
       await loginViaUI(page, ROLES.rescue.email, ROLES.rescue.password);
       await page.goto('/pets');
-      await expect(page.getByRole('heading', { name: 'Pet Management' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Pets', exact: true })).toBeVisible();
 
       await page.getByRole('button', { name: 'Sign Out' }).click();
       await expect(page).toHaveURL(/\/login$/);
@@ -66,7 +66,7 @@ test.describe('signing out', () => {
 
       await expect(page).toHaveURL(/\/login$/);
       await expect(page.getByRole('heading', { name: 'Rescue Staff Sign In' })).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'Pet Management' })).toBeHidden();
+      await expect(page.getByRole('heading', { name: 'Pets', exact: true })).toBeHidden();
     } finally {
       await context.close();
     }

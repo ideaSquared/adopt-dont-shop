@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import {
+  Alert,
   Badge,
   Button,
   CheckboxInput,
@@ -10,6 +11,7 @@ import {
   Spinner,
   StatusBadge,
   TextArea,
+  toast,
   type EntityInspectorTab,
 } from '@adopt-dont-shop/lib.components';
 import type { StatusBadgeVariant } from '@adopt-dont-shop/lib.types';
@@ -165,6 +167,7 @@ const ResponsesTab: React.FC<{
   const [replyContent, setReplyContent] = useState('');
   const [isInternal, setIsInternal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(false);
 
   // Reset the reply form whenever the user navigates to a different ticket so
   // draft text and the internal-reply toggle never leak across tickets (ADS-704).
@@ -172,6 +175,7 @@ const ResponsesTab: React.FC<{
     setReplyContent('');
     setIsInternal(false);
     setIsSubmitting(false);
+    setSubmitError(false);
   }, [ticket.ticketId]);
 
   const handleSubmitReply = async (e: React.FormEvent) => {
@@ -181,12 +185,15 @@ const ResponsesTab: React.FC<{
     }
 
     setIsSubmitting(true);
+    setSubmitError(false);
     try {
       await onReply(replyContent, isInternal);
       setReplyContent('');
       setIsInternal(false);
+      toast.success(isInternal ? 'Internal note added' : 'Reply sent');
     } catch (error) {
       console.error('Failed to submit reply:', error);
+      setSubmitError(true);
     } finally {
       setIsSubmitting(false);
     }
@@ -250,6 +257,12 @@ const ResponsesTab: React.FC<{
             fullWidth
           />
         </FormField>
+        {submitError && (
+          <Alert variant='error'>
+            Your reply was not sent. Your text is still here, so check your connection and try
+            again.
+          </Alert>
+        )}
         <CheckboxInput
           id='ticket-reply-internal'
           label='Internal note (not visible to customer)'
@@ -331,6 +344,20 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
   siblingIds,
   onNavigate,
 }) => {
+  // EntityInspector re-selects its default tab whenever `tabs` changes, which
+  // happens when a reply updates the ticket. Pinning the default to Responses
+  // once the admin has replied keeps them on the conversation.
+  const [defaultTabId, setDefaultTabId] = useState('overview');
+  const ticketId = ticket?.ticketId;
+  useEffect(() => {
+    setDefaultTabId('overview');
+  }, [ticketId]);
+
+  const replyAndStay = async (content: string, isInternal: boolean) => {
+    setDefaultTabId('responses');
+    await onReply(content, isInternal);
+  };
+
   if (!ticket) {
     return null;
   }
@@ -350,7 +377,7 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
     {
       id: 'responses',
       label: `Responses (${ticket.responses?.length || 0})`,
-      content: <ResponsesTab ticket={ticket} onClose={onClose} onReply={onReply} />,
+      content: <ResponsesTab ticket={ticket} onClose={onClose} onReply={replyAndStay} />,
     },
     {
       id: 'activity',
@@ -402,6 +429,7 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
           data-testid='ticket-detail-inspector'
           className={styles.inspectorEmbed}
           resetTabsOnKeyChange={ticket.ticketId}
+          defaultTabId={defaultTabId}
           tabs={tabs}
           header={inspectorHeader}
         />

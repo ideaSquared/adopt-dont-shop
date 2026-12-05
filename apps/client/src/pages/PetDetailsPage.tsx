@@ -225,6 +225,9 @@ export const PetDetailsPage: React.FC<PetDetailsPageProps> = () => {
 
     try {
       await favoriteToggle.mutateAsync({ petId: pet.pet_id, isFavorite });
+      if (!isFavorite) {
+        toast.success('Saved to your favourites');
+      }
 
       // Log favorite / unfavorite event
       logEvent(isFavorite ? 'pet_unfavorited' : 'pet_favorited', 1, {

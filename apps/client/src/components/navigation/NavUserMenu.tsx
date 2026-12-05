@@ -1,17 +1,21 @@
 import React from 'react';
-import { CircleHelp, FileText, LogOut, Settings, User } from 'lucide-react';
+import { BookOpen, CircleHelp, FileText, Info, LogOut, Mail, Settings, User } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import { Avatar, DropdownMenu } from '@adopt-dont-shop/lib.components';
+import { Avatar, DropdownMenu, toast } from '@adopt-dont-shop/lib.components';
 import { useAuth } from '@adopt-dont-shop/lib.auth';
+import { useIsPhone } from '@/hooks/useIsPhone';
 import * as styles from './NavUserMenu.css';
 
 export type NavUserMenuProps = {
   className?: string;
+  /** Visible text under the avatar, for placing the menu in the bottom tab bar. */
+  label?: string;
 };
 
-export const NavUserMenu: React.FC<NavUserMenuProps> = ({ className }) => {
+export const NavUserMenu: React.FC<NavUserMenuProps> = ({ className, label }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const isPhone = useIsPhone();
 
   if (!user) {
     return null;
@@ -29,6 +33,7 @@ export const NavUserMenu: React.FC<NavUserMenuProps> = ({ className }) => {
   const handleLogout = async () => {
     try {
       await logout();
+      toast.success("You've been signed out");
     } finally {
       navigate('/');
     }
@@ -36,14 +41,19 @@ export const NavUserMenu: React.FC<NavUserMenuProps> = ({ className }) => {
 
   return (
     <DropdownMenu
-      triggerLabel={`${initials}, user menu for ${fullName}`}
+      triggerLabel={
+        label
+          ? `${label}, ${initials}, user menu for ${fullName}`
+          : `${initials}, user menu for ${fullName}`
+      }
       align='end'
       trigger={
         <button
-          className={`${styles.triggerButton}${className ? ` ${className}` : ''}`}
+          className={`${styles.triggerButton}${label ? ` ${styles.triggerWithLabel}` : ''}${className ? ` ${className}` : ''}`}
           type='button'
         >
           <Avatar name={fullName} src={user.profileImageUrl} size='sm' />
+          {label && <span className={styles.triggerLabel}>{label}</span>}
         </button>
       }
       header={
@@ -65,6 +75,14 @@ export const NavUserMenu: React.FC<NavUserMenuProps> = ({ className }) => {
           onClick: () => navigate('/profile?tab=settings'),
         },
         { label: 'Help', icon: <CircleHelp size='1em' />, onClick: () => navigate('/help') },
+        // Phones have no navbar links and only tiny footer links, so Help and info live here.
+        ...(isPhone
+          ? [
+              { label: 'Blog', icon: <BookOpen size='1em' />, onClick: () => navigate('/blog') },
+              { label: 'About', icon: <Info size='1em' />, onClick: () => navigate('/about') },
+              { label: 'Contact', icon: <Mail size='1em' />, onClick: () => navigate('/contact') },
+            ]
+          : []),
         {
           label: 'Log out',
           icon: <LogOut size='1em' />,

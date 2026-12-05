@@ -27,6 +27,7 @@ import {
   type Conversation,
 } from '@adopt-dont-shop/lib.chat';
 import { ChatDetailModal } from '../components/modals';
+import { useNarrowColumns } from '@/hooks/useNarrowColumns';
 import * as styles from './Messages.css';
 
 const PAGE_SIZE = 20;
@@ -340,6 +341,7 @@ const Messages: React.FC = () => {
               aria-label='View chat'
             >
               <Eye size='1em' aria-hidden />
+              <span className={styles.actionLabel}>View</span>
             </Button>
             {canManageChats && (
               <>
@@ -351,6 +353,7 @@ const Messages: React.FC = () => {
                   aria-label='Archive chat'
                 >
                   <Flag size='1em' aria-hidden />
+                  <span className={styles.actionLabel}>Archive</span>
                 </Button>
                 <Button
                   variant='outline'
@@ -360,6 +363,7 @@ const Messages: React.FC = () => {
                   aria-label='Delete chat'
                 >
                   <Trash size='1em' aria-hidden />
+                  <span className={styles.actionLabel}>Delete</span>
                 </Button>
               </>
             )}
@@ -368,6 +372,8 @@ const Messages: React.FC = () => {
       },
     },
   ];
+
+  const tableColumns = useNarrowColumns(columns);
 
   return (
     <Stack spacing='lg'>
@@ -445,7 +451,8 @@ const Messages: React.FC = () => {
       <DataTable
         frameless
         surface
-        columns={columns}
+        columns={tableColumns}
+        responsive='cards'
         rows={chats as unknown as Record<string, unknown>[]}
         loading={loading}
         emptyMessage='No conversations found matching your criteria'

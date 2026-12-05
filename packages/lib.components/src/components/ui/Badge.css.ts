@@ -1,7 +1,9 @@
 import { recipe } from '@vanilla-extract/recipes';
 import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
 
+import { media } from '../../styles/breakpoints';
 import { darkThemeClass, vars } from '../../styles/theme.css';
+import { expandHitAreaRelative } from '../../styles/hit-area.css';
 
 export const badge = recipe({
   base: {
@@ -14,7 +16,10 @@ export const badge = recipe({
     verticalAlign: 'baseline',
     borderRadius: vars.border.radius.base,
     transition: `all ${vars.transitions.fast}`,
+    maxWidth: '100%',
     '@media': {
+      // Long status text wraps inside a narrow card instead of overflowing it.
+      [media.down('md')]: { whiteSpace: 'normal', overflowWrap: 'anywhere' },
       '(prefers-reduced-motion: reduce)': { transition: 'none' },
     },
   },
@@ -199,30 +204,33 @@ globalStyle(`${removeBtnMd} svg`, { width: '14px', height: '14px' });
 globalStyle(`${removeBtnLg} svg`, { width: '16px', height: '16px' });
 
 export const removeButton = recipe({
-  base: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    color: 'inherit',
-    opacity: 0.7,
-    borderRadius: vars.border.radius.pill,
-    padding: vars.spacing['1'],
-    margin: `-${vars.spacing['1']}`,
-    marginLeft: vars.spacing['1'],
-    transition: `all ${vars.transitions.fast}`,
-    flexShrink: 0,
-    ':hover': { opacity: 1, background: 'rgba(0,0,0,0.1)' },
-    ':focus-visible': { outline: 'none', opacity: 1, boxShadow: '0 0 0 2px currentColor' },
-    ':active': { transform: 'scale(0.95)' },
-    '@media': {
-      '(prefers-reduced-motion: reduce)': {
-        selectors: { '&:active': { transform: 'none' } },
+  base: [
+    expandHitAreaRelative,
+    {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: 'none',
+      border: 'none',
+      cursor: 'pointer',
+      color: 'inherit',
+      opacity: 0.7,
+      borderRadius: vars.border.radius.pill,
+      padding: vars.spacing['1'],
+      margin: `-${vars.spacing['1']}`,
+      marginLeft: vars.spacing['1'],
+      transition: `all ${vars.transitions.fast}`,
+      flexShrink: 0,
+      ':hover': { opacity: 1, background: 'rgba(0,0,0,0.1)' },
+      ':focus-visible': { outline: 'none', opacity: 1, boxShadow: '0 0 0 2px currentColor' },
+      ':active': { transform: 'scale(0.95)' },
+      '@media': {
+        '(prefers-reduced-motion: reduce)': {
+          selectors: { '&:active': { transform: 'none' } },
+        },
       },
     },
-  },
+  ],
   variants: {
     size: {
       xs: removeBtnXs,

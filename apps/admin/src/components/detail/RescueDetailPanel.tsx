@@ -204,6 +204,22 @@ export const RescueDetailPanel: React.FC<RescueDetailPanelProps> = ({
             <StatusBadge kind='rescue' status={rescue.status} /> &bull; Registered{' '}
             {formatRescueDate(rescue.createdAt)}
           </Text>
+          {rescue.status === 'pending' && (onApprove || onReject) && (
+            <div className={styles.headerActions}>
+              {onApprove && (
+                <Button variant='primary' size='sm' onClick={() => onApprove(rescue)}>
+                  <CircleCheck size='1em' className={styles.actionButtonIcon} />
+                  Approve
+                </Button>
+              )}
+              {onReject && (
+                <Button variant='danger' size='sm' onClick={() => onReject(rescue)}>
+                  <CircleX size='1em' className={styles.actionButtonIcon} />
+                  Reject
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       }
     />

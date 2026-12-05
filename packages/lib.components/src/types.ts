@@ -74,13 +74,6 @@ export type {
   StackProps,
   StackSpacing,
 } from './components/layout/Stack';
-export type { BreadcrumbItem, BreadcrumbsProps } from './components/navigation/Breadcrumbs';
-export type {
-  NavbarProps,
-  NavbarVariant,
-  NavItem,
-  UserMenuAction,
-} from './components/navigation/Navbar';
 
 export type { AlertProps, AlertSize, AlertVariant } from './components/ui/Alert';
 export type { ModalProps, ModalSize } from './components/ui/Modal';

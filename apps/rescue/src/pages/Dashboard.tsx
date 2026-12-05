@@ -54,7 +54,7 @@ const Dashboard: React.FC = () => {
   if (loading) {
     return (
       <Container className={pageStack}>
-        <PageHeader className={pageHeaderCard} title="Rescue Dashboard" />
+        <PageHeader className={pageHeaderCard} title="Dashboard" />
         <DashboardSkeleton />
       </Container>
     );
@@ -65,7 +65,7 @@ const Dashboard: React.FC = () => {
       <Container className={pageStack}>
         <PageHeader
           className={pageHeaderCard}
-          title="Rescue Dashboard"
+          title="Dashboard"
           description="Welcome back! Here's what's happening with your rescue today."
         />
         <Card>
@@ -107,7 +107,7 @@ const Dashboard: React.FC = () => {
       <Container className={pageStack}>
         <PageHeader
           className={pageHeaderCard}
-          title="Rescue Dashboard"
+          title="Dashboard"
           description="No dashboard data available."
         />
       </Container>
@@ -121,7 +121,7 @@ const Dashboard: React.FC = () => {
     <Container className={pageStack}>
       <PageHeader
         className={pageHeaderCard}
-        title="Rescue Dashboard"
+        title="Dashboard"
         description={`Welcome back, ${user?.firstName || 'Team Member'}. Here is what needs you today.`}
       />
 

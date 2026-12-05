@@ -160,6 +160,7 @@ const userRow = (overrides: Record<string, unknown> = {}) => ({
   language: 'en',
   country: null,
   city: null,
+  county: null,
   last_login_at: null,
   locked_until: null,
   login_attempts: 0,

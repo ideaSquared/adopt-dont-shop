@@ -75,6 +75,7 @@ export const QuickStart = ({
               </p>
               <Button
                 size='sm'
+                className={styles.touchButton}
                 variant='secondary'
                 disabled={blocked || (run.isPending && run.variables?.command !== action.command)}
                 isLoading={run.isPending && run.variables?.command === action.command}

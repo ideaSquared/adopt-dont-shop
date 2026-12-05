@@ -505,6 +505,7 @@ describe('GET /api/v1/auth/me', () => {
           language: 'en',
           country: 'GB',
           city: 'Bristol',
+          county: 'Avon',
         },
         roles: [AuthV1.UserRole.USER_ROLE_ADOPTER],
         permissions: ['pets.read'],
@@ -524,6 +525,7 @@ describe('GET /api/v1/auth/me', () => {
       expect(body.user.language).toBe('en');
       expect(body.user.country).toBe('GB');
       expect(body.user.city).toBe('Bristol');
+      expect(body.user.county).toBe('Avon');
     } finally {
       await app.close();
     }
@@ -884,6 +886,42 @@ describe('auth account-lifecycle routes', () => {
       expect(sent.firstName).toBe('Joey');
       expect(sent.timezone).toBe('Europe/London');
       expect(sent.lastName).toBeUndefined();
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('PATCH /users/account accepts county and forwards it', async () => {
+    const m = makeClient();
+    const app = await makeApp(m.client);
+    try {
+      m.updateAccountMock.mockResolvedValueOnce({
+        user: { ...LOGIN_RES.user!, county: 'Kent' },
+      });
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/users/account',
+        payload: { county: ' Kent ' },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(m.updateAccountMock.mock.calls[0][0].county).toBe('Kent');
+      expect((res.json() as { user: { county?: string } }).user.county).toBe('Kent');
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('PATCH /users/account rejects an overlength county with 400', async () => {
+    const m = makeClient();
+    const app = await makeApp(m.client);
+    try {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/users/account',
+        payload: { county: 'x'.repeat(65) },
+      });
+      expect(res.statusCode).toBe(400);
+      expect(m.updateAccountMock).not.toHaveBeenCalled();
     } finally {
       await app.close();
     }

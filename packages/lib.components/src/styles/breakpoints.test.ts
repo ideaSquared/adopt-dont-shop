@@ -50,9 +50,7 @@ describe('breakpoint usage', () => {
     '../components/ui/EmptyState/EmptyState.css.ts',
     '../components/ui/SanctionBanner/SanctionBanner.css.ts',
     '../components/ui/ImageGallery/ImageGallery.css.ts',
-    '../components/navigation/Navbar.css.ts',
     '../components/form/FormField/FormField.css.ts',
-    '../components/layout/SplitPaneDetail/SplitPaneDetail.css.ts',
     '../components/charts/DataTable.css.ts',
   ])('%s uses the media helper instead of hard-coded pixel queries', file => {
     const source = read(file);

@@ -1,6 +1,7 @@
 import { recipe } from '@vanilla-extract/recipes';
 import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 
+import { media } from '../../styles/breakpoints';
 import { vars } from '../../styles/theme.css';
 
 const spin = keyframes({
@@ -44,7 +45,11 @@ export const button = recipe({
       filter: 'grayscale(0.3)',
     },
     '@media': {
-      '(max-width: 768px)': { minHeight: vars.spacing['5'] },
+      // Long labels wrap on a phone instead of being clipped. The 44px minimum height is set
+      // per size below: a base-level rule would lose to the size variants' own minHeight.
+      [media.down('md')]: { whiteSpace: 'normal', maxWidth: '100%', lineHeight: '1.25' },
+      // Touch browsers keep :hover after a tap; do not leave the button lifted.
+      '(hover: none)': { selectors: { '&:hover:not(:disabled)': { transform: 'none' } } },
       '(prefers-reduced-motion: reduce)': {
         transition: 'none',
         selectors: { '&::after': { animation: 'none' }, '&::before': { animation: 'none' } },
@@ -290,6 +295,7 @@ export const button = recipe({
         fontSize: vars.typography.size.sm,
         fontWeight: vars.typography.weight.medium,
         minHeight: vars.spacing['5'],
+        '@media': { [media.down('md')]: { minHeight: vars.size.touchTarget } },
         gap: vars.spacing['1'],
       },
       md: {
@@ -300,6 +306,7 @@ export const button = recipe({
         fontSize: vars.typography.size.base,
         fontWeight: vars.typography.weight.medium,
         minHeight: vars.spacing['5'],
+        '@media': { [media.down('md')]: { minHeight: vars.size.touchTarget } },
         gap: vars.spacing['2'],
       },
       lg: {

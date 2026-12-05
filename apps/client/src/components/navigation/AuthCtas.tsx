@@ -5,7 +5,7 @@ import * as styles from './AuthCtas.css';
 export const AuthCtas: React.FC = () => (
   <div className={styles.row}>
     <Link className={styles.ghostLink} to='/login'>
-      Log in
+      Sign in
     </Link>
     <Link className={styles.solidLink} to='/register'>
       Sign up

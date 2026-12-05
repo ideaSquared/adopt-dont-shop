@@ -13,6 +13,9 @@ export const table = style({
   width: '100%',
   borderCollapse: 'collapse',
   fontSize: '13px',
+  '@media': {
+    [media.down('md')]: { fontSize: vars.typography.size.sm },
+  },
 });
 
 export const th = style({
@@ -36,6 +39,9 @@ export const sortButton = style({
   color: 'inherit',
   font: 'inherit',
   fontWeight: 'inherit',
+  '@media': {
+    [media.down('md')]: { minHeight: vars.size.touchTarget },
+  },
 });
 
 export const td = style({
@@ -60,6 +66,9 @@ export const pagination = style({
   fontSize: '12px',
   color: vars.text.tertiary,
   paddingTop: '8px',
+  '@media': {
+    [media.down('md')]: { fontSize: vars.typography.size.sm, flexWrap: 'wrap' },
+  },
 });
 
 /**
@@ -154,6 +163,10 @@ export const checkbox = style({
   width: vars.spacing['3'],
   height: vars.spacing['3'],
   accentColor: vars.colors.primary,
+  // 24px (the WCAG 2.2 minimum) on phones; a native checkbox cannot take a pseudo-element.
+  '@media': {
+    [media.down('md')]: { width: '1.5rem', height: '1.5rem' },
+  },
   selectors: {
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.colors.primary}`,

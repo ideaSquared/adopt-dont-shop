@@ -2,6 +2,7 @@ import { ApiService, createGatewayClient, type GatewayClient } from '@adopt-dont
 import { Pet, PetCreateData, PetUpdateData, PetStatus, PetsServiceConfig } from '../types';
 import { PetStatisticsSchema, type PetStatistics } from '../schemas';
 import { PETS_PATHS } from '../constants/endpoints';
+import { PETS_LIST_UNAVAILABLE_MESSAGE } from '../constants/messages';
 
 // Mirrors the return shape of the pets service's bulk-update endpoint
 // (services/pets/). `errors` is a list of per-pet failures so the UI can
@@ -247,7 +248,7 @@ export class PetManagementService {
           },
         };
       } else {
-        throw new Error('Invalid API response structure');
+        throw new Error(PETS_LIST_UNAVAILABLE_MESSAGE);
       }
     } catch (error) {
       if (this.config.debug) {
@@ -302,7 +303,7 @@ export class PetManagementService {
           },
         };
       } else {
-        throw new Error('Invalid API response structure');
+        throw new Error(PETS_LIST_UNAVAILABLE_MESSAGE);
       }
     } catch (error) {
       if (this.config.debug) {

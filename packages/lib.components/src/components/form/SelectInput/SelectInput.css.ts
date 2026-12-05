@@ -1,8 +1,10 @@
 import { keyframes, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
-import { control } from '../control.css';
+import { control, controlNarrowMin } from '../control.css';
+import { expandHitAreaRelative } from '../../../styles/hit-area.css';
 
 const slideUpAndFade = keyframes({
   from: { opacity: 0, transform: 'translateY(2px)' },
@@ -81,6 +83,8 @@ export const trigger = recipe({
     justifyContent: 'space-between',
     boxSizing: 'border-box',
     minWidth: '200px',
+    // A 200px floor crowds two-up rows on a phone; let the trigger shrink with its container.
+    '@media': { [media.down('md')]: { minWidth: 0 } },
     border: '1px solid',
     borderRadius: control.radius,
     backgroundColor: control.background,
@@ -99,12 +103,14 @@ export const trigger = recipe({
         fontSize: control.fontSize.sm,
         paddingLeft: control.paddingX,
         paddingRight: control.paddingX,
+        ...controlNarrowMin,
       },
       md: {
         minHeight: control.height.md,
         fontSize: control.fontSize.md,
         paddingLeft: control.paddingX,
         paddingRight: control.paddingX,
+        ...controlNarrowMin,
       },
       lg: {
         minHeight: control.height.lg,
@@ -179,7 +185,9 @@ export const content = style({
   border: `1px solid ${vars.border.color.default}`,
   borderRadius: vars.spacing['1'],
   boxShadow: vars.shadows.lg,
-  maxHeight: '300px',
+  // Never taller than the space Radix measures between the trigger and the screen edge
+  // (landscape, on-screen keyboard).
+  maxHeight: 'min(300px, var(--radix-select-content-available-height, 300px))',
   overflow: 'hidden',
   // Rendered in a portal: must sit above a Modal (zIndex.modal) when opened inside one.
   zIndex: vars.zIndex.popover,
@@ -244,6 +252,7 @@ export const searchInput = style({
   border: `1px solid ${vars.border.color.default}`,
   borderRadius: vars.spacing['1'],
   fontSize: vars.typography.size.sm,
+  '@media': { [media.down('md')]: { fontSize: vars.typography.size.base } },
   outline: 'none',
   selectors: {
     '&:focus': {
@@ -326,45 +335,51 @@ export const multiValue = style({
   overflow: 'hidden',
 });
 
-export const multiValueRemove = style({
-  background: 'none',
-  border: 'none',
-  cursor: 'pointer',
-  padding: 0,
-  width: '16px',
-  height: '16px',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  borderRadius: '50%',
-  transition: `background-color ${vars.transitions.fast}`,
-  color: vars.colors.primaryHover,
-  selectors: {
-    '&:hover': {
-      backgroundColor: vars.colors.primaryBorderSubtle,
+export const multiValueRemove = style([
+  expandHitAreaRelative,
+  {
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    padding: 0,
+    width: '16px',
+    height: '16px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: '50%',
+    transition: `background-color ${vars.transitions.fast}`,
+    color: vars.colors.primaryHover,
+    selectors: {
+      '&:hover': {
+        backgroundColor: vars.colors.primaryBorderSubtle,
+      },
     },
   },
-});
+]);
 
-export const clearButton = style({
-  background: 'none',
-  border: 'none',
-  cursor: 'pointer',
-  padding: 0,
-  width: '20px',
-  height: '20px',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  borderRadius: '50%',
-  transition: `background-color ${vars.transitions.fast}`,
-  color: vars.border.color.strong,
-  selectors: {
-    '&:hover': {
-      backgroundColor: vars.background.muted,
+export const clearButton = style([
+  expandHitAreaRelative,
+  {
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    padding: 0,
+    width: '20px',
+    height: '20px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: '50%',
+    transition: `background-color ${vars.transitions.fast}`,
+    color: vars.border.color.strong,
+    selectors: {
+      '&:hover': {
+        backgroundColor: vars.background.muted,
+      },
     },
   },
-});
+]);
 
 export const placeholder = style({
   color: vars.border.color.strong,

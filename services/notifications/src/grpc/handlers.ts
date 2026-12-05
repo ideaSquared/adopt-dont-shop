@@ -81,6 +81,9 @@ export type HandlerDeps = WithTransactionDeps & {
   // mailpit). Only
   // GetLatestQueuedEmail reads it, and refuses unless it is set.
   emailDeliveryOff?: boolean;
+  // Client app origin. SendEmail and PreviewEmailTemplate read it to wrap
+  // authored HTML in the branded layout, whose footer links to the site.
+  frontendUrl?: string;
 };
 
 export type HandlerErrorCode =

@@ -40,6 +40,8 @@ vi.mock('@adopt-dont-shop/lib.components', async () => {
   );
   return {
     Button: actual.Button,
+    ConfirmDialog: actual.ConfirmDialog,
+    useConfirm: actual.useConfirm,
     FormField: actual.FormField,
     Input: actual.Input,
     Modal: actual.Modal,
@@ -63,6 +65,7 @@ const grantOnly = (granted: string[]) =>
     error: null,
   }));
 
+import { toast } from '@adopt-dont-shop/lib.components';
 import StageTransitionModal from './StageTransitionModal';
 
 beforeEach(() => {
@@ -125,25 +128,29 @@ describe('StageTransitionModal actions that need a value', () => {
     expect(confirm()).toBeDisabled();
   });
 
-  it('sends an approval decision', () => {
+  it('sends an approval decision once the reviewer confirms', async () => {
     const onTransition = renderModal('DECIDING');
     chooseAction(/make final decision/i);
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     fireEvent.click(confirm());
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve application' }));
 
+    await waitFor(() => expect(onTransition).toHaveBeenCalled());
     expect(onTransition).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'MAKE_DECISION', data: { status: 'approved' } }),
       undefined
     );
   });
 
-  it('sends a rejection decision with the notes as the reason', () => {
+  it('sends a rejection decision with the notes as the reason', async () => {
     const onTransition = renderModal('REVIEWING');
     chooseAction(/make final decision/i);
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     fireEvent.change(screen.getByLabelText(/notes/i), { target: { value: 'Not a fit' } });
     fireEvent.click(confirm());
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject application' }));
 
+    await waitFor(() => expect(onTransition).toHaveBeenCalled());
     expect(onTransition).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'MAKE_DECISION', data: { status: 'rejected' } }),
       'Not a fit'
@@ -184,6 +191,64 @@ describe('StageTransitionModal actions that need a value', () => {
   });
 });
 
+describe('StageTransitionModal confirmation of irreversible actions', () => {
+  const renderAt = (currentStage: 'PENDING' | 'REVIEWING' | 'VISITING') => {
+    const onTransition = vi.fn().mockResolvedValue(undefined);
+    render(
+      <StageTransitionModal
+        currentStage={currentStage}
+        onClose={vi.fn()}
+        onTransition={onTransition}
+      />
+    );
+    return onTransition;
+  };
+  const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Confirm Transition' }));
+
+  it('asks before rejecting, naming that the applicant is emailed, and sends nothing until confirmed', async () => {
+    const onTransition = renderAt('REVIEWING');
+    fireEvent.click(screen.getByRole('button', { name: /reject application/i }));
+    submit();
+
+    expect(await screen.findByText(/applicant will be notified by email/i)).toBeInTheDocument();
+    expect(onTransition).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reject application' }));
+    await waitFor(() =>
+      expect(onTransition).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'REJECT' }),
+        undefined
+      )
+    );
+  });
+
+  it('sends nothing when the reviewer goes back', async () => {
+    const onTransition = renderAt('REVIEWING');
+    fireEvent.click(screen.getByRole('button', { name: /reject application/i }));
+    submit();
+    fireEvent.click(await screen.findByRole('button', { name: 'Go back' }));
+
+    expect(onTransition).not.toHaveBeenCalled();
+  });
+
+  it('asks before withdrawing', async () => {
+    const onTransition = renderAt('PENDING');
+    fireEvent.click(screen.getByRole('button', { name: /withdraw application/i }));
+    submit();
+
+    expect(await screen.findByText('Withdraw this application?')).toBeInTheDocument();
+    expect(onTransition).not.toHaveBeenCalled();
+  });
+
+  it('does not ask before a routine step such as starting a review', async () => {
+    const onTransition = renderAt('PENDING');
+    fireEvent.click(screen.getByRole('button', { name: /start review/i }));
+    submit();
+
+    await waitFor(() => expect(onTransition).toHaveBeenCalled());
+  });
+});
+
 describe("StageTransitionModal decision options follow the reviewer's permissions", () => {
   const renderAt = (currentStage: 'PENDING' | 'REVIEWING' | 'DECIDING') =>
     render(
@@ -217,5 +282,38 @@ describe("StageTransitionModal decision options follow the reviewer's permission
     renderAt('PENDING');
 
     expect(screen.queryByRole('button', { name: /reject application/i })).toBeNull();
+  });
+});
+
+describe('StageTransitionModal feedback', () => {
+  const renderPending = (onTransition: () => Promise<void>) => {
+    const onClose = vi.fn();
+    render(
+      <StageTransitionModal currentStage="PENDING" onClose={onClose} onTransition={onTransition} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /start review/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Transition' }));
+    return onClose;
+  };
+
+  it('says the step worked before the window closes', async () => {
+    const onClose = renderPending(vi.fn().mockResolvedValue(undefined));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(toast.success).toHaveBeenCalledWith('Review started');
+  });
+
+  it('shows a plain message and a retry, never the raw error', async () => {
+    renderPending(
+      vi.fn().mockRejectedValue(new Error('SCHEDULE_VISIT requires a scheduledAt timestamp'))
+    );
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    const [message, options] = vi.mocked(toast.error).mock.calls[0];
+    expect(message).toMatch(/couldn't update this application/i);
+    expect(message).not.toMatch(/scheduledAt/);
+    expect(options).toEqual(
+      expect.objectContaining({ action: expect.objectContaining({ label: 'Retry' }) })
+    );
   });
 });

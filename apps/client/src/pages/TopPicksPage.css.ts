@@ -8,6 +8,34 @@ export const container = style({
   padding: `${vars.spacing['5']} ${vars.spacing['3']} ${vars.spacing['7']}`,
 });
 
+export const header = style({
+  marginBottom: vars.spacing['5'],
+});
+
+export const preferencesLink = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
+  padding: `${vars.spacing['2']} ${vars.spacing['4']}`,
+  borderRadius: vars.border.radius.lg,
+  border: `${vars.border.width.thin} solid ${vars.border.color.strong}`,
+  background: vars.background.surface,
+  color: vars.text.primary,
+  fontWeight: vars.typography.weight.semibold,
+  textDecoration: 'none',
+  transition: `border-color ${vars.transitions.fast}`,
+  selectors: {
+    '&:hover': { borderColor: vars.colors.primary },
+    '&:focus-visible': {
+      outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
+      outlineOffset: vars.border.focusOffset,
+    },
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+  },
+});
+
 export const grid = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',

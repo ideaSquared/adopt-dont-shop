@@ -199,7 +199,7 @@ test.describe('X-012 session expiry', () => {
       const page = await context.newPage();
       await dismissCookieBannerPatiently(page);
       await page.goto('/pets');
-      await expect(page.getByRole('heading', { name: 'Pet Management' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Pets', exact: true })).toBeVisible({
         timeout: 15_000,
       });
 

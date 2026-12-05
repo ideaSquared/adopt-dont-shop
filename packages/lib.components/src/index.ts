@@ -49,11 +49,6 @@ export { Container } from './components/layout/Container';
 export { Stack } from './components/layout/Stack';
 export { PageHeader } from './components/ui/PageHeader';
 export type { PageHeaderProps } from './components/ui/PageHeader';
-export { SplitPaneDetail } from './components/layout/SplitPaneDetail';
-export type {
-  SplitPaneDetailProps,
-  SplitPaneListItemRenderContext,
-} from './components/layout/SplitPaneDetail';
 export { Card, CardContent, CardFooter, CardHeader } from './components/ui/Card';
 
 // Data Components
@@ -97,10 +92,7 @@ export { Modal } from './components/ui/Modal';
 export { ConfirmDialog } from './components/ui/ConfirmDialog';
 
 // Navigation Components
-export { Breadcrumbs } from './components/navigation/Breadcrumbs';
 export { Footer, SourceCodeLink, SOURCE_CODE_URL } from './components/navigation/Footer';
-export { Header } from './components/navigation/Header';
-export { Navbar } from './components/navigation/Navbar';
 export { NavSidebar } from './components/navigation/NavSidebar';
 export {
   SIDEBAR_COLLAPSED_WIDTH,
@@ -125,8 +117,6 @@ export type { NotFoundPageProps, NotFoundSuggestion } from './components/ui/NotF
 export { ErrorState } from './components/ui/ErrorState';
 export type { ErrorStateProps, ErrorStateSize } from './components/ui/ErrorState';
 export * from './components/ui/Stepper';
-export { Toast, ToastContainer } from './components/ui/Toast';
-export type { ToastContainerProps, ToastPosition, ToastProps } from './components/ui/Toast';
 
 // ADS-125: app-wide toast notifications (in-house; styled by a static CSS file so it meets the CSP)
 export { Toaster, toast } from './components/ui/Toaster';
@@ -142,8 +132,6 @@ export type {
 export type {
   AlertProps,
   AlertVariant,
-  BreadcrumbItem,
-  BreadcrumbsProps,
   ButtonProps,
   ButtonSize,
   ButtonVariant,
@@ -152,7 +140,6 @@ export type {
   InputProps,
   ModalProps,
   ModalSize,
-  NavbarProps,
   SelectInputProps,
   StackProps,
   TextAreaProps,
@@ -163,7 +150,6 @@ export type { ConfirmDialogProps } from './components/ui/ConfirmDialog';
 
 // Component Types
 export type { FooterProps, SourceCodeLinkProps } from './components/navigation/Footer';
-export type { HeaderProps } from './components/navigation/Header';
 
 // Analytics chart primitives + report builder (ADS-105)
 export { ChartFrame } from './components/charts/ChartFrame';

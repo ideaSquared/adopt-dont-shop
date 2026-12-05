@@ -29,7 +29,7 @@ test.describe('rescue pet listing management', () => {
     await page.goto(`/pets?search=${encodeURIComponent(name)}`);
     await dismissCookieBannerWhenShown(page);
 
-    await expect(page.getByRole('heading', { name: 'Pet Management', exact: true })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Pets', exact: true })).toBeVisible({
       timeout: 30_000,
     });
     const card = page

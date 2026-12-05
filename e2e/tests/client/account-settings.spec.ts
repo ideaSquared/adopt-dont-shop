@@ -44,7 +44,7 @@ test.describe('adopter account settings', () => {
       ).toHaveText([
         'Email',
         'Password',
-        'Two-factor sign-in',
+        'Extra sign-in security',
         'Notifications',
         'Theme',
         'Privacy & data',
@@ -64,8 +64,10 @@ test.describe('adopter account settings', () => {
       // lib.components' CheckboxInput hides the real <input> (0×0, opacity 0)
       // behind a styled box, so click its visible label, as a person would,
       // and read the state from the input (toBeChecked needs no visibility).
-      const alertsLabel = notifications.getByText('Browser alerts', { exact: true });
-      const alerts = notifications.getByRole('checkbox', { name: /^browser alerts/i });
+      const alertsLabel = notifications.getByText('Notifications on this device', { exact: true });
+      const alerts = notifications.getByRole('checkbox', {
+        name: /^notifications on this device/i,
+      });
       await expect(alertsLabel).toBeVisible();
       const alertsWere = await alerts.isChecked();
 
@@ -82,7 +84,9 @@ test.describe('adopter account settings', () => {
       await page.reload();
       await openProfileSettings(page);
       const reloaded = await openSettingsSection(page, 'Notifications');
-      await expect(reloaded.getByRole('checkbox', { name: /^browser alerts/i })).toBeChecked({
+      await expect(
+        reloaded.getByRole('checkbox', { name: /^notifications on this device/i })
+      ).toBeChecked({
         checked: !alertsWere,
       });
       await expect(reloaded.getByLabel('Quiet hours start')).toHaveValue('22:00');

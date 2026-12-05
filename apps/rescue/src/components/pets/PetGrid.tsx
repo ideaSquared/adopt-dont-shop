@@ -21,6 +21,8 @@ interface PetGridProps {
   // header. The parent owns the modal — the grid just signals intent.
   onOpenCsvImport?: () => void;
   onAddPet?: () => void;
+  // True when a search or filter is applied, so an empty list means "no matches", not "no pets yet".
+  filtersActive?: boolean;
   pagination?: {
     currentPage: number;
     totalPages: number;
@@ -41,6 +43,7 @@ const PetGrid: React.FC<PetGridProps> = ({
   onOpenCsvImport,
   onAddPet,
   pagination,
+  filtersActive = false,
 }) => {
   'use memo';
   if (loading && pets.length === 0) {
@@ -49,6 +52,18 @@ const PetGrid: React.FC<PetGridProps> = ({
         {Array.from({ length: 6 }).map((_, index) => (
           <SkeletonCard key={`skeleton-${index}`} lines={3} />
         ))}
+      </div>
+    );
+  }
+
+  if (pets.length === 0 && filtersActive) {
+    return (
+      <div className={styles.gridContainer}>
+        <Card className={styles.emptyState}>
+          <div className="empty-icon">🔍</div>
+          <h3>No pets match your filters</h3>
+          <p>Try a different search, or clear the filters to see every pet.</p>
+        </Card>
       </div>
     );
   }

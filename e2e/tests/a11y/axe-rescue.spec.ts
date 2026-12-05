@@ -9,11 +9,11 @@ import { expectNoAxeViolations } from '../../helpers/axe';
  * page; there are no global exclusions.
  */
 const PAGES: ReadonlyArray<{ path: string; heading: string }> = [
-  { path: '/', heading: 'Rescue Dashboard' },
-  { path: '/pets', heading: 'Pet Management' },
-  { path: '/applications', heading: 'Application Management' },
-  { path: '/communication', heading: 'Communication' },
-  { path: '/settings', heading: 'Rescue Settings' },
+  { path: '/', heading: 'Dashboard' },
+  { path: '/pets', heading: 'Pets' },
+  { path: '/applications', heading: 'Applications' },
+  { path: '/communication', heading: 'Messages' },
+  { path: '/settings', heading: 'Settings' },
 ];
 
 test.describe('axe accessibility smoke: app.rescue @smoke', () => {

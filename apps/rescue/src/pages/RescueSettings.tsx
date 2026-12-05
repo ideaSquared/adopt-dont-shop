@@ -2,7 +2,7 @@ import React, { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth, useHasPermission } from '@adopt-dont-shop/lib.auth';
-import { ErrorState, PageHeader, Tabs, toast } from '@adopt-dont-shop/lib.components';
+import { ErrorState, PageHeader, Tabs } from '@adopt-dont-shop/lib.components';
 import { SettingsFormSkeleton } from '../components/skeletons';
 import { apiService, rescueService } from '../services/libraryServices';
 import { RESCUE_SETTINGS_UPDATE } from '@adopt-dont-shop/lib.permissions';
@@ -141,9 +141,8 @@ const RescueSettings: React.FC = () => {
       return;
     }
 
+    // The form shows the success toast; a second one here stacked over the top bar.
     await saveProfileMutation.mutateAsync({ rescueId: rescue.rescueId, profileData });
-    // ADS-125
-    toast.success('Rescue details saved');
   };
 
   const handleSavePolicies = async (policies: AdoptionPolicy) => {
@@ -171,7 +170,7 @@ const RescueSettings: React.FC = () => {
       <div className={pageStack}>
         <PageHeader
           className={pageHeaderCard}
-          title="Rescue Settings"
+          title="Settings"
           description="Configure your rescue profile, adoption policies, and application questions."
         />
         <ErrorState title="Unable to Load Settings" message={error} />
@@ -184,7 +183,7 @@ const RescueSettings: React.FC = () => {
       <div className={pageStack}>
         <PageHeader
           className={pageHeaderCard}
-          title="Rescue Settings"
+          title="Settings"
           description="Configure your rescue profile, adoption policies, and application questions."
         />
         <SettingsFormSkeleton />
@@ -197,7 +196,7 @@ const RescueSettings: React.FC = () => {
       <div className={pageStack}>
         <PageHeader
           className={pageHeaderCard}
-          title="Rescue Settings"
+          title="Settings"
           description="Configure your rescue profile, adoption policies, and application questions."
         />
         <ErrorState
@@ -212,7 +211,7 @@ const RescueSettings: React.FC = () => {
     <div className={pageStack}>
       <PageHeader
         className={pageHeaderCard}
-        title="Rescue Settings"
+        title="Settings"
         description="Configure your rescue profile, adoption policies, and application questions."
       />
 

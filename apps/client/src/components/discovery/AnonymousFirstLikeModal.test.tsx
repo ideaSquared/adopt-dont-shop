@@ -15,7 +15,9 @@ describe('AnonymousFirstLikeModal (ADS-626)', () => {
         onCtaClick={vi.fn()}
       />
     );
-    expect(screen.getByText(/You and Buddy could be a match/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Create a free account to save your likes and apply/)
+    ).toBeInTheDocument();
     expect(screen.getByAltText('Buddy')).toHaveAttribute('src', 'https://cdn/buddy.jpg');
     expect(screen.getByRole('link', { name: 'Sign up to apply' })).toHaveAttribute(
       'href',

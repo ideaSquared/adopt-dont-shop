@@ -222,7 +222,7 @@ const Analytics: React.FC = () => {
     <div className={pageStack}>
       <PageHeader
         className={pageHeaderCard}
-        title="Analytics & Reporting"
+        title="Analytics"
         description="Comprehensive insights into your rescue's performance and operations"
         actions={
           <div className={styles.headerActions}>

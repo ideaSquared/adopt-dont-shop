@@ -6,7 +6,7 @@ export const loadingContainer = style({
   flexDirection: 'column',
   alignItems: 'center',
   justifyContent: 'center',
-  minHeight: '100vh',
+  minHeight: ['100vh', '100dvh'],
   background: vars.background.muted,
 });
 
@@ -21,7 +21,7 @@ export const unauthorizedContainer = style({
   flexDirection: 'column',
   alignItems: 'center',
   justifyContent: 'center',
-  minHeight: '100vh',
+  minHeight: ['100vh', '100dvh'],
   background: vars.background.muted,
   padding: vars.spacing['5'],
   textAlign: 'center',

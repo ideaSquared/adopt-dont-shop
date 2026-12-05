@@ -10,6 +10,7 @@ The suite exercises real user journeys across the three React apps (`app.client`
 >
 > - `gateway-smoke` — gateway health + seeded-persona login (always on).
 > - `a11y`, `a11y-rescue`, `a11y-admin` — axe-core `@smoke` accessibility gate (WCAG 2.2 AA tags) against the main pages of app.client, app.rescue and app.admin (always on). Tolerated violations are listed per rule and per page in `tests/a11y/known-violations.ts`; see `docs/ACCESSIBILITY.md`.
+> - `mobile-client`, `mobile-rescue`, `mobile-admin` — touch-emulated Pixel 7 profiles running `tests/mobile/no-horizontal-scroll.spec.ts` (touch screen reported, no sideways scroll on the main routes). `mobile-webkit-client` (iPhone 14, WebKit) is opt-in: `pnpm exec playwright install webkit` then `E2E_WEBKIT=1`.
 > - `client/registration-and-login.spec.ts` — the `@smoke` public-registration + failed-login journey (runs unauthenticated).
 > - `client/adoption-application.spec.ts` — the `@smoke` full adoption journey (submit → rescue approves → adopter sees approval). The `apiAs` fixture and `seeds.ts` mutation helpers now authenticate with Bearer tokens (no CSRF), matching the gateway.
 >
@@ -123,7 +124,9 @@ Details (what is built, memory limits, ports, the `limits` gateway) are in [docs
 
 ## Running E2E against the dev stack
 
-The isolated stack above is preferred. To run against the shared dev stack instead, end-to-end tests need the full Docker stack (backend + three React apps + Postgres + Redis) running and seeded. The commands below are the exact sequence used in development.
+The isolated stack above is preferred. The specs create accounts, pets, invitations and applications (`e2e+…@e2e.adoptdontshop.test`, `…-e2e-…` pet names) and do not delete them, so a run against the dev stack leaves them in your dev database: they show up on the rescue Staff, Applications and Analytics pages and in the client's Discover deck. For that reason the suite refuses to start against the dev stack's gateway (`localhost:4000`) unless you opt in with `E2E_ALLOW_DEV_STACK=true` (`e2e/helpers/dev-stack-guard.ts`).
+
+To run against the shared dev stack anyway, end-to-end tests need the full Docker stack (backend + three React apps + Postgres + Redis) running and seeded. The commands below are the exact sequence used in development.
 
 ```bash
 # 1. One-time setup
@@ -152,19 +155,31 @@ done
 #    re-run). See "Seeding the stack" below.
 pnpm db:seed
 
-# 5. Run the suite
+# 5. Run the suite (opting in to the dev stack)
+export E2E_ALLOW_DEV_STACK=true
 pnpm test:e2e                                      # full suite
 pnpm test:e2e:smoke                                # @smoke subset only
-pnpm test:e2e -- --project=client                  # one Playwright project
-pnpm test:e2e -- tests/client/adoption-application.spec.ts          # one spec
-pnpm test:e2e -- tests/client/registration-and-login.spec.ts --headed
+pnpm test:e2e --project=client                     # one Playwright project
+pnpm test:e2e tests/client/adoption-application.spec.ts          # one spec
+pnpm test:e2e tests/client/registration-and-login.spec.ts --headed
 
 # Skip global health-check / auth setup when the stack is already up and
 # `.auth/*.json` exists from a previous run.
 E2E_SKIP_HEALTH=1 E2E_SKIP_AUTH=1 pnpm test:e2e
 ```
 
-`test:e2e` forwards all arguments straight through to Playwright in the `e2e` workspace, so any Playwright flag works (`--headed`, `--debug`, `--repeat-each=3`, `--grep "approves"`, etc.). `test:e2e:single` is a byte-for-byte alias of `test:e2e` (kept for muscle-memory), not a distinct single-spec runner — `test:e2e -- <spec>` already runs one spec.
+### Cleaning e2e data out of the dev stack
+
+The test data is spread across several services' schemas (auth users, rescue staff and invitations, pets, applications, chats, notifications, the audit log), so there is no targeted delete. Reset the dev stack to a fresh seed instead:
+
+```bash
+pnpm docker:reset         # stops the dev stack and DELETES its volumes: Postgres, Redis, NATS, ClamAV
+pnpm docker:dev:detach    # fresh start: each service migrates, seed-personas re-creates the dev personas
+```
+
+`docker:reset` touches only the dev compose project (`adopt-dont-shop`), never the isolated `ads-e2e` stack, but it deletes every row in your dev database, not just the test data. Wait for the `seed-personas` container to exit (`docker compose ps -a seed-personas`) before signing in. `pnpm db:seed` afterwards is optional: it is idempotent and only restores personas a later change has altered.
+
+`test:e2e` forwards all arguments straight through to Playwright in the `e2e` workspace, so any Playwright flag works (`--headed`, `--debug`, `--repeat-each=3`, `--grep "approves"`, etc.). `test:e2e:single` is a byte-for-byte alias of `test:e2e` (kept for muscle-memory), not a distinct single-spec runner — `test:e2e <spec>` already runs one spec. Do not put `--` before the arguments: pnpm passes it on to Playwright, which then ignores everything after it and runs the whole suite.
 
 ## Seeding the stack
 

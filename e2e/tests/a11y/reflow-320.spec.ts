@@ -7,7 +7,7 @@ import { test, expect } from '../../fixtures';
  */
 const PAGES: Record<string, readonly { path: string; heading?: string }[]> = {
   a11y: [{ path: '/' }, { path: '/login' }],
-  'a11y-rescue': [{ path: '/', heading: 'Rescue Dashboard' }],
+  'a11y-rescue': [{ path: '/', heading: 'Dashboard' }],
   'a11y-admin': [{ path: '/', heading: 'Admin Dashboard' }],
 };
 
@@ -18,7 +18,7 @@ test.describe('reflow at 320px @smoke', () => {
     for (const { path, heading } of PAGES[testInfo.project.name] ?? []) {
       await page.goto(path);
       const expected = heading
-        ? page.getByRole('heading', { name: heading })
+        ? page.getByRole('heading', { name: heading, exact: true })
         : page.getByRole('heading').first();
       await expect(expected).toBeVisible({ timeout: 30_000 });
       await page.waitForLoadState('networkidle');

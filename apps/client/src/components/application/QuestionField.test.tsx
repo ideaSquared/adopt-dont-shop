@@ -103,3 +103,23 @@ describe('QuestionField answers', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('This field is required');
   });
 });
+
+describe('QuestionField autocomplete', () => {
+  it.each<[QuestionType, string]>([
+    ['email', 'email'],
+    ['phone', 'tel'],
+  ])('lets the phone offer saved details for a %s question', (questionType, expected) => {
+    render(
+      <QuestionField
+        question={makeQuestion({ questionType })}
+        value={undefined}
+        onChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText('Sample question (required)')).toHaveAttribute(
+      'autocomplete',
+      expected
+    );
+  });
+});

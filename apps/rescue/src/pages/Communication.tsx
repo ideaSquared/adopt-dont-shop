@@ -232,7 +232,7 @@ function Communication() {
     <div className={pageStack}>
       <PageHeader
         className={pageHeaderCard}
-        title="Communication"
+        title="Messages"
         description="Manage conversations with potential adopters"
       />
 
