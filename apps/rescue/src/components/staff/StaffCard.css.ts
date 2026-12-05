@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const cardContainer = style({
   display: 'flex',
@@ -9,6 +9,12 @@ export const cardContainer = style({
   background: vars.background.surface,
   border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
+  '@media': {
+    [media.down('sm')]: {
+      // Let the actions drop to their own row instead of squeezing the text into a sliver.
+      flexWrap: 'wrap',
+    },
+  },
 });
 
 export const staffInfo = style({
@@ -40,4 +46,9 @@ export const actions = style({
   display: 'flex',
   flexShrink: 0,
   gap: vars.spacing['2'],
+  '@media': {
+    [media.down('sm')]: {
+      flexBasis: '100%',
+    },
+  },
 });
