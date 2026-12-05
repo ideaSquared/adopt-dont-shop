@@ -145,7 +145,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         </Alert>
       )}
 
-      <form className={styles.form} onSubmit={handleSubmit}>
+      <form className={styles.form} onSubmit={handleSubmit} noValidate>
         {needsEmailVerification ? (
           <div className={styles.twoFactorGroup}>
             <div className={styles.twoFactorLabel}>Please verify your email</div>
@@ -240,11 +240,9 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             type="submit"
             size="lg"
             variant="primary"
-            disabled={
-              isLoading ||
-              (!needs2FA && (!formData.email || !formData.password)) ||
-              (needs2FA && twoFactorToken.length < 6)
-            }
+            // Empty email/password stay submittable: submitting shows what is missing under each
+            // field, instead of a greyed-out button that gives no reason.
+            disabled={isLoading || (needs2FA && twoFactorToken.length < 6)}
             style={{ width: '100%' }}
           >
             {isLoading ? 'Signing In...' : needs2FA ? 'Verify' : 'Sign In'}
