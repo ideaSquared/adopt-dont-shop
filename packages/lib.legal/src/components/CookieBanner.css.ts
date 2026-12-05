@@ -6,7 +6,7 @@ export const banner = style({
   left: 0,
   right: 0,
   bottom: 0,
-  zIndex: 1000,
+  zIndex: vars.zIndex.overlay,
   background: vars.background.body,
   borderTop: `1px solid ${vars.border.color.default}`,
   boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.08)',
