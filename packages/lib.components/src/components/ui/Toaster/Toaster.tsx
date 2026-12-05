@@ -26,6 +26,13 @@ export type ToasterProps = {
   visibleToasts?: number;
   /** Show a dismiss button on each toast. */
   closeButton?: boolean;
+  /**
+   * Below the `md` breakpoint (768px) toasts always stack at the bottom of the
+   * screen, full width, above the device safe area, whatever `position` is.
+   * Set this to a CSS length (for example `'4rem'` or `'var(--tab-bar-height)'`)
+   * to lift them clear of a fixed bottom bar. Ignored at `md` and above.
+   */
+  mobileBottomOffset?: string;
   className?: string;
   'data-testid'?: string;
 };
@@ -121,9 +128,22 @@ export const Toaster = ({
   position = 'top-right',
   visibleToasts = 3,
   closeButton = true,
+  mobileBottomOffset,
   className,
   'data-testid': testId,
 }: ToasterProps) => {
+  const viewportRef = useRef<HTMLElement>(null);
+  // Through the CSSOM, not a style attribute: the production CSP forbids inline styles.
+  useEffect(() => {
+    const element = viewportRef.current;
+    if (!element || !mobileBottomOffset) {
+      return undefined;
+    }
+    element.style.setProperty('--toaster-bottom-offset', mobileBottomOffset);
+    return () => {
+      element.style.removeProperty('--toaster-bottom-offset');
+    };
+  }, [mobileBottomOffset]);
   const toasts = useSyncExternalStore(subscribe, getToasts, getToasts);
 
   // Oldest toasts hold the visible slots; later ones queue until a slot frees.
@@ -134,6 +154,7 @@ export const Toaster = ({
 
   return createPortal(
     <section
+      ref={viewportRef}
       aria-label='Notifications'
       className={clsx(styles.viewport[position], className)}
       data-testid={testId}
