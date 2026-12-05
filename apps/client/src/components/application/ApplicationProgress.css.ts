@@ -1,25 +1,30 @@
 import { style } from '@vanilla-extract/css';
-import { media, vars } from '@adopt-dont-shop/lib.components/theme';
+import { vars } from '@adopt-dont-shop/lib.components/theme';
 
-// The full step list is hidden on phones; the compact line replaces it.
-export const progressContainer = style({
-  marginBottom: vars.spacing['6'],
-  '@media': {
-    [media.down('md')]: {
-      display: 'none',
-    },
-  },
+export const container = style({
+  margin: `0 0 ${vars.spacing['5']} 0`,
 });
 
-export const compactProgress = style({
-  display: 'none',
-  margin: `0 0 ${vars.spacing['4']} 0`,
+export const stepLabel = style({
+  margin: `0 0 ${vars.spacing['2']} 0`,
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.semibold,
   color: vars.text.secondary,
+});
+
+export const track = style({
+  height: vars.spacing['2'],
+  borderRadius: vars.border.radius.pill,
+  background: vars.background.muted,
+  overflow: 'hidden',
+});
+
+export const fill = style({
+  height: '100%',
+  borderRadius: vars.border.radius.pill,
+  background: vars.colors.primary,
+  transition: `width ${vars.transitions.fast}`,
   '@media': {
-    [media.down('md')]: {
-      display: 'block',
-    },
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
