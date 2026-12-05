@@ -32,7 +32,9 @@ export const formGrid = style({
   marginBottom: vars.spacing['4'],
   '@media': {
     [media.down('md')]: {
-      gridTemplateColumns: '1fr',
+      // minmax(0, 1fr), not 1fr: a plain 1fr will not shrink below its content's
+      // min-width, which widened every field past the modal on phones.
+      gridTemplateColumns: 'minmax(0, 1fr)',
     },
   },
 });
@@ -137,6 +139,7 @@ export const imageList = style({
 
 export const imageItem = style({
   display: 'flex',
+  flexWrap: 'wrap',
   alignItems: 'center',
   gap: vars.spacing['2'],
   padding: vars.spacing['2'],
@@ -210,7 +213,13 @@ export const imageStatusError = style({
 
 export const imageActions = style({
   display: 'flex',
+  flexWrap: 'wrap',
   gap: vars.spacing['1'],
+  '@media': {
+    [media.down('md')]: {
+      flexBasis: '100%',
+    },
+  },
 });
 
 globalStyle(`${imageActions} button`, {
@@ -220,6 +229,7 @@ globalStyle(`${imageActions} button`, {
   background: vars.background.surface,
   borderRadius: vars.border.radius.sm,
   cursor: 'pointer',
+  minHeight: vars.size.touchTarget,
 });
 
 globalStyle(`${imageActions} button:disabled`, {
