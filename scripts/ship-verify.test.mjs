@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
 
-import { WORKFLOWS, nextStep, runState } from './ship-verify.mjs';
+import { WORKFLOWS, liveSha, nextStep, runState } from './ship-verify.mjs';
 
 const run = (status, conclusion = null, event = 'workflow_dispatch') => ({
   status,
@@ -83,6 +83,23 @@ describe('nextStep', () => {
   });
 });
 
+describe('liveSha', () => {
+  it('is the newest deployment that succeeded, skipping failed ones and the ones it replaced', () => {
+    expect(
+      liveSha([
+        { sha: 'c', state: 'failure' },
+        { sha: 'b', state: 'success' },
+        { sha: 'a', state: 'inactive' },
+      ])
+    ).toBe('b');
+  });
+
+  it('is undefined when nothing is live', () => {
+    expect(liveSha([])).toBeUndefined();
+    expect(liveSha([{ sha: 'a', state: 'failure' }])).toBeUndefined();
+  });
+});
+
 describe('WORKFLOWS', () => {
   const workflow = file =>
     readFileSync(join(import.meta.dirname, '../.github/workflows', file), 'utf8');
@@ -90,6 +107,12 @@ describe('WORKFLOWS', () => {
   it('can each be started by ship.yml', () => {
     WORKFLOWS.forEach(file => {
       expect(workflow(file)).toMatch(/^ {2}workflow_dispatch:/m);
+    });
+  });
+
+  it('can pass the deployed commit to CI and Docker', () => {
+    ['ci.yml', 'docker.yml'].forEach(file => {
+      expect(workflow(file)).toMatch(/^ {2}workflow_dispatch:\n {4}inputs:\n {6}base:/m);
     });
   });
 

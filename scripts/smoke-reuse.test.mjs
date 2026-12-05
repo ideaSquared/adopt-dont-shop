@@ -17,7 +17,7 @@ const passed = { check_runs: [{ status: 'completed', conclusion: 'success' }] };
 
 const decide = (overrides = {}) =>
   reuseDecision({
-    event: 'push',
+    event: 'workflow_dispatch',
     ref: 'refs/heads/main',
     imageChanged: 'false',
     deployChanged: 'false',
@@ -27,7 +27,7 @@ const decide = (overrides = {}) =>
   });
 
 describe('reuseDecision', () => {
-  it('reuses the previous commit when no image or smoke input changed and its smoke test passed', () => {
+  it('reuses the deployed commit when no image or smoke input changed and its smoke test passed', () => {
     expect(decide()).toMatchObject({ reuse: true });
   });
 
@@ -53,13 +53,13 @@ describe('reuseDecision', () => {
     expect(decide({ checkRuns: undefined })).toMatchObject({ reuse: false });
   });
 
-  it('only reuses on a push to main', () => {
+  it('only reuses on a deploy run on main', () => {
     expect(decide({ event: 'pull_request' })).toMatchObject({ reuse: false });
-    expect(decide({ event: 'workflow_dispatch' })).toMatchObject({ reuse: false });
+    expect(decide({ event: 'push' })).toMatchObject({ reuse: false });
     expect(decide({ ref: 'refs/heads/develop' })).toMatchObject({ reuse: false });
   });
 
-  it('runs the full test when there is no previous commit to reuse', () => {
+  it('runs the full test when there is no deployed commit to reuse (a manual run)', () => {
     expect(decide({ before: '0'.repeat(40) })).toMatchObject({ reuse: false });
     expect(decide({ before: '' })).toMatchObject({ reuse: false });
   });

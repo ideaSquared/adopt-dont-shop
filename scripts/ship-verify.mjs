@@ -13,6 +13,10 @@
 // still main's head; once main has moved on, this stops without deploying and the newer commit's
 // own Ship run deploys.
 //
+// CI and Docker are started with `base`, the commit live on staging, so they verify what merged
+// since the last deploy and skip what that range cannot affect (a docs-only range skips the E2E
+// suite, the image builds and the stack boot). Without a usable base they run everything.
+//
 // Env: GITHUB_REPOSITORY, GITHUB_SHA, GH_TOKEN (actions: write), SHIP_VERIFY_MINUTES (default 90).
 
 import { appendFileSync } from 'node:fs';
@@ -21,7 +25,11 @@ import { pathToFileURL } from 'node:url';
 // The workflows behind ship.yaml's `checks`.
 export const WORKFLOWS = ['ci.yml', 'docker.yml', 'schema-equivalence.yml', 'lib-test-guard.yml'];
 
+// The ones that take `base`.
+const RANGE_AWARE = ['ci.yml', 'docker.yml'];
+
 const BRANCH = 'main';
+const BASE_ENVIRONMENT = 'staging';
 const POLL_MS = 30_000;
 
 // `runs` is one workflow's runs on the commit, newest first.
@@ -50,6 +58,11 @@ export const nextStep = ({ states, dispatched, isHead }) => {
   return { action: 'wait' };
 };
 
+// `deployments` is an environment's deployments, newest first, each with its latest status' state.
+// A deployment a newer one replaced is `inactive`, so the first `success` is what is live.
+export const liveSha = deployments =>
+  deployments.find(deployment => deployment.state === 'success')?.sha;
+
 const api = async (path, init = {}) => {
   const res = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}${path}`, {
     ...init,
@@ -68,10 +81,34 @@ const runsOf = async (workflow, sha) =>
 
 const headOf = async () => (await api(`/git/ref/heads/${BRANCH}`)).object.sha;
 
-const start = workflow =>
+// The commit live on staging, when this commit is ahead of it; undefined (verify everything) in
+// any doubt.
+const baseFor = async sha => {
+  try {
+    const deployments = await api(`/deployments?environment=${BASE_ENVIRONMENT}&per_page=10`);
+    const states = await Promise.all(
+      deployments.map(async ({ id, sha: deployed }) => ({
+        sha: deployed,
+        state: (await api(`/deployments/${id}/statuses?per_page=1`))[0]?.state,
+      }))
+    );
+    const live = liveSha(states);
+    if (live === undefined) return undefined;
+    const { status } = await api(`/compare/${live}...${sha}`);
+    return status === 'ahead' ? live : undefined;
+  } catch (error) {
+    console.warn(`Could not find the commit live on ${BASE_ENVIRONMENT}: ${error.message}`);
+    return undefined;
+  }
+};
+
+const start = (workflow, base) =>
   api(`/actions/workflows/${workflow}/dispatches`, {
     method: 'POST',
-    body: JSON.stringify({ ref: BRANCH }),
+    body: JSON.stringify({
+      ref: BRANCH,
+      ...(base !== undefined && RANGE_AWARE.includes(workflow) ? { inputs: { base } } : {}),
+    }),
   });
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -85,6 +122,13 @@ const main = async () => {
   const sha = process.env.GITHUB_SHA;
   const short = sha.slice(0, 7);
   const deadline = Date.now() + Number(process.env.SHIP_VERIFY_MINUTES ?? 90) * 60_000;
+
+  const base = await baseFor(sha);
+  console.log(
+    base === undefined
+      ? 'No usable deployed commit to diff against: verifying everything.'
+      : `Verifying what changed since ${base.slice(0, 7)}, live on ${BASE_ENVIRONMENT}.`
+  );
 
   const poll = async dispatched => {
     const [head, ...runs] = await Promise.all([
@@ -116,7 +160,7 @@ const main = async () => {
     }
     if (step.action === 'dispatch') {
       console.log(`Starting ${step.workflows.join(', ')} on ${short}.`);
-      await Promise.all(step.workflows.map(start));
+      await Promise.all(step.workflows.map(workflow => start(workflow, base)));
       await sleep(POLL_MS);
       return poll([...dispatched, ...step.workflows]);
     }
