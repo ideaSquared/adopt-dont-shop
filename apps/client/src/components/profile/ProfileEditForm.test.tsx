@@ -111,4 +111,42 @@ describe('ProfileEditForm', () => {
       expect((onSave.mock.calls[0][0] as { county?: string }).county).toBe('');
     });
   });
+
+  describe('UK defaults', () => {
+    it('defaults the country to the United Kingdom when none is saved', () => {
+      render(<ProfileEditForm user={baseUser} onSave={vi.fn()} onCancel={vi.fn()} />);
+
+      expect(screen.getByLabelText(/^country/i)).toHaveValue('GB');
+    });
+
+    it('sends the United Kingdom when the user saves without choosing a country', async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      render(<ProfileEditForm user={baseUser} onSave={onSave} onCancel={vi.fn()} />);
+
+      await user.type(screen.getByLabelText(/first name/i), 'x');
+      await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+      expect((onSave.mock.calls[0][0] as { country?: string }).country).toBe('GB');
+    });
+
+    it('keeps a country the user has already saved', () => {
+      render(
+        <ProfileEditForm
+          user={{ ...baseUser, country: 'US' }}
+          onSave={vi.fn()}
+          onCancel={vi.fn()}
+        />
+      );
+
+      expect(screen.getByLabelText(/^country/i)).toHaveValue('US');
+    });
+
+    it('uses UK examples in the address and town placeholders', () => {
+      render(<ProfileEditForm user={baseUser} onSave={vi.fn()} onCancel={vi.fn()} />);
+
+      expect(screen.getByLabelText(/^address/i)).toHaveAttribute('placeholder', '123 High Street');
+      expect(screen.getByLabelText(/^city/i)).toHaveAttribute('placeholder', 'London');
+    });
+  });
 });
