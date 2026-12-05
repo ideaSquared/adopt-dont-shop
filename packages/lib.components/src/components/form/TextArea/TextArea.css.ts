@@ -2,7 +2,7 @@ import { recipe } from '@vanilla-extract/recipes';
 import { style } from '@vanilla-extract/css';
 
 import { vars } from '../../../styles/theme.css';
-import { control } from '../control.css';
+import { control, controlNarrowFont } from '../control.css';
 
 export const container = recipe({
   base: {},
@@ -69,6 +69,7 @@ export const textArea = recipe({
         minHeight: '80px',
         padding: `${vars.spacing['2']} ${control.paddingX}`,
         fontSize: control.fontSize.sm,
+        ...controlNarrowFont,
       },
       md: {
         minHeight: '100px',

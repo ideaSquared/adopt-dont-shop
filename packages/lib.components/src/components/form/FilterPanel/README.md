@@ -18,9 +18,7 @@ const filterConfig = [
     name: 'status',
     label: 'Status',
     type: 'select',
-    options: [
-      /* … */
-    ],
+    options: [/* … */],
   },
   { name: 'search', label: 'Search', type: 'text' },
 ];
