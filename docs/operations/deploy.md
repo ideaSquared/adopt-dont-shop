@@ -129,7 +129,7 @@ Every schema-owning service migrates **its own** schema on boot — the `Dockerf
 
 2. For a production run, approve it in the GitHub Actions UI when the `deploy` job pauses on the `production` environment. The build + cosign-verify jobs run first, so you approve a fully built, signature-verified release.
 
-   The build job first checks that the `CI` workflow's push run for the commit **succeeded**, and that the production smoke test (`Production Image Smoke (boot)`, which runs on every push to `main`) **passed** on it (`scripts/deploy-ci-gate.sh`, once per check). A still-running or missing check blocks the deploy unless `skip_ci_check=true`; a failed one always blocks. The smoke test takes about 20–25 minutes after a merge, so wait for its Discord report before `make prod`. Only `main` can be deployed — the preflight job rejects a dispatch from any other branch.
+   The build job first checks that the `CI` workflow's run on `main` for the commit **succeeded**, and that the production smoke test (`Production Image Smoke (boot)`) **passed** on it (`scripts/deploy-ci-gate.sh`, once per check). A still-running or missing check blocks the deploy unless `skip_ci_check=true`; a failed one always blocks. The smoke test takes about 20–25 minutes after a merge, so wait for its Discord report before `make prod`. Only `main` can be deployed — the preflight job rejects a dispatch from any other branch.
 
 3. The workflow rolls the images out in gRPC call order and health-gates each tier (`scripts/deploy-rollout.sh`, see "Rollout order and per-image rollback" below). Wait for the run to go green.
 
