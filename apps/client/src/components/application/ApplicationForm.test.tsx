@@ -74,13 +74,14 @@ describe('ApplicationForm – review step submit', () => {
     onReferencesConsentChange: vi.fn(),
   };
 
-  it('keeps Send enabled and explains what to tick when references are not confirmed', async () => {
+  it('keeps Send tappable (announced as unavailable) and explains what to tick when references are not confirmed', async () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();
     render(<ApplicationForm {...reviewProps} onSubmit={onSubmit} />);
 
     const send = screen.getByRole('button', { name: /send my application/i });
     expect(send).toBeEnabled();
+    expect(send).toHaveAttribute('aria-disabled', 'true');
 
     await user.click(send);
 

@@ -270,6 +270,8 @@ export const ApplicationForm: React.FC<ApplicationFormProps> = ({
               variant='primary'
               onClick={handleSubmit}
               disabled={isSubmitting}
+              // Announced as unavailable but still tappable, so tapping explains what to tick.
+              aria-disabled={isSubmitting || !referencesConsented}
               isLoading={isSubmitting}
             >
               Send my application 💌
