@@ -253,8 +253,19 @@ describe('SupportTicketService', () => {
   });
 
   describe('addResponse', () => {
+    // What POST /responses answers with: the stored response, not the ticket.
+    const storedResponse = {
+      responseId: 'resp-1',
+      ticketId: 'ticket_1700000000_abc',
+      responderId: 'staff-1',
+      content: 'Thanks for reaching out',
+      isInternal: false,
+      createdAt: '2026-01-02T00:00:00Z',
+    };
+
     it('posts a response to the ticket', async () => {
-      mockApi.post.mockResolvedValue({ data: baseTicket });
+      mockApi.post.mockResolvedValue({ data: storedResponse });
+      mockApi.get.mockResolvedValue({ data: baseTicket });
 
       await service.addResponse('ticket_1700000000_abc', {
         content: 'Thanks for reaching out',
@@ -265,6 +276,33 @@ describe('SupportTicketService', () => {
         '/api/v1/admin/support/tickets/ticket_1700000000_abc/responses',
         { content: 'Thanks for reaching out', isInternal: false }
       );
+    });
+
+    it('returns the ticket with the new response in its conversation', async () => {
+      mockApi.post.mockResolvedValue({ data: storedResponse });
+      mockApi.get.mockResolvedValue({
+        data: {
+          ...baseTicket,
+          responses: [
+            {
+              responseId: 'resp-1',
+              responderId: 'staff-1',
+              responderType: 'staff',
+              content: 'Thanks for reaching out',
+              isInternal: false,
+              createdAt: '2026-01-02T00:00:00Z',
+            },
+          ],
+        },
+      });
+
+      const ticket = await service.addResponse('ticket_1700000000_abc', {
+        content: 'Thanks for reaching out',
+        isInternal: false,
+      });
+
+      expect(ticket.ticketId).toBe('ticket_1700000000_abc');
+      expect(ticket.responses.map(r => r.content)).toEqual(['Thanks for reaching out']);
     });
   });
 

@@ -236,7 +236,8 @@ describe('useTicketMutations', () => {
   });
 
   it('addResponse delegates to the service', async () => {
-    mockApi.post.mockResolvedValue({ data: baseTicket });
+    mockApi.post.mockResolvedValue({ data: { responseId: 'resp-1' } });
+    mockApi.get.mockResolvedValue({ data: baseTicket });
 
     const { result } = renderHook(() => useTicketMutations());
 
