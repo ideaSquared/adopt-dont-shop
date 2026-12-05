@@ -50,6 +50,7 @@ describe('PetBulkActionBar (ADS-646)', () => {
 
     await user.selectOptions(screen.getByRole('combobox', { name: /set status to/i }), 'adopted');
     await user.click(screen.getByRole('button', { name: /apply status/i }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^apply$/i }));
 
     expect(onBulkAction).toHaveBeenCalledWith({ type: 'status', status: 'adopted' });
   });
@@ -87,6 +88,7 @@ describe('PetBulkActionBar (ADS-646)', () => {
       screen.getByRole('option', { name: label })
     );
     await user.click(screen.getByRole('button', { name: /apply status/i }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^apply$/i }));
 
     expect(onBulkAction).toHaveBeenCalledWith({ type: 'status', status });
   });
@@ -100,8 +102,98 @@ describe('PetBulkActionBar (ADS-646)', () => {
     );
 
     await user.click(screen.getByRole('button', { name: /archive/i }));
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: /^archive 2 pets$/i })
+    );
 
     expect(onBulkAction).toHaveBeenCalledWith({ type: 'archive' });
+  });
+
+  describe('confirmation', () => {
+    it('asks before archiving and does nothing until confirmed', async () => {
+      const user = userEvent.setup();
+      const onBulkAction = vi.fn<(action: PetBulkAction) => Promise<void>>(() => Promise.resolve());
+
+      renderWithProviders(
+        <PetBulkActionBar
+          selectedCount={3}
+          onClearSelection={vi.fn()}
+          onBulkAction={onBulkAction}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: /^archive$/i }));
+
+      const dialog = screen.getByRole('dialog');
+      expect(
+        within(dialog).getByRole('heading', { name: /archive 3 pets\?/i })
+      ).toBeInTheDocument();
+      expect(within(dialog).getByText(/hidden from public search/i)).toBeInTheDocument();
+      expect(onBulkAction).not.toHaveBeenCalled();
+    });
+
+    it('does not archive when the dialog is cancelled', async () => {
+      const user = userEvent.setup();
+      const onBulkAction = vi.fn<(action: PetBulkAction) => Promise<void>>(() => Promise.resolve());
+
+      renderWithProviders(
+        <PetBulkActionBar
+          selectedCount={2}
+          onClearSelection={vi.fn()}
+          onBulkAction={onBulkAction}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: /^archive$/i }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /cancel/i }));
+
+      expect(onBulkAction).not.toHaveBeenCalled();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('asks before changing status and names the new status and the count', async () => {
+      const user = userEvent.setup();
+      const onBulkAction = vi.fn<(action: PetBulkAction) => Promise<void>>(() => Promise.resolve());
+
+      renderWithProviders(
+        <PetBulkActionBar
+          selectedCount={1}
+          onClearSelection={vi.fn()}
+          onBulkAction={onBulkAction}
+        />
+      );
+
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: /set status to/i }),
+        'medical_hold'
+      );
+      await user.click(screen.getByRole('button', { name: /apply status/i }));
+
+      expect(
+        within(screen.getByRole('dialog')).getByRole('heading', {
+          name: /change 1 pet to medical hold\?/i,
+        })
+      ).toBeInTheDocument();
+      expect(onBulkAction).not.toHaveBeenCalled();
+    });
+
+    it('does not change status when the dialog is cancelled', async () => {
+      const user = userEvent.setup();
+      const onBulkAction = vi.fn<(action: PetBulkAction) => Promise<void>>(() => Promise.resolve());
+
+      renderWithProviders(
+        <PetBulkActionBar
+          selectedCount={2}
+          onClearSelection={vi.fn()}
+          onBulkAction={onBulkAction}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: /apply status/i }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /cancel/i }));
+
+      expect(onBulkAction).not.toHaveBeenCalled();
+    });
   });
 
   it('shows a result summary after a bulk action completes', () => {
