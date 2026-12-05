@@ -1,8 +1,11 @@
 name: CI
 
 on:
+  # Not on pushes to main: ship.yml starts this workflow (workflow_dispatch) on the commit it is
+  # about to deploy, so main's full run (every job, the whole E2E suite) happens once per deploy
+  # instead of once per merge. See scripts/ship-verify.mjs.
   push:
-    branches: [main, develop]
+    branches: [develop]
   pull_request:
     branches: [main, develop]
     # `labeled` is included so adding the `run-e2e` label re-triggers CI and
@@ -772,12 +775,12 @@ jobs:
   test-e2e-shard:
     name: E2E Tests (Playwright) shard ${{ matrix.shard }}/4
     needs: [changes]
-    # E2E is opt-in on PRs (too slow to pay on every push): runs on push to
-    # main, on a PR labelled `run-e2e`, or on workflow_dispatch. Otherwise
-    # skipped — which `ci-required` treats as success.
+    # E2E is opt-in on PRs (too slow to pay on every push): runs on a PR
+    # labelled `run-e2e`, or on workflow_dispatch, which is how ship.yml runs
+    # it on main before every deploy. Otherwise skipped — which `ci-required`
+    # treats as success.
     if: |
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.e2e == 'true') ||
       (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-e2e'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -870,10 +873,6 @@ jobs:
   # change doesn't reach the stack — all of which ci-required's gate treats as
   # passing.
   #
-  # Also runs on pushes to main, alongside the full suite: the smoke result is
-  # the fast signal a staging deploy can gate on, while the full suite gates
-  # production.
-  #
   # Deliberately does not wait for test-frontend / test-services: the stack
   # build is the long pole (~8 min), so it starts as soon as the change is
   # classified instead of queueing behind the unit jobs. A PR that fails unit
@@ -884,10 +883,7 @@ jobs:
     needs: [changes]
     if: |
       needs.changes.outputs.e2e == 'true' &&
-      (
-        (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'run-e2e')) ||
-        (github.event_name == 'push' && github.ref == 'refs/heads/main')
-      )
+      github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'run-e2e')
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -917,7 +913,7 @@ jobs:
     needs: [build-libs, test-frontend, test-libs, test-packages, test-services]
     if: |
       always() &&
-      (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true

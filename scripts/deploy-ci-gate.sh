@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # deploy.yml's "this commit passed its checks" gate. Run once per check the
 # deploy requires:
-#   - the `CI` workflow (ci.yml) push run — whose `ci-required` job is the
+#   - the `CI` workflow (ci.yml) run on main — whose `ci-required` job is the
 #     branch-protection check — given as a workflow-runs response;
 #   - the production smoke test (docker.yml's `Production Image Smoke (boot)`
 #     job), given as a check-runs response.
@@ -16,7 +16,7 @@
 #
 # Input (env):
 #   RUNS_JSON      body of GET /repos/{repo}/actions/workflows/ci.yml/runs
-#                  ?head_sha=<sha>&event=push, or of GET /repos/{repo}/commits/
+#                  ?head_sha=<sha>&branch=main, or of GET /repos/{repo}/commits/
 #                  <sha>/check-runs?check_name=<name> (newest first either way)
 #   CHECK_NAME     name used in messages (default: CI)
 #   SKIP_CI_CHECK  "true" tolerates a check that has not finished or never ran
@@ -55,7 +55,7 @@ fi
 
 if [ "$status" = "none" ]; then
   title="$name has not run"
-  reason="$name has not run on $sha. It runs on every push to main, so check the commit is on main and that the workflow was not skipped."
+  reason="$name has not run on $sha. The Ship workflow starts it on the commit it deploys, so deploy through Ship (ship deploy ads <env>), or start $name on main yourself."
 else
   title="$name is still running"
   reason="$name has not finished on $sha (status: $status), so its result is not known yet. This deploy was dispatched before the check completed. Re-run the deploy once $name passes."

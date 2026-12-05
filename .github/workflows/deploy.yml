@@ -276,7 +276,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      # Judges the CI workflow's push run for this commit only — see
+      # Judges the CI workflow's run on main for this commit only (ship.yml
+      # starts it before a deploy; `branch=main` leaves out pull request runs) — see
       # scripts/deploy-ci-gate.sh for why the old all-check-suites gate was
       # both too loose (ignored a still-running CI) and too strict (blocked on
       # a failed earlier deploy or nightly backup run on the same SHA).
@@ -289,13 +290,13 @@ jobs:
           RUNS_JSON=$(curl -fsSL \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/ci.yml/runs?head_sha=${{ github.sha }}&event=push&per_page=5")
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/ci.yml/runs?head_sha=${{ github.sha }}&branch=main&per_page=5")
           export RUNS_JSON
           scripts/deploy-ci-gate.sh
 
       # The production smoke test (docker.yml's prod-image-smoke) boots this
       # exact stack — every image, both nginx layers, the TLS edge — and is the
-      # only check that does. It runs on every push to main rather than on
+      # only check that does. It runs before every deploy rather than on
       # every PR, so this is where it gates: a commit whose stack didn't boot
       # can't be deployed. Same skip_ci_check rules as CI above.
       - name: Verify the production smoke test passed on this commit
