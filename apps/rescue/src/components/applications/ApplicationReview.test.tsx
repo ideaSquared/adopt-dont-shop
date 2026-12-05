@@ -937,6 +937,24 @@ describe('ApplicationReview - next step', () => {
     expect(screen.queryByRole('button', { name: /^Move to / })).toBeNull();
   });
 
+  it.each([
+    ['approve or reject', () => false],
+    ['reject only', (permission: string) => permission === 'applications.reject'],
+    ['approve only', (permission: string) => permission === 'applications.approve'],
+  ])('final decision step with %s permission', (name, canDecide) => {
+    mockedUseHasPermission.mockImplementation((permission: string) => ({
+      allowed: permission === 'applications.review' || canDecide(permission),
+      isLoading: false,
+      error: null,
+    }));
+    renderReview({ stage: 'DECIDING' });
+
+    const hasDecisionPermission = name !== 'approve or reject';
+    expect(Boolean(screen.queryByRole('button', { name: 'Move to Resolved' }))).toBe(
+      hasDecisionPermission
+    );
+  });
+
   it('hides the next step from someone without applications.review', () => {
     mockedUseHasPermission.mockImplementation((permission: string) => ({
       allowed: permission !== 'applications.review',

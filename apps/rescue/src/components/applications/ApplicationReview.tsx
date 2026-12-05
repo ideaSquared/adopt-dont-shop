@@ -16,7 +16,11 @@ import {
 } from '@adopt-dont-shop/lib.components';
 import { getStatusDisplay } from '@adopt-dont-shop/lib.types';
 import { useHasPermission } from '@adopt-dont-shop/lib.auth';
-import { APPLICATIONS_PROCESS } from '@adopt-dont-shop/lib.permissions';
+import {
+  APPLICATIONS_APPROVE,
+  APPLICATIONS_PROCESS,
+  APPLICATIONS_REJECT,
+} from '@adopt-dont-shop/lib.permissions';
 import { useStaff } from '../../hooks/useStaff';
 import { useActiveFosterPlacement } from './useActiveFosterPlacement';
 import StageTransitionPanel from './StageTransitionPanel';
@@ -80,6 +84,11 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
   const [isMovingToNextStep, setIsMovingToNextStep] = useState(false);
   const reviewPermission = useHasPermission(APPLICATIONS_PROCESS);
   const canTransitionStage = reviewPermission.allowed && !reviewPermission.isLoading;
+  const approvePermission = useHasPermission(APPLICATIONS_APPROVE);
+  const rejectPermission = useHasPermission(APPLICATIONS_REJECT);
+  const canDecide =
+    (approvePermission.allowed && !approvePermission.isLoading) ||
+    (rejectPermission.allowed && !rejectPermission.isLoading);
 
   const petIdForLinks = application?.petId;
   const activePlacementForPet = useActiveFosterPlacement(petIdForLinks);
@@ -270,7 +279,10 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
 
   // Transition Stage / Update Status. In the header on a wide screen; on a phone they are
   // pinned to the bottom of the full-screen dialog so they stay in reach while scrolling.
-  const nextStep = hasStatusOptions ? getNextStepAction(getCurrentStage()) : undefined;
+  // A final decision needs approve or reject on top of review; without either the panel
+  // would have nothing to offer, so there is no next step to show.
+  const stepAction = hasStatusOptions ? getNextStepAction(getCurrentStage()) : undefined;
+  const nextStep = stepAction?.type === 'MAKE_DECISION' && !canDecide ? undefined : stepAction;
   const nextStage = nextStep?.nextStage;
   const actionButtons = (
     <>
