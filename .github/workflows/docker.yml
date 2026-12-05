@@ -24,8 +24,11 @@ name: Docker
 # always-running `prod-image-smoke-gate` job reports "Production Image Smoke"
 # (passing when the boot job was skipped). Same pattern as schema-equivalence.yml.
 on:
+  # Not on pushes to main: ship.yml starts this workflow (workflow_dispatch) on the commit it is
+  # about to deploy, so the image builds, the production smoke test and the publish happen once per
+  # deploy instead of once per merge. See scripts/ship-verify.mjs.
   push:
-    branches: [main, develop]
+    branches: [develop]
   pull_request:
     branches: [main, develop]
     # `labeled` so adding the `run-smoke` label re-triggers this workflow and
@@ -92,8 +95,8 @@ jobs:
               - 'docs/legal/**'
               - '.github/workflows/docker.yml'
             # What decides how a host boots: the files the production smoke
-            # test runs a PR for (prod-image-smoke). App code is covered on
-            # every push to main instead, and the deploy gate requires it.
+            # test runs a PR for (prod-image-smoke). App code is covered before
+            # every deploy instead (ship.yml starts this workflow on main).
             # Only what the smoke test itself consumes: the two Dockerfiles
             # docker-bake.hcl builds, the two compose files and the nginx/,
             # deploy/ and scripts/ files scripts/smoke-prod.sh copies into its
@@ -521,23 +524,22 @@ jobs:
   # ============================================================================
   # Too heavy for every PR (15 image builds and a full stack boot), so it
   # runs where it matters:
-  #   - every push to main — deploy.yml refuses a commit without a pass here;
+  #   - before every deploy: ship.yml starts this workflow on main
+  #     (workflow_dispatch), and deploy.yml refuses a commit without a pass here;
   #   - PRs that change how a host boots (the `deploy` filter above);
   #   - PRs labelled `run-smoke`, and manual dispatch.
   # The gate job below reports the required check green when this is skipped.
   #
-  # On a push to main that changed no image or smoke-test input (the `docker`
-  # and `deploy` filters above), the images would be the previous commit's, so
-  # this reuses that commit's passing result instead of rebuilding and booting
-  # all 15 again (scripts/smoke-reuse.mjs). Otherwise it still boots all 15,
-  # but pulls each service image whose inputs did not change (same content key,
-  # scripts/image-keys.mjs) instead of rebuilding it. Any doubt builds.
+  # It boots all 15, but pulls each service image whose inputs did not change
+  # (same content key, scripts/image-keys.mjs) instead of rebuilding it. Any
+  # doubt builds. The "reuse the previous commit's result" step below only ever
+  # applied to a push to main, which no longer runs this workflow, so it always
+  # answers "run the full smoke test" now.
   prod-image-smoke:
     name: Production Image Smoke (boot)
     needs: changes
     if: >-
       ${{
-        (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
         github.event_name == 'workflow_dispatch' ||
         (github.event_name == 'pull_request' && (
           needs.changes.outputs.deploy == 'true' ||
@@ -550,7 +552,7 @@ jobs:
       contents: read
       # Read the previous commit's smoke result (scripts/smoke-reuse.mjs).
       checks: read
-      # Push the tested service images as candidates (push to main only).
+      # Push the tested service images as candidates (runs on main only).
       packages: write
     outputs:
       reused: ${{ steps.reuse.outputs.reuse }}
@@ -674,14 +676,14 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true'
         run: scripts/smoke-prod.sh --no-build
 
-      # Build once: on a push to main, push the service images this job just
+      # Build once: on a run on main, push the service images this job just
       # built and booted as service-<name>:<sha>-candidate, so publish-images
       # promotes them instead of building them again. A candidate is not
       # deployable (deploy.yml pulls only a signed :<sha>); if this fails,
       # publish-images builds them as before.
       - name: Push the tested service images as candidates
         id: candidates
-        if: steps.reuse.outputs.reuse != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: steps.reuse.outputs.reuse != 'true' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         continue-on-error: true
         env:
           SHA: ${{ github.sha }}
@@ -692,7 +694,8 @@ jobs:
   # ============================================================================
   # PUBLISH RELEASE IMAGES — build once, deploy many. deploy.yml used to rebuild
   # every image from scratch although this workflow had just built (and smoke
-  # tested) the same commit. On a push to main, once the smoke test and the
+  # tested) the same commit. On a run on main (ship.yml starts one before every
+  # deploy; a push to main no longer does), once the smoke test and the
   # Trivy scans have passed, this pushes to GHCR (the registry deploy.yml pulls
   # from), tagged by commit SHA and cosign-signed by digest:
   #   - the 12 service images as service-<name>:<sha>;
@@ -722,7 +725,7 @@ jobs:
     if: >-
       ${{
         !cancelled() &&
-        github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+        github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
         needs.prod-image-smoke.result == 'success' &&
         needs.build-apps.result != 'failure' &&
         needs.build-services.result != 'failure'

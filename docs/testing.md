@@ -20,8 +20,8 @@ thresholds (see CONTRIBUTING.md "Coverage thresholds", ADS-1004).
 ## E2E gating
 
 The Playwright `test-e2e` job in `.github/workflows/ci.yml` is opt-in per
-PR — it runs only when the PR carries the `run-e2e` label (or on `main`
-push / manual dispatch). When it runs it is a required check and blocks
+PR — it runs only when the PR carries the `run-e2e` label (or on manual
+dispatch, which is how `ship.yml` runs it on `main` before every deploy). When it runs it is a required check and blocks
 merge on failure; unlabelled PRs skip the job entirely to keep the
 default CI path fast. See CONTRIBUTING.md for the label workflow.
 
@@ -47,8 +47,9 @@ scripts.
 
 It is too heavy for every PR (about 20–25 minutes), so CI runs it:
 
-- on **every push to `main`** — and `deploy.yml` refuses to deploy a commit
-  whose smoke test did not pass (`scripts/deploy-ci-gate.sh`);
+- on **`main` before every deploy** (`ship.yml` starts it) — and `deploy.yml`
+  refuses to deploy a commit whose smoke test did not pass
+  (`scripts/deploy-ci-gate.sh`);
 - on **PRs that change how a host boots**: Dockerfiles, compose files,
   `nginx/`, `deploy/`, `docker-bake.hcl`, the deploy scripts and the
   docker/deploy/rollback workflows;

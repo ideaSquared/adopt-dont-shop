@@ -75,12 +75,12 @@ runs:
     # dominated by buildkit blobs, and LRU eviction kept dropping this tiny,
     # rarely-read entry, leaving every PR report showing "(new)"). Finds the
     # newest unexpired `coverage-baseline` artifact produced by a main run.
-    # Also restored on a push to main, so the new baseline below carries
-    # forward the packages that push didn't test.
+    # Also restored on a run on main, so the new baseline below carries
+    # forward the packages that run didn't test.
     - name: Restore main coverage baseline
       if: >-
         github.event_name == 'pull_request' ||
-        (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        github.ref == 'refs/heads/main'
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       with:
         script: |
@@ -105,7 +105,9 @@ runs:
                 repo: context.repo.repo,
                 run_id: artifact.workflow_run.id,
               });
-              if (run.event === 'push' && run.path === '.github/workflows/ci.yml') {
+              // Main's CI runs are started by ship.yml (workflow_dispatch); `push` is for
+              // baselines saved before that.
+              if (run.event !== 'pull_request' && run.path === '.github/workflows/ci.yml') {
                 latest = artifact;
                 break;
               }
@@ -237,7 +239,7 @@ runs:
     # baseline: CI only tests the packages a change reaches, so a package
     # this run skipped keeps its previous summary instead of dropping out.
     - name: Stage coverage baseline for main
-      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
       shell: bash
       run: |
         for family in apps packages services; do
@@ -252,7 +254,7 @@ runs:
         done
 
     - name: Save coverage baseline for main
-      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: coverage-baseline
