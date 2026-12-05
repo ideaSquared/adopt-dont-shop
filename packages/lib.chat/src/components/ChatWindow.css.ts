@@ -1,5 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const chatContainer = style({
   display: 'flex',
@@ -22,7 +22,7 @@ export const chatHeader = style({
   boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
   minHeight: '64px',
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       padding: '0.875rem 1rem',
       minHeight: '56px',
     },
@@ -31,7 +31,7 @@ export const chatHeader = style({
 
 export const backButton = style({
   '@media': {
-    '(min-width: 769px)': {
+    [media.up('md')]: {
       display: 'none',
     },
   },

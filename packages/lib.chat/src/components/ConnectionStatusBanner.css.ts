@@ -1,5 +1,5 @@
 import { keyframes, style, styleVariants } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 const pulse = keyframes({
   '0%, 100%': { opacity: '1' },
@@ -21,7 +21,7 @@ const bannerBase = style({
   animationTimingFunction: 'ease-in-out',
   animationIterationCount: 'infinite',
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       padding: '0.5rem 0.75rem',
       fontSize: '0.813rem',
     },

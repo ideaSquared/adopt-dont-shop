@@ -16,6 +16,7 @@ interface MessageInputProps {
 
 const TYPING_TIMEOUT = 3000; // 3 seconds
 const DEFAULT_MAX_LENGTH = 10000;
+const COUNTER_THRESHOLD = 100; // only show the counter this close to the limit
 
 export function MessageInput({
   value,
@@ -99,6 +100,7 @@ export function MessageInput({
 
   const canSend = value.trim() !== '' && !disabled;
   const remainingChars = maxLength - value.length;
+  const showCounter = remainingChars < COUNTER_THRESHOLD;
 
   return (
     <div className={styles.inputContainer}>
@@ -114,7 +116,7 @@ export function MessageInput({
             maxLength={maxLength}
             fullWidth={true}
             aria-label="Message input"
-            aria-describedby="char-count"
+            aria-describedby={showCounter ? 'char-count' : undefined}
           />
         </div>
 
@@ -134,14 +136,13 @@ export function MessageInput({
         </button>
       </div>
 
-      <div className={styles.inputFooter}>
-        <span
-          id="char-count"
-          className={remainingChars < 100 ? styles.charCountWarning : undefined}
-        >
-          {remainingChars} characters remaining
-        </span>
-      </div>
+      {showCounter && (
+        <div className={styles.inputFooter}>
+          <span id="char-count" className={styles.charCountWarning}>
+            {remainingChars} characters remaining
+          </span>
+        </div>
+      )}
     </div>
   );
 }
