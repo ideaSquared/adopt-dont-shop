@@ -37,9 +37,9 @@ describe('PublicAuthLayout', () => {
     expect(switchLink).toHaveAttribute('href', '/register');
   });
 
-  it('shows a "Log in" switch link on the /register route', () => {
+  it('shows a "Sign in" switch link on the /register route', () => {
     renderAt('/register');
-    const switchLink = screen.getByRole('link', { name: /log in/i });
+    const switchLink = screen.getByRole('link', { name: /sign in/i });
     expect(switchLink).toHaveAttribute('href', '/login');
   });
 

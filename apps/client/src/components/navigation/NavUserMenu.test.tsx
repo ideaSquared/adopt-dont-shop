@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { toast } from '@adopt-dont-shop/lib.components';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders, screen } from '@/test-utils/render';
 import { NavUserMenu } from './NavUserMenu';
@@ -97,6 +98,7 @@ describe('NavUserMenu', () => {
     await vi.waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/');
     });
+    expect(toast.success).toHaveBeenCalledWith("You've been signed out");
   });
 
   it('sets aria-expanded on the trigger when the menu is open', async () => {

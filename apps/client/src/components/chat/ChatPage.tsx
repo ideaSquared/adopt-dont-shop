@@ -35,11 +35,11 @@ export function ChatPage() {
         <div className={styles.loginPrompt}>
           <h2>Login Required</h2>
           <p>
-            Please log in to access your messages. Connect with rescue organizations and stay
+            Please sign in to access your messages. Connect with rescue organizations and stay
             updated on your adoption applications.
           </p>
           <Link className={styles.ctaButton} to='/login'>
-            Sign In to View Messages
+            Sign in to view messages
           </Link>
         </div>
       </div>

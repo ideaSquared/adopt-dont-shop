@@ -68,9 +68,9 @@ describe('AppNavbar', () => {
   });
 
   describe('logged out', () => {
-    it('renders Log in and Sign up CTAs', () => {
+    it('renders Sign in and Sign up CTAs', () => {
       renderWithProviders(<AppNavbar />);
-      expect(screen.getByRole('link', { name: /log in/i })).toHaveAttribute('href', '/login');
+      expect(screen.getByRole('link', { name: /^sign in$/i })).toHaveAttribute('href', '/login');
       expect(screen.getByRole('link', { name: /sign up/i })).toHaveAttribute('href', '/register');
     });
 

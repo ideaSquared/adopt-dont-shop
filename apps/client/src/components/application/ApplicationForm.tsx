@@ -89,6 +89,17 @@ const SaveStatusMessage: React.FC<{ status: SaveStatus; lastSaved: Date | null }
   return null;
 };
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// 1990-04-12 -> 12 April 1990. UTC so the date never shifts with the viewer's time zone.
+const formatIsoDate = (iso: string): string =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
 const formatAnswerValue = (value: unknown): string => {
   if (value === null || value === undefined || value === '') {
     return '—';
@@ -109,6 +120,9 @@ const formatAnswerValue = (value: unknown): string => {
       return formatCurrentPets(currentPets);
     }
     return value.join(', ');
+  }
+  if (typeof value === 'string' && ISO_DATE.test(value)) {
+    return formatIsoDate(value);
   }
   return String(value);
 };

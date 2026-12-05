@@ -63,11 +63,11 @@ export const FavoritesPage: React.FC = () => {
         <div className={styles.loginPrompt}>
           <h2>Login Required</h2>
           <p>
-            Please log in to view your favourite pets. Your favourites will be saved across all your
-            devices.
+            Please sign in to view your favourite pets. Your favourites will be saved across all
+            your devices.
           </p>
           <Link to='/login' className={styles.ctaButton}>
-            Sign In to View Favorites
+            Sign in to view favourites
           </Link>
         </div>
       </Container>

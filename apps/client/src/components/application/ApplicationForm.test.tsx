@@ -64,6 +64,47 @@ describe('ApplicationForm – Last saved indicator', () => {
   });
 });
 
+describe('ApplicationForm – review step answers', () => {
+  it('shows a date of birth as 12 April 1990 rather than the ISO string', () => {
+    render(
+      <ApplicationForm
+        {...baseProps}
+        categories={[
+          {
+            category: 'personal_information',
+            title: 'About you',
+            questions: [
+              {
+                questionId: 'q1',
+                questionKey: 'date_of_birth',
+                scope: 'core',
+                category: 'personal_information',
+                questionType: 'date',
+                questionText: 'Date of birth',
+                helpText: null,
+                placeholder: null,
+                options: null,
+                isRequired: true,
+                isEnabled: true,
+                displayOrder: 1,
+              },
+            ],
+          },
+        ]}
+        currentStep={2}
+        answers={{ date_of_birth: '1990-04-12' }}
+        saveStatus='idle'
+        lastSaved={null}
+        referencesConsented={false}
+        onReferencesConsentChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('12 April 1990')).toBeInTheDocument();
+    expect(screen.queryByText('1990-04-12')).not.toBeInTheDocument();
+  });
+});
+
 describe('ApplicationForm – review step submit', () => {
   const reviewProps = {
     ...baseProps,
