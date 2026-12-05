@@ -34,6 +34,12 @@ describe('AdminHeader', () => {
     expect(onMobileMenuOpen).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the title of the current page in the header', () => {
+    renderWithProviders(<AdminHeader />, { initialRoute: '/users/abc-123' });
+
+    expect(screen.getByTestId('header-page-title')).toHaveTextContent('Users');
+  });
+
   it('names the user menu trigger with its visible initials, name and role (WCAG 2.5.3)', () => {
     renderWithProviders(<AdminHeader />);
 

@@ -3,7 +3,7 @@ import { recipe } from '@vanilla-extract/recipes';
 import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const pageContainer = style({
-  minHeight: '100vh',
+  minHeight: ['100vh', '100dvh'],
   display: 'flex',
   flexDirection: 'column',
   padding: `${vars.spacing['3']} 0`,

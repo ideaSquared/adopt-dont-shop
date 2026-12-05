@@ -352,7 +352,7 @@ const AdoptionPolicyForm: React.FC<AdoptionPolicyFormProps> = ({
 
   return (
     <Card className={styles.formContainer}>
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={handleSubmit} noValidate className={styles.formWithSaveBar}>
         <div className={styles.formSection}>
           <h3 className={styles.sectionTitle}>Application Requirements</h3>
 
@@ -537,7 +537,11 @@ const AdoptionPolicyForm: React.FC<AdoptionPolicyFormProps> = ({
           )}
         </div>
 
-        <div className={styles.buttonGroup}>
+        <div
+          className={styles.buttonGroup}
+          data-testid="save-bar"
+          data-unsaved={hasChanges ? 'true' : 'false'}
+        >
           <Button
             type="button"
             variant="outline"

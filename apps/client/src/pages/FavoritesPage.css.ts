@@ -2,7 +2,7 @@ import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 import { globalStyle, style } from '@vanilla-extract/css';
 
 export const pageContainer = style({
-  minHeight: '100vh',
+  minHeight: ['100vh', '100dvh'],
   padding: `${vars.spacing['5']} 0`,
   '@media': {
     // The shared Container adds no side padding on phones.
