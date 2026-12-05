@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { render, screen } from '../../test-utils';
 import type { AdminRescue } from '@/types/rescue';
 import { rescueService } from '@/services/rescueService';
@@ -38,5 +39,46 @@ describe('RescueDetailPanel', () => {
     render(<RescueDetailPanel rescueId='rescue-1' onClose={() => undefined} />);
 
     expect(await screen.findByText('Rescue not found')).toBeInTheDocument();
+  });
+
+  describe('approve and reject', () => {
+    const pendingRescue = { ...rescue, status: 'pending' } as AdminRescue; // test fixture
+
+    it('offers Approve and Reject in the header of a pending rescue, without opening a tab', async () => {
+      vi.mocked(rescueService.getById).mockResolvedValue(pendingRescue);
+      const onApprove = vi.fn();
+      const onReject = vi.fn();
+
+      render(
+        <RescueDetailPanel
+          rescueId='rescue-1'
+          onClose={() => undefined}
+          onApprove={onApprove}
+          onReject={onReject}
+        />
+      );
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+      expect(onApprove).toHaveBeenCalledWith(pendingRescue);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Reject' }));
+      expect(onReject).toHaveBeenCalledWith(pendingRescue);
+    });
+
+    it('does not offer them once the rescue is verified', async () => {
+      vi.mocked(rescueService.getById).mockResolvedValue(rescue);
+
+      render(
+        <RescueDetailPanel
+          rescueId='rescue-1'
+          onClose={() => undefined}
+          onApprove={vi.fn()}
+          onReject={vi.fn()}
+        />
+      );
+
+      await screen.findByRole('heading', { name: 'Happy Paws' });
+      expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+    });
   });
 });

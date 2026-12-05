@@ -121,3 +121,7 @@ export const participantMore = style({
   fontSize: vars.typography.size.xs,
   color: vars.text.tertiary,
 });
+
+export const actionLabel = style({
+  marginInlineStart: vars.spacing['1'],
+});
