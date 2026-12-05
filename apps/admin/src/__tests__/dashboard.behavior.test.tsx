@@ -13,6 +13,7 @@
  */
 
 import { vi, describe, it, expect, beforeEach } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { renderWithProviders, screen } from '../test-utils';
 import Dashboard from '../pages/Dashboard';
 import type { PlatformMetrics } from '../services/analyticsService';
@@ -99,6 +100,25 @@ describe('Dashboard page', () => {
     it('does not render the "more widgets coming soon" placeholder', () => {
       renderWithProviders(<Dashboard />);
       expect(screen.queryByText(/more widgets coming soon/i)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('error state', () => {
+    it('offers a retry that reloads the metrics', async () => {
+      const refetch = vi.fn();
+      mockUsePlatformMetrics.mockReturnValue({
+        data: undefined,
+        isLoading: false,
+        isError: true,
+        error: new Error('Network down'),
+        refetch,
+      });
+      renderWithProviders(<Dashboard />);
+
+      await userEvent.click(screen.getByRole('button', { name: /try again/i }));
+
+      expect(refetch).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/check your connection/i)).toBeInTheDocument();
     });
   });
 

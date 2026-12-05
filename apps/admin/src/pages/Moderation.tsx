@@ -491,7 +491,14 @@ const Moderation: React.FC = () => {
   ];
 
   if (error) {
-    return <ErrorState size='sm' title={`Error loading reports: ${error.message}`} />;
+    return (
+      <ErrorState
+        size='sm'
+        title={`Error loading reports: ${error.message}`}
+        message='Check your connection, then try again.'
+        onRetry={() => void refetch()}
+      />
+    );
   }
 
   return (
