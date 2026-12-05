@@ -71,6 +71,30 @@ Styles are imported via `@adopt-dont-shop/lib.components/styles`. Each component
 owns its directory (`*.tsx`, `*.css.ts`, `*.test.tsx`, and where present
 `*.stories.tsx`).
 
+### Modal on phones
+
+`Modal` is a centred dialog by default. Pass `fullScreenOnPhones` (default
+`false`) to make it a full-screen sheet below the `md` breakpoint (768px):
+
+```tsx
+<Modal
+  isOpen={open}
+  onClose={close}
+  title='Edit pet'
+  fullScreenOnPhones
+  footer={<Button onClick={save}>Save</Button>}
+>
+  {fields}
+</Modal>
+```
+
+- The sheet is sized to the visible viewport (`dvh`, and the `visualViewport`
+  height while the on-screen keyboard is open) and kept inside the safe areas.
+- Put the primary actions in the existing `footer` prop. It is pinned to the
+  bottom, outside the scrolling body, so it stays visible above the keyboard.
+- At `md` and above nothing changes. Other `size` values are ignored on
+  phones while the option is on.
+
 ## Environment variables consumed
 
 None.

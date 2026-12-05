@@ -3,8 +3,30 @@ import { describe, expect, it } from 'vitest';
 import { countInSource, findViolations, ratchetCeilings } from './check-mobile-css.mjs';
 
 describe('viewportHeight', () => {
-  it('counts 100vh but not 100dvh or 100svh', () => {
-    const source = ["height: '100vh',", "minHeight: '100dvh',", "height: '100svh',"].join('\n');
+  it('counts a bare 100vh but not 100dvh or 100svh', () => {
+    const source = [
+      "height: '100vh',",
+      'gap: 0,',
+      "minHeight: '100dvh',",
+      "height: '100svh',",
+    ].join('\n');
+
+    expect(countInSource(source).viewportHeight).toBe(1);
+  });
+
+  it('does not count a 100vh paired with a 100dvh fallback on the same line', () => {
+    expect(countInSource("height: ['100vh', '100dvh'],").viewportHeight).toBe(0);
+  });
+
+  it('does not count a 100vh paired with a 100dvh declaration on the next or previous line', () => {
+    const after = ["minHeight: '100vh',", "minHeight: '100dvh',"].join('\n');
+    const before = ["height: '100dvh',", "height: '100vh',"].join('\n');
+
+    expect(countInSource(after).viewportHeight + countInSource(before).viewportHeight).toBe(0);
+  });
+
+  it('still counts a bare 100vh next to unrelated lines', () => {
+    const source = ["display: 'flex',", "height: '100vh',", 'gap: 0,'].join('\n');
 
     expect(countInSource(source).viewportHeight).toBe(1);
   });

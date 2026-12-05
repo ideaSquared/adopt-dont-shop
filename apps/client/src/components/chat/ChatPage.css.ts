@@ -4,7 +4,7 @@ import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 export const chatContainer = style({
   display: 'flex',
   flexDirection: 'column',
-  height: '100vh',
+  height: ['100vh', '100dvh'],
   maxWidth: '100%',
   margin: '0 auto',
   background: vars.background.body,

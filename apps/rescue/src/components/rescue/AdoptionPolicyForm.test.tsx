@@ -93,4 +93,15 @@ describe('AdoptionPolicyForm', () => {
 
     expect(screen.queryByLabelText(/policy 1/i)).toBeNull();
   });
+
+  it('only offers the pinned save bar while there are unsaved changes', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AdoptionPolicyForm policy={buildPolicy()} onSave={vi.fn()} />);
+    const bar = screen.getByTestId('save-bar');
+    expect(bar).toHaveAttribute('data-unsaved', 'false');
+
+    await user.type(screen.getByLabelText(/minimum fee/i), '5');
+
+    expect(bar).toHaveAttribute('data-unsaved', 'true');
+  });
 });

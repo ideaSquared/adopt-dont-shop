@@ -9,8 +9,9 @@
  *   node scripts/check-mobile-css.mjs            # report + gate
  *   node scripts/check-mobile-css.mjs --ratchet  # lower each ceiling to the current count
  *
- *   viewportHeight   `100vh`: on phones the browser toolbars take part of that height, so a
- *                    full-height shell is taller than the visible screen. Use `100dvh`.
+ *   viewportHeight   a bare `100vh`: on phones the browser toolbars take part of that height, so a
+ *                    full-height shell is taller than the visible screen. Use `100dvh`. A `100vh`
+ *                    paired with a `100dvh` fallback is fine and is not counted.
  *   hardWidthQuery   a literal `(max-width: …)` / `(min-width: …)` media query. Use
  *                    `media.up(name)` / `media.down(name)` from `lib.components/theme` so every
  *                    component switches at the same widths.
@@ -30,12 +31,20 @@ const THRESHOLD_PATH = join(ROOT, 'mobile-css-threshold.json');
 export const CATEGORIES = ['viewportHeight', 'hardWidthQuery'];
 
 const VIEWPORT_HEIGHT_RE = /(?<![\w.-])100vh\b/;
+const DYNAMIC_VIEWPORT_HEIGHT_RE = /(?<![\w.-])100dvh\b/;
 const WIDTH_QUERY_RE = /\(\s*(?:max|min)-width\s*:/;
 
-/** @param {string} line */
-export function categoriesForLine(line) {
+/**
+ * A `100vh` is only a problem when nothing pairs it with `100dvh`: the `100vh` is the correct
+ * fallback for browsers without `dvh`. It counts as paired when `100dvh` is on the same line
+ * (`['100vh', '100dvh']`) or on the line directly before or after it (two declarations).
+ * @param {string} line
+ * @param {string[]} [neighbours] the lines directly before and after `line`
+ */
+export function categoriesForLine(line, neighbours = []) {
+  const pairedWithDvh = [line, ...neighbours].some(text => DYNAMIC_VIEWPORT_HEIGHT_RE.test(text));
   const checks = {
-    viewportHeight: VIEWPORT_HEIGHT_RE.test(line),
+    viewportHeight: VIEWPORT_HEIGHT_RE.test(line) && !pairedWithDvh,
     hardWidthQuery: WIDTH_QUERY_RE.test(line),
   };
   return CATEGORIES.filter(category => checks[category]);
@@ -44,9 +53,11 @@ export function categoriesForLine(line) {
 /** @param {string} source */
 export function countInSource(source) {
   const counts = Object.fromEntries(CATEGORIES.map(category => [category, 0]));
-  for (const line of stripComments(source).split('\n')) {
-    for (const category of categoriesForLine(line)) counts[category] += 1;
-  }
+  const lines = stripComments(source).split('\n');
+  lines.forEach((line, index) => {
+    const neighbours = [lines[index - 1], lines[index + 1]].filter(text => text !== undefined);
+    for (const category of categoriesForLine(line, neighbours)) counts[category] += 1;
+  });
   return counts;
 }
 
