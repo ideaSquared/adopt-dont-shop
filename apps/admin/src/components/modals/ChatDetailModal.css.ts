@@ -231,12 +231,12 @@ export const detailValue = style({
   fontWeight: vars.typography.weight.medium,
 });
 
+// Lives in the Modal footer, which supplies the border and padding.
 export const actionBar = style({
   display: 'flex',
   gap: vars.spacing['2'],
-  paddingTop: vars.spacing['4'],
-  borderTop: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   flexWrap: 'wrap',
+  width: '100%',
 });
 
 export const emptyState = style({
