@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { EmptyState, Skeleton } from '@adopt-dont-shop/lib.components';
 import { formatCustomDate } from '@adopt-dont-shop/lib.utils';
 import { vars } from '@adopt-dont-shop/lib.components/theme';
@@ -15,6 +15,32 @@ interface AdoptionTrendsChartProps {
   height?: number;
 }
 
+// Used until the card has been measured (first paint, tests without layout).
+const DEFAULT_CHART_WIDTH = 800;
+const MIN_CHART_WIDTH = 240;
+const MAX_X_LABELS = 7;
+const MIN_PX_PER_X_LABEL = 56;
+
+const useElementWidth = (element: HTMLElement | null): number | null => {
+  const [width, setWidth] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!element || typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const observer = new ResizeObserver(entries => {
+      const next = entries[0]?.contentRect.width;
+      if (next) {
+        setWidth(Math.round(next));
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element]);
+
+  return width;
+};
+
 const AdoptionTrendsChart: React.FC<AdoptionTrendsChartProps> = ({
   data,
   loading = false,
@@ -22,6 +48,8 @@ const AdoptionTrendsChart: React.FC<AdoptionTrendsChartProps> = ({
 }) => {
   const [activePoint, setActivePoint] = useState<number | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState<{ x: number; y: number } | null>(null);
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const measuredWidth = useElementWidth(container);
 
   if (loading) {
     return <Skeleton width="100%" height={`${height}px`} />;
@@ -32,7 +60,8 @@ const AdoptionTrendsChart: React.FC<AdoptionTrendsChartProps> = ({
   }
 
   const padding = { top: 20, right: 20, bottom: 40, left: 50 };
-  const chartWidth = 800; // Base width, will scale with viewBox
+  // Draw 1:1 at the card's width so axis labels keep their real size on phones.
+  const chartWidth = Math.max(measuredWidth ?? DEFAULT_CHART_WIDTH, MIN_CHART_WIDTH);
   const chartHeight = height;
   const innerWidth = chartWidth - padding.left - padding.right;
   const innerHeight = chartHeight - padding.top - padding.bottom;
@@ -65,6 +94,12 @@ const AdoptionTrendsChart: React.FC<AdoptionTrendsChartProps> = ({
     Z
   `;
 
+  const maxXLabels = Math.max(
+    2,
+    Math.min(MAX_X_LABELS, Math.floor(innerWidth / MIN_PX_PER_X_LABEL))
+  );
+  const xLabelStep = Math.ceil(data.length / maxXLabels);
+
   const formatDate = (dateString: string) => formatCustomDate(dateString, 'd MMM');
 
   const handlePointHover = (index: number, event: React.MouseEvent) => {
@@ -83,7 +118,7 @@ const AdoptionTrendsChart: React.FC<AdoptionTrendsChartProps> = ({
   };
 
   return (
-    <div className={styles.chartContainer}>
+    <div className={styles.chartContainer} ref={setContainer}>
       <div className={styles.chartWrapper}>
         <svg
           className={styles.svgContainer}
@@ -142,7 +177,7 @@ const AdoptionTrendsChart: React.FC<AdoptionTrendsChartProps> = ({
           {/* X-axis labels */}
           {data.map((point, index) => {
             // Show fewer labels on x-axis for readability
-            const showLabel = data.length <= 7 || index % Math.ceil(data.length / 7) === 0;
+            const showLabel = data.length <= maxXLabels || index % xLabelStep === 0;
             if (!showLabel) {
               return null;
             }
