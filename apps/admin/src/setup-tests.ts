@@ -1084,6 +1084,7 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     tabs,
     defaultTabId,
     resetTabsOnKeyChange,
+    onTabChange,
     onClose,
     closeLabel,
     'data-testid': testId,
@@ -1092,6 +1093,7 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     tabs: ReadonlyArray<{ id: string; label: string; content: React.ReactNode }>;
     defaultTabId?: string;
     resetTabsOnKeyChange?: string | number;
+    onTabChange?: (tabId: string) => void;
     onClose?: () => void;
     closeLabel?: string;
     'data-testid'?: string;
@@ -1099,13 +1101,15 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     const initialId =
       defaultTabId && tabs.some(t => t.id === defaultTabId) ? defaultTabId : (tabs[0]?.id ?? null);
     const [activeId, setActiveId] = React.useState<string | null>(initialId);
-    // Mirrors the real component: the selection resets whenever `tabs` (a new
-    // array each render in most callers), `defaultTabId` or the key changes.
+    // Mirrors the real component: the selection resets only when the inspected
+    // entity (`resetTabsOnKeyChange`) or `defaultTabId` changes, never because
+    // `tabs` is a new array on an ordinary re-render.
     React.useEffect(() => {
       setActiveId(
         defaultTabId && tabs.some(t => t.id === defaultTabId) ? defaultTabId : (tabs[0]?.id ?? null)
       );
-    }, [resetTabsOnKeyChange, defaultTabId, tabs]);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [resetTabsOnKeyChange, defaultTabId]);
     const active = tabs.find(t => t.id === activeId) ?? null;
     return React.createElement(
       'div',
@@ -1134,7 +1138,10 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
               type: 'button',
               role: 'tab',
               'aria-selected': t.id === activeId,
-              onClick: () => setActiveId(t.id),
+              onClick: () => {
+                setActiveId(t.id);
+                onTabChange?.(t.id);
+              },
             },
             t.label
           )
