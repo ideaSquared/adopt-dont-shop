@@ -81,6 +81,8 @@ describe('Modal fullScreenOnPhones styles', () => {
     expect(variant).toMatch(/--modal-viewport-height/);
     expect(variant).toMatch(/100dvh/);
     expect(variant).toMatch(/top: 0/);
+    expect(variant).toMatch(/bottom: 0/);
+    expect(variant).not.toMatch(/100vh/);
     expect(variant).toMatch(/transform: 'none'/);
     expect(variant).toMatch(/animation: 'none'/);
     expect(variant).toMatch(/borderRadius: 0/);

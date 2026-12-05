@@ -107,10 +107,12 @@ export const modalContainer = recipe({
         '@media': {
           [media.down('md')]: {
             top: 0,
+            // top + bottom fill the fixed box where dvh is unsupported
+            bottom: 0,
             left: 0,
             width: '100%',
             maxWidth: 'none',
-            height: ['100vh', '100dvh', 'var(--modal-viewport-height, 100dvh)'],
+            height: ['100dvh', 'var(--modal-viewport-height, 100dvh)'],
             maxHeight: 'none',
             transform: 'none',
             animation: 'none',
