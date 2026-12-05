@@ -1,6 +1,7 @@
 import { fallbackVar, style } from '@vanilla-extract/css';
 
 import { brand, gray, white } from '../../../styles/colors';
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 // The boundary is usually mounted outside ThemeProvider, which only puts the theme
@@ -64,7 +65,7 @@ export const actions = style({
   flexDirection: 'column',
   gap: vars.spacing['3'],
   '@media': {
-    '(min-width: 480px)': {
+    [media.up('xs')]: {
       flexDirection: 'row',
       justifyContent: 'center',
     },

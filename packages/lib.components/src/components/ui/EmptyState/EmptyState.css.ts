@@ -1,6 +1,7 @@
 import { recipe } from '@vanilla-extract/recipes';
 import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 export const container = recipe({
@@ -126,7 +127,7 @@ export const actionContainer = style({
   gap: vars.spacing['2'],
   alignItems: 'center',
   '@media': {
-    '(min-width: 640px)': {
+    [media.up('sm')]: {
       flexDirection: 'row',
       justifyContent: 'center',
     },

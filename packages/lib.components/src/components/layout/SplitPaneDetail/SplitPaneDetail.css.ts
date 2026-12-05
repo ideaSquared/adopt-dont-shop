@@ -1,9 +1,10 @@
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
-const NARROW = '(max-width: 768px)';
+const NARROW = media.down('md');
 
 export const root = recipe({
   base: {

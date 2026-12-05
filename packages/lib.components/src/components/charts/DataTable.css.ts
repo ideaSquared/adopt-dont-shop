@@ -1,6 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import { media } from '../../styles/breakpoints';
 import { vars } from '../../styles/theme.css';
 
 export const scrollContainer = style({
@@ -69,7 +70,7 @@ export const pagination = style({
  */
 export const cardsTable = style({});
 
-const MOBILE = 'screen and (max-width: 640px)';
+const MOBILE = media.down('sm');
 
 globalStyle(`${cardsTable} thead`, {
   '@media': {

@@ -1,11 +1,12 @@
 import { recipe } from '@vanilla-extract/recipes';
 import { style } from '@vanilla-extract/css';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 // On narrow viewports a horizontal stepper stacks like the vertical one so
 // long step titles and descriptions never push the page wider than the screen.
-const NARROW = '(max-width: 640px)';
+const NARROW = media.down('sm');
 
 export const root = style({
   width: '100%',

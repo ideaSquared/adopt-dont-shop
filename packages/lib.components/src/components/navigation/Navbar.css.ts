@@ -1,6 +1,7 @@
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import { media } from '../../styles/breakpoints';
 import { darkThemeClass, vars } from '../../styles/theme.css';
 
 export const navbar = recipe({
@@ -14,7 +15,7 @@ export const navbar = recipe({
     zIndex: '100',
     transition: `all ${vars.transitions.fast}`,
     '@media': {
-      '(max-width: 768px)': {
+      [media.down('md')]: {
         paddingLeft: vars.spacing['3'],
         paddingRight: vars.spacing['3'],
       },
@@ -81,7 +82,7 @@ export const navItems = style({
   alignItems: 'center',
   gap: vars.spacing['4'],
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       position: 'absolute',
       top: '100%',
       left: '0',
@@ -98,7 +99,7 @@ export const navItems = style({
 
 export const navItemsHidden = style({
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       display: 'none',
     },
   },
@@ -106,7 +107,7 @@ export const navItemsHidden = style({
 
 export const navItemsVisible = style({
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       display: 'flex',
     },
   },
@@ -125,7 +126,7 @@ export const navItem = recipe({
     borderRadius: vars.spacing['1'],
     transition: `all ${vars.transitions.fast}`,
     '@media': {
-      '(max-width: 768px)': {
+      [media.down('md')]: {
         width: '100%',
         justifyContent: 'flex-start',
       },
@@ -203,7 +204,7 @@ export const userInfo = style({
   flexDirection: 'column',
   alignItems: 'flex-start',
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       display: 'none',
     },
   },
@@ -303,7 +304,7 @@ export const mobileMenuButton = style({
   padding: vars.spacing['1'],
   color: vars.text.secondary,
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
