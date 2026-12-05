@@ -44,7 +44,9 @@
   ],
   "author": "Adopt Don't Shop Team",
   "license": "AGPL-3.0-only",
-  "dependencies": {},
+  "dependencies": {
+    "zod": "^4.6.6"
+  },
   "devDependencies": {
     "@adopt-dont-shop/eslint-config-base": "workspace:*",
     "@types/node": "^26.6.6"

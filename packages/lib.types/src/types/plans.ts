@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 export type RescuePlan = 'free' | 'growth' | 'professional';
 
 export type PlanFeature =
@@ -100,3 +102,28 @@ export const PLAN_LIMIT_REACHED: Record<PlanLimitKey, string> = {
 /** Returns true if one more can be added: `used` is below the limit (null = unlimited). */
 export const isWithinPlanLimit = (limit: number | null, used: number): boolean =>
   limit === null || used < limit;
+
+export const planStatusSchema = z.enum(['draft', 'published', 'retired']);
+export type PlanStatus = z.infer<typeof planStatusSchema>;
+
+/** Price in whole pence per interval. A plan with no price yet has `pricing: null`. */
+export const planPricingSchema = z.object({
+  amountPence: z.number().int().nonnegative(),
+  interval: z.literal('month'),
+});
+export type PlanPricing = z.infer<typeof planPricingSchema>;
+
+export const planCatalogueEntrySchema = z.object({
+  planKey: z.enum(['free', 'growth', 'professional']),
+  status: planStatusSchema,
+  pricing: planPricingSchema.nullable(),
+});
+export type PlanCatalogueEntry = z.infer<typeof planCatalogueEntrySchema>;
+
+/**
+ * Lifecycle and pricing of each plan, in PLAN_HIERARCHY order. Limits and
+ * features stay in PLAN_LIMITS. A draft plan is never enforced or offered.
+ */
+export const PLAN_CATALOGUE: ReadonlyArray<PlanCatalogueEntry> = PLAN_HIERARCHY.map(planKey =>
+  planCatalogueEntrySchema.parse({ planKey, status: 'published', pricing: null })
+);

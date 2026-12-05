@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
+  PLAN_CATALOGUE,
   PLAN_LIMITS,
   PLAN_HIERARCHY,
   isWithinPlanLimit,
+  planCatalogueEntrySchema,
   meetsMinPlan,
   planHasFeature,
   resolveEffectivePlan,
@@ -166,5 +168,37 @@ describe('isWithinPlanLimit', () => {
 
   it('never blocks an unlimited plan', () => {
     expect(isWithinPlanLimit(null, 10_000)).toBe(true);
+  });
+});
+
+describe('PLAN_CATALOGUE', () => {
+  it('has an entry for every plan tier, in hierarchy order', () => {
+    expect(PLAN_CATALOGUE.map(entry => entry.planKey)).toEqual([...PLAN_HIERARCHY]);
+  });
+
+  it('keeps the three existing plans published with no pricing', () => {
+    PLAN_CATALOGUE.forEach(entry => {
+      expect(entry.status).toBe('published');
+      expect(entry.pricing).toBeNull();
+    });
+  });
+
+  it('accepts draft, published and retired statuses and rejects anything else', () => {
+    const base = PLAN_CATALOGUE[0];
+    (['draft', 'published', 'retired'] as const).forEach(status => {
+      expect(planCatalogueEntrySchema.safeParse({ ...base, status }).success).toBe(true);
+    });
+    expect(planCatalogueEntrySchema.safeParse({ ...base, status: 'hidden' }).success).toBe(false);
+  });
+
+  it('accepts pricing in whole pence with an interval and rejects fractional or negative prices', () => {
+    const base = PLAN_CATALOGUE[1];
+    const priced = (amountPence: number) => ({
+      ...base,
+      pricing: { amountPence, interval: 'month' },
+    });
+    expect(planCatalogueEntrySchema.safeParse(priced(1500)).success).toBe(true);
+    expect(planCatalogueEntrySchema.safeParse(priced(15.5)).success).toBe(false);
+    expect(planCatalogueEntrySchema.safeParse(priced(-1)).success).toBe(false);
   });
 });

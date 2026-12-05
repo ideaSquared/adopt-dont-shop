@@ -3,7 +3,12 @@ import type { Pool } from 'pg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Principal } from '@adopt-dont-shop/authz';
-import type { Permission, RescueId, UserId } from '@adopt-dont-shop/lib.types';
+import {
+  PLAN_CATALOGUE,
+  type Permission,
+  type RescueId,
+  type UserId,
+} from '@adopt-dont-shop/lib.types';
 import { RescueV1, type CreateRescueRequest } from '@adopt-dont-shop/proto';
 
 import {
@@ -1992,6 +1997,28 @@ describe('updateRescuePlan', () => {
     ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
     // The bad-plan guard fires before any DB read.
     expect(mocks.poolMock.query).not.toHaveBeenCalled();
+  });
+
+  it('offers exactly the lib.types catalogue plans when rejecting an unknown plan', async () => {
+    await expect(
+      updateRescuePlan(mocks.deps, ADMIN, { rescueId: 'rsc-1', plan: 'platinum' } as never)
+    ).rejects.toMatchObject({
+      message: `plan must be one of ${PLAN_CATALOGUE.map(entry => entry.planKey).join(', ')}`,
+    });
+  });
+
+  it('accepts every plan in the lib.types catalogue (the lists must not drift)', async () => {
+    for (const { planKey } of PLAN_CATALOGUE) {
+      mocks.poolMock.query.mockResolvedValueOnce({ rows: [rescueRow({ plan: 'free' })] });
+      mocks.clientMock.query.mockResolvedValue({ rows: [rescueRow({ plan: planKey })] });
+
+      const res = await updateRescuePlan(mocks.deps, ADMIN, {
+        rescueId: 'rsc-1',
+        plan: planKey,
+      } as never);
+
+      expect(res.rescue?.plan).toBe(planKey);
+    }
   });
 
   it('PERMISSION_DENIED for a non-admin', async () => {
