@@ -35,11 +35,14 @@ const viewportBase = style({
     // On phones every position becomes a full-width stack at the bottom, above
     // the safe area plus --toaster-bottom-offset (the `mobileBottomOffset` prop,
     // for a bottom tab bar). Emitted after the position variants, so it wins.
+    // While a full-screen Modal with a pinned footer is open, Modal publishes the
+    // footer's height as --modal-pinned-footer-height so toasts clear it; that
+    // height already includes the footer's own safe-area padding, hence max().
     [media.down('md')]: {
       top: 'auto',
       left: inset('left'),
       right: inset('right'),
-      bottom: `calc(${inset('bottom')} + var(--toaster-bottom-offset, 0px))`,
+      bottom: `calc(${vars.spacing['3']} + max(env(safe-area-inset-bottom, 0px), var(--modal-pinned-footer-height, 0px)) + var(--toaster-bottom-offset, 0px))`,
       width: 'auto',
       transform: 'none',
     },
