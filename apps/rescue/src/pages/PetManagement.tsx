@@ -451,6 +451,15 @@ const PetManagement: React.FC = () => {
             onToggleSelectPet={handleToggleSelectPet}
             onOpenCsvImport={rescueId ? () => setShowCsvImport(true) : undefined}
             onAddPet={() => setShowAddModal(true)}
+            filtersActive={Boolean(
+              searchFilter ||
+              typeFilter ||
+              sizeFilter ||
+              breedFilter ||
+              ageGroupFilter ||
+              genderFilter ||
+              statusFilter !== 'all'
+            )}
             pagination={{
               currentPage,
               totalPages,

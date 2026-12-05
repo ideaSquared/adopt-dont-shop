@@ -23,3 +23,10 @@ export const modalActions = style({
   gap: vars.spacing['2'],
   justifyContent: 'flex-end',
 });
+
+// Row links in the table were 16px tall; give them a full touch target.
+export const rowLink = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
+});

@@ -131,3 +131,30 @@ describe('PetGrid pagination', () => {
     expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
   });
 });
+
+describe('PetGrid empty state with filters', () => {
+  const renderEmpty = (filtersActive: boolean) =>
+    renderWithProviders(
+      <PetGrid
+        pets={[]}
+        filtersActive={filtersActive}
+        onStatusChange={vi.fn()}
+        onEditPet={vi.fn()}
+        onDeletePet={vi.fn()}
+        onAddPet={vi.fn()}
+      />
+    );
+
+  it('says no pets match, and does not invite adding the first pet, when filters hide everything', () => {
+    renderEmpty(true);
+
+    expect(screen.getByText('No pets match your filters')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add Your First Pet' })).not.toBeInTheDocument();
+  });
+
+  it('invites adding the first pet when there is nothing yet', () => {
+    renderEmpty(false);
+
+    expect(screen.getByRole('button', { name: 'Add Your First Pet' })).toBeInTheDocument();
+  });
+});
