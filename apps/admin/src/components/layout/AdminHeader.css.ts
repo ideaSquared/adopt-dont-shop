@@ -49,6 +49,25 @@ export const mobileMenuButton = style({
   minHeight: vars.size.touchTarget,
 });
 
+// Phone only: the sidebar names the section on desktop, but on a phone it is
+// closed, so the header says where you are. Truncates rather than wrapping.
+export const pageTitle = style({
+  display: 'none',
+  '@media': {
+    [MOBILE]: {
+      display: 'block',
+      flex: 1,
+      minWidth: 0,
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+      fontSize: vars.typography.size.lg,
+      fontWeight: vars.typography.weight.semibold,
+      color: vars.text.primary,
+    },
+  },
+});
+
 export const headerActions = style({
   display: 'flex',
   alignItems: 'center',
