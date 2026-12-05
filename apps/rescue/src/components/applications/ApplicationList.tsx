@@ -526,6 +526,7 @@ const ApplicationList: React.FC<ApplicationListProps> = ({
         ) : (
           <DataTable
             frameless
+            responsive="cards"
             loading={loading}
             columns={columns}
             rows={tableRows}
