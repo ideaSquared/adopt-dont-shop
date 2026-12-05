@@ -102,6 +102,20 @@ export function findDevProjects(psOutput, project) {
   ];
 }
 
+// Services of the merged compose model that mount their own anonymous volume at
+// /app/node_modules. Docker fills each such volume with a copy of the image's
+// node_modules (about 0.9 GB), so the e2e overlay keeps it to one service and
+// has the others share that service's mounts (see x-shared-mounts there).
+export function nodeModulesVolumeOwners(model) {
+  return Object.entries(model.services ?? {})
+    .filter(([, service]) =>
+      (service.volumes ?? []).some(
+        v => v.type === 'volume' && !v.source && v.target === '/app/node_modules'
+      )
+    )
+    .map(([name]) => name);
+}
+
 // A service that dies or sticks unhealthy during boot is restarted ONCE, then
 // reported. The dev image runs services under `tsx watch`, which keeps the
 // container "Up" after the app exits, so Compose's `restart:` policy never
@@ -323,6 +337,8 @@ function main() {
   const composeCapture = args =>
     capture('docker', [...composeBase, ...allProfiles, ...args], stackEnv());
 
+  const composeModel = () => JSON.parse(composeCapture(['config', '--format', 'json']) || '{}');
+
   const supervisorDeps = {
     log,
     restartService: service => compose(['restart', service]),
@@ -484,6 +500,7 @@ function main() {
         mark('libs');
 
         assertOnlyE2ePortsPublished();
+        assertNodeModulesCopiedOnce();
 
         log(`booting ${PROJECT}`);
         const supervision = await startWithSupervision({
@@ -566,7 +583,7 @@ function main() {
   // Check the merged model before starting anything.
   function assertOnlyE2ePortsPublished() {
     const allowed = new Set(Object.values(ports));
-    const model = JSON.parse(composeCapture(['config', '--format', 'json']) || '{}');
+    const model = composeModel();
     const unexpected = Object.entries(model.services ?? {}).flatMap(([name, service]) =>
       (service.ports ?? [])
         .map(port => String(port.published))
@@ -577,6 +594,18 @@ function main() {
       throw new Error(
         `docker-compose.e2e.yml would publish ports outside the e2e set (${unexpected.join(', ')}); ` +
           `this Compose (${composeVersion}) may not honour the !override tag.`
+      );
+    }
+  }
+
+  // A service added to the dev override without `<<: *e2e-shared-mounts` in the
+  // overlay would quietly bring back one node_modules copy per container.
+  function assertNodeModulesCopiedOnce() {
+    const owners = nodeModulesVolumeOwners(composeModel());
+    if (owners.length > 1) {
+      throw new Error(
+        `docker-compose.e2e.yml gives ${owners.length} services their own copy of node_modules (${owners.join(', ')}); ` +
+          'add `<<: *e2e-shared-mounts` to every one but service-gateway.'
       );
     }
   }
