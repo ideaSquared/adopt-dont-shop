@@ -13,7 +13,7 @@ import {
 import { apiService, type ImageUploadResponse } from '@adopt-dont-shop/lib.api';
 import { Pet, PetCreateData, PetUpdateData } from '@adopt-dont-shop/lib.pets';
 import { usePetBreeds } from '../../hooks/usePetBreeds';
-import { useIsPhone } from '../../hooks/useIsPhone';
+import { useIsPhone } from '@adopt-dont-shop/lib.components/theme';
 import { resolveFileUrl } from '@adopt-dont-shop/lib.utils';
 import PetApplicationCapacityPanel from './PetApplicationCapacityPanel';
 import { planLimitMessage } from '../plans/plan-catalogue';
