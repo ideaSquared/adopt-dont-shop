@@ -24,6 +24,13 @@ export const modalActions = style({
   justifyContent: 'flex-end',
 });
 
+// Row links in the table were 16px tall; give them a full touch target.
+export const rowLink = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
+});
+
 export const fosterEmail = style({
   display: 'block',
   overflowWrap: 'anywhere',

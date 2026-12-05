@@ -143,7 +143,7 @@ describe('ApplicationList load-state differentiation (UX P0/P1 #5)', () => {
   it('shows the empty state when not loading, no error, and no applications', () => {
     render(<ApplicationList {...baseProps} applications={[]} onApplicationSelect={vi.fn()} />);
 
-    expect(screen.getByText(/no applications found matching your criteria/i)).toBeInTheDocument();
+    expect(screen.getByText(/no applications yet/i)).toBeInTheDocument();
     expect(screen.queryByText(/error loading applications/i)).not.toBeInTheDocument();
   });
 
@@ -220,5 +220,29 @@ describe('ApplicationList sorting', () => {
     fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'status-asc' } });
 
     expect(onSortChange).toHaveBeenCalledWith({ field: 'status', direction: 'asc' });
+  });
+});
+
+describe('ApplicationList empty states', () => {
+  const renderEmpty = (filter: Record<string, unknown>) =>
+    render(
+      <ApplicationList
+        {...baseProps}
+        filter={filter}
+        applications={[]}
+        onApplicationSelect={vi.fn()}
+      />
+    );
+
+  it('says there are none yet when no filter is applied', () => {
+    renderEmpty({});
+
+    expect(screen.getByText('No applications yet')).toBeInTheDocument();
+  });
+
+  it('says nothing matches when a filter is applied', () => {
+    renderEmpty({ searchQuery: 'zzz' });
+
+    expect(screen.getByText('No applications match your filters')).toBeInTheDocument();
   });
 });

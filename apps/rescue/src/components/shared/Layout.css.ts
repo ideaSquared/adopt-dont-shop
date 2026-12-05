@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { vars } from '@adopt-dont-shop/lib.components/theme';
 import { SIDEBAR_MOBILE_MAX_WIDTH } from '@adopt-dont-shop/lib.components';
 
@@ -49,4 +49,11 @@ export const layoutFooter = style({
   justifyContent: 'flex-end',
   gap: vars.spacing['3'],
   background: vars.background.surface,
+});
+
+// Footer links are about 21px tall by default; give them a full touch target.
+globalStyle(`${layoutFooter} a, ${layoutFooter} button`, {
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
 });

@@ -363,6 +363,10 @@ const ApplicationList: React.FC<ApplicationListProps> = ({
 
   const tableRows = applications.map(a => ({ id: a.id }));
 
+  const hasActiveFilter = Object.values(filter).some(value =>
+    Array.isArray(value) ? value.length > 0 : Boolean(value)
+  );
+
   // Convert complex ApplicationFilter to simple string-based filters for UI
   const getDateRangeValue = () => {
     if (!filter.dateRange) {
@@ -511,7 +515,17 @@ const ApplicationList: React.FC<ApplicationListProps> = ({
           </span>
         )}
         {!loading && applications.length === 0 ? (
-          <EmptyState title="No applications found matching your criteria." />
+          hasActiveFilter ? (
+            <EmptyState
+              title="No applications match your filters"
+              description="Try a different search, or clear the filters to see every application."
+            />
+          ) : (
+            <EmptyState
+              title="No applications yet"
+              description="Applications will appear here when adopters apply for your pets."
+            />
+          )
         ) : (
           <DataTable
             frameless
