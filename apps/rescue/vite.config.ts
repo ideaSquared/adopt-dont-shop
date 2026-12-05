@@ -37,7 +37,7 @@ export default defineConfig(({ mode }) => {
           scope: '/',
           lang: 'en-GB',
           dir: 'ltr',
-          theme_color: '#2563eb',
+          theme_color: '#E11D48',
           background_color: '#ffffff',
           display: 'standalone',
           orientation: 'any',
