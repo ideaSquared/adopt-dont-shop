@@ -1363,6 +1363,23 @@ export async function updateRescuePlan(
         updatedBy: principal.userId,
       },
     });
+
+    // rescue.planUpdated is not a *.actionTaken subject, so service.audit never
+    // sees it; this is the forensic record of who changed a rescue's plan.
+    publish(
+      rescueActionTaken(`plan.${updated?.version}`, {
+        aggregateType: 'rescue',
+        aggregateId: req.rescueId,
+        action: 'update',
+        actorUserId: principal.userId,
+        details: {
+          setting: 'plan',
+          fromPlan: existing.plan,
+          toPlan: req.plan,
+          planExpiresAt: planExpiresAt?.toISOString() ?? null,
+        },
+      })
+    );
   });
 
   if (!updated) {

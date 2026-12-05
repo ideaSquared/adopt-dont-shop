@@ -2029,11 +2029,49 @@ describe('updateRescuePlan', () => {
     } as never);
 
     expect(res.rescue?.plan).toBe('professional');
-    expect(order).toEqual(['BEGIN', 'UPDATE', 'COMMIT', 'NATS_PUBLISH']);
-    expect(publishedSubjects).toEqual(['rescue.planUpdated']);
+    expect(order).toEqual(['BEGIN', 'UPDATE', 'COMMIT', 'NATS_PUBLISH', 'NATS_PUBLISH']);
+    expect(publishedSubjects).toEqual(['rescue.planUpdated', 'rescue.actionTaken']);
     // The UPDATE binds the parsed expiry as a Date, not the raw string.
     const params = mocks.clientMock.query.mock.calls[1][1] as unknown[];
     expect(params[1]).toBeInstanceOf(Date);
+  });
+
+  it('audits the plan change with who, from/to plan and expiry', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [rescueRow({ plan: 'free' })] });
+    mocks.clientMock.query.mockResolvedValue({ rows: [rescueRow({ plan: 'growth' })] });
+
+    await updateRescuePlan(mocks.deps, ADMIN, {
+      rescueId: 'rsc-1',
+      plan: 'growth',
+      planExpiresAt: '2027-01-01T00:00:00.000Z',
+    } as never);
+
+    const [audit] = publishedOn(mocks, 'rescue.actionTaken');
+    expect(audit.payload).toMatchObject({
+      aggregateType: 'rescue',
+      aggregateId: 'rsc-1',
+      action: 'update',
+      actorUserId: ADMIN.userId,
+      payload: {
+        setting: 'plan',
+        fromPlan: 'free',
+        toPlan: 'growth',
+        planExpiresAt: '2027-01-01T00:00:00.000Z',
+      },
+    });
+  });
+
+  it('does not audit when the update fails', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [rescueRow({ plan: 'free' })] });
+    mocks.clientMock.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('UPDATE rescue.rescues')) throw new Error('boom');
+      return { rows: [] };
+    });
+
+    await expect(
+      updateRescuePlan(mocks.deps, ADMIN, { rescueId: 'rsc-1', plan: 'growth' } as never)
+    ).rejects.toThrow('boom');
+    expect(publishedOn(mocks, 'rescue.actionTaken')).toHaveLength(0);
   });
 
   it('treats an empty planExpiresAt as null (clears the expiry)', async () => {
