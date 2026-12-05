@@ -46,11 +46,12 @@ vi.mock('@adopt-dont-shop/lib.pets', async () => {
         pagination: { page: 1, limit: 12, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
       }),
       deletePet: (petId: string, reason?: string) => service.deletePet(petId, reason),
+      getPetStatistics: vi.fn().mockRejectedValue(new Error('stats not under test')),
     },
   };
 });
 
-// The page's dashboard stats call is not under test.
+// The page's stats call is not under test.
 vi.mock('@adopt-dont-shop/lib.api', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('@adopt-dont-shop/lib.api');
   return { ...actual, apiService: { get: vi.fn().mockResolvedValue({ data: {} }) } };

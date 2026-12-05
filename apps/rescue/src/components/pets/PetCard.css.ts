@@ -63,7 +63,8 @@ export const selectCheckboxLabel = style({
 // sits next to in the action row, so the card actions read as a single
 // cohesive control strip.
 export const inlineStatusLabel = style({
-  flex: 1,
+  flex: '1 1 100%',
+  order: 1,
   display: 'flex',
 });
 
@@ -143,6 +144,9 @@ globalStyle(`${petDescription} p`, {
 
 export const petActions = style({
   display: 'flex',
+  // Edit and Delete share the first line; the status select takes its own line
+  // below, so a 200px-wide select cannot squeeze the buttons on a phone.
+  flexWrap: 'wrap',
   gap: vars.spacing['2'],
   marginTop: vars.spacing['3'],
 });
