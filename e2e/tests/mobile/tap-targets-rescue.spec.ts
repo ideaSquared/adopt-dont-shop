@@ -36,7 +36,7 @@ test.describe('rescue tap targets on a phone @smoke', () => {
 
     await menu.click();
     await expectTapTargets(
-      page.getByRole('complementary').getByRole('navigation').getByRole('link'),
+      page.getByRole('dialog').getByRole('navigation').getByRole('link'),
       'drawer navigation links'
     );
   });
