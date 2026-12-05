@@ -212,6 +212,37 @@ describe('PetDetailsPage chat init failure', () => {
   });
 });
 
+describe('PetDetailsPage favouriting feedback', () => {
+  beforeEach(() => {
+    authStateMock.isAuthenticated = true;
+    getPetByIdMock.mockReset();
+    isFavoriteMock.mockReset();
+    vi.mocked(toast.success).mockReset();
+
+    getPetByIdMock.mockResolvedValue({
+      pet_id: 'pet-1',
+      name: 'Luna',
+      type: 'dog',
+      status: 'available',
+      rescue_id: 'rescue-1',
+      images: [],
+    });
+    isFavoriteMock.mockResolvedValue(false);
+  });
+
+  it('confirms with a toast when a pet is saved to favourites', async () => {
+    const user = userEvent.setup();
+
+    render(<PetDetailsPage />);
+
+    await user.click(await screen.findByRole('button', { name: /add to favourites/i }));
+
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith('Saved to your favourites');
+    });
+  });
+});
+
 describe('PetDetailsPage signed-out CTAs (ADS-638)', () => {
   beforeEach(() => {
     authStateMock.isAuthenticated = false;

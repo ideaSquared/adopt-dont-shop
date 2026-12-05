@@ -59,15 +59,18 @@ vi.mock('../components/moderation/ReportDetailModal', () => ({
     isOpen,
     report,
     onClose,
+    onTakeAction,
   }: {
     isOpen: boolean;
     report: Report | null;
     onClose: () => void;
+    onTakeAction?: (report: Report) => void;
   }) =>
     isOpen && report ? (
       <div data-testid='report-detail-modal'>
         <span>Report: {report.title}</span>
         <button onClick={onClose}>Close</button>
+        <button onClick={() => onTakeAction?.(report)}>Take action from detail</button>
       </div>
     ) : null,
 }));
@@ -238,6 +241,22 @@ describe('Content Moderation page', () => {
         screen.getByText(/error loading reports.*failed to load reports/i)
       ).toBeInTheDocument();
     });
+
+    it('offers a retry that reloads the reports', async () => {
+      const refetch = vi.fn();
+      mockUseReports.mockReturnValue({
+        data: undefined,
+        isLoading: false,
+        error: new Error('Failed to load reports'),
+        refetch,
+      });
+
+      renderWithProviders(<Moderation />);
+      await userEvent.click(screen.getByRole('button', { name: /try again/i }));
+
+      expect(refetch).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/check your connection/i)).toBeInTheDocument();
+    });
   });
 
   describe('displaying reports', () => {
@@ -356,6 +375,20 @@ describe('Content Moderation page', () => {
         expect(screen.getByTestId('report-detail-modal')).toBeInTheDocument();
       });
       expect(screen.getByText('Report: Harassment Report')).toBeInTheDocument();
+    });
+
+    it('opens the action dialog for the report when Take action is used in the detail modal', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<ModerationWithRoutes />, { initialRoute: '/moderation' });
+
+      await user.click(screen.getAllByTitle('View Details')[0]);
+      await user.click(await screen.findByRole('button', { name: 'Take action from detail' }));
+
+      expect(await screen.findByTestId('action-selection-modal')).toBeInTheDocument();
+      expect(screen.getByText('Action for: Harassment Report')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.queryByTestId('report-detail-modal')).not.toBeInTheDocument();
+      });
     });
 
     it('closes the detail modal when admin clicks Close', async () => {

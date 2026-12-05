@@ -33,7 +33,7 @@ export const devPanel = recipe({
     position: 'fixed',
     top: 0,
     width: '420px',
-    height: '100vh',
+    height: ['100vh', '100dvh'],
     background: 'linear-gradient(to bottom, #ffffff 0%, #f8fafc 100%)',
     borderLeft: '1px solid #e2e8f0',
     boxShadow: '-20px 0 40px -10px rgba(0, 0, 0, 0.15)',
@@ -77,7 +77,7 @@ export const devHeader = style({
 
 export const devContent = style({
   padding: '1.5rem',
-  maxHeight: 'calc(100vh - 120px)',
+  maxHeight: ['calc(100vh - 120px)', 'calc(100dvh - 120px)'],
   overflowY: 'auto',
   scrollbarWidth: 'thin',
   scrollbarColor: '#cbd5e1 transparent',

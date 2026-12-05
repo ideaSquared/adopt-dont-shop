@@ -93,9 +93,10 @@ export const body = style({
 
 export const titleRow = style({
   display: 'flex',
+  flexWrap: 'wrap',
   justifyContent: 'space-between',
   alignItems: 'center',
-  gap: vars.spacing['2'],
+  gap: vars.spacing['1'],
 });
 
 export const name = style({
@@ -103,9 +104,9 @@ export const name = style({
   fontWeight: vars.typography.weight.bold,
   margin: 0,
   color: vars.text.primary,
-  whiteSpace: 'nowrap',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
+  // Let long names wrap (the chip drops below) instead of cutting them to ~9 characters.
+  minWidth: 0,
+  overflowWrap: 'anywhere',
 });
 
 export const scoreChip = style({

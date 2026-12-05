@@ -121,4 +121,17 @@ describe('ReferenceChecks — update form', () => {
       expect(onUpdateReference).toHaveBeenCalledWith('ref-1', 'contacted', 'Left voicemail');
     });
   });
+
+  it('shows the reference type and status as readable words, not stored values', () => {
+    render(
+      <ReferenceChecks
+        {...defaultProps}
+        references={[{ ...personalRef, type: 'veterinarian', status: 'pending' }]}
+      />
+    );
+
+    expect(screen.getByText('Type: Veterinarian')).toBeInTheDocument();
+    expect(screen.getByText('Pending')).toBeInTheDocument();
+    expect(screen.queryByText('pending')).not.toBeInTheDocument();
+  });
 });

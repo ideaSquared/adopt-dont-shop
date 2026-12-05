@@ -95,6 +95,13 @@ describe('FieldPermissions page', () => {
   });
 
   describe('loading field data', () => {
+    it('tells phone users the page works best on a larger screen', async () => {
+      setupGetMocks();
+      renderWithProviders(<FieldPermissions />);
+
+      expect(await screen.findByRole('note')).toHaveTextContent(/works best on a larger screen/i);
+    });
+
     it('displays field names from the defaults response', async () => {
       setupGetMocks();
       renderWithProviders(<FieldPermissions />);

@@ -84,6 +84,17 @@ describe('SecurityCenter', () => {
     expect(screen.getByTestId('two-factor-settings')).toBeInTheDocument();
   });
 
+  it('tells phone users the IP Restrictions tab works best on a larger screen', async () => {
+    listIpRules.mockResolvedValueOnce([]);
+    const user = userEvent.setup();
+    renderWithProviders(<SecurityCenter />);
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /IP Restrictions/i }));
+
+    expect(await screen.findByRole('note')).toHaveTextContent(/works best on a larger screen/i);
+  });
+
   it('loads and shows IP rules when the IP Restrictions tab is opened', async () => {
     listIpRules.mockResolvedValueOnce([
       {

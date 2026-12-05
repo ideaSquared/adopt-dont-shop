@@ -102,7 +102,7 @@ const ApplicationStatsCards: React.FC = () => {
       />
       <MetricCard
         label="Avg. Processing Time"
-        value={`${stats.avgProcessingTime}d`}
+        value={`${stats.avgProcessingTime} ${stats.avgProcessingTime === 1 ? 'day' : 'days'}`}
         icon={<Timer size="1em" aria-hidden="true" />}
       />
     </div>

@@ -1,5 +1,7 @@
 import React from 'react';
 
+import * as styles from './FilterPanel.css';
+
 /**
  * ADS-105: Compact filter bar for the builder.
  *
@@ -23,30 +25,6 @@ export type FilterPanelProps = {
   extraFields?: React.ReactNode;
 };
 
-const rowStyle: React.CSSProperties = {
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '12px',
-  alignItems: 'center',
-  padding: '12px',
-  background: 'var(--color-surface, #fff)',
-  border: '1px solid var(--color-border, #e5e7eb)',
-  borderRadius: '8px',
-};
-
-const labelStyle: React.CSSProperties = {
-  fontSize: '12px',
-  color: 'var(--color-text-muted, #6b7280)',
-  marginRight: '4px',
-};
-
-const dateInputStyle: React.CSSProperties = {
-  padding: '6px 8px',
-  border: '1px solid var(--color-border, #e5e7eb)',
-  borderRadius: '6px',
-  fontSize: '13px',
-};
-
 const formatDateForInput = (d: Date | undefined): string => (d ? d.toISOString().slice(0, 10) : '');
 
 export const FilterPanel: React.FC<FilterPanelProps> = ({ value, onChange, extraFields }) => {
@@ -54,12 +32,12 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({ value, onChange, extra
     onChange({ ...value, ...patch });
   };
   return (
-    <div style={rowStyle} data-testid='filter-panel'>
+    <div className={styles.row} data-testid='filter-panel'>
       <label>
-        <span style={labelStyle}>From</span>
+        <span className={styles.label}>From</span>
         <input
           type='date'
-          style={dateInputStyle}
+          className={styles.input}
           value={formatDateForInput(value.startDate)}
           onChange={e =>
             update({ startDate: e.target.value ? new Date(e.target.value) : undefined })
@@ -67,18 +45,18 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({ value, onChange, extra
         />
       </label>
       <label>
-        <span style={labelStyle}>To</span>
+        <span className={styles.label}>To</span>
         <input
           type='date'
-          style={dateInputStyle}
+          className={styles.input}
           value={formatDateForInput(value.endDate)}
           onChange={e => update({ endDate: e.target.value ? new Date(e.target.value) : undefined })}
         />
       </label>
       <label>
-        <span style={labelStyle}>Group by</span>
+        <span className={styles.label}>Group by</span>
         <select
-          style={dateInputStyle}
+          className={styles.input}
           value={value.groupBy ?? ''}
           onChange={e =>
             update({

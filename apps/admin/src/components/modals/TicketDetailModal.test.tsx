@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '../../test-utils';
+import { render, screen, fireEvent, within } from '../../test-utils';
 import userEvent from '@testing-library/user-event';
 import { TicketDetailModal } from './TicketDetailModal';
 import type { SupportTicket } from '@adopt-dont-shop/lib.support-tickets';
@@ -100,6 +100,21 @@ describe('TicketDetailModal — breadcrumb navigation', () => {
   });
 });
 
+describe('TicketDetailModal — phones', () => {
+  it('opens full-screen on phones', () => {
+    render(
+      <TicketDetailModal
+        isOpen
+        onClose={vi.fn()}
+        ticket={makeTicket()}
+        onReply={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+
+    expect(screen.getByRole('dialog')).toHaveAttribute('data-full-screen-on-phones', 'true');
+  });
+});
+
 describe('TicketDetailModal — customer link', () => {
   it('renders the customer name as a link to the user detail route', () => {
     render(
@@ -190,6 +205,58 @@ describe('TicketDetailModal — EntityInspector tabs', () => {
     expect(screen.getByPlaceholderText(/type your response here/i)).toBeInTheDocument();
   });
 
+  it('keeps the reply box out of the Overview tab', () => {
+    render(
+      <TicketDetailModal
+        isOpen
+        onClose={vi.fn()}
+        ticket={makeTicket()}
+        onReply={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+
+    expect(screen.queryByPlaceholderText(/type your response here/i)).not.toBeInTheDocument();
+  });
+
+  it('pins the reply box in the dialog footer, outside the tab content, on Responses', async () => {
+    render(
+      <TicketDetailModal
+        isOpen
+        onClose={vi.fn()}
+        ticket={makeTicket()}
+        onReply={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('tab', { name: /responses/i }));
+
+    const replyField = screen.getByPlaceholderText(/type your response here/i);
+    expect(
+      within(screen.getByTestId('ticket-detail-inspector')).queryByPlaceholderText(
+        /type your response here/i
+      )
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('dialog')).getByPlaceholderText(/type your response here/i)
+    ).toBe(replyField);
+  });
+
+  it('hides the reply box again when leaving the Responses tab', async () => {
+    render(
+      <TicketDetailModal
+        isOpen
+        onClose={vi.fn()}
+        ticket={makeTicket()}
+        onReply={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('tab', { name: /responses/i }));
+    await userEvent.click(screen.getByRole('tab', { name: /activity/i }));
+
+    expect(screen.queryByPlaceholderText(/type your response here/i)).not.toBeInTheDocument();
+  });
+
   it('requests activity for the ticket via useEntityActivity', async () => {
     const ticket = makeTicket({ ticketId: 'ticket-xyz' });
     render(
@@ -278,5 +345,57 @@ describe('TicketDetailModal — EntityInspector tabs', () => {
 
     await userEvent.click(screen.getByRole('tab', { name: /responses/i }));
     expect(screen.getByPlaceholderText(/type your response here/i)).toHaveValue('');
+  });
+
+  it('keeps the Responses tab open and confirms when a reply is sent', async () => {
+    const onReply = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = render(
+      <TicketDetailModal isOpen onClose={vi.fn()} ticket={makeTicket()} onReply={onReply} />
+    );
+
+    await userEvent.click(screen.getByRole('tab', { name: /responses/i }));
+    await userEvent.type(screen.getByPlaceholderText(/type your response here/i), 'On it');
+    await userEvent.click(screen.getByRole('button', { name: /send response/i }));
+
+    rerender(
+      <TicketDetailModal
+        isOpen
+        onClose={vi.fn()}
+        ticket={makeTicket({
+          responses: [
+            {
+              responseId: 'r1',
+              ticketId: 'ticket_1700000000_abcdef',
+              responderId: 'staff-1',
+              responderType: 'staff',
+              content: 'On it',
+              isInternal: false,
+              attachments: [],
+              createdAt: new Date('2024-02-01T11:00:00Z'),
+            },
+          ],
+        })}
+        onReply={onReply}
+      />
+    );
+
+    expect(await screen.findByText('On it')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /responses/i })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.getByPlaceholderText(/type your response here/i)).toBeInTheDocument();
+  });
+
+  it('shows an error and keeps the draft when the reply fails', async () => {
+    const onReply = vi.fn().mockRejectedValue(new Error('boom'));
+    render(<TicketDetailModal isOpen onClose={vi.fn()} ticket={makeTicket()} onReply={onReply} />);
+
+    await userEvent.click(screen.getByRole('tab', { name: /responses/i }));
+    await userEvent.type(screen.getByPlaceholderText(/type your response here/i), 'Important text');
+    await userEvent.click(screen.getByRole('button', { name: /send response/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/reply was not sent/i);
+    expect(screen.getByPlaceholderText(/type your response here/i)).toHaveValue('Important text');
   });
 });

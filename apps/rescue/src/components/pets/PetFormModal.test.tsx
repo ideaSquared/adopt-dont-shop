@@ -32,7 +32,7 @@ type SubmitArg = PetCreateData | PetUpdateData;
 // payload keep working. (Breed is a picker now: PetFormModal.breeds.test.tsx.)
 const fillRequiredFields = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(screen.getByLabelText(/pet name/i), 'Rex');
-  await user.type(screen.getByLabelText(/^color/i), 'Brown');
+  await user.type(screen.getByLabelText(/^colour/i), 'Brown');
   await user.type(screen.getByLabelText(/short description/i), 'A friendly dog.');
 };
 
@@ -211,6 +211,32 @@ describe('PetFormModal — image upload field (ADS-574)', () => {
     expect(uploadImage).not.toHaveBeenCalled();
   });
 
+  it('explains that iPhone HEIC photos are not supported, instead of the generic message', async () => {
+    const uploadImage = vi.fn(() => Promise.resolve(makeUploadResponse('x')));
+    renderWithProviders(
+      <PetFormModal
+        isOpen={true}
+        onClose={() => {}}
+        onSubmit={() => Promise.resolve()}
+        uploadImage={uploadImage}
+      />
+    );
+
+    const fileInput = screen.getByLabelText(/add pet photos/i);
+    const heicPhoto = new File(['heic'], 'IMG_0001.HEIC', { type: 'image/heic' });
+    await act(async () => {
+      fireEvent.change(fileInput, { target: { files: [heicPhoto] } });
+    });
+
+    expect(
+      await screen.findByText(
+        'iPhone HEIC photos are not supported yet. Choose the photo from your photo library or save it as a JPG first.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/not an accepted file type/i)).not.toBeInTheDocument();
+    expect(uploadImage).not.toHaveBeenCalled();
+  });
+
   it('keeps the rejection message when a selection mixes an image and a non-image', async () => {
     const uploadImage = vi.fn(() => Promise.resolve(makeUploadResponse('x')));
     renderWithProviders(
@@ -333,13 +359,74 @@ describe('PetFormModal — image upload field (ADS-574)', () => {
       fireEvent.change(fileInput, { target: { files: [makeImageFile('rex.png')] } });
     });
 
-    expect(await screen.findByText(/upload failed/i)).toBeInTheDocument();
+    expect(await screen.findByText(/this photo didn't upload/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /add pet/i }));
 
     // The form refuses to submit and surfaces a remove-or-retry message
     // instead of silently dropping the failed image.
-    expect(await screen.findByText(/some images failed to upload/i)).toBeInTheDocument();
+    expect(await screen.findByText(/some photos did not upload/i)).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('offers Try again on a failed photo and uploads it again from the same file', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((_data: SubmitArg) => Promise.resolve());
+    const uploadImage = vi
+      .fn<(file: File) => Promise<ImageUploadResponse>>()
+      .mockRejectedValueOnce(new Error('Server is down'))
+      .mockResolvedValueOnce(makeUploadResponse('rex'));
+
+    renderWithProviders(
+      <PetFormModal
+        isOpen={true}
+        onClose={() => {}}
+        onSubmit={onSubmit}
+        uploadImage={uploadImage}
+      />
+    );
+
+    await fillRequiredFields(user);
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/add pet photos/i), {
+        target: { files: [makeImageFile('rex.png')] },
+      });
+    });
+
+    await user.click(await screen.findByRole('button', { name: /try again: rex\.png/i }));
+
+    await waitFor(() => expect(uploadImage).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /try again/i })).not.toBeInTheDocument()
+    );
+    await user.click(screen.getByRole('button', { name: /add pet/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].images).toEqual(['/uploads/pets/pets_rex.png']);
+  });
+
+  it('does not save while a photo is still uploading', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((_data: SubmitArg) => Promise.resolve());
+    const uploadImage = vi.fn(() => new Promise<ImageUploadResponse>(() => {}));
+
+    renderWithProviders(
+      <PetFormModal
+        isOpen={true}
+        onClose={() => {}}
+        onSubmit={onSubmit}
+        uploadImage={uploadImage}
+      />
+    );
+
+    await fillRequiredFields(user);
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/add pet photos/i), {
+        target: { files: [makeImageFile('rex.png')] },
+      });
+    });
+    await user.click(screen.getByRole('button', { name: /add pet/i }));
+
+    expect(await screen.findByText(/still uploading/i)).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -385,7 +472,7 @@ describe('PetFormModal — image upload field (ADS-574)', () => {
     expect(submitted.images).toEqual(['/uploads/pets/pets_b.png']);
   });
 
-  it('moves an image to the primary slot when the "make primary" control is clicked', async () => {
+  it('moves an image to the primary slot when the "make first" control is clicked', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn((_data: SubmitArg) => Promise.resolve());
     const uploadImage = vi
@@ -415,7 +502,7 @@ describe('PetFormModal — image upload field (ADS-574)', () => {
       expect(uploadImage).toHaveBeenCalledTimes(2);
     });
 
-    const makePrimaryButtons = await screen.findAllByRole('button', { name: /make primary/i });
+    const makePrimaryButtons = await screen.findAllByRole('button', { name: /make first/i });
     // The first image is already primary so its button is disabled; click the
     // second one to promote it.
     await user.click(makePrimaryButtons[1]);
@@ -657,5 +744,107 @@ describe('PetFormModal — behaviour fields', () => {
     });
     expect(onSubmit.mock.calls[0][0].houseTrained).toBe(true);
     expect(onSubmit.mock.calls[0][0].goodWithDogs).toBeUndefined();
+  });
+});
+
+describe('PetFormModal discard guard', () => {
+  const renderOpen = (onClose: () => void) =>
+    renderWithProviders(
+      <PetFormModal
+        isOpen={true}
+        onClose={onClose}
+        onSubmit={() => Promise.resolve()}
+        uploadImage={() => Promise.resolve(makeUploadResponse('x'))}
+      />
+    );
+
+  it('closes straight away when nothing has been typed', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    renderOpen(onClose);
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks before throwing away typed changes, and keeps them if the user goes back', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    renderOpen(onClose);
+
+    await user.type(screen.getByLabelText(/pet name/i), 'Rex');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(await screen.findByText('Discard changes?')).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/pet name/i)).toHaveValue('Rex');
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PetFormModal — collapsible sections on phones', () => {
+  const toggleFor = (name: string) => screen.getByRole('button', { name });
+
+  it('starts with only the Basics section open', () => {
+    renderWithProviders(<PetFormModal isOpen={true} onClose={() => {}} onSubmit={vi.fn()} />);
+
+    expect(toggleFor('Basics')).toHaveAttribute('aria-expanded', 'true');
+    for (const name of ['Adoption', 'Descriptions', 'Photos', 'Behaviour and health']) {
+      expect(toggleFor(name)).toHaveAttribute('aria-expanded', 'false');
+    }
+  });
+
+  it('opens and closes a section when its heading is tapped', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<PetFormModal isOpen={true} onClose={() => {}} onSubmit={vi.fn()} />);
+
+    await user.click(toggleFor('Photos'));
+    expect(toggleFor('Photos')).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(toggleFor('Photos'));
+    expect(toggleFor('Photos')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('opens the section that holds a field with an error when saving fails', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((_data: SubmitArg) => Promise.resolve());
+    const { container } = renderWithProviders(
+      <PetFormModal isOpen={true} onClose={() => {}} onSubmit={onSubmit} />
+    );
+    await user.type(screen.getByLabelText(/pet name/i), 'Rex');
+    // The number input drops letters, so set a sub-pence value directly.
+    fireEvent.change(screen.getByLabelText(/adoption fee/i), { target: { value: '150.123' } });
+    expect(toggleFor('Adoption')).toHaveAttribute('aria-expanded', 'false');
+
+    const form = container.querySelector('form');
+    if (!form) {
+      throw new Error('form not found');
+    }
+    fireEvent.submit(form);
+
+    expect(await screen.findByText(/non-negative number/i)).toBeInTheDocument();
+    expect(toggleFor('Adoption')).toHaveAttribute('aria-expanded', 'true');
+    expect(toggleFor('Photos')).toHaveAttribute('aria-expanded', 'false');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('still submits values typed into a collapsed section', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((_data: SubmitArg) => Promise.resolve());
+    renderWithProviders(<PetFormModal isOpen={true} onClose={() => {}} onSubmit={onSubmit} />);
+    await user.type(screen.getByLabelText(/pet name/i), 'Rex');
+    await user.type(screen.getByLabelText(/short description/i), 'A friendly dog.');
+
+    await user.click(screen.getByRole('button', { name: /add pet/i }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].shortDescription).toBe('A friendly dog.');
   });
 });

@@ -22,6 +22,7 @@ export const useReferenceChecks = ({ onReferenceUpdate }: UseReferenceChecksProp
       await onReferenceUpdate(vars.referenceId, vars.status, vars.notes);
     },
     onSuccess: (_data, { referenceId, status, notes }) => {
+      toast.success('Reference updated');
       setReferenceUpdates(prev => ({
         ...prev,
         [referenceId]: {
@@ -34,10 +35,9 @@ export const useReferenceChecks = ({ onReferenceUpdate }: UseReferenceChecksProp
     },
     onError: (error, vars) => {
       console.error('Failed to update reference:', error);
-      toast.error(
-        `Failed to update reference: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        { action: { label: 'Retry', onClick: () => updateReference.mutate(vars) } }
-      );
+      toast.error("We couldn't update this reference. Check your connection and try again.", {
+        action: { label: 'Retry', onClick: () => updateReference.mutate(vars) },
+      });
     },
   });
 

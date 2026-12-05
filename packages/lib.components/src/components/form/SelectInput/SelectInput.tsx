@@ -15,6 +15,7 @@ import {
   valueContainer,
   singleValue,
   multiValue,
+  multiValueLabel,
   multiValueRemove,
   clearButton,
   placeholder,
@@ -176,7 +177,7 @@ export const SelectInput = ({
         <div className={valueContainer}>
           {multipleSelectedOptions.map((option: SelectOption) => (
             <div className={multiValue} key={option.value}>
-              {option.label}
+              <span className={multiValueLabel}>{option.label}</span>
               <button
                 className={multiValueRemove}
                 onClick={e => {

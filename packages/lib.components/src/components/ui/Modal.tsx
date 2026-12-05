@@ -35,6 +35,15 @@ export type ModalProps = {
   centered?: boolean;
   header?: React.ReactNode;
   footer?: React.ReactNode;
+  /**
+   * Opt-in. Below the `md` breakpoint (768px) the dialog fills the screen,
+   * sized to the visible viewport (so it clears mobile browser chrome and the
+   * on-screen keyboard) and kept inside the device safe areas. Pass the
+   * primary actions in `footer`: it is pinned to the bottom, outside the
+   * scrolling body, and stays visible above the keyboard. Desktop layout is
+   * unchanged. Defaults to `false`.
+   */
+  fullScreenOnPhones?: boolean;
 };
 
 const CloseIcon = () => (
@@ -100,6 +109,7 @@ export const Modal: React.FC<ModalProps> = ({
   centered = true,
   header,
   footer,
+  fullScreenOnPhones = false,
 }) => {
   const titleId = useId();
   const ancestorIds = useContext(ModalAncestryContext);
@@ -107,6 +117,23 @@ export const Modal: React.FC<ModalProps> = ({
   const modalRef = useRef<HTMLDivElement>(null);
   const isInitialOpen = useRef(false);
   const previouslyFocused = useRef<HTMLElement | null>(null);
+
+  // Keep --modal-viewport-height in step with the visual viewport, which
+  // shrinks when the on-screen keyboard opens (unlike dvh on iOS Safari).
+  useEffect(() => {
+    const dialog = modalRef.current;
+    const viewport = window.visualViewport;
+    if (!isOpen || !fullScreenOnPhones || !dialog || !viewport) {
+      return undefined;
+    }
+    const sync = () => dialog.style.setProperty('--modal-viewport-height', `${viewport.height}px`);
+    sync();
+    viewport.addEventListener('resize', sync);
+    return () => {
+      viewport.removeEventListener('resize', sync);
+      dialog.style.removeProperty('--modal-viewport-height');
+    };
+  }, [isOpen, fullScreenOnPhones]);
 
   const handleEscape = useCallback(
     (event: KeyboardEvent) => {
@@ -217,7 +244,7 @@ export const Modal: React.FC<ModalProps> = ({
     <div className={styles.overlay} onClick={handleOverlayClick}>
       <div
         ref={modalRef}
-        className={clsx(styles.modalContainer({ size, centered }), className)}
+        className={clsx(styles.modalContainer({ size, centered, fullScreenOnPhones }), className)}
         role='dialog'
         aria-modal='true'
         aria-labelledby={title ? titleId : undefined}
@@ -225,7 +252,13 @@ export const Modal: React.FC<ModalProps> = ({
         onKeyDown={handleKeyDown}
       >
         {(title || header) && (
-          <div className={styles.modalHeader}>
+          <div
+            className={clsx(
+              styles.modalHeader,
+              showCloseButton && styles.modalHeaderClosable,
+              fullScreenOnPhones && styles.modalHeaderFullScreen
+            )}
+          >
             {header ?? (
               <h2 id={titleId} className={styles.modalTitle}>
                 {title}
@@ -238,7 +271,7 @@ export const Modal: React.FC<ModalProps> = ({
 
         {showCloseButton && (
           <button
-            className={styles.closeButton}
+            className={clsx(styles.closeButton, fullScreenOnPhones && styles.closeButtonFullScreen)}
             onClick={onClose}
             aria-label='Close modal'
             type='button'
@@ -247,7 +280,13 @@ export const Modal: React.FC<ModalProps> = ({
           </button>
         )}
 
-        {footer && <div className={styles.modalFooter}>{footer}</div>}
+        {footer && (
+          <div
+            className={clsx(styles.modalFooter, fullScreenOnPhones && styles.modalFooterFullScreen)}
+          >
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

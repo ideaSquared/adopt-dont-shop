@@ -1,11 +1,17 @@
 import { style } from '@vanilla-extract/css';
 
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const statsBar = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
   gap: vars.spacing['3'],
+  '@media': {
+    // Two compact columns on a phone instead of one tall card per row.
+    [media.down('sm')]: {
+      gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+    },
+  },
 });
 
 export const priorityIndicatorCritical = style({
@@ -91,4 +97,8 @@ export const entityFilterBanner = style({
   fontSize: vars.typography.size.sm,
   background: vars.colors.infoBgSubtle,
   color: vars.colors.infoTextEmphasis,
+});
+
+export const actionLabel = style({
+  marginInlineStart: vars.spacing['1'],
 });

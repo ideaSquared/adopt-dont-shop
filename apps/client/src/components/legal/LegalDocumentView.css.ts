@@ -72,7 +72,7 @@ export const toc = style({
     [media.up('lg')]: {
       position: 'sticky',
       top: vars.spacing['5'],
-      maxHeight: `calc(100vh - ${vars.spacing['7']})`,
+      maxHeight: [`calc(100vh - ${vars.spacing['7']})`, `calc(100dvh - ${vars.spacing['7']})`],
       overflowY: 'auto',
     },
   },
@@ -80,6 +80,9 @@ export const toc = style({
 
 export const tocSummary = style({
   cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
   color: vars.text.primary,
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.semibold,

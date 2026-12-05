@@ -69,6 +69,17 @@ describe('ChatDetailModal — breadcrumb header', () => {
   });
 });
 
+describe('ChatDetailModal — phones', () => {
+  it('opens full-screen on phones with the Close action in the pinned footer', () => {
+    mockUseEntityActivity.mockReturnValue({ data: [], isLoading: false, error: null });
+    render(<ChatDetailModal isOpen onClose={vi.fn()} chatId='chat-1234567890abcdef' />);
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveAttribute('data-full-screen-on-phones', 'true');
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument();
+  });
+});
+
 describe('ChatDetailModal — EntityInspector shell', () => {
   it('renders all chat detail tabs plus the new Activity tab', () => {
     mockUseEntityActivity.mockReturnValue({ data: [], isLoading: false, error: null });

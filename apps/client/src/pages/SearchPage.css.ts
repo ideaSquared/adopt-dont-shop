@@ -4,7 +4,13 @@ import { recipe } from '@vanilla-extract/recipes';
 
 export const searchContainer = style({
   padding: `${vars.spacing['5']} 0`,
-  minHeight: 'calc(100vh - 200px)',
+  minHeight: ['calc(100vh - 200px)', 'calc(100dvh - 200px)'],
+  '@media': {
+    // The shared Container adds no side padding on phones.
+    [media.down('md')]: {
+      padding: `${vars.spacing['5']} ${vars.spacing['3']}`,
+    },
+  },
 });
 
 export const filtersCard = style({
@@ -21,6 +27,7 @@ export const filtersHeader = style({
 });
 
 export const filtersTitle = style({
+  '@media': { [media.down('md')]: { display: 'none' } },
   margin: 0,
   fontSize: vars.typography.size.lg,
   fontWeight: vars.typography.weight.semibold,
@@ -46,6 +53,38 @@ export const searchField = style({
   minWidth: 0,
 });
 
+// Phone-only toggle; hidden from md up, where the filters are always visible.
+export const filtersToggle = style({
+  display: 'none',
+  alignItems: 'center',
+  gap: vars.spacing['2'],
+  minHeight: vars.size.touchTarget,
+  padding: `0 ${vars.spacing['3']}`,
+  background: 'transparent',
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
+  borderRadius: vars.border.radius.base,
+  color: 'inherit',
+  font: 'inherit',
+  fontWeight: vars.typography.weight.semibold,
+  cursor: 'pointer',
+  '@media': {
+    [media.down('md')]: { display: 'inline-flex' },
+  },
+});
+
+export const filtersToggleIcon = style({
+  transition: 'transform 0.15s',
+  selectors: { '&[data-open="true"]': { transform: 'rotate(180deg)' } },
+});
+
+export const filtersBody = style({
+  '@media': {
+    [media.down('md')]: {
+      selectors: { '&[data-collapsed="true"]': { display: 'none' } },
+    },
+  },
+});
+
 export const filtersGrid = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
@@ -53,7 +92,8 @@ export const filtersGrid = style({
   marginBottom: vars.spacing['4'],
   '@media': {
     [media.down('md')]: {
-      gridTemplateColumns: '1fr',
+      // Two per row so the filters take half the height before the results start.
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
     },
   },
 });

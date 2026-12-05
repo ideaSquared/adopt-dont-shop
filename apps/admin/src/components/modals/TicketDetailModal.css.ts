@@ -5,7 +5,7 @@ export const detailSection = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.spacing['4'],
-  maxHeight: '70vh',
+  maxHeight: ['70vh', '70dvh'],
   overflowY: 'auto',
 });
 
@@ -151,12 +151,12 @@ export const responseContent = style({
   whiteSpace: 'pre-wrap',
 });
 
+// Lives in the Modal footer, which supplies the border and padding.
 export const replyForm = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.spacing['3'],
-  paddingTop: vars.spacing['3'],
-  borderTop: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
+  width: '100%',
 });
 
 export const buttonGroup = style({

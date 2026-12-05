@@ -20,7 +20,7 @@ export const metricCard = style({
 
 export const analyticsGrid = style({
   display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
   gap: vars.spacing[3],
   marginBottom: vars.spacing[4],
 });

@@ -2,6 +2,7 @@ import { recipe } from '@vanilla-extract/recipes';
 import { globalStyle, keyframes, style, styleVariants } from '@vanilla-extract/css';
 
 import { vars } from '../../styles/theme.css';
+import { expandHitArea } from '../../styles/hit-area.css';
 
 const slideIn = keyframes({
   from: { opacity: '0', transform: 'translateY(-8px)' },
@@ -104,29 +105,32 @@ export const alertTitleColor = styleVariants({
 
 export const alertMessage = style({ lineHeight: vars.typography.lineHeight.relaxed });
 
-export const alertCloseButtonBase = style({
-  position: 'absolute',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  background: 'transparent',
-  border: 'none',
-  borderRadius: vars.border.radius.sm,
-  cursor: 'pointer',
-  color: 'currentColor',
-  opacity: 0.6,
-  transition: `all ${vars.transitions.fast}`,
-  selectors: {
-    '&:hover': { opacity: 1, background: 'rgb(0 0 0 / 0.1)' },
-    '&:focus-visible': { outline: 'none', opacity: 1, boxShadow: vars.shadows.focus },
-    '&:active': { transform: 'scale(0.95)' },
-  },
-  '@media': {
-    '(prefers-reduced-motion: reduce)': {
-      selectors: { '&:active': { transform: 'none' } },
+export const alertCloseButtonBase = style([
+  expandHitArea,
+  {
+    position: 'absolute',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    background: 'transparent',
+    border: 'none',
+    borderRadius: vars.border.radius.sm,
+    cursor: 'pointer',
+    color: 'currentColor',
+    opacity: 0.6,
+    transition: `all ${vars.transitions.fast}`,
+    selectors: {
+      '&:hover': { opacity: 1, background: 'rgb(0 0 0 / 0.1)' },
+      '&:focus-visible': { outline: 'none', opacity: 1, boxShadow: vars.shadows.focus },
+      '&:active': { transform: 'scale(0.95)' },
+    },
+    '@media': {
+      '(prefers-reduced-motion: reduce)': {
+        selectors: { '&:active': { transform: 'none' } },
+      },
     },
   },
-});
+]);
 
 export const alertCloseButtonSize = styleVariants({
   sm: { width: '20px', height: '20px', top: vars.spacing['2'], right: vars.spacing['2'] },

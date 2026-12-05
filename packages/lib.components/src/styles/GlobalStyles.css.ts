@@ -1,5 +1,6 @@
 import { globalStyle } from '@vanilla-extract/css';
 
+import { media } from './breakpoints';
 import { vars } from './theme.css';
 
 // NOTE: Add Google Fonts to your app's index.html:
@@ -22,7 +23,8 @@ globalStyle('*, *::before, *::after', {
 });
 
 globalStyle('html', {
-  fontSize: '16px',
+  // 100%, not 16px: respect the browser's font-size setting. Sizes are in rem, so they follow it.
+  fontSize: '100%',
   scrollBehavior: 'smooth',
   '@media': {
     '(prefers-reduced-motion: reduce)': {
@@ -43,7 +45,8 @@ globalStyle('body', {
   WebkitFontSmoothing: 'antialiased',
   MozOsxFontSmoothing: 'grayscale',
   textRendering: 'optimizeLegibility',
-  WebkitTapHighlightColor: 'transparent',
+  // A faint tint instead of `transparent`, so a tap on a link or custom control still shows feedback.
+  WebkitTapHighlightColor: 'rgb(0 0 0 / 0.08)',
 });
 
 globalStyle('h1, h2, h3, h4, h5, h6', {
@@ -55,19 +58,23 @@ globalStyle('h1, h2, h3, h4, h5, h6', {
   letterSpacing: vars.typography.letterSpacing.tight,
 });
 
+// Headings step down one size on phones so a long title does not fill the screen.
 globalStyle('h1', {
   fontSize: vars.typography.size['4xl'],
+  '@media': { [media.down('md')]: { fontSize: vars.typography.size['3xl'] } },
   // Fredoka tops out at 700 (bold). Avoid extrabold so the heading doesn't synth-bold or fall back to Inter mid-page.
   fontWeight: vars.typography.weight.bold,
 });
 
 globalStyle('h2', {
   fontSize: vars.typography.size['3xl'],
+  '@media': { [media.down('md')]: { fontSize: vars.typography.size['2xl'] } },
   fontWeight: vars.typography.weight.bold,
 });
 
 globalStyle('h3', {
   fontSize: vars.typography.size['2xl'],
+  '@media': { [media.down('md')]: { fontSize: vars.typography.size.xl } },
   fontWeight: vars.typography.weight.semibold,
 });
 
@@ -102,6 +109,10 @@ globalStyle('a', {
 globalStyle('a:hover', {
   color: vars.text.linkHover,
   transform: 'translateY(-1px)',
+  '@media': {
+    // Touch browsers keep :hover after a tap, which would leave the link nudged up.
+    '(hover: none)': { transform: 'none' },
+  },
 });
 
 globalStyle('a:focus', {

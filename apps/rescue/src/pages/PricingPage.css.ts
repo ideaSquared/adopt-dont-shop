@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const page = style({
   display: 'grid',
@@ -16,6 +16,12 @@ export const card = style({
   borderRadius: vars.border.radius.lg,
   padding: vars.spacing['6'],
   boxShadow: vars.shadows.base,
+  '@media': {
+    // 48px each side left only ~230px of a 360px phone for the content.
+    [media.down('md')]: {
+      padding: vars.spacing['3'],
+    },
+  },
 });
 
 export const title = style({

@@ -6,8 +6,13 @@ export const modalContent = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.spacing['4'],
-  maxHeight: '80vh',
-  minHeight: '600px',
+  // The dialog body is the only scroller; a fixed min/max height squeezed the
+  // inspector's tab list to a few pixels on phones.
+  minHeight: 'min(600px, 70dvh)',
+});
+
+globalStyle(`${modalContent} [role='tablist']`, {
+  flexShrink: 0,
 });
 
 export const chatTitle = style({
@@ -17,6 +22,7 @@ export const chatTitle = style({
   color: vars.text.primary,
   display: 'flex',
   alignItems: 'center',
+  flexWrap: 'wrap',
   gap: vars.spacing['2'],
 });
 
@@ -37,6 +43,11 @@ export const messageBubble = recipe({
     display: 'flex',
     gap: vars.spacing['2'],
     maxWidth: '70%',
+    '@media': {
+      [media.down('sm')]: {
+        maxWidth: '90%',
+      },
+    },
   },
   variants: {
     isOwn: {
@@ -103,6 +114,8 @@ export const messageActions = style({
   gap: vars.spacing['2'],
   alignItems: 'center',
 });
+
+export const messageActionLabel = style({ marginInlineStart: vars.spacing['1'] });
 
 export const actionButton = style({
   display: 'flex',
@@ -218,12 +231,12 @@ export const detailValue = style({
   fontWeight: vars.typography.weight.medium,
 });
 
+// Lives in the Modal footer, which supplies the border and padding.
 export const actionBar = style({
   display: 'flex',
   gap: vars.spacing['2'],
-  paddingTop: vars.spacing['4'],
-  borderTop: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   flexWrap: 'wrap',
+  width: '100%',
 });
 
 export const emptyState = style({

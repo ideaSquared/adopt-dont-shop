@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import path from 'path';
 import { describe, expect, it } from 'vitest';
 
 import { breakpoints, media } from './breakpoints';
@@ -40,5 +42,28 @@ describe('media', () => {
       expect(media.up(name)).toMatch(/^screen and \(min-width: \d+\.02px\)$/);
       expect(media.down(name)).toMatch(/^screen and \(max-width: \d+px\)$/);
     });
+  });
+});
+
+describe('breakpoint usage', () => {
+  const read = (rel: string): string => readFileSync(path.resolve(__dirname, rel), 'utf8');
+
+  it('does not expose breakpoints as theme variables, which are invalid inside a media query', () => {
+    expect(read('./theme.css.ts')).not.toMatch(/breakpoints/);
+  });
+
+  it.each([
+    '../components/ui/ErrorBoundary/ErrorBoundary.css.ts',
+    '../components/ui/InstallPwaBanner/InstallPwaBanner.css.ts',
+    '../components/ui/Stepper/Stepper.css.ts',
+    '../components/ui/EmptyState/EmptyState.css.ts',
+    '../components/ui/SanctionBanner/SanctionBanner.css.ts',
+    '../components/ui/ImageGallery/ImageGallery.css.ts',
+    '../components/form/FormField/FormField.css.ts',
+    '../components/charts/DataTable.css.ts',
+  ])('%s uses the media helper instead of hard-coded pixel queries', file => {
+    const source = read(file);
+    expect(source).toMatch(/media\.(up|down)\(/);
+    expect(source).not.toMatch(/\((?:min|max)-width: \d+px\)/);
   });
 });

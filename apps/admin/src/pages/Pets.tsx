@@ -21,6 +21,7 @@ import { BulkActionToolbar } from '../components/ui';
 import { BulkConfirmationModal } from '../components/modals';
 import { PetDetailPanel, EntityDetailLayout } from '../components/detail';
 import type { AdminPet, PetStatus } from '../services/petService';
+import { useNarrowColumns } from '@/hooks/useNarrowColumns';
 import * as styles from './Pets.css';
 
 type BulkPetActionType = 'publish' | 'unpublish' | 'archive' | 'feature' | 'unfeature';
@@ -313,6 +314,8 @@ const Pets: React.FC = () => {
     },
   ];
 
+  const tableColumns = useNarrowColumns(columns);
+
   return (
     <Stack spacing='lg'>
       <PageHeader
@@ -375,7 +378,8 @@ const Pets: React.FC = () => {
             <DataTable
               frameless
               surface
-              columns={columns}
+              columns={tableColumns}
+              responsive='cards'
               rows={pets as unknown as Record<string, unknown>[]}
               loading={isLoading}
               emptyMessage='No pets found matching your criteria'

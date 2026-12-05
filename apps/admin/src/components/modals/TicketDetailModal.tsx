@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import {
+  Alert,
   Badge,
   Button,
   CheckboxInput,
@@ -10,6 +11,7 @@ import {
   Spinner,
   StatusBadge,
   TextArea,
+  toast,
   type EntityInspectorTab,
 } from '@adopt-dont-shop/lib.components';
 import type { StatusBadgeVariant } from '@adopt-dont-shop/lib.types';
@@ -157,22 +159,51 @@ const OverviewTab: React.FC<{
 
 // ── Responses tab ────────────────────────────────────────────────
 
-const ResponsesTab: React.FC<{
-  ticket: SupportTicket;
+const ResponsesTab: React.FC<{ ticket: SupportTicket }> = ({ ticket }) => (
+  <div className={styles.responsesSection}>
+    <div className={styles.responsesHeader}>
+      <MessageSquare size='1em' />
+      Responses ({ticket.responses?.length || 0})
+    </div>
+
+    {ticket.responses && ticket.responses.length > 0 ? (
+      ticket.responses.map((response: TicketResponse) => (
+        <div
+          key={response.responseId}
+          className={clsx(styles.responseCard, response.isInternal && styles.responseCardInternal)}
+        >
+          <div className={styles.responseHeader}>
+            <div className={styles.responseMeta}>
+              <div className={styles.responderInfo}>
+                {response.responderType === 'staff' ? 'Staff' : 'Customer'} Response
+                {response.isInternal && (
+                  <Badge variant='warning' className={styles.internalBadgeSpacing}>
+                    Internal
+                  </Badge>
+                )}
+              </div>
+              <div className={styles.responseTime}>{formatRelativeTime(response.createdAt)}</div>
+            </div>
+          </div>
+          <div className={styles.responseContent}>{response.content}</div>
+        </div>
+      ))
+    ) : (
+      <div className={styles.emptyState}>No responses yet</div>
+    )}
+  </div>
+);
+
+// Rendered in the dialog footer so it stays pinned while the conversation scrolls.
+// Keyed by ticket id by the caller, so a draft never leaks across tickets (ADS-704).
+const ReplyForm: React.FC<{
   onClose: () => void;
   onReply: (content: string, isInternal: boolean) => Promise<void>;
-}> = ({ ticket, onClose, onReply }) => {
+}> = ({ onClose, onReply }) => {
   const [replyContent, setReplyContent] = useState('');
   const [isInternal, setIsInternal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Reset the reply form whenever the user navigates to a different ticket so
-  // draft text and the internal-reply toggle never leak across tickets (ADS-704).
-  useEffect(() => {
-    setReplyContent('');
-    setIsInternal(false);
-    setIsSubmitting(false);
-  }, [ticket.ticketId]);
+  const [submitError, setSubmitError] = useState(false);
 
   const handleSubmitReply = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -181,103 +212,67 @@ const ResponsesTab: React.FC<{
     }
 
     setIsSubmitting(true);
+    setSubmitError(false);
     try {
       await onReply(replyContent, isInternal);
       setReplyContent('');
       setIsInternal(false);
+      toast.success(isInternal ? 'Internal note added' : 'Reply sent');
     } catch (error) {
       console.error('Failed to submit reply:', error);
+      setSubmitError(true);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <>
-      <div className={styles.responsesSection}>
-        <div className={styles.responsesHeader}>
-          <MessageSquare size='1em' />
-          Responses ({ticket.responses?.length || 0})
-        </div>
-
-        {ticket.responses && ticket.responses.length > 0 ? (
-          ticket.responses.map((response: TicketResponse) => (
-            <div
-              key={response.responseId}
-              className={clsx(
-                styles.responseCard,
-                response.isInternal && styles.responseCardInternal
-              )}
-            >
-              <div className={styles.responseHeader}>
-                <div className={styles.responseMeta}>
-                  <div className={styles.responderInfo}>
-                    {response.responderType === 'staff' ? 'Staff' : 'Customer'} Response
-                    {response.isInternal && (
-                      <Badge variant='warning' className={styles.internalBadgeSpacing}>
-                        Internal
-                      </Badge>
-                    )}
-                  </div>
-                  <div className={styles.responseTime}>
-                    {formatRelativeTime(response.createdAt)}
-                  </div>
-                </div>
-              </div>
-              <div className={styles.responseContent}>{response.content}</div>
-            </div>
-          ))
-        ) : (
-          <div className={styles.emptyState}>No responses yet</div>
-        )}
+    <form className={styles.replyForm} onSubmit={handleSubmitReply}>
+      <div className={styles.detailLabel}>
+        <Send size='1em' />
+        Add Response
       </div>
-
-      <form className={styles.replyForm} onSubmit={handleSubmitReply}>
-        <div className={styles.detailLabel}>
-          <Send size='1em' />
-          Add Response
-        </div>
-        <FormField label='Response' htmlFor='ticket-reply'>
-          <TextArea
-            id='ticket-reply'
-            value={replyContent}
-            onChange={e => setReplyContent(e.target.value)}
-            placeholder='Type your response here...'
-            disabled={isSubmitting}
-            required
-            minLength={1}
-            maxLength={10000}
-            fullWidth
-          />
-        </FormField>
-        <CheckboxInput
-          id='ticket-reply-internal'
-          label='Internal note (not visible to customer)'
-          checked={isInternal}
-          onChange={e => setIsInternal(e.target.checked)}
+      <FormField label='Response' htmlFor='ticket-reply'>
+        <TextArea
+          id='ticket-reply'
+          size='sm'
+          rows={2}
+          value={replyContent}
+          onChange={e => setReplyContent(e.target.value)}
+          placeholder='Type your response here...'
           disabled={isSubmitting}
+          required
+          minLength={1}
+          maxLength={10000}
+          fullWidth
         />
-        <div className={styles.buttonGroup}>
-          <Button
-            type='button'
-            variant='outline'
-            size='md'
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
-            Close
-          </Button>
-          <Button
-            type='submit'
-            variant='primary'
-            size='md'
-            disabled={isSubmitting || !replyContent.trim()}
-          >
-            {isSubmitting ? 'Sending...' : 'Send Response'}
-          </Button>
-        </div>
-      </form>
-    </>
+      </FormField>
+      {submitError && (
+        <Alert variant='error'>
+          Your reply was not sent. Your text is still here, so check your connection and try again.
+        </Alert>
+      )}
+      <CheckboxInput
+        id='ticket-reply-internal'
+        label='Internal note (not visible to customer)'
+        checked={isInternal}
+        onChange={e => setIsInternal(e.target.checked)}
+        disabled={isSubmitting}
+      />
+      <div className={styles.buttonGroup}>
+        <Button type='button' variant='outline' size='md' onClick={onClose} disabled={isSubmitting}>
+          Close
+        </Button>
+        <Button
+          type='submit'
+          variant='primary'
+          size='md'
+          disabled={isSubmitting || !replyContent.trim()}
+        >
+          {isSubmitting ? 'Sending...' : 'Send Response'}
+        </Button>
+      </div>
+    </form>
   );
 };
 
@@ -331,6 +326,26 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
   siblingIds,
   onNavigate,
 }) => {
+  // EntityInspector re-selects its default tab whenever `tabs` changes, which
+  // happens when a reply updates the ticket. Pinning the default to Responses
+  // once the admin has replied keeps them on the conversation.
+  const [defaultTabId, setDefaultTabId] = useState('overview');
+  // EntityInspector only reports user-initiated tab switches, so the tab that
+  // is showing is tracked here too: the reply box is pinned in the dialog
+  // footer while Responses is the active tab.
+  const [activeTabId, setActiveTabId] = useState('overview');
+  const ticketId = ticket?.ticketId;
+  useEffect(() => {
+    setDefaultTabId('overview');
+    setActiveTabId('overview');
+  }, [ticketId]);
+
+  const replyAndStay = async (content: string, isInternal: boolean) => {
+    setDefaultTabId('responses');
+    setActiveTabId('responses');
+    await onReply(content, isInternal);
+  };
+
   if (!ticket) {
     return null;
   }
@@ -350,7 +365,7 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
     {
       id: 'responses',
       label: `Responses (${ticket.responses?.length || 0})`,
-      content: <ResponsesTab ticket={ticket} onClose={onClose} onReply={onReply} />,
+      content: <ResponsesTab ticket={ticket} />,
     },
     {
       id: 'activity',
@@ -387,6 +402,12 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
       title='Support Ticket Details'
       size='xl'
       centered
+      fullScreenOnPhones
+      footer={
+        activeTabId === 'responses' ? (
+          <ReplyForm key={ticket.ticketId} onClose={onClose} onReply={replyAndStay} />
+        ) : undefined
+      }
       closeOnOverlayClick
       closeOnEscape
     >
@@ -402,6 +423,8 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
           data-testid='ticket-detail-inspector'
           className={styles.inspectorEmbed}
           resetTabsOnKeyChange={ticket.ticketId}
+          defaultTabId={defaultTabId}
+          onTabChange={setActiveTabId}
           tabs={tabs}
           header={inspectorHeader}
         />

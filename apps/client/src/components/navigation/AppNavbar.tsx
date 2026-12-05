@@ -74,7 +74,7 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({ className }) => {
   return (
     <nav className={`${styles.navbarContainer}${className ? ` ${className}` : ''}`}>
       <div className={styles.navContent}>
-        <Link className={styles.logo} to='/'>
+        <Link className={styles.logo} to='/' aria-label='AdoptDontShop home'>
           <Logo size={32} showWordmark darkBg />
         </Link>
 
@@ -132,7 +132,7 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({ className }) => {
                 icon={<Bell size='1em' aria-hidden='true' />}
                 count={notificationsUnread}
               />
-              <NavUserMenu />
+              <NavUserMenu className={styles.desktopAccountMenu} />
             </>
           ) : (
             <AuthCtas />

@@ -1,5 +1,5 @@
-import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { globalStyle, style } from '@vanilla-extract/css';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const container = style({
   display: 'grid',
@@ -8,8 +8,24 @@ export const container = style({
 
 export const detailGrid = style({
   display: 'grid',
-  gridTemplateColumns: '8rem 1fr',
+  gridTemplateColumns: '8rem minmax(0, 1fr)',
   gap: `${vars.spacing['1']} ${vars.spacing['3']}`,
+});
+
+// Section headings are h3 at the default size; keep them modest on phones.
+export const sectionHeading = style({
+  '@media': {
+    [media.down('sm')]: {
+      fontSize: vars.typography.size.lg,
+    },
+  },
+});
+
+// Long names and emails wrap instead of being cut off by the panel edge.
+globalStyle(`${detailGrid} dd`, {
+  margin: 0,
+  minWidth: 0,
+  overflowWrap: 'anywhere',
 });
 
 // ── EntityInspector header ──────────────────────────────────────

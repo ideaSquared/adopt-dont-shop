@@ -1,8 +1,8 @@
 import { style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const shell = style({
-  minHeight: '100vh',
+  minHeight: ['100vh', '100dvh'],
   display: 'flex',
   flexDirection: 'column',
   background: vars.background.body,
@@ -29,6 +29,9 @@ export const logo = style({
 });
 
 export const switchLink = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
   // ADS-1326: primaryHover (#E11D48) measures ~4.7:1 on white but only
   // ~4.43:1 on the `normal` theme's warm-cream body — axe-core's smoke gate
   // caught it failing AA there. primaryActive (#BE123C) clears 4.5:1 with a
@@ -53,6 +56,12 @@ export const main = style({
   alignItems: 'flex-start',
   justifyContent: 'center',
   padding: `${vars.spacing['5']} ${vars.spacing['3']}`,
+  '@media': {
+    // The auth card adds its own padding; trim this layer on phones so the form is wider.
+    [media.down('sm')]: {
+      padding: `${vars.spacing['4']} ${vars.spacing['2']}`,
+    },
+  },
 });
 
 export const footer = style({

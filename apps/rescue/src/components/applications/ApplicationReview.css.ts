@@ -45,6 +45,20 @@ export const headerSubtitle = style({
   margin: `${vars.spacing['1']} 0 0 0`,
 });
 
+// Links under the title were 17px tall; give each a full touch target.
+export const headerLinks = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  columnGap: vars.spacing['2'],
+});
+
+export const headerLink = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
+});
+
 export const headerRight = style({
   display: 'flex',
   alignItems: 'center',
@@ -52,6 +66,18 @@ export const headerRight = style({
   // Allow the badges and action buttons to wrap onto multiple lines rather
   // than overflowing the modal width on small screens.
   flexWrap: 'wrap',
+});
+
+// The pinned action bar of the full-screen dialog on phones.
+export const phoneActions = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: vars.spacing['2'],
+  width: '100%',
+});
+
+globalStyle(`${phoneActions} > button`, {
+  flex: 1,
 });
 
 export const stageBadge = style({
@@ -87,6 +113,21 @@ globalStyle(`${content} [role="tablist"] > button`, {
 
 globalStyle(`${content} [role="tabpanel"]`, {
   padding: vars.spacing['4'],
+  '@media': {
+    [media.down('md')]: {
+      padding: `${vars.spacing['3']} ${vars.spacing['1']}`,
+    },
+  },
+});
+
+// Tighter tabs on phones so more of the four fit before the strip has to scroll.
+globalStyle(`${content} [role="tablist"] > button`, {
+  '@media': {
+    [media.down('md')]: {
+      paddingLeft: vars.spacing['3'],
+      paddingRight: vars.spacing['3'],
+    },
+  },
 });
 
 export const timelineContainer = style({
@@ -232,11 +273,27 @@ globalStyle(`${timelineData} strong`, {
   marginBottom: vars.spacing['2'],
 });
 
-globalStyle(`${timelineData} pre`, {
+globalStyle(`${timelineData} dl`, {
+  margin: 0,
+  display: 'grid',
+  gap: vars.spacing['1'],
+});
+
+globalStyle(`${timelineData} dl > div`, {
+  display: 'flex',
+  flexWrap: 'wrap',
+  columnGap: vars.spacing['2'],
+});
+
+globalStyle(`${timelineData} dt`, {
+  color: vars.text.primary,
+  fontWeight: vars.typography.weight.medium,
+});
+
+globalStyle(`${timelineData} dd`, {
   margin: 0,
   color: vars.text.secondary,
-  fontFamily: vars.typography.family.mono,
-  overflowX: 'auto',
+  overflowWrap: 'anywhere',
 });
 
 export const addEventForm = style({
@@ -307,7 +364,7 @@ export const sectionTitle = style({
 
 export const grid = style({
   display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
   gap: vars.spacing['4'],
 });
 

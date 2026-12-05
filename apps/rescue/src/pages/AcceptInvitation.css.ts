@@ -3,7 +3,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 import { vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const pageContainer = style({
-  minHeight: '100vh',
+  minHeight: ['100vh', '100dvh'],
   background: vars.colors.gradientPrimary,
   display: 'flex',
   alignItems: 'center',

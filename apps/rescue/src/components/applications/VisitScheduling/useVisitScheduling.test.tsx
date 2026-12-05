@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from '@adopt-dont-shop/lib.components';
 import { QueryWrapper } from '../../../hooks/query-test-wrapper';
 import { useVisitScheduling } from './useVisitScheduling';
@@ -14,6 +14,10 @@ const setup = (onUpdateVisit = vi.fn().mockResolvedValue(undefined)) => {
 };
 
 describe('useVisitScheduling', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it('schedules a visit, then clears and closes the form and refreshes', async () => {
     const { result, onScheduleVisit, onRefresh } = setup();
     act(() => {
@@ -37,6 +41,7 @@ describe('useVisitScheduling', () => {
     });
     expect(result.current.visitForm).toEqual(result.current.EMPTY_VISIT_FORM);
     expect(onRefresh).toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith('Visit scheduled');
   });
 
   it('cancels a visit with the trimmed reason and closes the cancel dialog', async () => {
@@ -53,6 +58,20 @@ describe('useVisitScheduling', () => {
       'visit-1',
       expect.objectContaining({ status: 'cancelled', cancelReason: 'Family emergency' })
     );
+    expect(toast.success).toHaveBeenCalledWith('Visit cancelled');
+  });
+
+  it.each([
+    ['starts', 'handleMarkVisitInProgress', 'Visit started'],
+    ['reschedules', 'handleRescheduleVisit', 'Visit rescheduled'],
+    ['completes', 'handleCompleteVisit', 'Visit marked as complete'],
+  ] as const)('confirms with a toast when staff %s a visit', async (_label, handler, message) => {
+    const { result, onUpdateVisit } = setup();
+
+    act(() => result.current[handler]('visit-1'));
+
+    await waitFor(() => expect(onUpdateVisit).toHaveBeenCalled());
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(message));
   });
 
   it('does not cancel without a reason', () => {
@@ -75,10 +94,26 @@ describe('useVisitScheduling', () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        'Failed to cancel visit: boom',
+        "We couldn't cancel this visit. Check your connection and try again.",
         expect.objectContaining({ action: expect.objectContaining({ label: 'Retry' }) })
       )
     );
     expect(result.current.cancellingVisit).toBe('visit-1');
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('does not show the raw error text when scheduling fails', async () => {
+    const { result, onScheduleVisit } = setup();
+    onScheduleVisit.mockRejectedValue(new Error('SCHEDULE_VISIT requires a scheduledAt timestamp'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    act(() => result.current.handleScheduleVisit());
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "We couldn't schedule this visit. Check your connection and try again.",
+        expect.objectContaining({ action: expect.objectContaining({ label: 'Retry' }) })
+      )
+    );
   });
 });

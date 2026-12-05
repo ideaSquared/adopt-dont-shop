@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { toast } from '@adopt-dont-shop/lib.components';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders, screen } from '@/test-utils/render';
 import { NavUserMenu } from './NavUserMenu';
@@ -86,6 +87,39 @@ describe('NavUserMenu', () => {
     expect(mockNavigate).toHaveBeenCalledWith(route);
   });
 
+  describe('Help and info group', () => {
+    const setPhone = (isPhone: boolean) => {
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        matches: isPhone,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+    };
+
+    it.each([
+      ['Blog', '/blog'],
+      ['About', '/about'],
+      ['Contact', '/contact'],
+    ])('offers %s in the menu on phones', async (label, route) => {
+      setPhone(true);
+      const user = userEvent.setup();
+      renderWithProviders(<NavUserMenu />);
+      await user.click(screen.getByRole('button', { name: /user menu/i }));
+      await user.click(await screen.findByRole('menuitem', { name: label }));
+      expect(mockNavigate).toHaveBeenCalledWith(route);
+    });
+
+    it('keeps the menu short on larger screens', async () => {
+      setPhone(false);
+      const user = userEvent.setup();
+      renderWithProviders(<NavUserMenu />);
+      await user.click(screen.getByRole('button', { name: /user menu/i }));
+      await screen.findByRole('menuitem', { name: 'Help' });
+      expect(screen.queryByRole('menuitem', { name: 'Blog' })).not.toBeInTheDocument();
+    });
+  });
+
   it('calls logout and navigates home when Log out is clicked', async () => {
     mockLogout.mockResolvedValue(undefined);
     const user = userEvent.setup();
@@ -97,6 +131,7 @@ describe('NavUserMenu', () => {
     await vi.waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/');
     });
+    expect(toast.success).toHaveBeenCalledWith("You've been signed out");
   });
 
   it('sets aria-expanded on the trigger when the menu is open', async () => {

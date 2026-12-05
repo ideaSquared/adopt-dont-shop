@@ -3,7 +3,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 import { vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const container = style({
-  minHeight: 'calc(100vh - 200px)',
+  minHeight: ['calc(100vh - 200px)', 'calc(100dvh - 200px)'],
   display: 'flex',
   alignItems: 'flex-start',
   justifyContent: 'center',
@@ -194,6 +194,7 @@ export const sliderValue = style({
 
 export const slider = style({
   width: '100%',
+  minHeight: vars.size.touchTarget,
   accentColor: vars.colors.primary,
   cursor: 'pointer',
 });

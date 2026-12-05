@@ -120,9 +120,9 @@ test.describe('staff lifecycle', () => {
       await dismissCookieBannerWhenShown(page);
 
       await loginViaUI(page, invitee.email, invitee.password);
-      await expect(
-        page.getByRole('heading', { name: 'Rescue Dashboard', exact: true })
-      ).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible({
+        timeout: 30_000,
+      });
 
       // They are staff of that rescue, with the title the invitation gave them.
       await page.goto('/staff');

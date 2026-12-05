@@ -19,6 +19,12 @@ describe('Reports', () => {
     mockUseReportTemplates.mockReturnValue(loaded([]));
   });
 
+  it('tells phone users the page works best on a larger screen', () => {
+    renderWithProviders(<Reports />);
+
+    expect(screen.getByRole('note')).toHaveTextContent(/works best on a larger screen/i);
+  });
+
   it('shows the page title and a link to create a report', () => {
     renderWithProviders(<Reports />);
 

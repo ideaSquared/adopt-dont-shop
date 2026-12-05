@@ -87,13 +87,13 @@ describe('PendingInvitations', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel invitation' }));
 
     expect(onCancel).toHaveBeenCalledWith(42);
   });
 
   it('hides the cancel button when cancellation is not permitted', () => {
     render(<PendingInvitations invitations={[invitation()]} onCancel={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel invitation' })).not.toBeInTheDocument();
   });
 });

@@ -25,9 +25,9 @@ test.describe('signing in', () => {
       await loginViaUI(page, ROLES.rescue.email, ROLES.rescue.password);
 
       await expect(page).toHaveURL(`${URLS.rescue}/`);
-      await expect(
-        page.getByRole('heading', { name: 'Rescue Dashboard', exact: true })
-      ).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible({
+        timeout: 30_000,
+      });
       await expect(page.getByRole('button', { name: 'Sign Out' })).toBeVisible();
     } finally {
       await context.close();

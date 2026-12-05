@@ -1,14 +1,19 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const container = style({
-  minHeight: '100vh',
+  minHeight: ['100vh', '100dvh'],
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
   padding: vars.spacing['5'],
   background: `linear-gradient(135deg, ${vars.background.body} 0%, ${vars.background.muted} 100%)`,
+  '@media': {
+    [media.down('sm')]: {
+      padding: 0,
+    },
+  },
 });
 
 export const authCard = style({
@@ -16,6 +21,11 @@ export const authCard = style({
   maxWidth: '500px',
   padding: vars.spacing['5'],
   boxShadow: '0 10px 25px rgba(0, 0, 0, 0.1)',
+  '@media': {
+    [media.down('sm')]: {
+      padding: vars.spacing['4'],
+    },
+  },
 });
 
 export const header = style({

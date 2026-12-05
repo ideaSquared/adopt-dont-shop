@@ -38,6 +38,7 @@ import {
   BulkConfirmationModal,
 } from '../components/modals';
 import { UserDetailPanel, EntityDetailLayout } from '../components/detail';
+import { useNarrowColumns } from '@/hooks/useNarrowColumns';
 import * as styles from './Users.css';
 
 type BulkActionType = 'activate' | 'deactivate' | 'delete';
@@ -493,6 +494,8 @@ const Users: React.FC = () => {
     },
   ];
 
+  const tableColumns = useNarrowColumns(columns);
+
   const detailOpen = selectedUser !== null;
 
   return (
@@ -569,7 +572,8 @@ const Users: React.FC = () => {
               <DataTable
                 frameless
                 surface
-                columns={columns}
+                columns={tableColumns}
+                responsive='cards'
                 rows={users as unknown as Record<string, unknown>[]}
                 loading={isLoading}
                 emptyMessage='No users found matching your criteria. Try adjusting your search or filters.'

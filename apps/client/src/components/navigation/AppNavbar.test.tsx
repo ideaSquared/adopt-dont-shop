@@ -68,9 +68,9 @@ describe('AppNavbar', () => {
   });
 
   describe('logged out', () => {
-    it('renders Log in and Sign up CTAs', () => {
+    it('renders Sign in and Sign up CTAs', () => {
       renderWithProviders(<AppNavbar />);
-      expect(screen.getByRole('link', { name: /log in/i })).toHaveAttribute('href', '/login');
+      expect(screen.getByRole('link', { name: /^sign in$/i })).toHaveAttribute('href', '/login');
       expect(screen.getByRole('link', { name: /sign up/i })).toHaveAttribute('href', '/register');
     });
 
@@ -218,5 +218,10 @@ describe('AppNavbar', () => {
     renderWithProviders(<AppNavbar />);
     const logo = screen.getByRole('link', { name: /adoptdontshop/i });
     expect(logo).toHaveAttribute('href', '/');
+  });
+
+  it('names the logo link even when the wordmark is hidden on narrow phones', () => {
+    renderWithProviders(<AppNavbar />);
+    expect(screen.getByRole('link', { name: 'AdoptDontShop home' })).toHaveAttribute('href', '/');
   });
 });

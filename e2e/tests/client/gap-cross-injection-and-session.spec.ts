@@ -182,7 +182,7 @@ test.describe('X-012 session expiry', () => {
         .first()
         .click();
 
-      await expect(page.getByRole('heading', { name: 'Login Required' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Sign in required' })).toBeVisible({
         timeout: 15_000,
       });
       await expect(page.getByRole('link', { name: /sign in to view favou?rites/i })).toBeVisible();
@@ -199,7 +199,7 @@ test.describe('X-012 session expiry', () => {
       const page = await context.newPage();
       await dismissCookieBannerPatiently(page);
       await page.goto('/pets');
-      await expect(page.getByRole('heading', { name: 'Pet Management' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Pets', exact: true })).toBeVisible({
         timeout: 15_000,
       });
 

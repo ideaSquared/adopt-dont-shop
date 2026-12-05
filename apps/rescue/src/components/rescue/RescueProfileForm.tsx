@@ -4,6 +4,7 @@ import {
   Card,
   Input,
   FormField,
+  Modal,
   SelectInput,
   TextArea as LibTextArea,
   toast,
@@ -179,7 +180,10 @@ const RescueProfileForm: React.FC<RescueProfileFormProps> = ({
     }
   };
 
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+
   const handleReset = () => {
+    setShowResetConfirm(false);
     if (rescue) {
       setFormData(buildFormData(rescue));
       setErrors({});
@@ -189,7 +193,7 @@ const RescueProfileForm: React.FC<RescueProfileFormProps> = ({
 
   return (
     <Card className={styles.formContainer}>
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={handleSubmit} noValidate className={styles.formWithSaveBar}>
         <div className={styles.formSection}>
           <h3 className={styles.sectionTitle}>Basic Information</h3>
           <div className={styles.formRow}>
@@ -340,7 +344,7 @@ const RescueProfileForm: React.FC<RescueProfileFormProps> = ({
 
             <div className={styles.formGroup}>
               <SelectInput
-                label="Country *"
+                label="Country"
                 value={formData.address?.country || 'GB'}
                 onChange={handleCountrySelect}
                 options={[]}
@@ -353,11 +357,15 @@ const RescueProfileForm: React.FC<RescueProfileFormProps> = ({
           </div>
         </div>
 
-        <div className={styles.buttonGroup}>
+        <div
+          className={styles.buttonGroup}
+          data-testid="save-bar"
+          data-unsaved={hasChanges ? 'true' : 'false'}
+        >
           <Button
             type="button"
             variant="outline"
-            onClick={handleReset}
+            onClick={() => setShowResetConfirm(true)}
             disabled={!hasChanges || saving || loading}
           >
             Reset
@@ -367,6 +375,23 @@ const RescueProfileForm: React.FC<RescueProfileFormProps> = ({
           </Button>
         </div>
       </form>
+
+      <Modal
+        isOpen={showResetConfirm}
+        onClose={() => setShowResetConfirm(false)}
+        title="Discard your changes?"
+        size="sm"
+      >
+        <p>Your edits to the rescue profile will be thrown away and the saved details put back.</p>
+        <div className={styles.buttonGroup}>
+          <Button type="button" variant="outline" onClick={() => setShowResetConfirm(false)}>
+            Keep editing
+          </Button>
+          <Button type="button" variant="danger" onClick={handleReset}>
+            Discard changes
+          </Button>
+        </div>
+      </Modal>
     </Card>
   );
 };

@@ -215,7 +215,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
             autoComplete="new-password"
             required
           />
-          {formData.password && !allRequirementsMet && (
+          {
             <div className={styles.passwordRequirements}>
               <div>Password requirements:</div>
               <ul className={styles.passwordRequirementsList}>
@@ -234,7 +234,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
                 ))}
               </ul>
             </div>
-          )}
+          }
         </div>
 
         <div className={styles.formGroup}>

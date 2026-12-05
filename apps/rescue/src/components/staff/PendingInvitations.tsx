@@ -120,7 +120,7 @@ const PendingInvitations: React.FC<PendingInvitationsProps> = ({
                         onClick={() => onCancel(invitation.invitation_id)}
                         title="Cancel invitation"
                       >
-                        Cancel
+                        Cancel invitation
                       </Button>
                     </div>
                   )}

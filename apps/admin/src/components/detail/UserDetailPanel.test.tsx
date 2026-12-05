@@ -142,3 +142,17 @@ describe('UserDetailPanel destructive-action confirmation (ADS-690)', () => {
     });
   });
 });
+
+describe('UserDetailPanel plain-English labels', () => {
+  it('shows the user type and status in sentence case with every underscore replaced', () => {
+    renderWithProviders(
+      <UserDetailPanel
+        user={{ ...baseUser, userType: 'rescue_staff_member', status: 'pending_verification' }}
+        {...makeHandlers()}
+      />
+    );
+
+    expect(screen.getByText('Rescue staff member')).toBeInTheDocument();
+    expect(screen.getByText('Pending verification')).toBeInTheDocument();
+  });
+});

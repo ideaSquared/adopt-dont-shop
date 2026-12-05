@@ -147,7 +147,7 @@ describe('ApplicationReview sub-action failures', () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        expect.stringMatching(/Failed to update reference/i),
+        expect.stringMatching(/couldn't update this reference/i),
         expect.objectContaining({ action: expect.objectContaining({ label: 'Retry' }) })
       )
     );
@@ -175,7 +175,7 @@ describe('ApplicationReview sub-action failures', () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        expect.stringMatching(/Failed to schedule visit/i),
+        expect.stringMatching(/couldn't schedule this visit/i),
         expect.objectContaining({ action: expect.objectContaining({ label: 'Retry' }) })
       )
     );

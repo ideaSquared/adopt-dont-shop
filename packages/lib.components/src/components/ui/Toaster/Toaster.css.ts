@@ -1,6 +1,7 @@
 import { keyframes, style, styleVariants } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 // Compiled to a static .css file at build time, so the toasts are styled under a
@@ -12,6 +13,15 @@ const enter = keyframes({
   to: { opacity: 1, transform: 'none' },
 });
 
+const enterUp = keyframes({
+  from: { opacity: 0, transform: `translateY(${vars.spacing['2']})` },
+  to: { opacity: 1, transform: 'none' },
+});
+
+// Offsets add the device safe-area inset so toasts clear a notch or the home indicator.
+const inset = (side: 'top' | 'right' | 'bottom' | 'left'): string =>
+  `calc(${vars.spacing['3']} + env(safe-area-inset-${side}, 0px))`;
+
 const viewportBase = style({
   position: 'fixed',
   zIndex: vars.zIndex.toast,
@@ -21,21 +31,31 @@ const viewportBase = style({
   width: `min(24rem, calc(100vw - 2 * ${vars.spacing['3']}))`,
   // Let clicks through the empty parts of the stack; toasts opt back in.
   pointerEvents: 'none',
+  '@media': {
+    // On phones every position becomes a full-width stack at the bottom, above
+    // the safe area plus --toaster-bottom-offset (the `mobileBottomOffset` prop,
+    // for a bottom tab bar). Emitted after the position variants, so it wins.
+    [media.down('md')]: {
+      top: 'auto',
+      left: inset('left'),
+      right: inset('right'),
+      bottom: `calc(${inset('bottom')} + var(--toaster-bottom-offset, 0px))`,
+      width: 'auto',
+      transform: 'none',
+    },
+  },
 });
 
 export const viewport = styleVariants({
-  'top-left': [viewportBase, { top: vars.spacing['3'], left: vars.spacing['3'] }],
-  'top-center': [
-    viewportBase,
-    { top: vars.spacing['3'], left: '50%', transform: 'translateX(-50%)' },
-  ],
-  'top-right': [viewportBase, { top: vars.spacing['3'], right: vars.spacing['3'] }],
-  'bottom-left': [viewportBase, { bottom: vars.spacing['3'], left: vars.spacing['3'] }],
+  'top-left': [viewportBase, { top: inset('top'), left: inset('left') }],
+  'top-center': [viewportBase, { top: inset('top'), left: '50%', transform: 'translateX(-50%)' }],
+  'top-right': [viewportBase, { top: inset('top'), right: inset('right') }],
+  'bottom-left': [viewportBase, { bottom: inset('bottom'), left: inset('left') }],
   'bottom-center': [
     viewportBase,
-    { bottom: vars.spacing['3'], left: '50%', transform: 'translateX(-50%)' },
+    { bottom: inset('bottom'), left: '50%', transform: 'translateX(-50%)' },
   ],
-  'bottom-right': [viewportBase, { bottom: vars.spacing['3'], right: vars.spacing['3'] }],
+  'bottom-right': [viewportBase, { bottom: inset('bottom'), right: inset('right') }],
 });
 
 export const region = style({
@@ -86,6 +106,9 @@ export const toast = recipe({
     lineHeight: vars.typography.lineHeight.normal,
     animation: `${enter} ${vars.animations.duration.normal} ${vars.animations.easing.easeOut}`,
     '@media': {
+      [media.down('md')]: {
+        animation: `${enterUp} ${vars.animations.duration.normal} ${vars.animations.easing.easeOut}`,
+      },
       '(prefers-reduced-motion: reduce)': { animation: 'none' },
     },
   },
@@ -169,5 +192,11 @@ export const closeButton = style([
     fontSize: vars.typography.size.lg,
     lineHeight: vars.typography.lineHeight.none,
     selectors: { '&:hover': { opacity: 0.75 } },
+    '@media': {
+      [media.down('md')]: {
+        width: vars.size.touchTarget,
+        height: vars.size.touchTarget,
+      },
+    },
   },
 ]);

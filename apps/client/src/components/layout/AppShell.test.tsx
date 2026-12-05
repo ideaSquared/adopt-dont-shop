@@ -61,30 +61,40 @@ const renderShell = (path = '/') =>
     </QueryClientProvider>
   );
 
+const decideCookies = () =>
+  window.localStorage.setItem(
+    COOKIE_CONSENT_STORAGE_KEY,
+    JSON.stringify({
+      cookiesVersion: '2026-05-09-v1',
+      analyticsConsent: false,
+      acceptedAt: '2026-05-10T00:00:00.000Z',
+    })
+  );
+
 describe('AppShell swipe onboarding', () => {
-  it('offers the swipe onboarding on browsing pages', () => {
-    renderShell('/');
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('offers the swipe onboarding on /discover once the cookie choice has been made', () => {
+    decideCookies();
+    renderShell('/discover');
     expect(screen.getByTestId('swipe-onboarding')).toBeInTheDocument();
   });
 
-  it.each([
-    '/privacy',
-    '/terms',
-    '/cookies',
-    '/blog',
-    '/blog/a-post',
-    '/help',
-    '/help/an-article',
-    '/about',
-    '/contact',
-    // The router matches case-insensitively and with a trailing slash.
-    '/contact/',
-    '/About',
-    '/Help/an-article',
-  ])('keeps the swipe onboarding off %s', path => {
-    renderShell(path);
+  it('waits for the cookie choice before offering the swipe onboarding', () => {
+    renderShell('/discover');
     expect(screen.queryByTestId('swipe-onboarding')).not.toBeInTheDocument();
   });
+
+  it.each(['/', '/search', '/favorites', '/privacy', '/blog/a-post', '/help', '/contact/'])(
+    'keeps the swipe onboarding off %s',
+    path => {
+      decideCookies();
+      renderShell(path);
+      expect(screen.queryByTestId('swipe-onboarding')).not.toBeInTheDocument();
+    }
+  );
 });
 
 describe('AppShell', () => {

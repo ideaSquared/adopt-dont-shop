@@ -25,6 +25,7 @@ import { RescueDetailPanel, EntityDetailLayout } from '@/components/detail';
 import { ExportButton, BulkActionToolbar } from '@/components/ui';
 import { useBulkUpdateRescues } from '@/hooks';
 import { useRescues } from '@/hooks/useRescues';
+import { useNarrowColumns } from '@/hooks/useNarrowColumns';
 import * as styles from './Rescues.css';
 
 // Text users see today; the colour comes from the shared rescue status variant.
@@ -268,6 +269,7 @@ const Rescues: React.FC = () => {
               onClick={() => handleViewDetails(rescue.rescueId)}
             >
               <Eye size='1em' aria-hidden />
+              <span className={styles.actionLabel}>View</span>
             </Button>
             {rescue.status === 'pending' && (
               <>
@@ -279,6 +281,7 @@ const Rescues: React.FC = () => {
                   onClick={() => handleApprove(rescue)}
                 >
                   <CircleCheck size='1em' aria-hidden />
+                  <span className={styles.actionLabel}>Approve</span>
                 </Button>
                 <Button
                   variant='danger'
@@ -288,6 +291,7 @@ const Rescues: React.FC = () => {
                   onClick={() => handleReject(rescue)}
                 >
                   <CircleX size='1em' aria-hidden />
+                  <span className={styles.actionLabel}>Reject</span>
                 </Button>
               </>
             )}
@@ -299,12 +303,15 @@ const Rescues: React.FC = () => {
               onClick={() => handleSendEmail(rescue)}
             >
               <Mail size='1em' aria-hidden />
+              <span className={styles.actionLabel}>Email</span>
             </Button>
           </div>
         );
       },
     },
   ];
+
+  const tableColumns = useNarrowColumns(columns);
 
   return (
     <Stack spacing='lg'>
@@ -356,7 +363,8 @@ const Rescues: React.FC = () => {
             <DataTable
               frameless
               surface
-              columns={columns}
+              columns={tableColumns}
+              responsive='cards'
               rows={rescues as unknown as Record<string, unknown>[]}
               loading={loading}
               emptyMessage='No rescue organizations found matching your criteria. Try adjusting your search or filters.'

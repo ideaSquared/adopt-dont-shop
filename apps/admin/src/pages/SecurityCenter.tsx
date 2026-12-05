@@ -41,6 +41,7 @@ import {
   useUnlockAccount,
 } from './SecurityCenter.queries';
 import * as styles from './SecurityCenter.css';
+import { LargerScreenNotice } from '@/components/ui';
 
 type TabKey = 'mfa' | 'sessions' | 'ip-rules' | 'login-history' | 'recovery' | 'suspicious';
 
@@ -298,7 +299,7 @@ const SessionsTab: React.FC<SessionsTabProps> = ({ initialUserId = '' }) => {
   return (
     <Section
       title='Active Sessions'
-      description='Each entry represents a refresh-token family — a logged-in browser or device. Revoke a row to force that device to sign in again.'
+      description='Each entry is a browser or device that is signed in. Revoke a row to force that device to sign in again.'
     >
       <div className={styles.inlineForm}>
         <Input
@@ -465,6 +466,7 @@ const IpRulesTab: React.FC<IpRulesTabProps> = ({ initialIp = '' }) => {
         </>
       }
     >
+      <LargerScreenNotice />
       <div className={styles.inlineForm}>
         <Input
           placeholder='Filter rules by address'

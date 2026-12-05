@@ -162,6 +162,7 @@ describe('MessagesTab', () => {
     } as ReturnType<typeof useAdminChatMessages>);
 
     render(<MessagesTab chatId='chat-1' onMessageDeleted={onMessageDeleted} />);
+    expect(screen.getByRole('button', { name: 'Delete message' })).toHaveTextContent('Delete');
     fireEvent.click(screen.getByRole('button', { name: 'Delete message' }));
 
     await waitFor(() => {

@@ -43,8 +43,6 @@ export const WithdrawApplicationModal: React.FC<WithdrawApplicationModalProps> =
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title='Withdraw Application'>
       <div className={styles.modalContent}>
-        <h2 className={styles.title}>Withdraw Application</h2>
-
         <p className={styles.description}>
           {petName
             ? `Are you sure you want to withdraw your application for ${petName}?`

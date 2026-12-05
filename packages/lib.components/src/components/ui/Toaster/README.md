@@ -53,13 +53,14 @@ safe: the toast shows once it does.
 
 ## Props
 
-| Prop            | Type                                                                                              | Required | Default       | Description                                  |
-| --------------- | ------------------------------------------------------------------------------------------------- | -------- | ------------- | -------------------------------------------- |
-| `position`      | `'top-left' \| 'top-center' \| 'top-right' \| 'bottom-left' \| 'bottom-center' \| 'bottom-right'` | No       | `'top-right'` | Where toasts stack.                          |
-| `visibleToasts` | `number`                                                                                          | No       | `3`           | Most toasts shown at once.                   |
-| `closeButton`   | `boolean`                                                                                         | No       | `true`        | Show a dismiss button on each toast.         |
-| `className`     | `string`                                                                                          | No       | —             | Extra class on the fixed notifications area. |
-| `data-testid`   | `string`                                                                                          | No       | —             | Test id on the notifications area.           |
+| Prop                 | Type                                                                                              | Required | Default       | Description                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------- | -------- | ------------- | --------------------------------------------------------- |
+| `position`           | `'top-left' \| 'top-center' \| 'top-right' \| 'bottom-left' \| 'bottom-center' \| 'bottom-right'` | No       | `'top-right'` | Where toasts stack.                                       |
+| `visibleToasts`      | `number`                                                                                          | No       | `3`           | Most toasts shown at once.                                |
+| `closeButton`        | `boolean`                                                                                         | No       | `true`        | Show a dismiss button on each toast.                      |
+| `mobileBottomOffset` | `string`                                                                                          | No       | —             | CSS length that lifts the phone stack above a bottom bar. |
+| `className`          | `string`                                                                                          | No       | —             | Extra class on the fixed notifications area.              |
+| `data-testid`        | `string`                                                                                          | No       | —             | Test id on the notifications area.                        |
 
 ## Behaviour
 
@@ -89,3 +90,21 @@ safe: the toast shows once it does.
 - The entry animation is turned off under `prefers-reduced-motion: reduce`.
 - Keep messages short; do not use a toast as the only carrier of information a
   user must act on.
+
+## On phones
+
+Below the `md` breakpoint (768px) every `position` becomes a full-width stack at
+the bottom of the screen, above the device safe area (home indicator), and
+toasts slide up into place. At `md` and above `position` applies as before.
+
+If the app has a fixed bottom bar (for example a tab bar), pass its height so
+toasts clear it:
+
+```tsx
+<Toaster mobileBottomOffset='4rem' />
+<Toaster mobileBottomOffset='var(--tab-bar-height)' />
+```
+
+The value is handed to the stylesheet through the `--toaster-bottom-offset`
+custom property (set with `style.setProperty`, which the production CSP allows;
+no inline `style` attribute is rendered).

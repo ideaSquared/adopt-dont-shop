@@ -79,17 +79,17 @@ test.describe('client browsing journeys', () => {
     // CLI-032: the front card shows the pet's name and basic facts.
     await expect(page.getByRole('heading', { name: firstName }).first()).toBeVisible();
 
-    const stats = page.getByText('Session Progress').locator('..');
-    await expect(stats).toContainText('0Total0Likes0Super0Pass');
+    const stats = page.getByText('This visit').locator('..');
+    await expect(stats).toContainText('0Viewed0Liked0Super liked0Passed');
 
     await page.getByRole('button', { name: 'Like this pet', exact: true }).click();
-    await expect(stats).toContainText('1Total1Likes0Super0Pass');
+    await expect(stats).toContainText('1Viewed1Liked0Super liked0Passed');
 
     const secondName = ((await like.textContent()) ?? '').replace(/^Like /, '');
     expect(secondName).not.toBe(firstName);
 
     await page.getByRole('button', { name: 'Pass on this pet', exact: true }).click();
-    await expect(stats).toContainText('2Total1Likes0Super1Pass');
+    await expect(stats).toContainText('2Viewed1Liked0Super liked1Passed');
     const thirdName = ((await like.textContent()) ?? '').replace(/^Like /, '');
     expect(thirdName).not.toBe(secondName);
 

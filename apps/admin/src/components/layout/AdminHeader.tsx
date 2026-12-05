@@ -1,9 +1,10 @@
 import React from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@adopt-dont-shop/lib.auth';
 import { Avatar, Button, DropdownMenu } from '@adopt-dont-shop/lib.components';
 import { ChevronDown, LogOut, Menu, Settings, User } from 'lucide-react';
 import * as styles from './AdminHeader.css';
+import { pageTitleFor } from './page-title';
 
 interface AdminHeaderProps {
   // Opens the off-canvas sidebar drawer on narrow viewports. The trigger is
@@ -14,6 +15,8 @@ interface AdminHeaderProps {
 export const AdminHeader: React.FC<AdminHeaderProps> = ({ onMobileMenuOpen }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const pageTitle = pageTitleFor(pathname);
   const handleLogout = () => {
     logout();
   };
@@ -42,12 +45,18 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onMobileMenuOpen }) =>
         <Button
           variant='outline'
           size='sm'
+          className={styles.mobileMenuButton}
           onClick={onMobileMenuOpen}
           aria-label='Open navigation menu'
         >
           <Menu size='1em' />
         </Button>
       </div>
+      {pageTitle && (
+        <span className={styles.pageTitle} data-testid='header-page-title'>
+          {pageTitle}
+        </span>
+      )}
       {/* Global search and notifications removed (ADS-744) — both were non-functional dead UI.
           Re-add once product specs an actual search/notifications backend. */}
 

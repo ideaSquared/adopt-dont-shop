@@ -251,15 +251,6 @@ export const vars = createThemeContract({
     slow: null,
   },
 
-  breakpoints: {
-    xs: null,
-    sm: null,
-    md: null,
-    lg: null,
-    xl: null,
-    '2xl': null,
-  },
-
   zIndex: {
     base: null,
     docked: null,
@@ -332,7 +323,6 @@ const tokensFor = (theme: typeof lightTheme) => ({
   },
   animations: theme.animations,
   transitions: theme.transitions,
-  breakpoints: theme.breakpoints,
   zIndex: {
     base: String(theme.zIndex.base),
     docked: String(theme.zIndex.docked),

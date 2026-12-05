@@ -65,7 +65,9 @@ describe('NotificationPreferencesForm', () => {
     renderForm();
 
     expect(await screen.findByRole('checkbox', { name: /^email/i })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: /^browser alerts/i })).not.toBeChecked();
+    expect(
+      screen.getByRole('checkbox', { name: /^notifications on this device/i })
+    ).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: /pet matches/i })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: /rescue updates/i })).toBeChecked();
     expect(screen.getByLabelText(/quiet hours start/i)).toHaveValue('22:00');
@@ -100,7 +102,9 @@ describe('NotificationPreferencesForm', () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.click(await screen.findByRole('checkbox', { name: /^browser alerts/i }));
+    await user.click(
+      await screen.findByRole('checkbox', { name: /^notifications on this device/i })
+    );
     await user.click(screen.getByRole('checkbox', { name: /^messages/i }));
     await user.click(saveButton());
 
@@ -119,7 +123,9 @@ describe('NotificationPreferencesForm', () => {
     vi.mocked(updateNotificationPreferences).mockReturnValue(new Promise(() => undefined));
     renderForm();
 
-    await user.click(await screen.findByRole('checkbox', { name: /^browser alerts/i }));
+    await user.click(
+      await screen.findByRole('checkbox', { name: /^notifications on this device/i })
+    );
     await user.click(saveButton());
     await waitFor(() => expect(saveButton()).toBeDisabled());
 
@@ -184,7 +190,9 @@ describe('NotificationPreferencesForm', () => {
     vi.mocked(fetchNotificationPreferences).mockResolvedValue({ ...SAVED, smsEnabled: true });
     renderForm();
 
-    await user.click(await screen.findByRole('checkbox', { name: /^browser alerts/i }));
+    await user.click(
+      await screen.findByRole('checkbox', { name: /^notifications on this device/i })
+    );
     await user.click(saveButton());
 
     await waitFor(() =>
@@ -207,13 +215,15 @@ describe('NotificationPreferencesForm', () => {
     renderForm(client);
 
     // Stale copy renders first; the user edits push before the refetch lands.
-    await user.click(await screen.findByRole('checkbox', { name: /^browser alerts/i }));
+    await user.click(
+      await screen.findByRole('checkbox', { name: /^notifications on this device/i })
+    );
     resolveFetch({ ...SAVED, emailEnabled: false });
 
     await waitFor(() =>
       expect(screen.getByRole('checkbox', { name: /^email/i })).not.toBeChecked()
     );
-    expect(screen.getByRole('checkbox', { name: /^browser alerts/i })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /^notifications on this device/i })).toBeChecked();
   });
 
   it('keeps the saved timezone selectable after the user picks another one', async () => {
@@ -249,12 +259,14 @@ describe('NotificationPreferencesForm', () => {
     vi.mocked(updateNotificationPreferences).mockRejectedValue(new Error('Network down'));
     renderForm();
 
-    await user.click(await screen.findByRole('checkbox', { name: /^browser alerts/i }));
+    await user.click(
+      await screen.findByRole('checkbox', { name: /^notifications on this device/i })
+    );
     await user.click(saveButton());
 
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText(/could not save your notification preferences/i)).toBeVisible();
-    expect(screen.getByRole('checkbox', { name: /^browser alerts/i })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /^notifications on this device/i })).toBeChecked();
   });
 
   it('tells the user when preferences cannot be loaded', async () => {

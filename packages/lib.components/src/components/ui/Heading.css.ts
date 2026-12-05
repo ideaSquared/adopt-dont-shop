@@ -1,5 +1,6 @@
 import { style, styleVariants } from '@vanilla-extract/css';
 
+import { media } from '../../styles/breakpoints';
 import { vars } from '../../styles/theme.css';
 
 export const base = style({
@@ -7,15 +8,20 @@ export const base = style({
   lineHeight: vars.typography.lineHeight.tight,
 });
 
+// The four largest sizes step down one notch on phones.
+const down = (size: keyof typeof vars.typography.size) => ({
+  '@media': { [media.down('md')]: { fontSize: vars.typography.size[size] } },
+});
+
 export const sizes = styleVariants({
   xs: { fontSize: vars.typography.size.sm },
   sm: { fontSize: vars.typography.size.base },
   md: { fontSize: vars.typography.size.lg },
   lg: { fontSize: vars.typography.size.xl },
-  xl: { fontSize: vars.typography.size['2xl'] },
-  '2xl': { fontSize: vars.typography.size['3xl'] },
-  '3xl': { fontSize: vars.typography.size['4xl'] },
-  '4xl': { fontSize: vars.typography.size['5xl'] },
+  xl: { fontSize: vars.typography.size['2xl'], ...down('xl') },
+  '2xl': { fontSize: vars.typography.size['3xl'], ...down('2xl') },
+  '3xl': { fontSize: vars.typography.size['4xl'], ...down('3xl') },
+  '4xl': { fontSize: vars.typography.size['5xl'], ...down('4xl') },
 });
 
 export const weights = styleVariants({

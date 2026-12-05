@@ -58,6 +58,23 @@ describe('ApplicationStats empty and error states', () => {
 
     expect(await screen.findByText('Total Applications')).toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
-    expect(screen.getByText('6d')).toBeInTheDocument();
+    expect(screen.getByText('6 days')).toBeInTheDocument();
+  });
+
+  it('writes the average processing time out in days', async () => {
+    getApplicationsMock.mockResolvedValueOnce({
+      applications: [
+        {
+          id: 'a1',
+          status: 'approved',
+          submittedDaysAgo: 12,
+        },
+      ],
+      total: 1,
+    });
+
+    render(<ApplicationStats />, { wrapper: QueryWrapper });
+
+    expect(await screen.findByText('12 days')).toBeInTheDocument();
   });
 });

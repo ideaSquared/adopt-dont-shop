@@ -23,6 +23,7 @@ import {
   type ApplicationTimeline as ApplicationTimelineType,
 } from '../../../types/applications';
 import * as styles from '../ApplicationReview.css';
+import { humanise } from '../../../utils/humanise';
 
 const formatStatusName = (status: string): string => getStatusDisplay('application', status).label;
 
@@ -227,7 +228,14 @@ export const ApplicationTimeline: React.FC<ApplicationTimelineProps> = ({
                           )}
                         </div>
                       ) : (
-                        <pre>{JSON.stringify(event.data, null, 2)}</pre>
+                        <dl>
+                          {Object.entries(event.data).map(([key, value]) => (
+                            <div key={key}>
+                              <dt>{humanise(key)}:</dt>
+                              <dd>{typeof value === 'string' ? value : JSON.stringify(value)}</dd>
+                            </div>
+                          ))}
+                        </dl>
                       )}
                     </div>
                   )}

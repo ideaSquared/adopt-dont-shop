@@ -4,7 +4,7 @@ import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 export const chatContainer = style({
   display: 'flex',
   flexDirection: 'column',
-  height: '100vh',
+  height: ['100vh', '100dvh'],
   maxWidth: '100%',
   margin: '0 auto',
   background: vars.background.body,
@@ -14,7 +14,7 @@ export const chatContainer = style({
       // Subtract the sticky navbar (size.topNav) and the space (size.bottomNav) the shell reserves
       // for the fixed BottomTabBar so the message composer stays on-screen and
       // isn't hidden behind the bottom nav.
-      height: `calc(100vh - ${vars.size.topNav} - ${vars.size.bottomNav})`,
+      height: `calc(100dvh - ${vars.size.topNav} - ${vars.size.bottomNav} - env(safe-area-inset-bottom, 0px))`,
     },
   },
 });
@@ -103,6 +103,16 @@ export const header = style({
   '@media': {
     [media.down('md')]: {
       padding: `${vars.spacing['4']} ${vars.spacing['3']} ${vars.spacing['3']}`,
+    },
+  },
+  selectors: {
+    // Phones, conversation open: drop the page heading (about 130px) so messages get the space.
+    [`&[data-conversation-open='true']`]: {
+      '@media': {
+        [media.down('md')]: {
+          display: 'none',
+        },
+      },
     },
   },
 });

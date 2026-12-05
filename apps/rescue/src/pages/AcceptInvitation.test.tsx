@@ -151,4 +151,19 @@ describe('AcceptInvitation', () => {
 
     expect(await screen.findByRole('heading', { name: 'Account Created!' })).toBeInTheDocument();
   });
+
+  it('tells someone with a link that has no token to ask for a new one, without the word token', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/accept-invitation']}>
+          <AcceptInvitation />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(
+      screen.getByText(/ask the person who invited you to send you a new one/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/token/i)).not.toBeInTheDocument();
+  });
 });

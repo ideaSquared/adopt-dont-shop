@@ -1,5 +1,5 @@
 import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const messageBubbleWrapper = style({
   display: 'flex',
@@ -51,7 +51,7 @@ const bubbleBase = style({
   position: 'relative',
   transition: 'background 0.12s ease',
   '@media': {
-    '(max-width: 600px)': {
+    [media.down('sm')]: {
       maxWidth: '82%',
       fontSize: '0.9rem',
       padding: '0.4375rem 0.75rem',
@@ -147,7 +147,7 @@ export const messageMetaOwn = style({
   alignItems: 'center',
   gap: '0.25rem',
   margin: '0.25rem 0.25rem 0 0.25rem',
-  fontSize: '0.6875rem',
+  fontSize: '0.75rem',
   color: vars.text.tertiary,
   whiteSpace: 'nowrap',
   letterSpacing: '0.01em',
@@ -162,7 +162,7 @@ export const messageMetaOther = style({
   alignItems: 'center',
   gap: '0.25rem',
   margin: '0.25rem 0.25rem 0 0.25rem',
-  fontSize: '0.6875rem',
+  fontSize: '0.75rem',
   color: vars.text.tertiary,
   whiteSpace: 'nowrap',
   letterSpacing: '0.01em',
@@ -173,7 +173,16 @@ export const messageMetaOther = style({
 });
 
 export const messageMetaVisible = style({ opacity: '1' });
-export const messageMetaHidden = style({ opacity: '0' });
+// Grouped messages reveal their time on hover; touch screens have no hover,
+// so there the time is always shown.
+export const messageMetaHidden = style({
+  opacity: '0',
+  '@media': {
+    '(hover: none)': {
+      opacity: '1',
+    },
+  },
+});
 
 export const attachmentsContainer = style({
   marginTop: '0.5rem',
@@ -343,26 +352,77 @@ export const imageButtonWrapper = style({
   display: 'flex',
 });
 
+// Reveal the reaction trigger and the time on hover (hover-capable pointers
+// only, so a tap does not leave them stuck on) or when anything inside the
+// message has keyboard focus.
 globalStyle(`${messageBubbleWrapper}:hover .reaction-picker-trigger`, {
+  '@media': {
+    '(hover: hover)': {
+      opacity: '0.6',
+    },
+  },
+});
+
+globalStyle(`${messageBubbleWrapper}:focus-within .reaction-picker-trigger`, {
   opacity: '0.6',
 });
 
 globalStyle(`${messageBubbleWrapper}:hover .message-meta`, {
+  '@media': {
+    '(hover: hover)': {
+      opacity: '1',
+    },
+  },
+});
+
+globalStyle(`${messageBubbleWrapper}:focus-within .message-meta`, {
   opacity: '1',
 });
 
 globalStyle(`${messageBubbleWrapperOwn}:hover .reaction-picker-trigger`, {
+  '@media': {
+    '(hover: hover)': {
+      opacity: '0.6',
+    },
+  },
+});
+
+globalStyle(`${messageBubbleWrapperOwn}:focus-within .reaction-picker-trigger`, {
   opacity: '0.6',
 });
 
 globalStyle(`${messageBubbleWrapperOwn}:hover .message-meta`, {
+  '@media': {
+    '(hover: hover)': {
+      opacity: '1',
+    },
+  },
+});
+
+globalStyle(`${messageBubbleWrapperOwn}:focus-within .message-meta`, {
   opacity: '1',
 });
 
 globalStyle(`${messageBubbleWrapperOther}:hover .reaction-picker-trigger`, {
+  '@media': {
+    '(hover: hover)': {
+      opacity: '0.6',
+    },
+  },
+});
+
+globalStyle(`${messageBubbleWrapperOther}:focus-within .reaction-picker-trigger`, {
   opacity: '0.6',
 });
 
 globalStyle(`${messageBubbleWrapperOther}:hover .message-meta`, {
+  '@media': {
+    '(hover: hover)': {
+      opacity: '1',
+    },
+  },
+});
+
+globalStyle(`${messageBubbleWrapperOther}:focus-within .message-meta`, {
   opacity: '1',
 });

@@ -1,6 +1,7 @@
 import { fallbackVar, style } from '@vanilla-extract/css';
 
 import { brand, gray, white } from '../../../styles/colors';
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 // The boundary is usually mounted outside ThemeProvider, which only puts the theme
@@ -20,7 +21,8 @@ const colour = {
 };
 
 export const container = style({
-  minHeight: '100vh',
+  // dvh tracks the visible viewport on mobile Safari, where 100vh includes the hidden toolbar.
+  minHeight: ['100vh', '100dvh'],
   backgroundColor: colour.body,
   display: 'flex',
   flexDirection: 'column',
@@ -38,6 +40,9 @@ export const card = style({
   boxShadow: vars.shadows.lg,
   padding: vars.spacing['6'],
   textAlign: 'center',
+  '@media': {
+    [media.down('md')]: { padding: vars.spacing['4'] },
+  },
 });
 
 export const icon = style({
@@ -64,7 +69,7 @@ export const actions = style({
   flexDirection: 'column',
   gap: vars.spacing['3'],
   '@media': {
-    '(min-width: 480px)': {
+    [media.up('xs')]: {
       flexDirection: 'row',
       justifyContent: 'center',
     },

@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 
 import { Tabs } from '../../ui/Tabs';
 import * as styles from './EntityInspector.css';
@@ -28,6 +28,13 @@ export type EntityInspectorProps = {
   defaultTabId?: string;
   /** Resets the active tab back to `defaultTabId` (or `tabs[0]`) when this value changes. */
   resetTabsOnKeyChange?: string | number;
+  /**
+   * Called with the new tab's id when the user switches tab (click or arrow
+   * keys). Not called for the initial tab, when the already-active tab is
+   * selected again, or when `resetTabsOnKeyChange` / `defaultTabId` reset the
+   * selection. Purely a notification: the active tab stays uncontrolled.
+   */
+  onTabChange?: (tabId: string) => void;
   /** Called when the user clicks the close button. Omit to hide the close button. */
   onClose?: () => void;
   /** Accessible label for the close button. */
@@ -51,6 +58,7 @@ export const EntityInspector: React.FC<EntityInspectorProps> = ({
   tabs,
   defaultTabId,
   resetTabsOnKeyChange,
+  onTabChange,
   onClose,
   closeLabel = 'Close inspector',
   className,
@@ -62,12 +70,31 @@ export const EntityInspector: React.FC<EntityInspectorProps> = ({
 
   // Reset selection when the inspected entity changes. Callers pass the
   // entity id via resetTabsOnKeyChange so switching rows in a split-pane
-  // list doesn't leave a stale tab open.
-  useEffect(() => {
+  // list doesn't leave a stale tab open. Only that key (and defaultTabId)
+  // triggers a reset: callers often build `tabs` inline, so a new array
+  // identity on an ordinary re-render must not move the user off their tab.
+  const [resetKeys, setResetKeys] = useState({ resetTabsOnKeyChange, defaultTabId });
+  if (
+    resetKeys.resetTabsOnKeyChange !== resetTabsOnKeyChange ||
+    resetKeys.defaultTabId !== defaultTabId
+  ) {
+    setResetKeys({ resetTabsOnKeyChange, defaultTabId });
     setActiveTabId(resolveDefaultTabId(tabs, defaultTabId));
-  }, [resetTabsOnKeyChange, defaultTabId, tabs]);
+  }
 
-  const activeTab = tabs.find(tab => tab.id === activeTabId) ?? null;
+  // If the active tab is no longer offered, show the default one instead.
+  const activeTab =
+    tabs.find(tab => tab.id === activeTabId) ??
+    tabs.find(tab => tab.id === resolveDefaultTabId(tabs, defaultTabId)) ??
+    null;
+
+  const handleTabChange = (tabId: string) => {
+    if (tabId === activeTab?.id) {
+      return;
+    }
+    setActiveTabId(tabId);
+    onTabChange?.(tabId);
+  };
 
   return (
     <div className={clsx(styles.panel, className)} data-testid={testId}>
@@ -90,7 +117,7 @@ export const EntityInspector: React.FC<EntityInspectorProps> = ({
         className={styles.tabs}
         aria-label='Details'
         value={activeTab?.id ?? ''}
-        onChange={setActiveTabId}
+        onChange={handleTabChange}
         // Tabs keeps panels mounted; only hand it the active content so hidden tabs never mount.
         tabs={tabs.map(tab => ({ ...tab, content: tab.id === activeTab?.id ? tab.content : null }))}
       />

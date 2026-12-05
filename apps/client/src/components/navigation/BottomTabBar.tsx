@@ -80,7 +80,7 @@ export const BottomTabBar: React.FC = () => {
         })}
         {isAuthenticated && (
           <li className={styles.meTab}>
-            <NavUserMenu />
+            <NavUserMenu label='Account' />
           </li>
         )}
       </ul>

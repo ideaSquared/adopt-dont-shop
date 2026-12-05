@@ -187,28 +187,12 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({
   ];
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size='xl'>
-      <div className={styles.modalContent}>
-        <ModalBreadcrumbNav
-          segments={breadcrumbSegments}
-          siblingIds={siblingIds}
-          currentId={chatId}
-          onNavigate={onNavigate}
-        />
-
-        {chatLoading ? (
-          <div className={styles.loadingState}>
-            <Spinner size='sm' label='Loading conversation' />
-          </div>
-        ) : (
-          <EntityInspector
-            data-testid='chat-detail-panel'
-            resetTabsOnKeyChange={chatId}
-            tabs={tabs}
-            header={header}
-          />
-        )}
-
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size='xl'
+      fullScreenOnPhones
+      footer={
         <div className={styles.actionBar}>
           {canManageChat && (
             <>
@@ -231,6 +215,28 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({
             </Button>
           </div>
         </div>
+      }
+    >
+      <div className={styles.modalContent}>
+        <ModalBreadcrumbNav
+          segments={breadcrumbSegments}
+          siblingIds={siblingIds}
+          currentId={chatId}
+          onNavigate={onNavigate}
+        />
+
+        {chatLoading ? (
+          <div className={styles.loadingState}>
+            <Spinner size='sm' label='Loading conversation' />
+          </div>
+        ) : (
+          <EntityInspector
+            data-testid='chat-detail-panel'
+            resetTabsOnKeyChange={chatId}
+            tabs={tabs}
+            header={header}
+          />
+        )}
       </div>
 
       <ConfirmDialog {...confirmProps} />

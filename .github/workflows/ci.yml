@@ -280,6 +280,12 @@ jobs:
         if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
         run: node scripts/check-design-tokens.mjs
 
+      # Ratchet mobile-CSS debt: fail if `100vh` or literal width media queries
+      # in .css.ts files exceed their ceilings in mobile-css-threshold.json.
+      - name: Verify styles do not add 100vh or hard-coded width queries
+        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        run: node scripts/check-mobile-css.mjs
+
       # ADS-1028: prettier formatting was enforced only by the lint-staged
       # pre-commit hook, which --no-verify, web-UI and agent commits all bypass
       # — so formatting drift reached main invisibly. Gate every PR on it here

@@ -63,6 +63,42 @@ const initialFormData: FormData = {
 
 type FieldErrors = Partial<Record<keyof FormData, string>>;
 
+// What each field is, in the words browsers and password managers use to fill it in.
+const AUTOCOMPLETE: Partial<Record<keyof FormData, string>> = {
+  firstName: 'given-name',
+  lastName: 'family-name',
+  email: 'email',
+  password: 'new-password',
+  confirmPassword: 'new-password',
+  name: 'organization',
+  rescueEmail: 'email',
+  phone: 'tel',
+  address: 'street-address',
+  city: 'address-level2',
+  county: 'address-level1',
+  postcode: 'postal-code',
+  country: 'country',
+};
+
+// Shown under the password field up front, mirroring what validateStep checks.
+const PASSWORD_RULE =
+  'At least 8 characters, with a lowercase letter, an uppercase letter, a digit and a special character.';
+
+// The fields validateStep insists on; everything else is optional.
+const REQUIRED_FIELDS: ReadonlySet<keyof FormData> = new Set([
+  'firstName',
+  'lastName',
+  'email',
+  'password',
+  'confirmPassword',
+  'name',
+  'rescueEmail',
+  'address',
+  'city',
+  'postcode',
+  'country',
+]);
+
 const validateStep = (step: number, data: FormData): FieldErrors => {
   const errors: FieldErrors = {};
 
@@ -186,13 +222,23 @@ const RegisterRescue = () => {
     field: keyof FormData,
     labelText: string,
     type = 'text',
-    placeholder = ''
+    placeholder = '',
+    description?: string
   ) => (
-    <FormField label={labelText} htmlFor={field} error={errors[field]} className={styles.field}>
+    <FormField
+      label={labelText}
+      htmlFor={field}
+      required={REQUIRED_FIELDS.has(field)}
+      description={description}
+      error={errors[field]}
+      className={styles.field}
+    >
       <Input
         id={field}
         name={field}
         type={type}
+        autoComplete={AUTOCOMPLETE[field]}
+        required={REQUIRED_FIELDS.has(field)}
         placeholder={placeholder}
         value={formData[field]}
         onChange={e => updateField(field, e.target.value)}
@@ -204,22 +250,35 @@ const RegisterRescue = () => {
   if (submitted) {
     return (
       <div className={styles.pageContainer}>
-        <div className={styles.card}>
+        <div className={`${styles.card} ${styles.cardWithoutBar}`}>
           <div className={styles.successContainer}>
             <Heading level="h2" className={styles.successTitle}>
               Registration Successful
             </Heading>
             <Text className={styles.successMessage}>
-              Thank you for registering <strong>{formData.name}</strong>. For a new account, your
-              application is pending approval by our team and you will be able to manage your rescue
-              once it is approved. We have sent a verification email to{' '}
-              <strong>{formData.email}</strong>; please check your inbox and click the verification
-              link to activate your account. If you already have an account with this email, sign in
-              instead.
+              Thank you for registering <strong>{formData.name}</strong>.
+            </Text>
+            <h3 className={styles.nextStepsTitle}>What happens next</h3>
+            <ol className={styles.nextSteps}>
+              <li>
+                <strong>Check your email.</strong> We have sent a verification link to{' '}
+                <strong>{formData.email}</strong>. Click it to activate your account.
+              </li>
+              <li>
+                <strong>We review your application.</strong> For a new account, your application is
+                pending approval by our team.
+              </li>
+              <li>
+                <strong>Sign in.</strong> Once your rescue is approved you can sign in and start
+                managing it.
+              </li>
+            </ol>
+            <Text className={styles.successNote}>
+              If you already have an account with this email, sign in instead.
             </Text>
             <div className={styles.buttonRowCentered}>
               <Button variant="primary" onClick={() => navigate('/login')}>
-                Go to Login
+                Back to sign in
               </Button>
             </div>
           </div>
@@ -231,7 +290,27 @@ const RegisterRescue = () => {
   return (
     <div className={styles.pageContainer}>
       <div className={styles.card}>
-        <Stepper steps={STEPS} activeStep={step - 1} className={styles.stepper} />
+        <div className={styles.fullStepper}>
+          <Stepper steps={STEPS} activeStep={step - 1} className={styles.stepper} />
+        </div>
+        <div className={styles.compactProgress}>
+          <p className={styles.compactProgressLabel}>
+            Step {step} of {TOTAL_STEPS}: {STEPS[step - 1].title}
+          </p>
+          <div
+            role="progressbar"
+            aria-label="Registration progress"
+            aria-valuemin={1}
+            aria-valuemax={TOTAL_STEPS}
+            aria-valuenow={step}
+            className={styles.compactProgressTrack}
+          >
+            <div
+              className={styles.compactProgressBar}
+              style={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
+            />
+          </div>
+        </div>
 
         {submitError && <Alert variant="error">{submitError}</Alert>}
 
@@ -243,13 +322,14 @@ const RegisterRescue = () => {
               Create your personal account to manage the rescue organisation.{' '}
               <Link to="/pricing">See what each plan includes</Link>.
             </p>
+            <p className={styles.requiredNote}>Fields marked * are required.</p>
             <div className={styles.fieldGroup}>
               <div className={styles.fieldRow}>
                 {renderField('firstName', 'First Name')}
                 {renderField('lastName', 'Last Name')}
               </div>
               {renderField('email', 'Email', 'email', 'you@example.com')}
-              {renderField('password', 'Password', 'password')}
+              {renderField('password', 'Password', 'password', '', PASSWORD_RULE)}
               {renderField('confirmPassword', 'Confirm Password', 'password')}
             </div>
           </>
@@ -260,6 +340,7 @@ const RegisterRescue = () => {
           <>
             <h2 className={styles.stepTitle}>Organisation Details</h2>
             <p className={styles.stepDescription}>Tell us about your rescue organisation.</p>
+            <p className={styles.requiredNote}>Fields marked * are required.</p>
             <div className={styles.fieldGroup}>
               {renderField('name', 'Organisation Name', 'text', 'Happy Tails Rescue')}
               {renderField('rescueEmail', 'Contact Email', 'email', 'contact@yourrescue.org')}
@@ -273,6 +354,7 @@ const RegisterRescue = () => {
           <>
             <h2 className={styles.stepTitle}>Address</h2>
             <p className={styles.stepDescription}>Where is your rescue organisation based?</p>
+            <p className={styles.requiredNote}>Fields marked * are required.</p>
             <div className={styles.fieldGroup}>
               {renderField('address', 'Address', 'text', '123 Rescue Lane')}
               <div className={styles.fieldRow}>
@@ -281,7 +363,7 @@ const RegisterRescue = () => {
               </div>
               <div className={styles.fieldRow}>
                 {renderField('postcode', 'Postcode', 'text', 'SW1A 1AA')}
-                {renderField('country', 'Country Code', 'text', 'GB')}
+                {renderField('country', 'Country (2-letter code, e.g. GB)', 'text', 'GB')}
               </div>
             </div>
           </>

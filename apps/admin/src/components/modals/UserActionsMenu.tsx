@@ -8,6 +8,8 @@ type ConfirmationModalProps = {
   onConfirm: (reason?: string) => void;
   title: string;
   message: string;
+  /** Warning shown in the red box for a dangerous action, e.g. what cannot be undone. */
+  warning?: string;
   userName: string;
   isDanger?: boolean;
   requiresReason?: boolean;
@@ -20,6 +22,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   onConfirm,
   title,
   message,
+  warning,
   userName,
   isDanger = false,
   requiresReason = false,
@@ -33,7 +36,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
     setIsSubmitting(true);
     setError(null);
     try {
-      await onConfirm(requiresReason ? reason : undefined);
+      await onConfirm(requiresReason ? reason.trim() : undefined);
       setReason('');
       onClose();
     } catch (err) {
@@ -69,14 +72,18 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
 
         <div className={styles.userInfoBox}>{userName}</div>
 
-        {isDanger && (
+        {warning && (
           <div className={styles.dangerBox}>
-            <strong>Warning:</strong> This action cannot be undone.
+            <strong>Warning:</strong> {warning}
           </div>
         )}
 
         {requiresReason && (
-          <FormField label={isDanger ? 'Reason' : 'Reason (Optional)'} htmlFor='reason'>
+          <FormField
+            label={isDanger ? 'Reason' : 'Reason (Optional)'}
+            htmlFor='reason'
+            required={isDanger}
+          >
             <TextArea
               id='reason'
               value={reason}
@@ -105,7 +112,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             variant={isDanger ? 'danger' : 'primary'}
             size='md'
             onClick={handleConfirm}
-            disabled={isSubmitting}
+            disabled={isSubmitting || (isDanger && requiresReason && !reason.trim())}
           >
             {isSubmitting ? 'Processing...' : confirmButtonText}
           </Button>

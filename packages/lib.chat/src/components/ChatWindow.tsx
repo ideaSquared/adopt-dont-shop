@@ -21,6 +21,27 @@ type ChatWindowProps = {
   headerActions?: ReactNode;
 };
 
+// The message list normally scrolls itself, but when a parent does not bound its height (or
+// an app wraps it in its own scrolling box) the nearest scrollable ancestor is the real scroller.
+const findScroller = (start: HTMLElement): HTMLElement => {
+  for (
+    let node: HTMLElement | null = start;
+    node && node !== document.body;
+    node = node.parentElement
+  ) {
+    const { overflowY } = window.getComputedStyle(node);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight) {
+      return node;
+    }
+  }
+  return start;
+};
+
+const isTouchInput = (): boolean =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(pointer: coarse)').matches;
+
 export function ChatWindow({ onBack, headerActions }: ChatWindowProps) {
   const {
     activeConversation,
@@ -40,26 +61,39 @@ export function ChatWindow({ onBack, headerActions }: ChatWindowProps) {
   const [messageText, setMessageText] = useState('');
   const [isSending, setIsSending] = useState(false);
 
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const [autoScroll, setAutoScroll] = useState(true);
 
   useEffect(() => {
-    if (autoScroll && messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: getScrollBehavior() });
+    const container = messagesContainerRef.current;
+    if (!autoScroll || !container) {
+      return;
+    }
+    // Scroll the element that really scrolls (see findScroller); scrollIntoView would
+    // also scroll the page behind it.
+    const scroller = findScroller(container);
+    scroller.scrollTo?.({ top: scroller.scrollHeight, behavior: getScrollBehavior() });
+    if (!scroller.scrollTo) {
+      scroller.scrollTop = scroller.scrollHeight;
     }
   }, [messages, activeConversation, autoScroll]);
 
-  const handleScroll = () => {
+  // Track whether the reader is near the bottom, on whichever element scrolls.
+  useEffect(() => {
     const container = messagesContainerRef.current;
     if (!container) {
       return;
     }
-    const threshold = 80;
-    const atBottom =
-      container.scrollHeight - container.scrollTop - container.clientHeight < threshold;
-    setAutoScroll(atBottom);
-  };
+    const scroller = findScroller(container);
+    const handleScroll = () => {
+      const threshold = 80;
+      const atBottom =
+        scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < threshold;
+      setAutoScroll(atBottom);
+    };
+    scroller.addEventListener('scroll', handleScroll);
+    return () => scroller.removeEventListener('scroll', handleScroll);
+  }, [messages, activeConversation]);
 
   const handleBackClick = () => {
     setActiveConversation(null);
@@ -114,7 +148,9 @@ export function ChatWindow({ onBack, headerActions }: ChatWindowProps) {
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    // On a touch keyboard Return is the only way to start a new line, so only
+    // keyboard-and-mouse setups send on Enter; touch users use the Send button.
+    if (e.key === 'Enter' && !e.shiftKey && !isTouchInput()) {
       e.preventDefault();
       handleSendMessage();
     }
@@ -212,13 +248,8 @@ export function ChatWindow({ onBack, headerActions }: ChatWindowProps) {
           </div>
         ) : (
           <>
-            <div
-              className={styles.messagesContainer}
-              ref={messagesContainerRef}
-              onScroll={handleScroll}
-            >
+            <div className={styles.messagesContainer} ref={messagesContainerRef}>
               <MessageList messages={messages} onToggleReaction={toggleReaction} />
-              <div ref={messagesEndRef} />
               {typingUsers.length > 0 && (
                 <div className={styles.typingContainerWrap}>
                   {typingUsers.map((userName) => (

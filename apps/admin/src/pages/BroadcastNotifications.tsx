@@ -16,6 +16,7 @@ import {
   SelectInput,
   Stack,
   TextArea,
+  toast,
   useConfirm,
 } from '@adopt-dont-shop/lib.components';
 import {
@@ -39,6 +40,9 @@ const CHANNEL_OPTIONS: { value: BroadcastChannel; label: string }[] = [
   { value: 'push', label: 'Push' },
   { value: 'sms', label: 'SMS' },
 ];
+
+const channelLabel = (channel: string) =>
+  CHANNEL_OPTIONS.find(option => option.value === channel)?.label ?? channel;
 
 // B5: schema-first validation. A single Zod source of truth for the composer,
 // mirroring (and narrowing) the service's BroadcastAudience / BroadcastChannel
@@ -103,6 +107,8 @@ const BroadcastNotifications: React.FC = () => {
     mutationFn: (request: Parameters<typeof sendBroadcast>[0]) => sendBroadcast(request),
     onSuccess: broadcast => {
       setResult(broadcast);
+      // The result alert sits below the form, often off-screen on a phone.
+      toast.success(`Broadcast sent to ${broadcast.targetCount} users`);
       // Clear the composer on success so a stale title/body doesn't
       // re-fire on the next click. Channels and audience are preserved
       // because admins often send a series to the same cohort.
@@ -153,7 +159,7 @@ const BroadcastNotifications: React.FC = () => {
     }
     const confirmed = await confirm({
       title: 'Confirm broadcast',
-      message: `This will notify ${count.toLocaleString()} user${count === 1 ? '' : 's'} via ${channels.join(', ')}.`,
+      message: `This will notify ${count.toLocaleString()} user${count === 1 ? '' : 's'} via ${channels.map(channelLabel).join(', ')}.`,
       confirmText: 'Send broadcast',
     });
     if (confirmed) {
@@ -165,7 +171,7 @@ const BroadcastNotifications: React.FC = () => {
     <Stack spacing='lg'>
       <PageHeader
         title='Broadcast notifications'
-        description='Send a system-wide notification to a coarse audience cohort. Per-user notification preferences and Do Not Disturb are respected for email, push, and SMS — in-app is always recorded.'
+        description='Send a notification to a whole group of users. Email, push and SMS skip anyone who has turned them off or is on Do Not Disturb. In-app notifications are always delivered.'
       />
 
       <Card>

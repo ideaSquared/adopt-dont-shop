@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React from 'react';
+import { Modal } from '../ui/Modal';
 import * as styles from './WidgetPicker.css';
 
 /**
@@ -109,46 +110,31 @@ export const WidgetPicker: React.FC<WidgetPickerProps> = ({
   presets = DEFAULT_PRESETS,
   onAdd,
   onClose,
-}) => {
-  // Close on Escape (overlay click-to-close removed for jsx-a11y; users
-  // close via the explicit Close button or Escape).
-  useEffect(() => {
-    if (!onClose) {
-      return;
+}) => (
+  <Modal
+    isOpen
+    onClose={onClose ?? (() => undefined)}
+    title='Add a widget'
+    size='lg'
+    footer={
+      <button type='button' onClick={onClose}>
+        Close
+      </button>
     }
-    const handler = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [onClose]);
-
-  return (
-    <div className={styles.overlay} role='presentation'>
-      <div className={styles.panel} role='dialog' aria-modal='true'>
-        <h3 className={styles.heading}>Add a widget</h3>
-        <div className={styles.presetGrid}>
-          {presets.map(preset => (
-            <button
-              key={preset.id}
-              type='button'
-              className={styles.presetButton}
-              onClick={() => onAdd(preset)}
-              data-testid={`widget-preset-${preset.id}`}
-            >
-              <strong className={styles.presetLabel}>{preset.label}</strong>
-              <span className={styles.presetDescription}>{preset.description}</span>
-            </button>
-          ))}
-        </div>
-        <div className={styles.footer}>
-          <button type='button' onClick={onClose}>
-            Close
-          </button>
-        </div>
-      </div>
+  >
+    <div className={styles.presetGrid}>
+      {presets.map(preset => (
+        <button
+          key={preset.id}
+          type='button'
+          className={styles.presetButton}
+          onClick={() => onAdd(preset)}
+          data-testid={`widget-preset-${preset.id}`}
+        >
+          <strong className={styles.presetLabel}>{preset.label}</strong>
+          <span className={styles.presetDescription}>{preset.description}</span>
+        </button>
+      ))}
     </div>
-  );
-};
+  </Modal>
+);

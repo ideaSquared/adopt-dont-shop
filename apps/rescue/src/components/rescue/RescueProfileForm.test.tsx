@@ -227,3 +227,39 @@ describe('RescueProfileForm', () => {
     expect(onSave.mock.calls[0][0].address.country).toBe('IE');
   });
 });
+
+describe('RescueProfileForm reset', () => {
+  it('asks before throwing away edits, and keeps them if the user goes back', async () => {
+    renderWithProviders(<RescueProfileForm rescue={buildRescue()} onSave={vi.fn()} />);
+    const name = screen.getByLabelText(/rescue name/i);
+    fireEvent.change(name, { target: { value: 'Changed Name' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+
+    expect(await screen.findByText('Discard your changes?')).toBeInTheDocument();
+    expect(name).toHaveValue('Changed Name');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(name).toHaveValue('Changed Name');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(name).toHaveValue('Happy Tails');
+  });
+});
+
+describe('RescueProfileForm save bar', () => {
+  it('only offers the pinned save bar while there are unsaved changes', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    renderWithProviders(<RescueProfileForm rescue={buildRescue()} onSave={onSave} />);
+    const bar = screen.getByTestId('save-bar');
+    expect(bar).toHaveAttribute('data-unsaved', 'false');
+
+    fireEvent.change(screen.getByLabelText(/rescue name/i), { target: { value: 'Changed Name' } });
+    expect(bar).toHaveAttribute('data-unsaved', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(bar).toHaveAttribute('data-unsaved', 'false'));
+  });
+});

@@ -228,6 +228,31 @@ describe('RegisterRescue wizard', () => {
     expect(screen.getByText(/verif/i)).toBeInTheDocument();
   });
 
+  it('lists what happens next as three short steps and offers a way back to sign in', async () => {
+    mockPost.mockResolvedValueOnce({ success: true });
+
+    renderComponent();
+    fillStep1();
+    clickNext();
+    fillStep2();
+    clickNext();
+    fillStep3();
+    clickNext();
+    clickNext();
+    fireEvent.click(screen.getByText('Submit Registration'));
+
+    await screen.findByText('Registration Successful');
+    expect(screen.getByRole('heading', { name: 'What happens next' })).toBeInTheDocument();
+    const steps = screen.getAllByRole('listitem').map(item => item.textContent ?? '');
+    expect(steps).toHaveLength(3);
+    expect(steps[0]).toMatch(/check your email.*jane@example\.com/i);
+    expect(steps[1]).toMatch(/pending approval/i);
+    expect(steps[2]).toMatch(/sign in/i);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/login');
+  });
+
   it('keeps the success message neutral for an email that may already have an account', async () => {
     mockPost.mockResolvedValueOnce({ success: true });
 
@@ -271,5 +296,96 @@ describe('RegisterRescue wizard', () => {
     renderComponent();
     fireEvent.click(screen.getByText('Cancel'));
     expect(mockNavigate).toHaveBeenCalledWith('/login');
+  });
+
+  describe('phone layout', () => {
+    it('shows which step the visitor is on as "Step N of 5"', () => {
+      renderComponent();
+      expect(screen.getByText('Step 1 of 5: Owner')).toBeInTheDocument();
+      expect(screen.getByRole('progressbar', { name: 'Registration progress' })).toHaveAttribute(
+        'aria-valuenow',
+        '1'
+      );
+
+      fillStep1();
+      clickNext();
+
+      expect(screen.getByText('Step 2 of 5: Organisation')).toBeInTheDocument();
+      expect(screen.getByRole('progressbar', { name: 'Registration progress' })).toHaveAttribute(
+        'aria-valuenow',
+        '2'
+      );
+    });
+
+    it('marks the required fields as required and leaves the optional ones alone', () => {
+      renderComponent();
+      expect(screen.getByLabelText('First Name')).toBeRequired();
+      expect(screen.getByLabelText('Email')).toBeRequired();
+      expect(screen.getByLabelText('Password')).toBeRequired();
+      expect(screen.getByText(/fields marked \* are required/i)).toBeInTheDocument();
+
+      fillStep1();
+      clickNext();
+
+      expect(screen.getByLabelText('Organisation Name')).toBeRequired();
+      expect(screen.getByLabelText('Phone (optional)')).not.toBeRequired();
+    });
+  });
+
+  describe('filling the form in', () => {
+    it('lets the browser and password managers fill the owner fields', () => {
+      renderComponent();
+      expect(screen.getByLabelText('First Name')).toHaveAttribute('autocomplete', 'given-name');
+      expect(screen.getByLabelText('Last Name')).toHaveAttribute('autocomplete', 'family-name');
+      expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'email');
+      expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'new-password');
+      expect(screen.getByLabelText('Confirm Password')).toHaveAttribute(
+        'autocomplete',
+        'new-password'
+      );
+    });
+
+    it('lets the browser fill the organisation and address fields', () => {
+      renderComponent();
+      fillStep1();
+      clickNext();
+      expect(screen.getByLabelText('Organisation Name')).toHaveAttribute(
+        'autocomplete',
+        'organization'
+      );
+      expect(screen.getByLabelText('Contact Email')).toHaveAttribute('autocomplete', 'email');
+      expect(screen.getByLabelText('Phone (optional)')).toHaveAttribute('autocomplete', 'tel');
+
+      fillStep2();
+      clickNext();
+      expect(screen.getByLabelText('Address')).toHaveAttribute('autocomplete', 'street-address');
+      expect(screen.getByLabelText('City')).toHaveAttribute('autocomplete', 'address-level2');
+      expect(screen.getByLabelText('County (optional)')).toHaveAttribute(
+        'autocomplete',
+        'address-level1'
+      );
+      expect(screen.getByLabelText('Postcode')).toHaveAttribute('autocomplete', 'postal-code');
+      expect(screen.getByLabelText(/^country/i)).toHaveAttribute('autocomplete', 'country');
+    });
+
+    it('states the password rule before the visitor types', () => {
+      renderComponent();
+      expect(
+        screen.getByText(
+          'At least 8 characters, with a lowercase letter, an uppercase letter, a digit and a special character.'
+        )
+      ).toBeInTheDocument();
+    });
+
+    it('asks for the country in plain words', () => {
+      renderComponent();
+      fillStep1();
+      clickNext();
+      fillStep2();
+      clickNext();
+
+      expect(screen.getByLabelText('Country (2-letter code, e.g. GB)')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Country Code')).not.toBeInTheDocument();
+    });
   });
 });

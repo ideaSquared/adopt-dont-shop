@@ -1,5 +1,6 @@
 import { style, styleVariants } from '@vanilla-extract/css';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 export const section = style({
@@ -55,7 +56,7 @@ export const row = styleVariants({
     ...baseRow,
     gridTemplateColumns: '1fr',
     '@media': {
-      '(min-width: 640px)': {
+      [media.up('sm')]: {
         gridTemplateColumns: 'repeat(2, 1fr)',
       },
     },
@@ -64,10 +65,10 @@ export const row = styleVariants({
     ...baseRow,
     gridTemplateColumns: '1fr',
     '@media': {
-      '(min-width: 640px)': {
+      [media.up('sm')]: {
         gridTemplateColumns: 'repeat(2, 1fr)',
       },
-      '(min-width: 768px)': {
+      [media.up('md')]: {
         gridTemplateColumns: 'repeat(3, 1fr)',
       },
     },

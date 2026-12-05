@@ -361,6 +361,9 @@
                         },
                         "city": {
                           "type": "string"
+                        },
+                        "county": {
+                          "type": "string"
                         }
                       }
                     },
@@ -1243,6 +1246,9 @@
                         },
                         "city": {
                           "type": "string"
+                        },
+                        "county": {
+                          "type": "string"
                         }
                       }
                     }
@@ -1321,6 +1327,9 @@
                           "type": "string"
                         },
                         "city": {
+                          "type": "string"
+                        },
+                        "county": {
                           "type": "string"
                         }
                       }
@@ -4595,6 +4604,9 @@
                         "city": {
                           "type": "string"
                         },
+                        "county": {
+                          "type": "string"
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -4684,6 +4696,10 @@
                     "type": "string",
                     "maxLength": 200
                   },
+                  "county": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
                   "addressLine1": {
                     "type": "string",
                     "maxLength": 200
@@ -4761,6 +4777,9 @@
                           "type": "string"
                         },
                         "city": {
+                          "type": "string"
+                        },
+                        "county": {
                           "type": "string"
                         },
                         "createdAt": {
@@ -5230,6 +5249,9 @@
                           "city": {
                             "type": "string"
                           },
+                          "county": {
+                            "type": "string"
+                          },
                           "createdAt": {
                             "type": "string"
                           },
@@ -5404,6 +5426,9 @@
                         "city": {
                           "type": "string"
                         },
+                        "county": {
+                          "type": "string"
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -5540,6 +5565,9 @@
                         "city": {
                           "type": "string"
                         },
+                        "county": {
+                          "type": "string"
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -5662,6 +5690,9 @@
                         "city": {
                           "type": "string"
                         },
+                        "county": {
+                          "type": "string"
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -5766,6 +5797,9 @@
                           "type": "string"
                         },
                         "city": {
+                          "type": "string"
+                        },
+                        "county": {
                           "type": "string"
                         },
                         "createdAt": {
@@ -5985,6 +6019,9 @@
                           "city": {
                             "type": "string"
                           },
+                          "county": {
+                            "type": "string"
+                          },
                           "createdAt": {
                             "type": "string"
                           },
@@ -6150,6 +6187,9 @@
                         "city": {
                           "type": "string"
                         },
+                        "county": {
+                          "type": "string"
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -6251,6 +6291,9 @@
                           "type": "string"
                         },
                         "city": {
+                          "type": "string"
+                        },
+                        "county": {
                           "type": "string"
                         },
                         "createdAt": {
@@ -6389,6 +6432,9 @@
                         "city": {
                           "type": "string"
                         },
+                        "county": {
+                          "type": "string"
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -6509,6 +6555,9 @@
                           "type": "string"
                         },
                         "city": {
+                          "type": "string"
+                        },
+                        "county": {
                           "type": "string"
                         },
                         "createdAt": {
@@ -6833,6 +6882,9 @@
                         "city": {
                           "type": "string"
                         },
+                        "county": {
+                          "type": "string"
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -6967,6 +7019,9 @@
                           "type": "string"
                         },
                         "city": {
+                          "type": "string"
+                        },
+                        "county": {
                           "type": "string"
                         },
                         "createdAt": {

@@ -21,7 +21,7 @@ describe('AnonymousSwipePaywallModal (ADS-625)', () => {
     expect(screen.getByText('Keep swiping')).toBeInTheDocument();
     expect(screen.getByText(/Sign up free in 10 seconds/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close modal' })).toBeInTheDocument();
   });
 
@@ -79,7 +79,7 @@ describe('AnonymousSwipePaywallModal (ADS-625)', () => {
     expect(onSignUp).toHaveBeenCalled();
   });
 
-  it('fires onLogIn when Log in is clicked', () => {
+  it('fires onLogIn when Sign in is clicked', () => {
     const onLogIn = vi.fn();
     renderWithProviders(
       <AnonymousSwipePaywallModal
@@ -89,7 +89,7 @@ describe('AnonymousSwipePaywallModal (ADS-625)', () => {
         onDismiss={vi.fn()}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(onLogIn).toHaveBeenCalled();
   });
 
