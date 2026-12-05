@@ -13,6 +13,8 @@ export { useToast } from './hooks/useToast';
 export { getScrollBehavior } from './hooks/scrollBehavior';
 export type { ToastMessage, UseToastReturn } from './hooks/useToast';
 export { useDebouncedValue } from './hooks/useDebouncedValue';
+export { useMediaQuery, useIsPhone } from './hooks/useMediaQuery';
+export type { UseMediaQueryOptions } from './hooks/useMediaQuery';
 export { useFilterParamSetter } from './hooks/useFilterParamSetter';
 export type { FilterParamSetterOptions } from './hooks/useFilterParamSetter';
 

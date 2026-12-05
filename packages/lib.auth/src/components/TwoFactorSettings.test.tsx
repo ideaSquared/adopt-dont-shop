@@ -59,7 +59,7 @@ describe('TwoFactorSettings', () => {
 
       expect(screen.getByText('Off')).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: /turn on two-factor sign-in/i })
+        screen.getByRole('button', { name: /turn on extra sign-in security/i })
       ).toBeInTheDocument();
     });
 
@@ -70,7 +70,9 @@ describe('TwoFactorSettings', () => {
       });
       renderSettings(buildAuthValue({ user: { ...baseUser, twoFactorEnabled: false } }));
 
-      await userEvent.click(screen.getByRole('button', { name: /turn on two-factor sign-in/i }));
+      await userEvent.click(
+        screen.getByRole('button', { name: /turn on extra sign-in security/i })
+      );
 
       expect(await screen.findByText('JBSWY3DPEHPK3PXP')).toBeInTheDocument();
       expect(screen.getByAltText('QR code for your authenticator app')).toHaveAttribute(
@@ -85,7 +87,9 @@ describe('TwoFactorSettings', () => {
       );
       renderSettings(buildAuthValue({ user: { ...baseUser, twoFactorEnabled: false } }));
 
-      await userEvent.click(screen.getByRole('button', { name: /turn on two-factor sign-in/i }));
+      await userEvent.click(
+        screen.getByRole('button', { name: /turn on extra sign-in security/i })
+      );
 
       expect(await screen.findByText('Setup unavailable')).toBeInTheDocument();
     });
@@ -97,7 +101,9 @@ describe('TwoFactorSettings', () => {
         secret: 'SECRET123',
         qrCodeDataUrl: 'data:image/png;base64,qr',
       });
-      await userEvent.click(screen.getByRole('button', { name: /turn on two-factor sign-in/i }));
+      await userEvent.click(
+        screen.getByRole('button', { name: /turn on extra sign-in security/i })
+      );
       await screen.findByText('SECRET123');
     };
 
@@ -144,7 +150,7 @@ describe('TwoFactorSettings', () => {
       await userEvent.click(screen.getByRole('button', { name: /cancel/i }));
 
       expect(
-        screen.getByRole('button', { name: /turn on two-factor sign-in/i })
+        screen.getByRole('button', { name: /turn on extra sign-in security/i })
       ).toBeInTheDocument();
     });
 
@@ -183,7 +189,7 @@ describe('TwoFactorSettings', () => {
       await userEvent.click(doneButton);
 
       expect(
-        screen.getByRole('button', { name: /turn on two-factor sign-in/i })
+        screen.getByRole('button', { name: /turn on extra sign-in security/i })
       ).toBeInTheDocument();
     });
   });
@@ -196,9 +202,11 @@ describe('TwoFactorSettings', () => {
       renderSettings(enabledValue());
 
       expect(screen.getByText('On')).toBeInTheDocument();
+      expect(screen.getByText(/extra sign-in security is on/i)).toBeInTheDocument();
+      expect(screen.queryByText(/two-factor/i)).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: /get new backup codes/i })).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: /turn off two-factor sign-in/i })
+        screen.getByRole('button', { name: /turn off extra sign-in security/i })
       ).toBeInTheDocument();
     });
 
@@ -258,7 +266,9 @@ describe('TwoFactorSettings', () => {
       });
       renderSettings(enabledValue({ refreshUser }), onStatusChange);
 
-      await userEvent.click(screen.getByRole('button', { name: /turn off two-factor sign-in/i }));
+      await userEvent.click(
+        screen.getByRole('button', { name: /turn off extra sign-in security/i })
+      );
       await userEvent.type(screen.getByPlaceholderText('000000'), '123456');
       await userEvent.click(screen.getByRole('button', { name: /^turn off$/i }));
 
@@ -273,7 +283,9 @@ describe('TwoFactorSettings', () => {
       );
       renderSettings(enabledValue());
 
-      await userEvent.click(screen.getByRole('button', { name: /turn off two-factor sign-in/i }));
+      await userEvent.click(
+        screen.getByRole('button', { name: /turn off extra sign-in security/i })
+      );
       await userEvent.type(screen.getByPlaceholderText('000000'), '123456');
       await userEvent.click(screen.getByRole('button', { name: /^turn off$/i }));
 
@@ -283,11 +295,13 @@ describe('TwoFactorSettings', () => {
     it('returns to the enabled screen when the disable confirmation is cancelled', async () => {
       renderSettings(enabledValue());
 
-      await userEvent.click(screen.getByRole('button', { name: /turn off two-factor sign-in/i }));
+      await userEvent.click(
+        screen.getByRole('button', { name: /turn off extra sign-in security/i })
+      );
       await userEvent.click(screen.getByRole('button', { name: /cancel/i }));
 
       expect(
-        screen.getByRole('button', { name: /turn off two-factor sign-in/i })
+        screen.getByRole('button', { name: /turn off extra sign-in security/i })
       ).toBeInTheDocument();
     });
   });

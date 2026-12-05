@@ -20,6 +20,16 @@ export const list = style({
 
 export const notificationItem = recipe({
   base: {
+    '@media': {
+      '(hover: hover)': {
+        selectors: {
+          '&:hover': {
+            background: vars.background.muted,
+            boxShadow: vars.shadows.sm,
+          },
+        },
+      },
+    },
     display: 'block',
     width: '100%',
     minHeight: '5.5rem',
@@ -33,10 +43,6 @@ export const notificationItem = recipe({
     cursor: 'pointer',
     transition: `background ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
     selectors: {
-      '&:hover': {
-        background: vars.background.muted,
-        boxShadow: vars.shadows.sm,
-      },
       '&:focus-visible': {
         outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
         outlineOffset: vars.border.focusOffset,

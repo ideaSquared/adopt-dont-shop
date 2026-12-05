@@ -20,6 +20,7 @@ export const subtitle = style({
 });
 
 export const cta = style({
+  '@media': { '(hover: hover)': { ':hover': { background: vars.colors.primaryHover } } },
   display: 'inline-block',
   padding: `${vars.spacing['2']} ${vars.spacing['4']}`,
   background: vars.colors.primary,
@@ -27,5 +28,4 @@ export const cta = style({
   borderRadius: vars.border.radius.pill,
   fontWeight: vars.typography.weight.bold,
   textDecoration: 'none',
-  ':hover': { background: vars.colors.primaryHover },
 });

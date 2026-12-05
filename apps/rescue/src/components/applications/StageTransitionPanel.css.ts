@@ -2,6 +2,21 @@ import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 import { vars } from '@adopt-dont-shop/lib.components/theme';
 
+export const panel = style({
+  background: vars.background.muted,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
+  borderRadius: vars.border.radius.base,
+  padding: vars.spacing['4'],
+  margin: `${vars.spacing['3']} 0`,
+});
+
+export const title = style({
+  fontSize: vars.typography.size.lg,
+  fontWeight: vars.typography.weight.semibold,
+  color: vars.text.primary,
+  margin: `0 0 ${vars.spacing['1']} 0`,
+});
+
 export const subtitle = style({
   fontSize: vars.typography.size.sm,
   color: vars.text.secondary,

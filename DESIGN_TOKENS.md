@@ -181,7 +181,7 @@ vars.zIndex.base | docked | dropdown | sticky | overlay | modal | popover | toas
 ### Sizes
 
 ```ts
-vars.size.touchTarget; // 2.75rem (44px) — minimum interactive target on touch screens (the shared Button and form controls are still 32–40px; see docs/ACCESSIBILITY.md)
+vars.size.touchTarget; // 2.75rem (44px) — minimum interactive target on touch screens. Below md the shared Button and single-line form controls are at least this tall; wider screens keep their dense 32–48px sizes (rules: docs/ACCESSIBILITY.md)
 vars.size.topNav; // 3.5rem (56px) — client top navbar height
 vars.size.bottomNav; // 3.5rem (56px) — client bottom tab bar height
 ```
@@ -216,8 +216,15 @@ export const header = style({
 | `2xl` | `1536px` |
 
 `breakpoints.md` is the raw string (`'768px'`) for building other conditions. Both `up` and
-`down` include the breakpoint width, so pick one direction per component (mobile-first with
-`up`, or desktop-first with `down`) rather than pairing `down('md')` with `up('md')`.
+`down` include the breakpoint width, so at exactly 768px `down('md')` and `up('md')` both match.
+Do not use both for the same property of the same element: pick one direction there, or the
+later rule silently wins at 768px. Mixing directions across different elements, or `down('md')`
+with `up('lg')` for a three-tier layout, is fine, and existing styles do it.
+
+**Direction.** New and touched styles are written mobile-first: base rules for phones, `media.up()`
+for wider screens. Most existing styles are still desktop-first `media.down()` rules and are converted as they are
+touched, not in one sweep.
+
 Use the scale rather than ad-hoc widths such as 380, 600 or 769 px.
 
 ## Reusable components first

@@ -30,17 +30,21 @@ export const postCard = style({
   textDecoration: 'none',
   transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}, border-color ${vars.transitions.fast}`,
   selectors: {
-    '&:hover': {
-      transform: 'translateY(-2px)',
-      boxShadow: vars.shadows.lg,
-      borderColor: vars.colors.primaryBorderSubtle,
-    },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
       outlineOffset: vars.border.focusOffset,
     },
   },
   '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          transform: 'translateY(-2px)',
+          boxShadow: vars.shadows.lg,
+          borderColor: vars.colors.primaryBorderSubtle,
+        },
+      },
+    },
     '(prefers-reduced-motion: reduce)': {
       transition: 'none',
       selectors: { '&:hover': { transform: 'none' } },
