@@ -38,6 +38,7 @@ import {
 } from './agreement-template-handlers.js';
 import { countAdoptedAdopters } from './attribution-handlers.js';
 import { getCheckInSettings, updateCheckInSettings } from './check-in-handlers.js';
+import { listMyPendingCheckIns, respondToCheckIn } from './check-in-response-handlers.js';
 import { makeStartDraft, makeSubmitDraft, saveDraftAnswers } from './handlers.js';
 import { listHomeVisits, updateHomeVisit } from './home-visit-handlers.js';
 import { createPetsClient, type PetsClient } from './pets-client.js';
@@ -127,6 +128,9 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     // Post-adoption check-in settings (check-in-handlers.ts)
     getCheckInSettings: adapt(getCheckInSettings, { deps, logger }),
     updateCheckInSettings: adapt(updateCheckInSettings, { deps, logger }),
+    // Adopter check-in answers (check-in-response-handlers.ts)
+    listMyPendingCheckIns: adapt(listMyPendingCheckIns, { deps, logger }),
+    respondToCheckIn: adapt(respondToCheckIn, { deps, logger }),
     // Adoption agreement templates + per-rescue enable setting (agreement-template-handlers.ts)
     saveAgreementTemplateVersion: adapt(saveAgreementTemplateVersion, { deps, logger }),
     getCurrentAgreementTemplate: adapt(getCurrentAgreementTemplate, { deps, logger }),

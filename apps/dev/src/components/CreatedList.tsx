@@ -103,6 +103,7 @@ export const CreatedList = ({
             <Button
               variant='danger'
               size='sm'
+              className={styles.touchButton}
               isLoading={removingAll}
               onClick={() => void handleRemoveAll()}
             >
@@ -123,6 +124,7 @@ export const CreatedList = ({
                 <Button
                   variant={record.cleanup === null ? 'ghost' : 'danger'}
                   size='sm'
+                  className={styles.touchButton}
                   isLoading={removing === record.id}
                   disabled={removingAll}
                   onClick={() => handleRemove(record)}

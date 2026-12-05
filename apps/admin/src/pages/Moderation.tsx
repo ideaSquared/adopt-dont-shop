@@ -471,6 +471,7 @@ const Moderation: React.FC = () => {
               onClick={() => handleOpenDetailModal(report)}
             >
               <Eye size='1em' aria-hidden />
+              <span className={styles.actionLabel}>View</span>
             </Button>
             {report.status === 'pending' || report.status === 'under_review' ? (
               <Button
@@ -482,6 +483,7 @@ const Moderation: React.FC = () => {
                 disabled={isActionLoading}
               >
                 <Shield size='1em' aria-hidden />
+                <span className={styles.actionLabel}>Take Action</span>
               </Button>
             ) : null}
           </div>
@@ -633,6 +635,10 @@ const Moderation: React.FC = () => {
         isOpen={isDetailModalOpen}
         onClose={handleCloseDetailModal}
         report={detailReport}
+        onTakeAction={report => {
+          handleCloseDetailModal();
+          handleOpenActionModal(report);
+        }}
       />
 
       <ActionSelectionModal

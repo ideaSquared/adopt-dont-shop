@@ -189,6 +189,7 @@ const main = async (): Promise<void> => {
           resolveRecipient,
           fromEmail: config.defaultFromEmail,
           fromName: config.defaultFromName,
+          frontendUrl: config.frontendUrl,
         });
       } else {
         logger.warn('email channel adapter disabled — no AUTH_GRPC_URL to resolve recipients');

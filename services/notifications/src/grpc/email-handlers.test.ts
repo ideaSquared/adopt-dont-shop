@@ -112,6 +112,7 @@ function makeMocks() {
     deps: {
       pool: pool as unknown as Pool,
       nats: nats as unknown as NatsConnection,
+      frontendUrl: 'http://localhost:3000',
     },
   };
 }
@@ -272,7 +273,11 @@ describe('sendEmail', () => {
   it('needs no auth client when the send carries no user_id', async () => {
     // Nothing to bind — a user_id-less transactional send proceeds. (Marketing
     // still requires a user_id via the check above.)
-    const deps = { pool: mocks.poolMock, nats: mocks.natsMock } as unknown as typeof mocks.deps;
+    const deps = {
+      pool: mocks.poolMock,
+      nats: mocks.natsMock,
+      frontendUrl: 'http://localhost:3000',
+    } as unknown as typeof mocks.deps;
     mocks.clientScript.push({ rows: [{ email_id: 'queued-nouser' }] }); // INSERT
     const res = await sendEmail(deps, SYSTEM_PRINCIPAL, {
       ...BASE_SEND_REQ,
@@ -368,7 +373,10 @@ describe('sendEmail', () => {
     const params = insertCall?.[1] ?? [];
     // From the insertEmail SQL: subject is param $10, html_content $11.
     expect(params[9]).toBe('Welcome Jane');
-    expect(params[10]).toBe('<p>Hi Jane</p>');
+    // The rendered template, inside the branded layout.
+    expect(params[10]).toContain('<p>Hi Jane</p>');
+    expect(String(params[10]).startsWith('<!DOCTYPE html>')).toBe(true);
+    expect(params[10]).toContain('href="http://localhost:3000/privacy"');
   });
 
   it('returns NOT_FOUND when the referenced template is missing or inactive', async () => {

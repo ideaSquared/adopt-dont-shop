@@ -34,11 +34,15 @@ import {
   type UpdateEmailTemplateResponse,
 } from '@adopt-dont-shop/proto';
 
+import { wrapAuthoredEmailHtml } from '../email/layout.js';
 import { renderEmailTemplate } from '../email/renderer.js';
 
 import { HandlerError } from './handlers.js';
 
-export type EmailTemplateDeps = WithTransactionDeps;
+export type EmailTemplateDeps = WithTransactionDeps & {
+  // Client app origin. PreviewEmailTemplate reads it for the branded layout.
+  frontendUrl?: string;
+};
 
 // --- Row shape + enum maps -------------------------------------------
 
@@ -451,9 +455,17 @@ export async function previewEmailTemplate(
     { subject: row.subject, htmlContent: row.html_content, textContent: row.text_content },
     variables
   );
+  if (!deps.frontendUrl) {
+    throw new HandlerError('INTERNAL', 'cannot lay out the email: frontend URL unavailable');
+  }
   return {
     subject: rendered.subject,
-    htmlContent: rendered.htmlContent,
+    // The same branded layout SendEmail applies, so the preview is what is sent.
+    htmlContent: wrapAuthoredEmailHtml({
+      siteUrl: deps.frontendUrl,
+      subject: rendered.subject,
+      html: rendered.htmlContent,
+    }),
     textContent: rendered.textContent ?? undefined,
   };
 }

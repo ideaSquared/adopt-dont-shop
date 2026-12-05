@@ -5,7 +5,7 @@ import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 export const controlsContainer = style({
   display: 'flex',
   justifyContent: 'center',
-  alignItems: 'center',
+  alignItems: 'flex-start',
   gap: vars.spacing['3'],
   padding: `${vars.spacing['3']} ${vars.spacing['3']}`,
   '@media': {
@@ -14,6 +14,21 @@ export const controlsContainer = style({
       padding: `${vars.spacing['3']} ${vars.spacing['2']}`,
     },
   },
+});
+
+export const controlItem = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: vars.spacing['1'],
+});
+
+// Visible text so the icon-only buttons are understandable without a hover tooltip.
+export const controlLabel = style({
+  fontSize: vars.typography.size.xs,
+  color: vars.text.secondary,
+  lineHeight: 1.2,
+  whiteSpace: 'nowrap',
 });
 
 export const actionButton = recipe({

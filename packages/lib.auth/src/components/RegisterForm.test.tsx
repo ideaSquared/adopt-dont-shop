@@ -127,3 +127,20 @@ describe('RegisterForm without a phone number field', () => {
     });
   });
 });
+
+describe('RegisterForm password requirements', () => {
+  it('lists the password rules before anything is typed', () => {
+    renderRegisterForm();
+
+    expect(screen.getByText(/password requirements/i)).toBeInTheDocument();
+  });
+
+  it('keeps the password rules visible once every rule is met', async () => {
+    const user = userEvent.setup();
+    renderRegisterForm();
+
+    await user.type(screen.getByPlaceholderText(/create a strong password/i), 'Password1!');
+
+    expect(screen.getByText(/password requirements/i)).toBeInTheDocument();
+  });
+});

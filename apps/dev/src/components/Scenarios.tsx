@@ -71,6 +71,7 @@ export const Scenarios = ({ commands, onCreated, canReadEmail }: ScenariosProps)
             </p>
             <Button
               size='sm'
+              className={styles.touchButton}
               variant='secondary'
               disabled={progress !== null && progress.scenario.id !== scenario.id}
               isLoading={progress?.scenario.id === scenario.id}

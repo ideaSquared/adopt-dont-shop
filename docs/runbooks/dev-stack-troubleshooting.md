@@ -365,8 +365,15 @@ curl -fsS http://localhost/health
 **Fix.**
 
 ```bash
-pnpm docker:dev:detach   # start the stack in the background first
-pnpm test:e2e            # then run the suite
+pnpm e2e:isolated        # preferred: boots, seeds and tears down its own stack
+```
+
+Against the dev stack instead (it leaves test data behind; see
+[e2e/README.md](../../e2e/README.md#cleaning-e2e-data-out-of-the-dev-stack)):
+
+```bash
+pnpm docker:dev:detach                     # start the stack in the background first
+E2E_ALLOW_DEV_STACK=true pnpm test:e2e     # then run the suite
 ```
 
 If the stack is up but one app is still `unhealthy`/`starting`, wait for it
