@@ -30,12 +30,16 @@ const formatDate = (value?: string) => {
 const OverviewTab: React.FC<{ application: AdminApplication }> = ({ application }) => (
   <div className={styles.container}>
     <section>
-      <Heading level='h3'>Status</Heading>
+      <Heading level='h3' className={styles.sectionHeading}>
+        Status
+      </Heading>
       <Text>{applicationStatusLabel(application.status)}</Text>
     </section>
 
     <section>
-      <Heading level='h3'>Applicant</Heading>
+      <Heading level='h3' className={styles.sectionHeading}>
+        Applicant
+      </Heading>
       <dl className={styles.detailGrid}>
         <dt>
           <Text>Name</Text>
@@ -57,7 +61,9 @@ const OverviewTab: React.FC<{ application: AdminApplication }> = ({ application 
     </section>
 
     <section>
-      <Heading level='h3'>Pet</Heading>
+      <Heading level='h3' className={styles.sectionHeading}>
+        Pet
+      </Heading>
       <dl className={styles.detailGrid}>
         <dt>
           <Text>Name</Text>
@@ -77,7 +83,9 @@ const OverviewTab: React.FC<{ application: AdminApplication }> = ({ application 
     </section>
 
     <section>
-      <Heading level='h3'>Rescue</Heading>
+      <Heading level='h3' className={styles.sectionHeading}>
+        Rescue
+      </Heading>
       <dl className={styles.detailGrid}>
         <dt>
           <Text>Name</Text>
@@ -93,7 +101,9 @@ const OverviewTab: React.FC<{ application: AdminApplication }> = ({ application 
     </section>
 
     <section>
-      <Heading level='h3'>Timestamps</Heading>
+      <Heading level='h3' className={styles.sectionHeading}>
+        Timestamps
+      </Heading>
       <dl className={styles.detailGrid}>
         <dt>
           <Text>Created</Text>
