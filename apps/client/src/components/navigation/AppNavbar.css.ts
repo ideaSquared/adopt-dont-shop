@@ -148,3 +148,12 @@ globalStyle(`${badgeOverlay} span[role='status']`, {
   border: `${vars.border.width.base} solid ${vars.brandFixed.primaryHover}`,
   boxShadow: vars.shadows.sm,
 });
+
+// On phones the account menu lives in the bottom tab bar, so the navbar copy is hidden there.
+export const desktopAccountMenu = style({
+  '@media': {
+    [media.down('md')]: {
+      display: 'none',
+    },
+  },
+});

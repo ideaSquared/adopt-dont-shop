@@ -7,9 +7,11 @@ import * as styles from './NavUserMenu.css';
 
 export type NavUserMenuProps = {
   className?: string;
+  /** Visible text under the avatar, for placing the menu in the bottom tab bar. */
+  label?: string;
 };
 
-export const NavUserMenu: React.FC<NavUserMenuProps> = ({ className }) => {
+export const NavUserMenu: React.FC<NavUserMenuProps> = ({ className, label }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -36,14 +38,19 @@ export const NavUserMenu: React.FC<NavUserMenuProps> = ({ className }) => {
 
   return (
     <DropdownMenu
-      triggerLabel={`${initials}, user menu for ${fullName}`}
+      triggerLabel={
+        label
+          ? `${label}, ${initials}, user menu for ${fullName}`
+          : `${initials}, user menu for ${fullName}`
+      }
       align='end'
       trigger={
         <button
-          className={`${styles.triggerButton}${className ? ` ${className}` : ''}`}
+          className={`${styles.triggerButton}${label ? ` ${styles.triggerWithLabel}` : ''}${className ? ` ${className}` : ''}`}
           type='button'
         >
           <Avatar name={fullName} src={user.profileImageUrl} size='sm' />
+          {label && <span className={styles.triggerLabel}>{label}</span>}
         </button>
       }
       header={

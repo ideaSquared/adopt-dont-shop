@@ -81,3 +81,10 @@ export const badgeOverlay = style({
   right: 'calc(50% - 20px)',
   pointerEvents: 'none',
 });
+
+export const meTab = style({
+  flex: 1,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+});

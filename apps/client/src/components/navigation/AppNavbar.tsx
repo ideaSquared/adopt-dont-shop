@@ -132,7 +132,7 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({ className }) => {
                 icon={<Bell size='1em' aria-hidden='true' />}
                 count={notificationsUnread}
               />
-              <NavUserMenu />
+              <NavUserMenu className={styles.desktopAccountMenu} />
             </>
           ) : (
             <AuthCtas />

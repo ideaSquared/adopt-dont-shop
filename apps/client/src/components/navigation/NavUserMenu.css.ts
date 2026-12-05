@@ -24,6 +24,18 @@ export const triggerButton = style({
   },
 });
 
+// Bottom tab bar variant: avatar with its label stacked underneath, like the other tabs.
+export const triggerWithLabel = style({
+  flexDirection: 'column',
+  gap: vars.spacing['1'],
+  color: vars.text.secondary,
+});
+
+export const triggerLabel = style({
+  fontSize: vars.typography.size.xs,
+  lineHeight: 1.2,
+});
+
 export const identity = style({
   display: 'flex',
   flexDirection: 'column',
