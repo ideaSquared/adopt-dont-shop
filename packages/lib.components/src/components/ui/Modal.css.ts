@@ -1,6 +1,7 @@
 import { recipe } from '@vanilla-extract/recipes';
 import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 
+import { media } from '../../styles/breakpoints';
 import { darkThemeClass, vars } from '../../styles/theme.css';
 
 const fadeIn = keyframes({
@@ -54,11 +55,24 @@ export const modalContainer = recipe({
   },
   variants: {
     size: {
-      sm: { width: '90%', maxWidth: '384px', maxHeight: '90vh' },
-      md: { width: '90%', maxWidth: '512px', maxHeight: '90vh' },
-      lg: { width: '90%', maxWidth: '768px', maxHeight: '90vh' },
-      xl: { width: '90%', maxWidth: '1024px', maxHeight: '90vh' },
-      full: { width: '95%', height: '95%', maxWidth: 'none', maxHeight: 'none' },
+      sm: { width: '90%', maxWidth: '384px', maxHeight: ['90vh', '90dvh'] },
+      md: { width: '90%', maxWidth: '512px', maxHeight: ['90vh', '90dvh'] },
+      lg: { width: '90%', maxWidth: '768px', maxHeight: ['90vh', '90dvh'] },
+      xl: { width: '90%', maxWidth: '1024px', maxHeight: ['90vh', '90dvh'] },
+      full: {
+        width: '95%',
+        height: '95%',
+        maxWidth: 'none',
+        maxHeight: 'none',
+        // A true full-screen sheet on phones; dvh tracks the visible viewport on mobile Safari.
+        '@media': {
+          [media.down('sm')]: {
+            width: '100%',
+            height: ['100vh', '100dvh'],
+            borderRadius: 0,
+          },
+        },
+      },
     },
     centered: {
       true: {
@@ -100,6 +114,17 @@ export const modalHeader = style({
   flexShrink: 0,
 });
 
+// The close button is absolutely positioned over the header's right edge: keep the title
+// clear of it.
+export const modalHeaderClosable = style({
+  paddingRight: `calc(2rem + ${vars.spacing['3']} + ${vars.spacing['2']})`,
+  '@media': {
+    [media.down('md')]: {
+      paddingRight: `calc(${vars.size.touchTarget} + ${vars.spacing['3']} + ${vars.spacing['2']})`,
+    },
+  },
+});
+
 export const modalTitle = style({
   margin: 0,
   fontSize: vars.typography.size.xl,
@@ -126,6 +151,7 @@ export const modalFooter = style({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'flex-end',
+  flexWrap: 'wrap',
   gap: vars.spacing['2'],
   paddingTop: vars.spacing['3'],
   paddingLeft: vars.spacing['4'],
@@ -157,6 +183,12 @@ export const closeButton = style({
     '&:active': { transform: 'scale(0.95)' },
   },
   '@media': {
+    [media.down('md')]: {
+      top: vars.spacing['2'],
+      right: vars.spacing['2'],
+      width: vars.size.touchTarget,
+      height: vars.size.touchTarget,
+    },
     '(prefers-reduced-motion: reduce)': {
       selectors: { '&:active': { transform: 'none' } },
     },
