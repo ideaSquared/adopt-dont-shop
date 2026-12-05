@@ -3,7 +3,8 @@ import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const layoutContainer = style({
   display: 'flex',
-  minHeight: '100vh',
+  // `vh` is the fallback for browsers without `dvh`; `dvh` tracks the mobile toolbar.
+  minHeight: ['100vh', '100dvh'],
   background: vars.background.body,
 });
 
@@ -15,7 +16,8 @@ export const mainColumn = style({
   flex: 1,
   display: 'flex',
   flexDirection: 'column',
-  minHeight: '100vh',
+  // `vh` is the fallback for browsers without `dvh`; `dvh` tracks the mobile toolbar.
+  minHeight: ['100vh', '100dvh'],
   // Constrain the main column so wide children (tables, charts) scroll
   // within their own containers rather than overflowing the viewport.
   minWidth: 0,
