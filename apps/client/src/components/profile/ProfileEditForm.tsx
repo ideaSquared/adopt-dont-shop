@@ -59,12 +59,6 @@ const contactMethodOptions = [
   { value: 'both', label: 'Both' },
 ];
 
-const countryOptions = [
-  { value: 'GB', label: 'United Kingdom' },
-  { value: 'US', label: 'United States' },
-  { value: 'CA', label: 'Canada' },
-];
-
 const singleValue = (value: string | string[]): string =>
   Array.isArray(value) ? (value[0] ?? '') : value;
 
@@ -350,7 +344,9 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
             label='Country'
             value={formData.location.country}
             onChange={value => handleInputChange('location.country', singleValue(value))}
-            options={countryOptions}
+            options={[]}
+            isCountrySelect
+            searchable
             disabled={isLoading}
             fullWidth
           />
