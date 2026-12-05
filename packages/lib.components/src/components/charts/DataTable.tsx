@@ -265,18 +265,20 @@ export const DataTable: React.FC<DataTableProps> = ({
           <tr>
             {selectable ? (
               <th className={styles.selectHeaderCell}>
-                <input
-                  type='checkbox'
-                  className={styles.checkbox}
-                  aria-label='Select all'
-                  checked={allVisibleSelected}
-                  ref={el => {
-                    if (el) {
-                      el.indeterminate = someVisibleSelected && !allVisibleSelected;
-                    }
-                  }}
-                  onChange={toggleAll}
-                />
+                <label className={styles.checkboxTarget}>
+                  <input
+                    type='checkbox'
+                    className={styles.checkbox}
+                    aria-label='Select all'
+                    checked={allVisibleSelected}
+                    ref={el => {
+                      if (el) {
+                        el.indeterminate = someVisibleSelected && !allVisibleSelected;
+                      }
+                    }}
+                    onChange={toggleAll}
+                  />
+                </label>
               </th>
             ) : null}
             {columns.map(col => {
@@ -348,17 +350,19 @@ export const DataTable: React.FC<DataTableProps> = ({
                   >
                     {selectable ? (
                       <td className={styles.selectCell} onClick={e => e.stopPropagation()}>
-                        <input
-                          type='checkbox'
-                          className={styles.checkbox}
-                          aria-label={
-                            getRowLabel
-                              ? `Select ${getRowLabel(row, absoluteIndex)}`
-                              : `Select row ${rowId}`
-                          }
-                          checked={selectedSet.has(rowId)}
-                          onChange={() => toggleOne(rowId)}
-                        />
+                        <label className={styles.checkboxTarget}>
+                          <input
+                            type='checkbox'
+                            className={styles.checkbox}
+                            aria-label={
+                              getRowLabel
+                                ? `Select ${getRowLabel(row, absoluteIndex)}`
+                                : `Select row ${rowId}`
+                            }
+                            checked={selectedSet.has(rowId)}
+                            onChange={() => toggleOne(rowId)}
+                          />
+                        </label>
                       </td>
                     ) : null}
                     {columns.map(col => (
