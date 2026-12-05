@@ -1,6 +1,6 @@
 import { AuthLayout, LoginForm, redirectTargetFromState } from '@adopt-dont-shop/lib.auth';
 import { ManageCookiesLink } from '@adopt-dont-shop/lib.legal';
-import { useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import * as styles from './LoginPage.css';
 
 const LoginPage = () => {
@@ -27,9 +27,10 @@ const LoginPage = () => {
         onForgotPassword={() => navigate('/forgot-password')}
         helperText={
           <div className={styles.helperText}>
-            <strong>Rescue Staff Only:</strong> This app is for rescue organization staff. <br />
-            Pet adopters should use the <strong>Client App</strong>. <br />
-            System admins should use the <strong>Admin App</strong>.
+            <strong>Rescue staff only.</strong> If you were invited, open the link in your
+            invitation email to set up your account. <br />
+            New rescue? <Link to="/register-rescue">Register your rescue</Link>. <br />
+            Looking to adopt a pet? Use the adopter site. Running the platform? Use the admin site.
           </div>
         }
       />
