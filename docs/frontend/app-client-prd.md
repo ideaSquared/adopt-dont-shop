@@ -141,7 +141,7 @@ _Out of scope / roadmap:_ Full `prefers-reduced-motion` audit of the remaining s
 
 ### Mobile / PWA
 
-- Mobile-first responsive design
+- Responsive design, with a bottom tab bar on phones. Most styles are still desktop-first `max-width` rules; phone layouts are being brought up to the rules in `docs/ACCESSIBILITY.md` (Mobile and small screens)
 - Bottom-tab nav on mobile
 - Touch gestures with spring physics
 - **PWA enabled** via `vite-plugin-pwa`:

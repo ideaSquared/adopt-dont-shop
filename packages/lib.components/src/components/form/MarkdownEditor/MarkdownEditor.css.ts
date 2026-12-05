@@ -1,6 +1,7 @@
 import { style } from '@vanilla-extract/css';
 
 import { vars } from '../../../styles/theme.css';
+import { controlNarrowFont } from '../control.css';
 
 export const editorContainer = style({
   flex: 1,
@@ -17,6 +18,7 @@ export const textarea = style({
   borderRadius: vars.border.radius.base,
   fontFamily: 'monospace',
   fontSize: vars.typography.size.sm,
+  ...controlNarrowFont,
   lineHeight: '1.5',
   resize: 'none',
   color: vars.text.primary,

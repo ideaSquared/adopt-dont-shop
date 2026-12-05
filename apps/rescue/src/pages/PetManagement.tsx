@@ -15,6 +15,7 @@ import { PetListSkeleton } from '../components/skeletons';
 import UpgradePrompt from '../components/plans/UpgradePrompt';
 import { planLimitMessage } from '../components/plans/plan-catalogue';
 import { useRescuePlan } from '../hooks/useRescuePlan';
+import { getStatusDisplay } from '@adopt-dont-shop/lib.types';
 import {
   Pet,
   PetStatus,
@@ -22,7 +23,6 @@ import {
   type PetCreateData,
   type PetUpdateData,
 } from '@adopt-dont-shop/lib.pets';
-import { apiService } from '@adopt-dont-shop/lib.api';
 import PetGrid from '../components/pets/PetGrid';
 import PetFilters from '../components/pets/PetFilters.tsx';
 import PetFormModal from '../components/pets/PetFormModal.tsx';
@@ -39,31 +39,29 @@ type PetStats = {
   available: number;
   pending: number;
   adopted: number;
+  foster: number;
   onHold: number;
-};
-
-type DashboardStatsResponse = {
-  data: {
-    totalAnimals?: number;
-    availableForAdoption?: number;
-    pendingApplications?: number;
-    adoptedPets?: number;
-  };
+  medicalHold: number;
+  behavioralHold: number;
+  notAvailable: number;
 };
 
 const NO_PETS: Pet[] = [];
 const NO_RESCUE_MESSAGE = 'not associated with a rescue';
 
-// Map dashboard data to our stats format
-const fetchPetStats = async (): Promise<PetStats> => {
-  // Try to get stats using the dashboard endpoint which works
-  const dashboardData = await apiService.get<DashboardStatsResponse>('/api/v1/dashboard/rescue');
+// Per-status pet counts for the rescue, from the same pet statistics the plan page uses.
+const fetchPetStats = async (rescueId: string): Promise<PetStats> => {
+  const counts = await petManagementService.getPetStatistics(rescueId);
   return {
-    total: dashboardData.data.totalAnimals || 0,
-    available: dashboardData.data.availableForAdoption || 0,
-    pending: dashboardData.data.pendingApplications || 0,
-    adopted: dashboardData.data.adoptedPets || 0,
-    onHold: 0, // Not available in dashboard data
+    total: counts.total,
+    available: counts.available,
+    pending: counts.pending,
+    adopted: counts.adopted,
+    foster: counts.foster,
+    onHold: counts.medicalHold + counts.behavioralHold,
+    medicalHold: counts.medicalHold,
+    behavioralHold: counts.behavioralHold,
+    notAvailable: counts.notAvailable,
   };
 };
 
@@ -149,8 +147,9 @@ const PetManagement: React.FC = () => {
     retry: false,
   });
   const statsQuery = useQuery({
-    queryKey: ['pets', 'rescue-stats'],
-    queryFn: fetchPetStats,
+    queryKey: ['pets', 'rescue-stats', rescueId],
+    queryFn: () => fetchPetStats(rescueId as string),
+    enabled: !!rescueId,
     retry: false,
   });
   const stats = statsQuery.data ?? null;
@@ -210,9 +209,19 @@ const PetManagement: React.FC = () => {
 
   const loading = petsQuery.isFetching || deleteMutation.isPending || statusMutation.isPending;
 
-  const handleStatusChange = async (petId: string, newStatus: PetStatus, notes?: string) => {
+  const changeStatus = async (
+    petId: string,
+    newStatus: PetStatus,
+    notes?: string,
+    undoTo?: PetStatus
+  ) => {
     try {
       await statusMutation.mutateAsync({ petId, status: newStatus, notes });
+      toast.success(`Status changed to ${getStatusDisplay('pet', newStatus).label}`, {
+        action: undoTo
+          ? { label: 'Undo', onClick: () => void changeStatus(petId, undoTo) }
+          : undefined,
+      });
     } catch (err) {
       console.error('Failed to update pet status:', err);
       setActionError(
@@ -220,6 +229,11 @@ const PetManagement: React.FC = () => {
           (err instanceof Error ? err.message : 'Failed to update pet status')
       );
     }
+  };
+
+  const handleStatusChange = (petId: string, newStatus: PetStatus, notes?: string) => {
+    const previous = pets.find(pet => pet.pet_id === petId)?.status;
+    return changeStatus(petId, newStatus, notes, previous);
   };
 
   const handlePetSaved = () => {
@@ -370,10 +384,10 @@ const PetManagement: React.FC = () => {
                       available: stats.available,
                       pending: stats.pending,
                       adopted: stats.adopted,
-                      foster: 0, // Not available in dashboard data
-                      medical_hold: 0, // Not available in dashboard data
-                      behavioral_hold: 0, // Not available in dashboard data
-                      not_available: 0, // Not available in dashboard data
+                      foster: stats.foster,
+                      medical_hold: stats.medicalHold,
+                      behavioral_hold: stats.behavioralHold,
+                      not_available: stats.notAvailable,
                     }
                   : {}
               }

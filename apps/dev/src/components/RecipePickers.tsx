@@ -40,7 +40,7 @@ export const RescuePicker = ({ rescues, ...props }: RescuePickerProps) => {
       options={[
         ...rescues.map(rescue => ({
           value: rescue.rescueId,
-          label: `${rescue.label} · ${formatDateTime(rescue.createdAt)} · ${rescue.rescueId.slice(0, 8)}`,
+          label: `${rescue.rescueId.slice(0, 8)} · ${rescue.label} · ${formatDateTime(rescue.createdAt)}`,
         })),
         { value: OTHER_RESCUE, label: 'Enter an id…' },
       ]}

@@ -178,7 +178,7 @@ const Dashboard: React.FC = () => {
             <ul className={styles.attentionList}>
               {criticalReports.map((report: AttentionReport) => (
                 <li key={report.reportId} className={styles.attentionItem}>
-                  <Link to='/moderation?status=pending&severity=critical'>{report.title}</Link>
+                  <Link to={`/moderation/${report.reportId}`}>{report.title}</Link>
                 </li>
               ))}
             </ul>
@@ -197,7 +197,7 @@ const Dashboard: React.FC = () => {
           ) : (
             <ul className={styles.attentionList}>
               <li className={styles.attentionItem}>
-                <Link to='/applications?status=submitted'>
+                <Link to={`/applications/${oldestApplication.applicationId}`}>
                   {oldestApplication.applicantName || 'Unknown applicant'} —{' '}
                   {oldestApplication.petName}
                 </Link>
@@ -222,7 +222,7 @@ const Dashboard: React.FC = () => {
             <ul className={styles.attentionList}>
               {escalatedTickets.map((ticket: AttentionTicket) => (
                 <li key={ticket.ticketId} className={styles.attentionItem}>
-                  <Link to='/support?status=escalated'>{ticket.subject}</Link>
+                  <Link to={`/support/${ticket.ticketId}`}>{ticket.subject}</Link>
                   <span className={styles.attentionMeta}>
                     Updated {formatRelativeTime(ticket.updatedAt)}
                   </span>

@@ -1,6 +1,7 @@
 import { recipe } from '@vanilla-extract/recipes';
 import { style, styleVariants } from '@vanilla-extract/css';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 export const radioContainer = recipe({
@@ -64,6 +65,9 @@ export const radioOptionContainer = recipe({
     gap: vars.spacing['1'],
     cursor: 'pointer',
     opacity: 1,
+    '@media': {
+      [media.down('md')]: { minHeight: vars.size.touchTarget },
+    },
   },
   variants: {
     disabled: {

@@ -27,6 +27,16 @@ vi.mock('@adopt-dont-shop/lib.pets', async () => {
         pagination: { totalPages: 1, hasNext: false, hasPrev: false },
       }),
       deletePet: vi.fn().mockResolvedValue(undefined),
+      getPetStatistics: vi.fn().mockResolvedValue({
+        total: 0,
+        available: 0,
+        pending: 0,
+        adopted: 0,
+        foster: 0,
+        medicalHold: 0,
+        behavioralHold: 0,
+        notAvailable: 0,
+      }),
     },
   };
 });
@@ -153,16 +163,28 @@ describe('PetManagement deep link', () => {
     expect(screen.queryByRole('link', { name: 'View plans' })).not.toBeInTheDocument();
   });
 
-  it('shows the rescue statistics from the dashboard endpoint', async () => {
-    vi.mocked(apiService.get).mockResolvedValueOnce({
-      data: { totalAnimals: 17, availableForAdoption: 4, pendingApplications: 2, adoptedPets: 1 },
-    });
+  it('shows the rescue pet counts per status, including foster and holds', async () => {
+    vi.mocked(petManagementService.getPetStatistics).mockResolvedValueOnce({
+      total: 64,
+      available: 40,
+      pending: 4,
+      adopted: 10,
+      foster: 3,
+      medicalHold: 2,
+      behavioralHold: 1,
+      notAvailable: 4,
+    } as Awaited<ReturnType<typeof petManagementService.getPetStatistics>>);
 
     renderAt('/pets');
 
-    expect(await screen.findByText('Total Pets')).toBeInTheDocument();
-    expect(screen.getByText('17')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Available' })).toBeInTheDocument();
+    const group = await screen.findByRole('group', { name: 'Filter pets by status' });
+    await waitFor(() => expect(group).toHaveTextContent(/Foster\s*3/));
+    expect(group).toHaveTextContent(/Medical Hold\s*2/);
+    expect(group).toHaveTextContent(/Behavioral Hold\s*1/);
+    expect(group).toHaveTextContent(/Not Available\s*4/);
+    expect(petManagementService.getPetStatistics).toHaveBeenCalledWith('rescue-1');
+    expect(screen.getByText('Total Pets')).toBeInTheDocument();
+    expect(screen.getAllByText('64').length).toBeGreaterThan(0);
   });
 
   it('offers a retry when the pet list fails to load', async () => {

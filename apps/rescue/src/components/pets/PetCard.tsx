@@ -57,11 +57,23 @@ const PetCard: React.FC<PetCardProps> = ({
   const [deleteReason, setDeleteReason] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const [showAdoptedModal, setShowAdoptedModal] = useState(false);
+
   const handleInlineStatusChange = (next: PetStatus) => {
     if (next === pet.status) {
       return;
     }
+    // One mis-tap on a phone must not mark a pet adopted: ask first.
+    if (next === 'adopted') {
+      setShowAdoptedModal(true);
+      return;
+    }
     onStatusChange(pet.pet_id, next);
+  };
+
+  const confirmAdopted = () => {
+    setShowAdoptedModal(false);
+    onStatusChange(pet.pet_id, 'adopted' as PetStatus);
   };
 
   const handleEdit = () => {
@@ -248,6 +260,21 @@ const PetCard: React.FC<PetCardProps> = ({
           <Button variant="danger" onClick={confirmDelete} disabled={isDeleting}>
             {isDeleting ? 'Deleting...' : 'Delete Pet'}
           </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={showAdoptedModal}
+        onClose={() => setShowAdoptedModal(false)}
+        title={`Mark ${pet.name} as adopted?`}
+        size="sm"
+      >
+        <p className={styles.deleteWarning}>This removes the pet from the available list.</p>
+        <div className={styles.modalActions}>
+          <Button variant="outline" onClick={() => setShowAdoptedModal(false)}>
+            Cancel
+          </Button>
+          <Button onClick={confirmAdopted}>Mark as adopted</Button>
         </div>
       </Modal>
     </>

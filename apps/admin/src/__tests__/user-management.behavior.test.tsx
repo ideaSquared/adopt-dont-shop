@@ -539,6 +539,7 @@ describe('User Management page', () => {
       // labelled Suspend User, so scope the second click to the dialog.
       const suspendButtons = screen.getAllByText('Suspend User');
       await user.click(suspendButtons[0]);
+      await user.type(within(screen.getByRole('dialog')).getByRole('textbox'), 'repeated spam');
       await user.click(
         within(screen.getByRole('dialog')).getByRole('button', { name: 'Suspend User' })
       );
@@ -562,6 +563,7 @@ describe('User Management page', () => {
       // labelled Suspend User, so scope the second click to the dialog.
       const suspendButtons = screen.getAllByText('Suspend User');
       await user.click(suspendButtons[0]);
+      await user.type(within(screen.getByRole('dialog')).getByRole('textbox'), 'repeated spam');
       await user.click(
         within(screen.getByRole('dialog')).getByRole('button', { name: 'Suspend User' })
       );
@@ -585,6 +587,7 @@ describe('User Management page', () => {
       // labelled Suspend User, so scope the second click to the dialog.
       const suspendButtons = screen.getAllByText('Suspend User');
       await user.click(suspendButtons[0]);
+      await user.type(within(screen.getByRole('dialog')).getByRole('textbox'), 'repeated spam');
       await user.click(
         within(screen.getByRole('dialog')).getByRole('button', { name: 'Suspend User' })
       );

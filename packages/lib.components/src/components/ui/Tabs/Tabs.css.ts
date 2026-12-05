@@ -1,15 +1,32 @@
 import { style } from '@vanilla-extract/css';
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 export const tabList = style({
   display: 'flex',
   gap: vars.spacing['2'],
-  borderBottom: `2px solid ${vars.border.color.default}`,
+  // Inset shadow, not a border: the scroll container would clip an active underline
+  // that overlaps an outer border.
+  boxShadow: `inset 0 -2px 0 ${vars.border.color.default}`,
   marginBottom: vars.spacing['8'],
+  // Tabs scroll inside the strip rather than widening the page on a phone.
+  overflowX: 'auto',
+  overflowY: 'hidden',
+  scrollbarWidth: 'none',
+  selectors: {
+    '&::-webkit-scrollbar': { display: 'none' },
+  },
+  '@media': {
+    [media.down('md')]: {
+      marginBottom: vars.spacing['4'],
+    },
+  },
 });
 
 export const tab = style({
   padding: `${vars.spacing['4']} ${vars.spacing['6']}`,
+  flexShrink: 0,
+  whiteSpace: 'nowrap',
   fontFamily: vars.typography.family.sans,
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.medium,
@@ -19,14 +36,16 @@ export const tab = style({
   borderBottom: '2px solid transparent',
   color: vars.text.tertiary,
   transition: `all ${vars.transitions.fast}`,
-  position: 'relative',
-  bottom: '-2px',
   selectors: {
     '&:hover': {
       color: vars.text.info,
     },
   },
   '@media': {
+    [media.down('md')]: {
+      padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
+      minHeight: vars.size.touchTarget,
+    },
     '(prefers-reduced-motion: reduce)': {
       transition: 'none',
     },

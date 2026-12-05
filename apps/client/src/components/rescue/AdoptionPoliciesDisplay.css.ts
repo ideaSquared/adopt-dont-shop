@@ -23,7 +23,7 @@ globalStyle(`${sectionTitle} .icon`, {
 
 export const requirementsGrid = style({
   display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))',
   gap: vars.spacing['3'],
   marginBottom: vars.spacing['5'],
 });
@@ -35,6 +35,8 @@ export const requirementItem = style({
   padding: vars.spacing['3'],
   background: vars.background.surface,
   borderRadius: vars.border.radius.base,
+  minWidth: 0,
+  overflowWrap: 'anywhere',
 });
 
 globalStyle(`${requirementItem} .icon`, {
@@ -105,6 +107,7 @@ globalStyle(`${listSection} li`, {
   gap: vars.spacing['2'],
   padding: `${vars.spacing['2']} 0`,
   borderBottom: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
+  overflowWrap: 'anywhere',
 });
 
 globalStyle(`${listSection} li:last-child`, {
