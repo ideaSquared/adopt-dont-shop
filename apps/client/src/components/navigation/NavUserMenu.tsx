@@ -1,7 +1,7 @@
 import React from 'react';
 import { CircleHelp, FileText, LogOut, Settings, User } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import { Avatar, DropdownMenu } from '@adopt-dont-shop/lib.components';
+import { Avatar, DropdownMenu, toast } from '@adopt-dont-shop/lib.components';
 import { useAuth } from '@adopt-dont-shop/lib.auth';
 import * as styles from './NavUserMenu.css';
 
@@ -29,6 +29,7 @@ export const NavUserMenu: React.FC<NavUserMenuProps> = ({ className }) => {
   const handleLogout = async () => {
     try {
       await logout();
+      toast.success("You've been signed out");
     } finally {
       navigate('/');
     }

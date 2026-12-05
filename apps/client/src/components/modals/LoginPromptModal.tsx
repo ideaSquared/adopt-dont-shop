@@ -57,7 +57,7 @@ export const LoginPromptModal: React.FC<LoginPromptModalProps> = ({
           </Link>
 
           <Link className={styles.secondaryButton} to='/login'>
-            Sign In
+            Sign in
           </Link>
 
           <Button variant='ghost' size='sm' onClick={onClose}>
