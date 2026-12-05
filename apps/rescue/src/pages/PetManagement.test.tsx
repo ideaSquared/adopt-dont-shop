@@ -245,3 +245,56 @@ describe('PetManagement delete', () => {
     expect(screen.queryByText(/failed to delete pet/i)).not.toBeInTheDocument();
   });
 });
+
+describe('PetManagement header actions', () => {
+  const originalMatchMedia = window.matchMedia;
+
+  const pretendToBeAPhone = () => {
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })) as typeof window.matchMedia;
+  };
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it('keeps Add New Pet as the only top-level action on a phone and tucks Import CSV into a More actions menu', async () => {
+    pretendToBeAPhone();
+    renderAt('/pets');
+
+    expect(await screen.findByRole('button', { name: 'Add New Pet' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Import CSV' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(await screen.findByRole('menuitem', { name: 'Import CSV' })).toBeInTheDocument();
+  });
+
+  it('opens the CSV import from the More actions menu on a phone', async () => {
+    pretendToBeAPhone();
+    renderAt('/pets');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    const importItem = await screen.findByRole('menuitem', { name: 'Import CSV' });
+    await waitFor(() => expect(importItem).toBeEnabled());
+    fireEvent.click(importItem);
+
+    expect(await screen.findByText('Import pets from CSV')).toBeInTheDocument();
+  });
+
+  it('shows Import CSV beside Add New Pet on a wide screen', async () => {
+    renderAt('/pets');
+
+    expect(await screen.findByRole('button', { name: 'Import CSV' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add New Pet' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
+  });
+});
