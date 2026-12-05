@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '../../test-utils';
+import { render, screen, fireEvent, within } from '../../test-utils';
 import userEvent from '@testing-library/user-event';
 import { TicketDetailModal } from './TicketDetailModal';
 import type { SupportTicket } from '@adopt-dont-shop/lib.support-tickets';
@@ -203,6 +203,58 @@ describe('TicketDetailModal — EntityInspector tabs', () => {
     await userEvent.click(screen.getByRole('tab', { name: /responses/i }));
     expect(screen.getByText('Add Response')).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/type your response here/i)).toBeInTheDocument();
+  });
+
+  it('keeps the reply box out of the Overview tab', () => {
+    render(
+      <TicketDetailModal
+        isOpen
+        onClose={vi.fn()}
+        ticket={makeTicket()}
+        onReply={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+
+    expect(screen.queryByPlaceholderText(/type your response here/i)).not.toBeInTheDocument();
+  });
+
+  it('pins the reply box in the dialog footer, outside the tab content, on Responses', async () => {
+    render(
+      <TicketDetailModal
+        isOpen
+        onClose={vi.fn()}
+        ticket={makeTicket()}
+        onReply={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('tab', { name: /responses/i }));
+
+    const replyField = screen.getByPlaceholderText(/type your response here/i);
+    expect(
+      within(screen.getByTestId('ticket-detail-inspector')).queryByPlaceholderText(
+        /type your response here/i
+      )
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('dialog')).getByPlaceholderText(/type your response here/i)
+    ).toBe(replyField);
+  });
+
+  it('hides the reply box again when leaving the Responses tab', async () => {
+    render(
+      <TicketDetailModal
+        isOpen
+        onClose={vi.fn()}
+        ticket={makeTicket()}
+        onReply={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('tab', { name: /responses/i }));
+    await userEvent.click(screen.getByRole('tab', { name: /activity/i }));
+
+    expect(screen.queryByPlaceholderText(/type your response here/i)).not.toBeInTheDocument();
   });
 
   it('requests activity for the ticket via useEntityActivity', async () => {
