@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '../../test-utils';
 import type { AdminRescue } from '@/types/rescue';
+import { toast } from '@adopt-dont-shop/lib.components';
 import { rescueService } from '@/services/rescueService';
 import { RescueVerificationModal } from './RescueVerificationModal';
 
@@ -68,6 +69,23 @@ describe('RescueVerificationModal', () => {
       notes: 'looks good',
     });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('confirms an approval with a toast', async () => {
+    const { onSuccess } = renderModal('approve');
+    submit('approve');
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    expect(toast.success).toHaveBeenCalledWith('Happy Paws approved');
+  });
+
+  it('confirms a rejection with a toast', async () => {
+    const { onSuccess } = renderModal('reject');
+    fireEvent.change(screen.getByLabelText('Rejection Reason'), { target: { value: 'No papers' } });
+    submit('reject');
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    expect(toast.success).toHaveBeenCalledWith('Happy Paws rejected');
   });
 
   it('refuses to reject without a reason', () => {
