@@ -14,7 +14,7 @@ export const chatContainer = style({
       // Subtract the sticky navbar (size.topNav) and the space (size.bottomNav) the shell reserves
       // for the fixed BottomTabBar so the message composer stays on-screen and
       // isn't hidden behind the bottom nav.
-      height: `calc(100dvh - ${vars.size.topNav} - ${vars.size.bottomNav} - env(safe-area-inset-bottom, 0px))`,
+      height: `calc(100dvh - ${vars.size.topNav} - env(safe-area-inset-top, 0px) - ${vars.size.bottomNav} - env(safe-area-inset-bottom, 0px))`,
     },
   },
 });
@@ -185,11 +185,13 @@ export const ctaButton = style({
   fontWeight: vars.typography.weight.semibold,
   fontSize: vars.typography.size.base,
   transition: `background-color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
-  ':hover': {
-    background: vars.colors.primaryActive,
-    transform: 'translateY(-1px)',
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.colors.primaryActive,
+        transform: 'translateY(-1px)',
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });

@@ -77,6 +77,7 @@ const GenericFilters = <T extends FilterRecord>({
                 value={typeof value === 'string' || typeof value === 'number' ? String(value) : ''}
                 onChange={handleSelectChange(name)}
                 options={options}
+                className={styles.filterSelect}
               />
             )}
             {type === 'checkbox' && (

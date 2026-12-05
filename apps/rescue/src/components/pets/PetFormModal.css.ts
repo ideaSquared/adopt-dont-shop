@@ -236,3 +236,14 @@ globalStyle(`${imageActions} button:disabled`, {
   color: vars.text.disabled,
   cursor: 'not-allowed',
 });
+
+// Cancel and Save side by side in the footer pinned to the bottom of the full-screen form.
+export const pinnedActions = style({
+  display: 'flex',
+  gap: vars.spacing['3'],
+  width: '100%',
+});
+
+globalStyle(`${pinnedActions} > button`, {
+  flex: 1,
+});

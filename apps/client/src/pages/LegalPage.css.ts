@@ -12,7 +12,11 @@ globalStyle(`${legalContent} a`, {
 });
 
 globalStyle(`${legalContent} a:hover`, {
-  color: vars.text.linkHover,
+  '@media': {
+    '(hover: hover)': {
+      color: vars.text.linkHover,
+    },
+  },
 });
 
 globalStyle(`${legalContent} a:focus-visible`, {

@@ -158,13 +158,15 @@ export const primaryButton = style({
     animationDuration: vars.animations.duration.loopSlow,
     animationIterationCount: 'infinite',
   },
-  ':hover': {
-    transform: 'translateY(-3px)',
-    background: vars.onMedia.textMuted,
-    boxShadow: vars.shadows.xl,
-    animationName: 'none',
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        transform: 'translateY(-3px)',
+        background: vars.onMedia.textMuted,
+        boxShadow: vars.shadows.xl,
+        animationName: 'none',
+      },
+    },
     [media.down('md')]: {
       padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
       fontSize: vars.typography.size.base,
@@ -211,11 +213,13 @@ export const secondaryButton = style({
   fontSize: vars.typography.size.base,
   border: `${vars.border.width.thin} solid ${vars.onMedia.surface}`,
   transition: `background-color ${vars.transitions.base}, transform ${vars.transitions.base}`,
-  ':hover': {
-    background: vars.onMedia.scrim,
-    transform: 'translateY(-2px)',
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.onMedia.scrim,
+        transform: 'translateY(-2px)',
+      },
+    },
     [media.down('md')]: {
       padding: `${vars.spacing['3']} ${vars.spacing['5']}`,
       width: '100%',
@@ -247,11 +251,13 @@ export const featureCard = style({
   padding: vars.spacing['5'],
   textAlign: 'center',
   transition: `transform ${vars.transitions.base}, box-shadow ${vars.transitions.base}`,
-  ':hover': {
-    transform: 'translateY(-5px)',
-    boxShadow: vars.shadows.xl,
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        transform: 'translateY(-5px)',
+        boxShadow: vars.shadows.xl,
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });

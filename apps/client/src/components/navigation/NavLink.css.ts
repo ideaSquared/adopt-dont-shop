@@ -14,14 +14,16 @@ export const styledLink = recipe({
     fontSize: vars.typography.size.sm,
     transition: `background ${vars.transitions.fast}`,
     position: 'relative',
-    ':hover': {
-      background: vars.onMedia.surfaceSubtle,
-    },
     ':focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.onMedia.textMuted}`,
       outlineOffset: vars.border.focusOffset,
     },
     '@media': {
+      '(hover: hover)': {
+        ':hover': {
+          background: vars.onMedia.surfaceSubtle,
+        },
+      },
       '(prefers-reduced-motion: reduce)': { transition: 'none' },
     },
   },
