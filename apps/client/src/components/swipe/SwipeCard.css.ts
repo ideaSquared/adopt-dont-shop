@@ -39,7 +39,8 @@ export const cardContainer = recipe({
     '@media': {
       [media.down('md')]: {
         maxWidth: 'min(92vw, 420px)',
-        height: 'min(70vh, 640px)',
+        // Fill the stack, which is sized to the space above the action buttons.
+        height: '100%',
       },
     },
   },

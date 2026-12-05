@@ -43,6 +43,11 @@ const Recipes = ({ catalog }: { catalog: Catalog }) => {
   return (
     <div className={styles.layout}>
       <div className={styles.main}>
+        {created.records.length > 0 && (
+          <a href='#created' className={styles.jumpLink}>
+            Jump to what you created ({created.records.length})
+          </a>
+        )}
         <QuickStart
           commands={recipes}
           latestRescue={latestRescue}
@@ -75,7 +80,7 @@ const Recipes = ({ catalog }: { catalog: Catalog }) => {
           </ul>
         </section>
       </div>
-      <aside className={styles.aside}>
+      <aside id='created' className={styles.aside}>
         <CreatedList
           environment={catalog.environment}
           records={created.records}

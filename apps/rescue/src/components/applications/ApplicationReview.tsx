@@ -133,6 +133,17 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
       if (!ok) {
         return;
       }
+    } else if (newStatus === 'withdrawn') {
+      const ok = await confirm({
+        title: 'Withdraw this application?',
+        message: 'The application will be closed and the applicant will be notified by email.',
+        confirmText: 'Withdraw application',
+        cancelText: 'Go back',
+        variant: 'danger',
+      });
+      if (!ok) {
+        return;
+      }
     } else if (newStatus === 'approved') {
       const ok = await confirm({
         title: 'Approve this application?',
@@ -240,6 +251,11 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
                     ? `${Math.floor((Date.now() - new Date(application.submittedAt).getTime()) / 86400000)} days ago`
                     : 'Recently'}
               </p>
+              {STAGE_CONFIG[getCurrentStage()]?.description && (
+                <p className={styles.headerSubtitle}>
+                  {STAGE_CONFIG[getCurrentStage()].description}
+                </p>
+              )}
               {petIdForLinks && (
                 <p className={styles.headerSubtitle}>
                   <Link to={`/pets/${petIdForLinks}`}>View pet card</Link>

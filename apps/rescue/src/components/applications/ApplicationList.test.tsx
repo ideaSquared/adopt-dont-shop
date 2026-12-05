@@ -91,44 +91,20 @@ const renderList = (application: ApplicationListItem, onApplicationSelect = vi.f
   return { onApplicationSelect };
 };
 
-describe('ApplicationList stage action buttons', () => {
-  it('invokes onApplicationSelect when Start Review is clicked on a pending application', () => {
-    const application = buildApplication({ stage: 'PENDING' });
-    const { onApplicationSelect } = renderList(application);
+describe('ApplicationList row action button', () => {
+  it.each(['PENDING', 'REVIEWING', 'VISITING', 'DECIDING'] as const)(
+    'opens the review for a %s application with a label that says so',
+    stage => {
+      const application = buildApplication({ stage });
+      const { onApplicationSelect } = renderList(application);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start Review' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Review Application' }));
 
-    expect(onApplicationSelect).toHaveBeenCalledWith(application);
-  });
+      expect(onApplicationSelect).toHaveBeenCalledWith(application);
+    }
+  );
 
-  it('invokes onApplicationSelect when Schedule Visit is clicked on a reviewing application', () => {
-    const application = buildApplication({ stage: 'REVIEWING' });
-    const { onApplicationSelect } = renderList(application);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Schedule Visit' }));
-
-    expect(onApplicationSelect).toHaveBeenCalledWith(application);
-  });
-
-  it('invokes onApplicationSelect when View Details is clicked on a visiting application', () => {
-    const application = buildApplication({ stage: 'VISITING' });
-    const { onApplicationSelect } = renderList(application);
-
-    fireEvent.click(screen.getByRole('button', { name: 'View Details' }));
-
-    expect(onApplicationSelect).toHaveBeenCalledWith(application);
-  });
-
-  it('invokes onApplicationSelect when View Details is clicked on a deciding application', () => {
-    const application = buildApplication({ stage: 'DECIDING' });
-    const { onApplicationSelect } = renderList(application);
-
-    fireEvent.click(screen.getByRole('button', { name: 'View Details' }));
-
-    expect(onApplicationSelect).toHaveBeenCalledWith(application);
-  });
-
-  it('invokes onApplicationSelect when View Details is clicked on a resolved application', () => {
+  it('opens a resolved application with View Details', () => {
     const application = buildApplication({ stage: 'RESOLVED' });
     const { onApplicationSelect } = renderList(application);
 

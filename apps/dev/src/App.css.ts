@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const page = style({
@@ -212,6 +212,13 @@ export const form = style({
   gap: vars.spacing['3'],
 });
 
+// A select's trigger sizes itself to its longest label; keep it inside the card and let the
+// label truncate (the short id comes first, so it stays visible).
+globalStyle(`${form} button[role='combobox']`, {
+  maxWidth: '100%',
+  minWidth: 0,
+});
+
 export const options = style({
   display: 'flex',
   flexDirection: 'column',
@@ -219,11 +226,50 @@ export const options = style({
 });
 
 export const optionsSummary = style({
+  display: 'flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
   cursor: 'pointer',
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.medium,
   color: vars.text.link,
   marginBottom: vars.spacing['2'],
+});
+
+// Small buttons are 32px high; give them a 44px target on touch screens.
+// `&&` outranks the shared Button's own min-height regardless of CSS order.
+export const touchButton = style({
+  selectors: {
+    '&&': {
+      '@media': {
+        '(pointer: coarse)': { minHeight: vars.size.touchTarget },
+      },
+    },
+  },
+});
+
+// A label that is too long for the card wraps instead of pushing the page sideways.
+export const wrapLabel = style({
+  selectors: {
+    '&&': {
+      whiteSpace: 'normal',
+      height: 'auto',
+      textAlign: 'center',
+    },
+  },
+});
+
+// Shortcut to the created-logins panel, which sits after every recipe below `lg`.
+export const jumpLink = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
+  fontSize: vars.typography.size.sm,
+  fontWeight: vars.typography.weight.medium,
+  color: vars.text.link,
+  '@media': {
+    [media.up('lg')]: { display: 'none' },
+  },
 });
 
 export const actions = style({
@@ -239,7 +285,7 @@ export const logins = style({
   margin: 0,
   padding: 0,
   display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fill, minmax(18rem, 1fr))',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(min(18rem, 100%), 1fr))',
   gap: vars.spacing['3'],
 });
 
