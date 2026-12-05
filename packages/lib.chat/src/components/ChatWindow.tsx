@@ -21,6 +21,11 @@ type ChatWindowProps = {
   headerActions?: ReactNode;
 };
 
+const isTouchInput = (): boolean =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(pointer: coarse)').matches;
+
 export function ChatWindow({ onBack, headerActions }: ChatWindowProps) {
   const {
     activeConversation,
@@ -40,13 +45,18 @@ export function ChatWindow({ onBack, headerActions }: ChatWindowProps) {
   const [messageText, setMessageText] = useState('');
   const [isSending, setIsSending] = useState(false);
 
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const [autoScroll, setAutoScroll] = useState(true);
 
   useEffect(() => {
-    if (autoScroll && messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: getScrollBehavior() });
+    const container = messagesContainerRef.current;
+    if (!autoScroll || !container) {
+      return;
+    }
+    // Scroll the list itself: scrollIntoView would also scroll the page behind it.
+    container.scrollTo?.({ top: container.scrollHeight, behavior: getScrollBehavior() });
+    if (!container.scrollTo) {
+      container.scrollTop = container.scrollHeight;
     }
   }, [messages, activeConversation, autoScroll]);
 
@@ -114,7 +124,9 @@ export function ChatWindow({ onBack, headerActions }: ChatWindowProps) {
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    // On a touch keyboard Return is the only way to start a new line, so only
+    // keyboard-and-mouse setups send on Enter; touch users use the Send button.
+    if (e.key === 'Enter' && !e.shiftKey && !isTouchInput()) {
       e.preventDefault();
       handleSendMessage();
     }
@@ -218,7 +230,6 @@ export function ChatWindow({ onBack, headerActions }: ChatWindowProps) {
               onScroll={handleScroll}
             >
               <MessageList messages={messages} onToggleReaction={toggleReaction} />
-              <div ref={messagesEndRef} />
               {typingUsers.length > 0 && (
                 <div className={styles.typingContainerWrap}>
                   {typingUsers.map((userName) => (
