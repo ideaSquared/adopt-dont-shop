@@ -70,13 +70,13 @@ const Dashboard: React.FC = () => {
         />
         <Card>
           <div className={styles.errorCard}>
-            <Alert variant="error">Unable to load dashboard data: {error}</Alert>
+            <Alert variant="error">We couldn't load your dashboard.</Alert>
             <Text className={styles.errorHint}>
-              This usually indicates an authentication issue. Please try logging in again.
+              Check your connection and try again. If it keeps happening, sign in again.
             </Text>
             <div className={styles.errorActions}>
               <Button variant="primary" onClick={() => window.location.reload()}>
-                Refresh Page
+                Try again
               </Button>
               <Button
                 variant="outline"
@@ -93,7 +93,7 @@ const Dashboard: React.FC = () => {
                   window.location.reload();
                 }}
               >
-                Clear Auth & Restart
+                Sign in again
               </Button>
             </div>
           </div>
