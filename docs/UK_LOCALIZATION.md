@@ -97,8 +97,8 @@ States, Canada, Australia, Other.
 
 ## Form examples
 
-Use `FormField` + `Input` from `@adopt-dont-shop/lib.components` (raw `<input>` and the deprecated
-`TextInput` are counted as debt by `pnpm check:forms`). The live examples are
+Use `FormField` + `Input` from `@adopt-dont-shop/lib.components` (raw `<input>` is counted as debt by
+`pnpm check:forms`). The live examples are
 `apps/rescue/src/components/rescue/RescueProfileForm.tsx` and `AdoptionPolicyForm.tsx`.
 
 Postcode (auto-uppercase):
@@ -172,8 +172,7 @@ if (!validatePhoneNumber(phone)) setError('Please enter a valid UK phone number'
    `type-check` passes with the `RescueAddress` fields.
 3. Use `formatCurrency` for money and `formatPhoneNumber` for phone display. **Done when:** no raw
    `£`/number concatenation remains.
-4. Update placeholders to the UK examples above and switch `FormField` + `Input` (drop any
-   `TextInput`). **Done when:** `pnpm check:forms` does not regress.
+4. Update placeholders to the UK examples above and switch to `FormField` + `Input`. **Done when:** `pnpm check:forms` does not regress.
 5. Apply UK spelling (organisation, enquiries). **Done when:** the copy review passes.
 
 ## Test data

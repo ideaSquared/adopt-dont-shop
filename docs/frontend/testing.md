@@ -72,7 +72,7 @@ Two more ratchets gate frontend code:
 - `pnpm check:stories` (`scripts/check-storybook-coverage.mjs`) — every `lib.components/src/components/ui/`
   component needs a `*.stories.tsx`; the floor only rises. `pnpm ratchet:stories-coverage` bumps it.
 - `pnpm check:forms` (`scripts/check-form-primitives.mjs`) — counts raw `<input>/<select>/<textarea>`
-  and the deprecated `<TextInput>` as debt against `form-primitives-threshold.json`; new code must not
+  as debt against `form-primitives-threshold.json`; new code must not
   raise the count. Use `FormField` + `Input` instead.
 
 ## Related

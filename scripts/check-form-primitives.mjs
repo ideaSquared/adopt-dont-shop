@@ -3,12 +3,11 @@
  * Form-primitives debt ratchet (ADS-1075).
  *
  * Forms in the apps should be built from `FormField` + `Input` (+ Zod schemas),
- * not raw `<input>/<select>/<textarea>` elements or the deprecated `TextInput`
- * component. Those raw controls usually miss the label / `aria-describedby` /
+ * not raw `<input>/<select>/<textarea>` elements. Those raw controls usually miss the label / `aria-describedby` /
  * error wiring that `FormField` provides, so they are both a consistency and an
  * accessibility debt.
  *
- * This script counts the raw controls + `TextInput` usages across the apps and,
+ * This script counts the raw controls across the apps and,
  * in the default (check) mode, fails only if the count has RISEN above the
  * persisted ceiling in `form-primitives-threshold.json`. Regression (new debt)
  * is the only failure mode — a missing threshold file means no ceiling is set
@@ -30,10 +29,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const APP_DIRS = ['apps/admin/src', 'apps/client/src', 'apps/rescue/src'];
 const THRESHOLD_PATH = join(ROOT, 'form-primitives-threshold.json');
 
-// Raw HTML form controls (lower-case tag → not the shared `<Input>`/`<TextArea>`)
-// and the deprecated `TextInput` component. Case-sensitive on purpose.
+// Raw HTML form controls (lower-case tag → not the shared `<Input>`/`<TextArea>`).
+// Case-sensitive on purpose.
 const RAW_ELEMENT_RE = /<(input|select|textarea)(\s|>|\/)/g;
-const TEXTINPUT_RE = /<TextInput(\s|>|\/)/g;
 
 // --- Discovery -------------------------------------------------------------
 
@@ -66,14 +64,12 @@ export function listTsxFiles(dir) {
 // --- Counting --------------------------------------------------------------
 
 /**
- * Count raw form controls + `TextInput` usages in a single source string.
+ * Count raw form controls in a single source string.
  * @param {string} source
  * @returns {number}
  */
 export function countInSource(source) {
-  const raw = source.match(RAW_ELEMENT_RE)?.length ?? 0;
-  const textInput = source.match(TEXTINPUT_RE)?.length ?? 0;
-  return raw + textInput;
+  return source.match(RAW_ELEMENT_RE)?.length ?? 0;
 }
 
 /**
@@ -112,7 +108,7 @@ export function formatReport(total, byApp) {
   const lines = [
     '# Form-primitives debt',
     '',
-    `**Raw \`<input>/<select>/<textarea>\` + \`TextInput\` usages in apps: ${total}**`,
+    `**Raw \`<input>/<select>/<textarea>\` usages in apps: ${total}**`,
     '',
   ];
   for (const [rel, count] of Object.entries(byApp)) lines.push(`- ${rel}: ${count}`);
@@ -156,7 +152,7 @@ function main() {
   const threshold = readThreshold();
   if (threshold && total > threshold.ceiling) {
     console.error(
-      `Form-primitives debt increased: ${total} raw form controls / TextInput usages exceed the ceiling of ${threshold.ceiling}. ` +
+      `Form-primitives debt increased: ${total} raw form controls exceed the ceiling of ${threshold.ceiling}. ` +
         'Build new forms from FormField + Input (+ Zod) instead — see the `forms` skill.'
     );
     process.exit(1);

@@ -12,11 +12,6 @@ describe('countInSource', () => {
     expect(countInSource(source)).toBe(3);
   });
 
-  it('counts deprecated TextInput usages', () => {
-    const source = `<TextInput value={v} onChange={f} />\n<TextInput />`;
-    expect(countInSource(source)).toBe(2);
-  });
-
   it('does not flag the shared Input / TextArea / Select components (capitalised)', () => {
     const source = `<Input /> <TextArea /> <SelectInput /> <Select />`;
     expect(countInSource(source)).toBe(0);

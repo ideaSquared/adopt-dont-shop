@@ -93,7 +93,7 @@
   "check:stories": "Report Storybook stories coverage for packages/lib.components/src/components/ui/.",
   "check:readmes": "Guard: fail if a workspace README is missing a section from docs/templates/README.{app,service,lib}.md.",
   "check:no-only": "Guard: fail if a committed test file uses a focused test (.only / fdescribe / fit); warns (add --strict to fail) on .skip/.todo/.skipIf/.fixme.",
-  "check:forms": "Ratchet: fail if the apps add raw <input>/<select>/<textarea> or TextInput beyond the persisted ceiling (prefer FormField + Input).",
+  "check:forms": "Ratchet: fail if the apps add raw <input>/<select>/<textarea> beyond the persisted ceiling (prefer FormField + Input).",
   "check:tokens": "Ratchet: fail if any category of hard-coded style value (colour, font, spacing, radius, z-index) in the apps' .css.ts files exceeds its persisted ceiling (prefer vars.* tokens).",
   "check:mobile-css": "Ratchet: fail if `100vh` or literal (max|min)-width media queries in .css.ts files exceed their persisted ceilings in mobile-css-threshold.json (prefer 100dvh and media.up/down).",
   "check:bundle-size": "Guard: fail if any app's built dist/ (.js + .css, excluding sourcemaps) exceeds its persisted budget in scripts/check-bundle-size.mjs. Run `pnpm build:apps` first.",

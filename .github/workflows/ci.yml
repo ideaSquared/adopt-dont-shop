@@ -275,8 +275,8 @@ jobs:
         run: pnpm check:stories
 
       # ADS-1075: ratchet the form-primitives debt — fail if the apps add new
-      # raw <input>/<select>/<textarea> or deprecated TextInput usages beyond
-      # the persisted ceiling. Forms should use FormField + Input (+ Zod).
+      # raw <input>/<select>/<textarea> usages beyond the persisted
+      # ceiling. Forms should use FormField + Input (+ Zod).
       - name: Verify apps do not add raw form controls
         if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
         run: node scripts/check-form-primitives.mjs
