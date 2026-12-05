@@ -2,14 +2,14 @@ import { Badge, Button, toast } from '@adopt-dont-shop/lib.components';
 
 import { useSignIn } from '../hooks/useSignIn';
 import * as styles from '../App.css';
+import { copyText } from '../utils/copy-text';
 import { formatLogins } from '../utils/format-logins';
 import { APP_LABEL, appUrl, humanise, isHostedSimulator, stagingLoginUrl } from '../utils/labels';
 import type { AppName, Login } from '../utils/logins';
 import { LatestEmail } from './LatestEmail';
 
 const copy = (text: string, what: string) => {
-  navigator.clipboard
-    .writeText(text)
+  copyText(text)
     .then(() => toast.success(`${what} copied`))
     .catch(() => toast.error(`Could not copy the ${what.toLowerCase()}`));
 };
@@ -52,7 +52,12 @@ export const LoginList = ({ logins, canReadEmail }: LoginListProps) => {
     <>
       {logins.length > 1 && (
         <div className={styles.actions}>
-          <Button variant='outline' size='sm' onClick={() => copy(formatLogins(logins), 'Logins')}>
+          <Button
+            variant='outline'
+            size='sm'
+            className={styles.touchButton}
+            onClick={() => copy(formatLogins(logins), 'Logins')}
+          >
             Copy all logins
           </Button>
         </div>
@@ -72,22 +77,36 @@ export const LoginList = ({ logins, canReadEmail }: LoginListProps) => {
             </dl>
             <div className={styles.actions}>
               {login.app !== null && hosted && (
-                <Button onClick={() => login.app !== null && handleOpenSignIn(login, login.app)}>
+                <Button
+                  className={styles.wrapLabel}
+                  onClick={() => login.app !== null && handleOpenSignIn(login, login.app)}
+                >
                   Copy password and open {APP_LABEL[login.app]}
                 </Button>
               )}
               {login.app !== null && !hosted && (
                 <Button
+                  className={styles.wrapLabel}
                   isLoading={signIn.isPending && signIn.variables?.email === login.email}
                   onClick={() => login.app !== null && handleSignIn(login, login.app)}
                 >
                   Sign in to {APP_LABEL[login.app]}
                 </Button>
               )}
-              <Button variant='outline' size='sm' onClick={() => copy(login.email, 'Email')}>
+              <Button
+                variant='outline'
+                size='sm'
+                className={styles.touchButton}
+                onClick={() => copy(login.email, 'Email')}
+              >
                 Copy email
               </Button>
-              <Button variant='outline' size='sm' onClick={() => copy(login.password, 'Password')}>
+              <Button
+                variant='outline'
+                size='sm'
+                className={styles.touchButton}
+                onClick={() => copy(login.password, 'Password')}
+              >
                 Copy password
               </Button>
               {canReadEmail && <LatestEmail email={login.email} />}
