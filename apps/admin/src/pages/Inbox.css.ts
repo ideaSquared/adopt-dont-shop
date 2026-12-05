@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 // Severity indicators
 export const severityDot = style({
@@ -38,6 +38,12 @@ export const itemSummary = style({
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   maxWidth: '350px',
+  '@media': {
+    [media.down('sm')]: {
+      maxWidth: 'none',
+      whiteSpace: 'normal',
+    },
+  },
 });
 
 export const itemMeta = style({
