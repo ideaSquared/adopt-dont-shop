@@ -13,6 +13,7 @@ export const header = style({
 });
 
 export const backLink = style({
+  '@media': { '(hover: hover)': { selectors: { '&:hover': { color: vars.text.primary } } } },
   display: 'inline-flex',
   alignItems: 'center',
   minHeight: vars.size.touchTarget,
@@ -23,7 +24,6 @@ export const backLink = style({
   fontWeight: vars.typography.weight.medium,
   marginBottom: vars.spacing['5'],
   selectors: {
-    '&:hover': { color: vars.text.primary },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
       outlineOffset: vars.border.focusOffset,
@@ -60,7 +60,11 @@ globalStyle(`${articleContent} a`, {
 });
 
 globalStyle(`${articleContent} a:hover`, {
-  color: vars.text.linkHover,
+  '@media': {
+    '(hover: hover)': {
+      color: vars.text.linkHover,
+    },
+  },
 });
 
 globalStyle(`${articleContent} img`, {

@@ -278,15 +278,17 @@ export const topBadge = recipe({
         fontWeight: vars.typography.weight.bold,
         fontSize: vars.typography.size.xs,
         transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
-        ':hover': {
-          transform: 'translateY(-1px)',
-          boxShadow: vars.shadows.xl,
-        },
         ':focus-visible': {
           outline: `${vars.border.width.base} solid ${vars.onMedia.text}`,
           outlineOffset: vars.border.focusOffset,
         },
         '@media': {
+          '(hover: hover)': {
+            ':hover': {
+              transform: 'translateY(-1px)',
+              boxShadow: vars.shadows.xl,
+            },
+          },
           '(prefers-reduced-motion: reduce)': { transition: 'none' },
         },
       },
@@ -387,11 +389,13 @@ export const infoButton = style({
   pointerEvents: 'auto',
   zIndex: CARD_LAYER.chrome,
   transition: `background-color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
-  ':hover': {
-    background: vars.onMedia.surface,
-    transform: 'translateY(-2px)',
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.onMedia.surface,
+        transform: 'translateY(-2px)',
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
@@ -451,11 +455,13 @@ export const promptButton = style({
   cursor: 'pointer',
   transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
   boxShadow: vars.shadows.lg,
-  ':hover': {
-    transform: 'translateY(-2px)',
-    boxShadow: vars.shadows.xl,
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        transform: 'translateY(-2px)',
+        boxShadow: vars.shadows.xl,
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });

@@ -602,17 +602,22 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     isOpen,
     title,
     children,
+    footer,
+    fullScreenOnPhones,
   }: {
     isOpen: boolean;
     title?: string;
     children: React.ReactNode;
+    footer?: React.ReactNode;
+    fullScreenOnPhones?: boolean;
   }) =>
     isOpen
       ? React.createElement(
           'div',
-          { role: 'dialog' },
+          { role: 'dialog', 'data-full-screen-on-phones': fullScreenOnPhones ? 'true' : undefined },
           title ? React.createElement('h2', null, title) : null,
-          children
+          children,
+          footer ? React.createElement('div', { 'data-testid': 'modal-footer' }, footer) : null
         )
       : null,
   // Shared Tabs: tablist of tab buttons plus the active tabpanel.

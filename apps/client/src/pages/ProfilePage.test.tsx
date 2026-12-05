@@ -126,6 +126,28 @@ describe('ProfilePage settings', () => {
   });
 });
 
+describe('ProfilePage profile tab', () => {
+  it('offers Edit Profile above the details, so it needs no scrolling on a phone', () => {
+    renderProfilePage();
+
+    const editButton = screen.getByRole('button', { name: /^edit profile$/i });
+    const firstDetail = screen.getByText('Name');
+
+    expect(
+      editButton.compareDocumentPosition(firstDetail) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('opens the edit form from that button', async () => {
+    const user = userEvent.setup();
+    renderProfilePage();
+
+    await user.click(screen.getByRole('button', { name: /^edit profile$/i }));
+
+    expect(screen.getByRole('button', { name: /save changes/i })).toBeInTheDocument();
+  });
+});
+
 describe('ProfilePage settings save', () => {
   beforeEach(() => {
     updateProfileMock.mockReset();

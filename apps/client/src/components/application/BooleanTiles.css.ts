@@ -39,34 +39,34 @@ export const tile = style({
 
 export const tileVariants = styleVariants({
   yesSelected: {
+    '@media': { '(hover: hover)': { ':hover': { background: vars.colors.successBgSubtle } } },
     background: vars.colors.successBgSubtle,
     borderColor: vars.colors.success,
-    ':hover': { background: vars.colors.successBgSubtle },
   },
   noSelected: {
+    '@media': { '(hover: hover)': { ':hover': { background: vars.background.muted } } },
     background: vars.background.muted,
     borderColor: vars.text.muted,
-    ':hover': { background: vars.background.muted },
   },
   yesUnselected: {
+    '@media': { '(hover: hover)': { ':hover': { background: vars.colors.successBgSubtle } } },
     background: vars.background.body,
     borderColor: vars.border.color.default,
-    ':hover': { background: vars.colors.successBgSubtle },
   },
   noUnselected: {
+    '@media': { '(hover: hover)': { ':hover': { background: vars.background.muted } } },
     background: vars.background.body,
     borderColor: vars.border.color.default,
-    ':hover': { background: vars.background.muted },
   },
   yesError: {
+    '@media': { '(hover: hover)': { ':hover': { background: vars.colors.successBgSubtle } } },
     background: vars.background.body,
     borderColor: vars.colors.danger,
-    ':hover': { background: vars.colors.successBgSubtle },
   },
   noError: {
+    '@media': { '(hover: hover)': { ':hover': { background: vars.background.muted } } },
     background: vars.background.body,
     borderColor: vars.colors.danger,
-    ':hover': { background: vars.background.muted },
   },
 });
 

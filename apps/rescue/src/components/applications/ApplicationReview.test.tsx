@@ -154,9 +154,30 @@ vi.mock('../../hooks/useStaff', () => ({
   useStaff: () => ({ staff: [], loading: false, error: null }),
 }));
 
-vi.mock('./StageTransitionModal', () => ({
-  default: () => null,
-}));
+vi.mock('./StageTransitionPanel.css', () => {
+  const out: Record<string, unknown> = {};
+  for (const name of [
+    'subtitle',
+    'stageDisplay',
+    'stageBox',
+    'arrow',
+    'formField',
+    'label',
+    'actionList',
+    'actionLabel',
+    'actionDescription',
+    'buttonGroup',
+    'noActionsMessage',
+    'panel',
+    'title',
+  ]) {
+    out[name] = name;
+  }
+  out.actionOption = Object.assign((..._args: unknown[]) => 'actionOption', {
+    toString: () => 'actionOption',
+  });
+  return out;
+});
 
 // Every permission granted unless a test narrows it.
 const mockedUseHasPermission = vi.fn();
@@ -275,6 +296,7 @@ beforeEach(() => {
 
 type RenderProps = {
   onStatusUpdate?: ReturnType<typeof vi.fn>;
+  onStageTransition?: ReturnType<typeof vi.fn>;
 };
 
 const renderReview = (props: RenderProps = {}) => {
@@ -298,7 +320,7 @@ const renderReview = (props: RenderProps = {}) => {
         error={null}
         onClose={vi.fn()}
         onStatusUpdate={onStatusUpdate}
-        onStageTransition={vi.fn().mockResolvedValue(undefined)}
+        onStageTransition={props.onStageTransition ?? vi.fn().mockResolvedValue(undefined)}
         onReferenceUpdate={vi.fn()}
         onScheduleVisit={vi.fn()}
         onUpdateVisit={vi.fn()}
@@ -828,6 +850,44 @@ describe('ApplicationReview - Move stage', () => {
     renderReview();
     expect(screen.queryByRole('button', { name: 'Move stage' })).toBeNull();
   });
+
+  it('shows the stage choices inside the review instead of opening a second dialog', () => {
+    renderReview();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move stage' }));
+
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /start review/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
+  });
+
+  it('moves the application with the chosen stage action and notes', async () => {
+    const onStageTransition = vi.fn().mockResolvedValue(undefined);
+    renderReview({ onStageTransition });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move stage' }));
+    fireEvent.click(screen.getByRole('button', { name: /start review/i }));
+    fireEvent.change(screen.getByLabelText('Notes (optional)'), {
+      target: { value: 'Looks good' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() =>
+      expect(onStageTransition).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'START_REVIEW' }),
+        'Looks good'
+      )
+    );
+  });
+
+  it('hides the stage panel again after Cancel', () => {
+    renderReview();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move stage' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull();
+  });
 });
 
 describe('ApplicationReview - on a phone', () => {
@@ -879,6 +939,17 @@ describe('ApplicationReview - on a phone', () => {
     renderReview();
 
     fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
+
+    expect(scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('brings the stage panel into view when it is opened from the pinned button', () => {
+    pretendToBeAPhone();
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderReview();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move stage' }));
 
     expect(scrollIntoView).toHaveBeenCalled();
   });

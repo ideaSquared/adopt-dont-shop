@@ -35,19 +35,19 @@ export const tile = style({
 
 export const tileVariants = styleVariants({
   selected: {
+    '@media': { '(hover: hover)': { ':hover': { background: vars.colors.primaryBgSubtle } } },
     background: vars.colors.primaryBgSubtle,
     borderColor: vars.colors.primary,
-    ':hover': { background: vars.colors.primaryBgSubtle },
   },
   unselected: {
+    '@media': { '(hover: hover)': { ':hover': { background: vars.colors.primaryBgSubtle } } },
     background: vars.background.body,
     borderColor: vars.border.color.default,
-    ':hover': { background: vars.colors.primaryBgSubtle },
   },
   error: {
+    '@media': { '(hover: hover)': { ':hover': { background: vars.colors.primaryBgSubtle } } },
     background: vars.background.body,
     borderColor: vars.colors.danger,
-    ':hover': { background: vars.colors.primaryBgSubtle },
   },
 });
 

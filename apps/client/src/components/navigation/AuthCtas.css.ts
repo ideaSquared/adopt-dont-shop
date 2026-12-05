@@ -15,14 +15,16 @@ export const ghostLink = style({
   fontWeight: vars.typography.weight.medium,
   fontSize: vars.typography.size.sm,
   transition: `background ${vars.transitions.fast}`,
-  ':hover': {
-    background: vars.onMedia.surfaceSubtle,
-  },
   ':focus-visible': {
     outline: `${vars.border.width.base} solid ${vars.onMedia.textMuted}`,
     outlineOffset: vars.border.focusOffset,
   },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.onMedia.surfaceSubtle,
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
@@ -36,15 +38,17 @@ export const solidLink = style({
   fontWeight: vars.typography.weight.semibold,
   fontSize: vars.typography.size.sm,
   transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
-  ':hover': {
-    transform: 'translateY(-1px)',
-    boxShadow: vars.shadows.base,
-  },
   ':focus-visible': {
     outline: `${vars.border.width.base} solid ${vars.onMedia.textMuted}`,
     outlineOffset: vars.border.focusOffset,
   },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        transform: 'translateY(-1px)',
+        boxShadow: vars.shadows.base,
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });

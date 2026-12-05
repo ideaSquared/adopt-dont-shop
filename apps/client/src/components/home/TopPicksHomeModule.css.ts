@@ -20,15 +20,19 @@ globalStyle(`${header} h2`, {
 });
 
 export const seeAll = style({
+  '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          textDecoration: 'underline',
+        },
+      },
+    },
+  },
   fontSize: vars.typography.size.sm,
   color: vars.colors.primary,
   textDecoration: 'none',
   fontWeight: vars.typography.weight.semibold,
-  selectors: {
-    '&:hover': {
-      textDecoration: 'underline',
-    },
-  },
 });
 
 export const grid = style({
@@ -44,13 +48,17 @@ export const card = style({
   cursor: 'pointer',
   transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
   '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          transform: 'translateY(-2px)',
+          boxShadow: vars.shadows.lg,
+        },
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
   selectors: {
-    '&:hover': {
-      transform: 'translateY(-2px)',
-      boxShadow: vars.shadows.lg,
-    },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.colors.primary}`,
       outlineOffset: vars.border.focusOffset,

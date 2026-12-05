@@ -1,6 +1,7 @@
 import * as Tooltip from '@radix-ui/react-tooltip';
 import React from 'react';
 
+import { useTapTooltip } from '../Tooltip/useTapTooltip';
 import * as styles from './DateTime.css';
 
 interface DateTimeProps {
@@ -15,6 +16,8 @@ const DateTime: React.FC<DateTimeProps> = ({
   localeOption = 'en-GB',
   showTooltip = false,
 }) => {
+  const { open, onOpenChange, triggerProps } = useTapTooltip();
+
   if (!timestamp) {
     return;
   }
@@ -69,8 +72,8 @@ const DateTime: React.FC<DateTimeProps> = ({
 
   return (
     <Tooltip.Provider>
-      <Tooltip.Root>
-        <Tooltip.Trigger asChild>
+      <Tooltip.Root open={open} onOpenChange={onOpenChange}>
+        <Tooltip.Trigger asChild {...triggerProps}>
           <time className={styles.clickableTime} dateTime={dateTimeString}>
             {showTooltip && (
               <span role='img' aria-label='clock'>

@@ -102,10 +102,6 @@ export const sectionGap = style({
   marginBottom: vars.spacing['4'],
 });
 
-export const sectionTopGap = style({
-  marginTop: vars.spacing['5'],
-});
-
 export const smallTopGap = style({
   marginTop: vars.spacing['2'],
 });
