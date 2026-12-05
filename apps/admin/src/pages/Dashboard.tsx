@@ -43,7 +43,7 @@ type AttentionReport = { reportId: string; title: string };
 type AttentionTicket = { ticketId: string; subject: string; updatedAt: Date | string };
 
 const Dashboard: React.FC = () => {
-  const { data, isLoading, isError, error } = usePlatformMetrics();
+  const { data, isLoading, isError, error, refetch } = usePlatformMetrics();
 
   // Attention panel data sources — each uses the existing list endpoints
   // with sort+limit query params (no dedicated top-N endpoints yet).
@@ -136,7 +136,8 @@ const Dashboard: React.FC = () => {
         <ErrorState
           size='sm'
           title='Failed to load dashboard metrics'
-          message={error instanceof Error ? error.message : 'Unknown error'}
+          message={`${error instanceof Error ? error.message : 'Unknown error'}. Check your connection, then try again.`}
+          onRetry={() => void refetch()}
         />
       )}
 

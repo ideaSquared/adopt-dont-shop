@@ -241,6 +241,22 @@ describe('Content Moderation page', () => {
         screen.getByText(/error loading reports.*failed to load reports/i)
       ).toBeInTheDocument();
     });
+
+    it('offers a retry that reloads the reports', async () => {
+      const refetch = vi.fn();
+      mockUseReports.mockReturnValue({
+        data: undefined,
+        isLoading: false,
+        error: new Error('Failed to load reports'),
+        refetch,
+      });
+
+      renderWithProviders(<Moderation />);
+      await userEvent.click(screen.getByRole('button', { name: /try again/i }));
+
+      expect(refetch).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/check your connection/i)).toBeInTheDocument();
+    });
   });
 
   describe('displaying reports', () => {
