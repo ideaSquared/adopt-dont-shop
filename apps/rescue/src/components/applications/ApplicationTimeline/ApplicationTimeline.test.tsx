@@ -84,6 +84,26 @@ describe('ApplicationTimeline — display', () => {
     expect(screen.getByText(/Staff Member/)).toBeInTheDocument();
   });
 
+  it('lists extra event details as readable lines instead of raw JSON', () => {
+    render(
+      <ApplicationTimeline
+        {...defaultProps}
+        timeline={[
+          {
+            ...sampleEvent,
+            data: { scheduledAt: '2026-06-01T10:00:00Z', assignedStaff: 'Jane Smith' },
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByText('Scheduled at:')).toBeInTheDocument();
+    expect(screen.getByText('2026-06-01T10:00:00Z')).toBeInTheDocument();
+    expect(screen.getByText('Assigned staff:')).toBeInTheDocument();
+    expect(screen.getByText('Jane Smith')).toBeInTheDocument();
+    expect(screen.queryByText(/"scheduledAt"/)).not.toBeInTheDocument();
+  });
+
   it('shows a timeline error when timelineError is set', () => {
     render(<ApplicationTimeline {...defaultProps} timeline={[]} timelineError="DB unreachable" />);
     expect(screen.getByRole('alert')).toHaveTextContent(/failed to load timeline events/i);
