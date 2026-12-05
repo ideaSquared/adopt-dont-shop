@@ -127,6 +127,7 @@ describe('BroadcastNotifications page', () => {
       expect(mockPreviewBroadcast).toHaveBeenCalledWith('all');
     });
     expect(await screen.findByText(/123 users/)).toBeInTheDocument();
+    expect(screen.getByText(/via In-app\./)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /send broadcast/i }));
 
