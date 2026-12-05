@@ -762,3 +762,63 @@ describe('PetFormModal discard guard', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('PetFormModal — collapsible sections on phones', () => {
+  const toggleFor = (name: string) => screen.getByRole('button', { name });
+
+  it('starts with only the Basics section open', () => {
+    renderWithProviders(<PetFormModal isOpen={true} onClose={() => {}} onSubmit={vi.fn()} />);
+
+    expect(toggleFor('Basics')).toHaveAttribute('aria-expanded', 'true');
+    for (const name of ['Adoption', 'Descriptions', 'Photos', 'Behaviour and health']) {
+      expect(toggleFor(name)).toHaveAttribute('aria-expanded', 'false');
+    }
+  });
+
+  it('opens and closes a section when its heading is tapped', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<PetFormModal isOpen={true} onClose={() => {}} onSubmit={vi.fn()} />);
+
+    await user.click(toggleFor('Photos'));
+    expect(toggleFor('Photos')).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(toggleFor('Photos'));
+    expect(toggleFor('Photos')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('opens the section that holds a field with an error when saving fails', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((_data: SubmitArg) => Promise.resolve());
+    const { container } = renderWithProviders(
+      <PetFormModal isOpen={true} onClose={() => {}} onSubmit={onSubmit} />
+    );
+    await user.type(screen.getByLabelText(/pet name/i), 'Rex');
+    // The number input drops letters, so set a sub-pence value directly.
+    fireEvent.change(screen.getByLabelText(/adoption fee/i), { target: { value: '150.123' } });
+    expect(toggleFor('Adoption')).toHaveAttribute('aria-expanded', 'false');
+
+    const form = container.querySelector('form');
+    if (!form) {
+      throw new Error('form not found');
+    }
+    fireEvent.submit(form);
+
+    expect(await screen.findByText(/non-negative number/i)).toBeInTheDocument();
+    expect(toggleFor('Adoption')).toHaveAttribute('aria-expanded', 'true');
+    expect(toggleFor('Photos')).toHaveAttribute('aria-expanded', 'false');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('still submits values typed into a collapsed section', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((_data: SubmitArg) => Promise.resolve());
+    renderWithProviders(<PetFormModal isOpen={true} onClose={() => {}} onSubmit={onSubmit} />);
+    await user.type(screen.getByLabelText(/pet name/i), 'Rex');
+    await user.type(screen.getByLabelText(/short description/i), 'A friendly dog.');
+
+    await user.click(screen.getByRole('button', { name: /add pet/i }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].shortDescription).toBe('A friendly dog.');
+  });
+});

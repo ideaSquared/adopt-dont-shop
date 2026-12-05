@@ -16,6 +16,7 @@ import { usePetBreeds } from '../../hooks/usePetBreeds';
 import { resolveFileUrl } from '@adopt-dont-shop/lib.utils';
 import PetApplicationCapacityPanel from './PetApplicationCapacityPanel';
 import { planLimitMessage } from '../plans/plan-catalogue';
+import PetFormSection from './PetFormSection';
 import * as styles from './PetFormModal.css';
 
 // ADS-574: image uploader configuration.
@@ -76,6 +77,26 @@ const TRI_STATE_FIELDS = [
   { field: 'goodWithDogs', label: 'Good with Dogs' },
   { field: 'goodWithCats', label: 'Good with Cats' },
 ] as const;
+
+type FormSectionId = 'basics' | 'adoption' | 'descriptions' | 'photos' | 'behaviour';
+
+// On phones every section but the first starts collapsed.
+const INITIAL_OPEN_SECTIONS: Record<FormSectionId, boolean> = {
+  basics: true,
+  adoption: false,
+  descriptions: false,
+  photos: false,
+  behaviour: false,
+};
+
+// Which section holds the field each validation error is shown next to, so a
+// failed save can open the sections the user needs to look at.
+const SECTION_OF_ERROR: Record<string, FormSectionId> = {
+  name: 'basics',
+  age: 'basics',
+  adoptionFee: 'adoption',
+  maxOpenApplications: 'adoption',
+};
 
 const triStateValue = (value: boolean | null | undefined): string =>
   value === null || value === undefined ? 'unknown' : String(value);
@@ -243,6 +264,10 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
   const [isDirty, setIsDirty] = useState(false);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [openSections, setOpenSections] =
+    useState<Record<FormSectionId, boolean>>(INITIAL_OPEN_SECTIONS);
+  const toggleSection = (id: FormSectionId) =>
+    setOpenSections(prev => ({ ...prev, [id]: !prev[id] }));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [imageError, setImageError] = useState<string | null>(null);
@@ -340,6 +365,7 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
       setMaxOpenApplicationsInput('');
     }
     setErrors({});
+    setOpenSections(INITIAL_OPEN_SECTIONS);
     setImageError(null);
   }, [pet, isOpen]);
 
@@ -392,6 +418,15 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
     }
 
     setErrors(newErrors);
+    const sectionsWithErrors = Object.keys(newErrors).flatMap(key =>
+      SECTION_OF_ERROR[key] ? [SECTION_OF_ERROR[key]] : []
+    );
+    if (sectionsWithErrors.length > 0) {
+      setOpenSections(prev => ({
+        ...prev,
+        ...Object.fromEntries(sectionsWithErrors.map(id => [id, true])),
+      }));
+    }
     return Object.keys(newErrors).length === 0;
   };
 
@@ -628,340 +663,371 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
 
         <form onSubmit={handleSubmit}>
           <div className={styles.formGrid}>
-            <FormField label="Pet Name" htmlFor="name" required error={errors.name}>
-              <Input
-                id="name"
-                type="text"
-                value={formData.name}
-                onChange={e => handleInputChange('name', e.target.value)}
-                placeholder="Enter pet's name"
-                aria-invalid={!!errors.name}
-              />
-            </FormField>
-
-            <FormField label="Pet Type" required htmlFor="type">
-              <SelectInput
-                data-testid="type"
-                options={PET_TYPE_OPTIONS}
-                value={formData.type}
-                onChange={next => handleTypeChange(selectedValue(next))}
-                fullWidth
-              />
-            </FormField>
-
-            <BreedField
-              id="breed"
-              label="Primary Breed"
-              emptyLabel="Not specified"
-              value={formData.breed}
-              breeds={breedsQuery.data}
-              isLoading={breedsQuery.isLoading}
-              isError={breedsQuery.isError}
-              onChange={value => handleInputChange('breed', value)}
-            />
-
-            <BreedField
-              id="secondaryBreed"
-              label="Secondary Breed"
-              emptyLabel="None"
-              value={formData.secondaryBreed || ''}
-              breeds={breedsQuery.data}
-              isLoading={breedsQuery.isLoading}
-              isError={breedsQuery.isError}
-              onChange={value => handleInputChange('secondaryBreed', value)}
-            />
-
-            <FormField label="Age (Years)" htmlFor="ageYears">
-              <Input
-                id="ageYears"
-                type="number"
-                min={0}
-                max={30}
-                value={formData.ageYears}
-                onChange={e => handleInputChange('ageYears', parseInt(e.target.value) || 0)}
-              />
-            </FormField>
-
-            <FormField label="Age (Months)" htmlFor="ageMonths" error={errors.age}>
-              <Input
-                id="ageMonths"
-                type="number"
-                min={0}
-                max={11}
-                value={formData.ageMonths}
-                onChange={e => handleInputChange('ageMonths', parseInt(e.target.value) || 0)}
-                aria-invalid={!!errors.age}
-              />
-            </FormField>
-
-            <FormField label="Age Group" htmlFor="ageGroup">
-              <SelectInput
-                data-testid="ageGroup"
-                options={AGE_GROUP_OPTIONS}
-                value={formData.ageGroup ?? 'adult'}
-                onChange={next => handleInputChange('ageGroup', selectedValue(next))}
-                fullWidth
-              />
-            </FormField>
-
-            <FormField label="Gender" required htmlFor="gender">
-              <SelectInput
-                data-testid="gender"
-                options={GENDER_OPTIONS}
-                value={formData.gender}
-                onChange={next => handleInputChange('gender', selectedValue(next))}
-                fullWidth
-              />
-            </FormField>
-
-            <FormField label="Size" required htmlFor="size">
-              <SelectInput
-                data-testid="size"
-                options={SIZE_OPTIONS}
-                value={formData.size}
-                onChange={next => handleInputChange('size', selectedValue(next))}
-                fullWidth
-              />
-            </FormField>
-
-            <FormField label="Colour" htmlFor="color" error={errors.color}>
-              <Input
-                id="color"
-                type="text"
-                value={formData.color}
-                onChange={e => handleInputChange('color', e.target.value)}
-                placeholder="Enter primary color"
-              />
-            </FormField>
-
-            <FormField label="Adoption Fee" htmlFor="adoptionFee" error={errors.adoptionFee}>
-              <div className={styles.currencyInputWrapper}>
-                <span className={styles.currencyAdornment} aria-hidden="true">
-                  £
-                </span>
-                <Input
-                  id="adoptionFee"
-                  type="number"
-                  min={0}
-                  step={0.01}
-                  inputMode="decimal"
-                  value={formData.adoptionFee || ''}
-                  onChange={e => handleInputChange('adoptionFee', e.target.value)}
-                  placeholder="150.00"
-                  aria-invalid={!!errors.adoptionFee}
-                />
-              </div>
-            </FormField>
-
-            <FormField
-              label="Max open applications (leave blank for no limit)"
-              htmlFor="maxOpenApplications"
-              error={errors.maxOpenApplications}
+            <PetFormSection
+              id="pet-section-basics"
+              title="Basics"
+              open={openSections.basics}
+              onToggle={() => toggleSection('basics')}
             >
-              <Input
-                id="maxOpenApplications"
-                type="number"
-                inputMode="numeric"
-                value={maxOpenApplicationsInput}
-                onChange={e => {
-                  setIsDirty(true);
-                  setMaxOpenApplicationsInput(e.target.value);
-                  if (errors.maxOpenApplications) {
-                    setErrors(prev => ({ ...prev, maxOpenApplications: '' }));
-                  }
-                }}
-                aria-invalid={!!errors.maxOpenApplications}
-              />
-            </FormField>
-
-            <div className={styles.formGroup({ fullWidth: true })}>
-              <FormField
-                label="Short Description"
-                htmlFor="shortDescription"
-                error={errors.shortDescription}
-              >
-                <TextArea
-                  id="shortDescription"
-                  value={formData.shortDescription || ''}
-                  onChange={e => handleInputChange('shortDescription', e.target.value)}
-                  placeholder="Brief description for listings (1-2 sentences)"
-                  rows={2}
+              <FormField label="Pet Name" htmlFor="name" required error={errors.name}>
+                <Input
+                  id="name"
+                  type="text"
+                  value={formData.name}
+                  onChange={e => handleInputChange('name', e.target.value)}
+                  placeholder="Enter pet's name"
+                  aria-invalid={!!errors.name}
                 />
               </FormField>
-            </div>
 
-            <div className={styles.formGroup({ fullWidth: true })}>
-              <FormField label="Long Description" htmlFor="longDescription">
-                <TextArea
-                  id="longDescription"
-                  value={formData.longDescription || ''}
-                  onChange={e => handleInputChange('longDescription', e.target.value)}
-                  placeholder="Detailed description of the pet's personality, history, and needs"
-                  rows={4}
-                />
-              </FormField>
-            </div>
-
-            <div className={styles.formGroup({ fullWidth: true })}>
-              <FileUpload
-                label="Add Pet Photos"
-                multiple
-                fullWidth
-                size="sm"
-                accept={ACCEPTED_IMAGE_TYPES}
-                disabled={remainingSlots === 0}
-                placeholder="Choose photos, or drop them here"
-                onFilesSelect={handleFilesSelected}
-                onError={handleUploadRejected}
-              />
-              <div className={styles.imageHelper}>
-                JPG, PNG, WebP or GIF, up to 10MB each. You can add {remainingSlots} more (up to{' '}
-                {MAX_IMAGES}). The first photo is the one adopters see first; use the buttons to
-                change the order.
-              </div>
-              {imageError && <div className="error">{imageError}</div>}
-
-              {images.length > 0 && (
-                <ul className={styles.imageList} aria-label="Attached pet photos">
-                  {images.map((img, index) => {
-                    const isPrimary = index === 0;
-                    // ADS-1343: same http(s)-only / same-origin guard as PetCard —
-                    // a stored image URL is untrusted until it clears this check.
-                    const previewSrc = resolveFileUrl(img.thumbnailUrl ?? img.url);
-                    return (
-                      <li
-                        key={img.localId}
-                        className={styles.imageItem}
-                        draggable={img.status === 'uploaded'}
-                        onDragStart={() => setDragIndex(index)}
-                        onDragOver={e => {
-                          if (dragIndex === null) {
-                            return;
-                          }
-                          e.preventDefault();
-                        }}
-                        onDrop={e => {
-                          if (dragIndex === null) {
-                            return;
-                          }
-                          e.preventDefault();
-                          reorderImages(dragIndex, index);
-                          setDragIndex(null);
-                        }}
-                        onDragEnd={() => setDragIndex(null)}
-                      >
-                        <div className={styles.imageThumbWrapper}>
-                          {previewSrc ? (
-                            <img
-                              className={styles.imageThumb}
-                              src={previewSrc}
-                              alt={img.filename}
-                            />
-                          ) : (
-                            <div className={styles.imageThumbPlaceholder} aria-hidden="true" />
-                          )}
-                          {isPrimary && <span className={styles.primaryBadge}>First</span>}
-                        </div>
-                        <div className={styles.imageMeta}>
-                          <span className={styles.imageFilename} title={img.filename}>
-                            {img.filename}
-                          </span>
-                          {img.status === 'uploading' && (
-                            <span className={styles.imageStatus}>Uploading...</span>
-                          )}
-                          {img.status === 'error' && (
-                            <span className={styles.imageStatusError}>
-                              {img.errorMessage ?? "This photo didn't upload."}
-                            </span>
-                          )}
-                        </div>
-                        <div className={styles.imageActions}>
-                          <button
-                            type="button"
-                            onClick={() => moveToPrimary(img.localId)}
-                            disabled={isPrimary || img.status !== 'uploaded'}
-                            aria-label={`Make first: ${img.filename}`}
-                          >
-                            Make first
-                          </button>
-                          {/* Keyboard-accessible reorder controls — the drag handlers
-                              above are mouse-only, so AT users need explicit buttons. */}
-                          <button
-                            type="button"
-                            onClick={() => reorderImages(index, index - 1)}
-                            disabled={index === 0 || img.status !== 'uploaded'}
-                            aria-label={`Move up: ${img.filename}`}
-                          >
-                            Move up
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => reorderImages(index, index + 1)}
-                            disabled={index === images.length - 1 || img.status !== 'uploaded'}
-                            aria-label={`Move down: ${img.filename}`}
-                          >
-                            Move down
-                          </button>
-                          {img.status === 'error' && img.file && (
-                            <button
-                              type="button"
-                              onClick={() => retryUpload(img.localId)}
-                              aria-label={`Try again: ${img.filename}`}
-                            >
-                              Try again
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => removeImage(img.localId)}
-                            aria-label={`Remove image: ${img.filename}`}
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-
-            <FormField label="Energy Level" htmlFor="energyLevel">
-              <SelectInput
-                data-testid="energyLevel"
-                options={ENERGY_LEVEL_OPTIONS}
-                value={formData.energyLevel ?? 'medium'}
-                onChange={next => handleInputChange('energyLevel', selectedValue(next))}
-                fullWidth
-              />
-            </FormField>
-
-            <div className={styles.checkboxRow}>
-              <CheckboxInput
-                id="specialNeeds"
-                label="Special Needs"
-                checked={formData.specialNeeds}
-                onChange={e => handleInputChange('specialNeeds', e.target.checked)}
-              />
-              <CheckboxInput
-                id="houseTrained"
-                label="House Trained"
-                checked={formData.houseTrained}
-                onChange={e => handleInputChange('houseTrained', e.target.checked)}
-              />
-            </div>
-
-            {TRI_STATE_FIELDS.map(({ field, label }) => (
-              <FormField key={field} label={label} htmlFor={field}>
+              <FormField label="Pet Type" required htmlFor="type">
                 <SelectInput
-                  data-testid={field}
-                  options={TRI_STATE_OPTIONS}
-                  value={triStateValue(formData[field])}
-                  onChange={next => handleInputChange(field, parseTriState(selectedValue(next)))}
+                  data-testid="type"
+                  options={PET_TYPE_OPTIONS}
+                  value={formData.type}
+                  onChange={next => handleTypeChange(selectedValue(next))}
                   fullWidth
                 />
               </FormField>
-            ))}
+
+              <BreedField
+                id="breed"
+                label="Primary Breed"
+                emptyLabel="Not specified"
+                value={formData.breed}
+                breeds={breedsQuery.data}
+                isLoading={breedsQuery.isLoading}
+                isError={breedsQuery.isError}
+                onChange={value => handleInputChange('breed', value)}
+              />
+
+              <BreedField
+                id="secondaryBreed"
+                label="Secondary Breed"
+                emptyLabel="None"
+                value={formData.secondaryBreed || ''}
+                breeds={breedsQuery.data}
+                isLoading={breedsQuery.isLoading}
+                isError={breedsQuery.isError}
+                onChange={value => handleInputChange('secondaryBreed', value)}
+              />
+
+              <FormField label="Age (Years)" htmlFor="ageYears">
+                <Input
+                  id="ageYears"
+                  type="number"
+                  min={0}
+                  max={30}
+                  value={formData.ageYears}
+                  onChange={e => handleInputChange('ageYears', parseInt(e.target.value) || 0)}
+                />
+              </FormField>
+
+              <FormField label="Age (Months)" htmlFor="ageMonths" error={errors.age}>
+                <Input
+                  id="ageMonths"
+                  type="number"
+                  min={0}
+                  max={11}
+                  value={formData.ageMonths}
+                  onChange={e => handleInputChange('ageMonths', parseInt(e.target.value) || 0)}
+                  aria-invalid={!!errors.age}
+                />
+              </FormField>
+
+              <FormField label="Age Group" htmlFor="ageGroup">
+                <SelectInput
+                  data-testid="ageGroup"
+                  options={AGE_GROUP_OPTIONS}
+                  value={formData.ageGroup ?? 'adult'}
+                  onChange={next => handleInputChange('ageGroup', selectedValue(next))}
+                  fullWidth
+                />
+              </FormField>
+
+              <FormField label="Gender" required htmlFor="gender">
+                <SelectInput
+                  data-testid="gender"
+                  options={GENDER_OPTIONS}
+                  value={formData.gender}
+                  onChange={next => handleInputChange('gender', selectedValue(next))}
+                  fullWidth
+                />
+              </FormField>
+
+              <FormField label="Size" required htmlFor="size">
+                <SelectInput
+                  data-testid="size"
+                  options={SIZE_OPTIONS}
+                  value={formData.size}
+                  onChange={next => handleInputChange('size', selectedValue(next))}
+                  fullWidth
+                />
+              </FormField>
+
+              <FormField label="Colour" htmlFor="color" error={errors.color}>
+                <Input
+                  id="color"
+                  type="text"
+                  value={formData.color}
+                  onChange={e => handleInputChange('color', e.target.value)}
+                  placeholder="Enter primary color"
+                />
+              </FormField>
+            </PetFormSection>
+            <PetFormSection
+              id="pet-section-adoption"
+              title="Adoption"
+              open={openSections.adoption}
+              onToggle={() => toggleSection('adoption')}
+            >
+              <FormField label="Adoption Fee" htmlFor="adoptionFee" error={errors.adoptionFee}>
+                <div className={styles.currencyInputWrapper}>
+                  <span className={styles.currencyAdornment} aria-hidden="true">
+                    £
+                  </span>
+                  <Input
+                    id="adoptionFee"
+                    type="number"
+                    min={0}
+                    step={0.01}
+                    inputMode="decimal"
+                    value={formData.adoptionFee || ''}
+                    onChange={e => handleInputChange('adoptionFee', e.target.value)}
+                    placeholder="150.00"
+                    aria-invalid={!!errors.adoptionFee}
+                  />
+                </div>
+              </FormField>
+
+              <FormField
+                label="Max open applications (leave blank for no limit)"
+                htmlFor="maxOpenApplications"
+                error={errors.maxOpenApplications}
+              >
+                <Input
+                  id="maxOpenApplications"
+                  type="number"
+                  inputMode="numeric"
+                  value={maxOpenApplicationsInput}
+                  onChange={e => {
+                    setIsDirty(true);
+                    setMaxOpenApplicationsInput(e.target.value);
+                    if (errors.maxOpenApplications) {
+                      setErrors(prev => ({ ...prev, maxOpenApplications: '' }));
+                    }
+                  }}
+                  aria-invalid={!!errors.maxOpenApplications}
+                />
+              </FormField>
+            </PetFormSection>
+            <PetFormSection
+              id="pet-section-descriptions"
+              title="Descriptions"
+              open={openSections.descriptions}
+              onToggle={() => toggleSection('descriptions')}
+            >
+              <div className={styles.formGroup({ fullWidth: true })}>
+                <FormField
+                  label="Short Description"
+                  htmlFor="shortDescription"
+                  error={errors.shortDescription}
+                >
+                  <TextArea
+                    id="shortDescription"
+                    value={formData.shortDescription || ''}
+                    onChange={e => handleInputChange('shortDescription', e.target.value)}
+                    placeholder="Brief description for listings (1-2 sentences)"
+                    rows={2}
+                  />
+                </FormField>
+              </div>
+
+              <div className={styles.formGroup({ fullWidth: true })}>
+                <FormField label="Long Description" htmlFor="longDescription">
+                  <TextArea
+                    id="longDescription"
+                    value={formData.longDescription || ''}
+                    onChange={e => handleInputChange('longDescription', e.target.value)}
+                    placeholder="Detailed description of the pet's personality, history, and needs"
+                    rows={4}
+                  />
+                </FormField>
+              </div>
+            </PetFormSection>
+            <PetFormSection
+              id="pet-section-photos"
+              title="Photos"
+              open={openSections.photos}
+              onToggle={() => toggleSection('photos')}
+            >
+              <div className={styles.formGroup({ fullWidth: true })}>
+                <FileUpload
+                  label="Add Pet Photos"
+                  multiple
+                  fullWidth
+                  size="sm"
+                  accept={ACCEPTED_IMAGE_TYPES}
+                  disabled={remainingSlots === 0}
+                  placeholder="Choose photos, or drop them here"
+                  onFilesSelect={handleFilesSelected}
+                  onError={handleUploadRejected}
+                />
+                <div className={styles.imageHelper}>
+                  JPG, PNG, WebP or GIF, up to 10MB each. You can add {remainingSlots} more (up to{' '}
+                  {MAX_IMAGES}). The first photo is the one adopters see first; use the buttons to
+                  change the order.
+                </div>
+                {imageError && <div className="error">{imageError}</div>}
+
+                {images.length > 0 && (
+                  <ul className={styles.imageList} aria-label="Attached pet photos">
+                    {images.map((img, index) => {
+                      const isPrimary = index === 0;
+                      // ADS-1343: same http(s)-only / same-origin guard as PetCard —
+                      // a stored image URL is untrusted until it clears this check.
+                      const previewSrc = resolveFileUrl(img.thumbnailUrl ?? img.url);
+                      return (
+                        <li
+                          key={img.localId}
+                          className={styles.imageItem}
+                          draggable={img.status === 'uploaded'}
+                          onDragStart={() => setDragIndex(index)}
+                          onDragOver={e => {
+                            if (dragIndex === null) {
+                              return;
+                            }
+                            e.preventDefault();
+                          }}
+                          onDrop={e => {
+                            if (dragIndex === null) {
+                              return;
+                            }
+                            e.preventDefault();
+                            reorderImages(dragIndex, index);
+                            setDragIndex(null);
+                          }}
+                          onDragEnd={() => setDragIndex(null)}
+                        >
+                          <div className={styles.imageThumbWrapper}>
+                            {previewSrc ? (
+                              <img
+                                className={styles.imageThumb}
+                                src={previewSrc}
+                                alt={img.filename}
+                              />
+                            ) : (
+                              <div className={styles.imageThumbPlaceholder} aria-hidden="true" />
+                            )}
+                            {isPrimary && <span className={styles.primaryBadge}>First</span>}
+                          </div>
+                          <div className={styles.imageMeta}>
+                            <span className={styles.imageFilename} title={img.filename}>
+                              {img.filename}
+                            </span>
+                            {img.status === 'uploading' && (
+                              <span className={styles.imageStatus}>Uploading...</span>
+                            )}
+                            {img.status === 'error' && (
+                              <span className={styles.imageStatusError}>
+                                {img.errorMessage ?? "This photo didn't upload."}
+                              </span>
+                            )}
+                          </div>
+                          <div className={styles.imageActions}>
+                            <button
+                              type="button"
+                              onClick={() => moveToPrimary(img.localId)}
+                              disabled={isPrimary || img.status !== 'uploaded'}
+                              aria-label={`Make first: ${img.filename}`}
+                            >
+                              Make first
+                            </button>
+                            {/* Keyboard-accessible reorder controls — the drag handlers
+                              above are mouse-only, so AT users need explicit buttons. */}
+                            <button
+                              type="button"
+                              onClick={() => reorderImages(index, index - 1)}
+                              disabled={index === 0 || img.status !== 'uploaded'}
+                              aria-label={`Move up: ${img.filename}`}
+                            >
+                              Move up
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => reorderImages(index, index + 1)}
+                              disabled={index === images.length - 1 || img.status !== 'uploaded'}
+                              aria-label={`Move down: ${img.filename}`}
+                            >
+                              Move down
+                            </button>
+                            {img.status === 'error' && img.file && (
+                              <button
+                                type="button"
+                                onClick={() => retryUpload(img.localId)}
+                                aria-label={`Try again: ${img.filename}`}
+                              >
+                                Try again
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removeImage(img.localId)}
+                              aria-label={`Remove image: ${img.filename}`}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </PetFormSection>
+            <PetFormSection
+              id="pet-section-behaviour"
+              title="Behaviour and health"
+              open={openSections.behaviour}
+              onToggle={() => toggleSection('behaviour')}
+            >
+              <FormField label="Energy Level" htmlFor="energyLevel">
+                <SelectInput
+                  data-testid="energyLevel"
+                  options={ENERGY_LEVEL_OPTIONS}
+                  value={formData.energyLevel ?? 'medium'}
+                  onChange={next => handleInputChange('energyLevel', selectedValue(next))}
+                  fullWidth
+                />
+              </FormField>
+
+              <div className={styles.checkboxRow}>
+                <CheckboxInput
+                  id="specialNeeds"
+                  label="Special Needs"
+                  checked={formData.specialNeeds}
+                  onChange={e => handleInputChange('specialNeeds', e.target.checked)}
+                />
+                <CheckboxInput
+                  id="houseTrained"
+                  label="House Trained"
+                  checked={formData.houseTrained}
+                  onChange={e => handleInputChange('houseTrained', e.target.checked)}
+                />
+              </div>
+
+              {TRI_STATE_FIELDS.map(({ field, label }) => (
+                <FormField key={field} label={label} htmlFor={field}>
+                  <SelectInput
+                    data-testid={field}
+                    options={TRI_STATE_OPTIONS}
+                    value={triStateValue(formData[field])}
+                    onChange={next => handleInputChange(field, parseTriState(selectedValue(next)))}
+                    fullWidth
+                  />
+                </FormField>
+              ))}
+            </PetFormSection>
           </div>
 
           {errors.submit && <div className={styles.submitError}>{errors.submit}</div>}
