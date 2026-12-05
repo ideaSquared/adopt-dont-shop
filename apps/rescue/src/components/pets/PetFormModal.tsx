@@ -13,6 +13,7 @@ import {
 import { apiService, type ImageUploadResponse } from '@adopt-dont-shop/lib.api';
 import { Pet, PetCreateData, PetUpdateData } from '@adopt-dont-shop/lib.pets';
 import { usePetBreeds } from '../../hooks/usePetBreeds';
+import { useIsPhone } from '../../hooks/useIsPhone';
 import { resolveFileUrl } from '@adopt-dont-shop/lib.utils';
 import PetApplicationCapacityPanel from './PetApplicationCapacityPanel';
 import { planLimitMessage } from '../plans/plan-catalogue';
@@ -119,6 +120,10 @@ const parseMaxOpenApplications = (raw: string): { value: number | null; valid: b
     ? { value, valid: true }
     : { value: null, valid: false };
 };
+
+// The submit button sits outside the form on phones (pinned in the Modal footer), so it names the
+// form it belongs to.
+const FORM_ID = 'pet-form';
 
 const MAX_IMAGES = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -276,6 +281,7 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
 
   const [maxOpenApplicationsInput, setMaxOpenApplicationsInput] = useState('');
   const [isDirty, setIsDirty] = useState(false);
+  const isPhone = useIsPhone();
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [openSections, setOpenSections] =
@@ -656,6 +662,22 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
     onClose();
   };
 
+  const formActions = (
+    <div className={isPhone ? styles.pinnedActions : styles.modalActions}>
+      <Button type="button" variant="outline" onClick={requestClose} disabled={isSubmitting}>
+        Cancel
+      </Button>
+      <Button
+        type="submit"
+        form={FORM_ID}
+        variant="primary"
+        disabled={isSubmitting || !formData.name.trim()}
+      >
+        {isSubmitting ? 'Saving...' : pet ? 'Update Pet' : 'Add Pet'}
+      </Button>
+    </div>
+  );
+
   return (
     <>
       <Modal
@@ -665,6 +687,8 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
         size="xl"
         closeOnEscape={!isSubmitting}
         closeOnOverlayClick={!isSubmitting}
+        fullScreenOnPhones
+        footer={isPhone ? formActions : undefined}
       >
         {!pet && (
           <p className={styles.minimalFieldsHint}>
@@ -676,7 +700,7 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
 
         {pet && <PetApplicationCapacityPanel petId={pet.pet_id} />}
 
-        <form onSubmit={handleSubmit}>
+        <form id={FORM_ID} onSubmit={handleSubmit}>
           <div className={styles.formGrid}>
             <PetFormSection
               id="pet-section-basics"
@@ -1048,18 +1072,7 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
 
           {errors.submit && <div className={styles.submitError}>{errors.submit}</div>}
 
-          <div className={styles.modalActions}>
-            <Button type="button" variant="outline" onClick={requestClose} disabled={isSubmitting}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={isSubmitting || !formData.name.trim()}
-            >
-              {isSubmitting ? 'Saving...' : pet ? 'Update Pet' : 'Add Pet'}
-            </Button>
-          </div>
+          {!isPhone && formActions}
         </form>
       </Modal>
 
