@@ -158,6 +158,21 @@ export const selectHeaderCell = style([
   },
 ]);
 
+// The native checkbox cannot take a pseudo-element, so a label around it is the tap target:
+// the 24px control sits centred in a 44px square below `md` (a click on the label toggles it).
+export const checkboxTarget = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  cursor: 'pointer',
+  '@media': {
+    [media.down('md')]: {
+      minWidth: vars.size.touchTarget,
+      minHeight: vars.size.touchTarget,
+    },
+  },
+});
+
 export const checkbox = style({
   cursor: 'pointer',
   width: vars.spacing['3'],

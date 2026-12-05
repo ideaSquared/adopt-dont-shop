@@ -332,7 +332,15 @@ export const multiValue = style({
   fontSize: vars.typography.size.sm,
   gap: vars.spacing['1'],
   maxWidth: '200px',
+  // No overflow clipping: the remove button's enlarged tap area extends past the chip.
+});
+
+// Long labels truncate inside the chip instead of the chip clipping its remove button.
+export const multiValueLabel = style({
+  minWidth: 0,
   overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
 });
 
 export const multiValueRemove = style([
