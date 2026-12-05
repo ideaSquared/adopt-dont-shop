@@ -1,8 +1,9 @@
 import React from 'react';
-import { CircleHelp, FileText, LogOut, Settings, User } from 'lucide-react';
+import { BookOpen, CircleHelp, FileText, Info, LogOut, Mail, Settings, User } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { Avatar, DropdownMenu, toast } from '@adopt-dont-shop/lib.components';
 import { useAuth } from '@adopt-dont-shop/lib.auth';
+import { useIsPhone } from '@/hooks/useIsPhone';
 import * as styles from './NavUserMenu.css';
 
 export type NavUserMenuProps = {
@@ -14,6 +15,7 @@ export type NavUserMenuProps = {
 export const NavUserMenu: React.FC<NavUserMenuProps> = ({ className, label }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const isPhone = useIsPhone();
 
   if (!user) {
     return null;
@@ -73,6 +75,14 @@ export const NavUserMenu: React.FC<NavUserMenuProps> = ({ className, label }) =>
           onClick: () => navigate('/profile?tab=settings'),
         },
         { label: 'Help', icon: <CircleHelp size='1em' />, onClick: () => navigate('/help') },
+        // Phones have no navbar links and only tiny footer links, so Help and info live here.
+        ...(isPhone
+          ? [
+              { label: 'Blog', icon: <BookOpen size='1em' />, onClick: () => navigate('/blog') },
+              { label: 'About', icon: <Info size='1em' />, onClick: () => navigate('/about') },
+              { label: 'Contact', icon: <Mail size='1em' />, onClick: () => navigate('/contact') },
+            ]
+          : []),
         {
           label: 'Log out',
           icon: <LogOut size='1em' />,
