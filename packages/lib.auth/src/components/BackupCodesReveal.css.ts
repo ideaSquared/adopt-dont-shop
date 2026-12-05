@@ -36,7 +36,7 @@ export const warningBox = style({
 
 export const codesList = style({
   display: 'grid',
-  gridTemplateColumns: 'repeat(2, 1fr)',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(8rem, 100%), 1fr))',
   gap: vars.spacing['2'],
   maxWidth: '320px',
   margin: 0,

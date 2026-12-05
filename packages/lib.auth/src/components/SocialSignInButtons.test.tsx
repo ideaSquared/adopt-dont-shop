@@ -1,10 +1,29 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SocialSignInButtons } from './SocialSignInButtons';
 
 describe('SocialSignInButtons', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('renders nothing in production when no provider handler is wired up', () => {
+    vi.stubEnv('DEV', false);
+    const { container } = render(<SocialSignInButtons />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('renders the real buttons without a developer note in production when wired up', () => {
+    vi.stubEnv('DEV', false);
+    render(<SocialSignInButtons onProviderSelected={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument();
+    expect(screen.queryByText(/dev placeholder/i)).not.toBeInTheDocument();
+  });
+
   it('renders a button for each provider with the default action label', () => {
     render(<SocialSignInButtons />);
 
@@ -31,7 +50,7 @@ describe('SocialSignInButtons', () => {
     const onProviderSelected = vi.fn();
     render(<SocialSignInButtons onProviderSelected={onProviderSelected} />);
 
-    await userEvent.click(screen.getByLabelText(/sign in with google/i));
+    await userEvent.click(screen.getByRole('button', { name: /sign in with google/i }));
 
     expect(onProviderSelected).toHaveBeenCalledWith('google');
     expect(screen.queryByText(/dev placeholder\./i)).not.toBeInTheDocument();
