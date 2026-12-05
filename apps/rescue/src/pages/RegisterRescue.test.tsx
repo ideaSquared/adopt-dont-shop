@@ -306,4 +306,61 @@ describe('RegisterRescue wizard', () => {
       expect(screen.getByLabelText('Phone (optional)')).not.toBeRequired();
     });
   });
+
+  describe('filling the form in', () => {
+    it('lets the browser and password managers fill the owner fields', () => {
+      renderComponent();
+      expect(screen.getByLabelText('First Name')).toHaveAttribute('autocomplete', 'given-name');
+      expect(screen.getByLabelText('Last Name')).toHaveAttribute('autocomplete', 'family-name');
+      expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'email');
+      expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'new-password');
+      expect(screen.getByLabelText('Confirm Password')).toHaveAttribute(
+        'autocomplete',
+        'new-password'
+      );
+    });
+
+    it('lets the browser fill the organisation and address fields', () => {
+      renderComponent();
+      fillStep1();
+      clickNext();
+      expect(screen.getByLabelText('Organisation Name')).toHaveAttribute(
+        'autocomplete',
+        'organization'
+      );
+      expect(screen.getByLabelText('Contact Email')).toHaveAttribute('autocomplete', 'email');
+      expect(screen.getByLabelText('Phone (optional)')).toHaveAttribute('autocomplete', 'tel');
+
+      fillStep2();
+      clickNext();
+      expect(screen.getByLabelText('Address')).toHaveAttribute('autocomplete', 'street-address');
+      expect(screen.getByLabelText('City')).toHaveAttribute('autocomplete', 'address-level2');
+      expect(screen.getByLabelText('County (optional)')).toHaveAttribute(
+        'autocomplete',
+        'address-level1'
+      );
+      expect(screen.getByLabelText('Postcode')).toHaveAttribute('autocomplete', 'postal-code');
+      expect(screen.getByLabelText(/^country/i)).toHaveAttribute('autocomplete', 'country');
+    });
+
+    it('states the password rule before the visitor types', () => {
+      renderComponent();
+      expect(
+        screen.getByText(
+          'At least 8 characters, with a lowercase letter, an uppercase letter, a digit and a special character.'
+        )
+      ).toBeInTheDocument();
+    });
+
+    it('asks for the country in plain words', () => {
+      renderComponent();
+      fillStep1();
+      clickNext();
+      fillStep2();
+      clickNext();
+
+      expect(screen.getByLabelText('Country (2-letter code, e.g. GB)')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Country Code')).not.toBeInTheDocument();
+    });
+  });
 });
