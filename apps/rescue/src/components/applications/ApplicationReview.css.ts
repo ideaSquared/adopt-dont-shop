@@ -68,6 +68,18 @@ export const headerRight = style({
   flexWrap: 'wrap',
 });
 
+// The pinned action bar of the full-screen dialog on phones.
+export const phoneActions = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: vars.spacing['2'],
+  width: '100%',
+});
+
+globalStyle(`${phoneActions} > button`, {
+  flex: 1,
+});
+
 export const stageBadge = style({
   display: 'inline-flex',
   alignItems: 'center',

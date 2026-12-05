@@ -11,7 +11,7 @@
  * didn't accidentally gate every transition behind the dialog.
  */
 import React, { useState } from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render as rtlRender, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
@@ -103,6 +103,7 @@ vi.mock('./ApplicationReview.css', () => {
     'sectionTitle',
     'select',
     'spinner',
+    'phoneActions',
     'stageBadge',
     'statusBadge',
     'statusSelect',
@@ -828,5 +829,67 @@ describe('ApplicationReview - Transition Stage', () => {
     }));
     renderReview();
     expect(screen.queryByRole('button', { name: 'Transition Stage' })).toBeNull();
+  });
+});
+
+describe('ApplicationReview - on a phone', () => {
+  const originalMatchMedia = window.matchMedia;
+
+  const pretendToBeAPhone = () => {
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })) as typeof window.matchMedia;
+  };
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  const comesAfter = (later: HTMLElement, earlier: HTMLElement) =>
+    Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('pins Transition Stage and Update Status below the tabs instead of in the header', () => {
+    pretendToBeAPhone();
+    renderReview();
+
+    const panel = screen.getByRole('tabpanel');
+    expect(comesAfter(screen.getByRole('button', { name: 'Transition Stage' }), panel)).toBe(true);
+    expect(comesAfter(screen.getByRole('button', { name: 'Update Status' }), panel)).toBe(true);
+    expect(screen.getAllByRole('button', { name: 'Update Status' })).toHaveLength(1);
+  });
+
+  it('still opens the status panel from the pinned Update Status button', () => {
+    pretendToBeAPhone();
+    renderReview();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Update Status' }));
+
+    expect(screen.getByLabelText('New Status')).toBeInTheDocument();
+  });
+
+  it('brings the status panel into view when it is opened from the pinned button', () => {
+    pretendToBeAPhone();
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderReview();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Update Status' }));
+
+    expect(scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('keeps the actions in the header on a wide screen', () => {
+    renderReview();
+
+    const panel = screen.getByRole('tabpanel');
+    expect(comesAfter(screen.getByRole('button', { name: 'Transition Stage' }), panel)).toBe(false);
+    expect(comesAfter(screen.getByRole('button', { name: 'Update Status' }), panel)).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { X } from 'lucide-react';
 import {
@@ -27,6 +27,7 @@ import { ApplicationTimelineContainer } from './ApplicationTimeline/ApplicationT
 import { ApplicationDetails } from './ApplicationDetails/ApplicationDetails';
 import { extractReferences } from './extractReferences';
 import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { useIsPhone } from '../../hooks/useIsPhone';
 import * as styles from './ApplicationReview.css';
 import type { ApplicationReviewProps } from './applicationReviewTypes';
 
@@ -67,6 +68,8 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
   const [newStatus, setNewStatus] = useState('');
   const [localApplicationStatus, setLocalApplicationStatus] = useState<string | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const isPhone = useIsPhone();
+  const statusPanelRef = useRef<HTMLDivElement>(null);
   const [showStageTransition, setShowStageTransition] = useState(false);
   const reviewPermission = useHasPermission(APPLICATIONS_PROCESS);
   const canTransitionStage = reviewPermission.allowed && !reviewPermission.isLoading;
@@ -184,6 +187,14 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
     }
   };
 
+  // The pinned Update Status button can be tapped while the tab content is scrolled well below
+  // the status panel; bring the panel into view so opening it is visible.
+  useEffect(() => {
+    if (showStatusUpdate && isPhone) {
+      statusPanelRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    }
+  }, [showStatusUpdate, isPhone]);
+
   const handleStageTransition = async (action: StageAction, notes?: string) => {
     try {
       await onStageTransition(action, notes);
@@ -223,6 +234,19 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
   const currentStatus = getCurrentStatus();
   const hasStatusOptions = getValidStatusOptions(currentStatus).length > 0;
 
+  // Transition Stage / Update Status. In the header on a wide screen; on a phone they are
+  // pinned to the bottom of the full-screen dialog so they stay in reach while scrolling.
+  const actionButtons = (
+    <>
+      {canTransitionStage && (
+        <Button onClick={() => setShowStageTransition(true)}>Transition Stage</Button>
+      )}
+      <Button variant="secondary" onClick={toggleStatusUpdate}>
+        Update Status
+      </Button>
+    </>
+  );
+
   return (
     <>
       <Modal
@@ -230,6 +254,8 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
         onClose={onClose}
         title={`Application for ${application.petName || 'Unknown Pet'}`}
         size="xl"
+        fullScreenOnPhones
+        footer={isPhone ? <div className={styles.phoneActions}>{actionButtons}</div> : undefined}
         showCloseButton={false}
         closeOnEscape={!showStageTransition && !confirmProps.isOpen}
       >
@@ -285,12 +311,7 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
                 status={currentStatus}
                 label={currentStatus !== 'unknown' ? statusLabel(currentStatus) : 'Unknown Status'}
               />
-              {canTransitionStage && (
-                <Button onClick={() => setShowStageTransition(true)}>Transition Stage</Button>
-              )}
-              <Button variant="secondary" onClick={toggleStatusUpdate}>
-                Update Status
-              </Button>
+              {!isPhone && actionButtons}
               <Button variant="ghost" onClick={onClose} aria-label="Close">
                 <X size="1em" aria-hidden="true" />
               </Button>
@@ -300,7 +321,7 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
 
         {/* Status Update Panel */}
         {showStatusUpdate && (
-          <div className={styles.statusUpdateContainer}>
+          <div className={styles.statusUpdateContainer} ref={statusPanelRef}>
             <div className={styles.formField}>
               <SelectInput
                 label="New Status"
