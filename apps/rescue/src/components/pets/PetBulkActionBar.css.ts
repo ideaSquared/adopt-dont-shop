@@ -34,3 +34,11 @@ export const spacer = style({
 export const fullWidthRow = style({
   width: '100%',
 });
+
+export const dialogActions = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  justifyContent: 'flex-end',
+  gap: vars.spacing['2'],
+  marginTop: vars.spacing['5'],
+});
