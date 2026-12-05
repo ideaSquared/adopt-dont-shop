@@ -279,4 +279,56 @@ describe('TicketDetailModal — EntityInspector tabs', () => {
     await userEvent.click(screen.getByRole('tab', { name: /responses/i }));
     expect(screen.getByPlaceholderText(/type your response here/i)).toHaveValue('');
   });
+
+  it('keeps the Responses tab open and confirms when a reply is sent', async () => {
+    const onReply = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = render(
+      <TicketDetailModal isOpen onClose={vi.fn()} ticket={makeTicket()} onReply={onReply} />
+    );
+
+    await userEvent.click(screen.getByRole('tab', { name: /responses/i }));
+    await userEvent.type(screen.getByPlaceholderText(/type your response here/i), 'On it');
+    await userEvent.click(screen.getByRole('button', { name: /send response/i }));
+
+    rerender(
+      <TicketDetailModal
+        isOpen
+        onClose={vi.fn()}
+        ticket={makeTicket({
+          responses: [
+            {
+              responseId: 'r1',
+              ticketId: 'ticket_1700000000_abcdef',
+              responderId: 'staff-1',
+              responderType: 'staff',
+              content: 'On it',
+              isInternal: false,
+              attachments: [],
+              createdAt: new Date('2024-02-01T11:00:00Z'),
+            },
+          ],
+        })}
+        onReply={onReply}
+      />
+    );
+
+    expect(await screen.findByText('On it')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /responses/i })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.getByPlaceholderText(/type your response here/i)).toBeInTheDocument();
+  });
+
+  it('shows an error and keeps the draft when the reply fails', async () => {
+    const onReply = vi.fn().mockRejectedValue(new Error('boom'));
+    render(<TicketDetailModal isOpen onClose={vi.fn()} ticket={makeTicket()} onReply={onReply} />);
+
+    await userEvent.click(screen.getByRole('tab', { name: /responses/i }));
+    await userEvent.type(screen.getByPlaceholderText(/type your response here/i), 'Important text');
+    await userEvent.click(screen.getByRole('button', { name: /send response/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/reply was not sent/i);
+    expect(screen.getByPlaceholderText(/type your response here/i)).toHaveValue('Important text');
+  });
 });
