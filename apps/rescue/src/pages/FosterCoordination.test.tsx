@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { toast } from '@adopt-dont-shop/lib.components';
 import FosterCoordination from './FosterCoordination';
 import { fosterService } from '../services/fosterService';
 import { petService } from '../services/libraryServices';
@@ -120,6 +121,7 @@ const mockedStaff = staffService as unknown as {
 describe('FosterCoordination', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(toast, 'success').mockImplementation(() => '');
     confirmSpy.mockResolvedValue(true);
     mockedFoster.list.mockResolvedValue([]);
     mockedFoster.create.mockResolvedValue({ placementId: 'pl-1' });
@@ -280,6 +282,7 @@ describe('FosterCoordination', () => {
           rescueId: 'rescue-1',
         })
       );
+      expect(toast.success).toHaveBeenCalledWith('Foster placement created');
     });
   });
 
@@ -318,6 +321,7 @@ describe('FosterCoordination', () => {
         'pl-1',
         expect.objectContaining({ outcome: 'return_to_rescue' })
       );
+      expect(toast.success).toHaveBeenCalledWith('Foster placement ended');
     });
   });
 

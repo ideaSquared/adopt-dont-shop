@@ -141,9 +141,8 @@ const RescueSettings: React.FC = () => {
       return;
     }
 
+    // The form shows the success toast; a second one here stacked over the top bar.
     await saveProfileMutation.mutateAsync({ rescueId: rescue.rescueId, profileData });
-    // ADS-125
-    toast.success('Rescue details saved');
   };
 
   const handleSavePolicies = async (policies: AdoptionPolicy) => {

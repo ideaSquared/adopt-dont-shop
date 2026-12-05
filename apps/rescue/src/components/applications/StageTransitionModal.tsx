@@ -41,6 +41,20 @@ const actionData = (
   return undefined;
 };
 
+const doneMessage = (type: StageAction['type'], choice: string | null): string => {
+  if (type === 'MAKE_DECISION') {
+    return choice === 'approved' ? 'Application approved' : 'Application rejected';
+  }
+  const messages: Record<string, string> = {
+    START_REVIEW: 'Review started',
+    SCHEDULE_VISIT: 'Home visit scheduled',
+    COMPLETE_VISIT: 'Home visit completed',
+    REJECT: 'Application rejected',
+    WITHDRAW: 'Application withdrawn',
+  };
+  return messages[type] ?? 'Application updated';
+};
+
 interface StageTransitionModalProps {
   currentStage: ApplicationStage;
   onClose: () => void;
@@ -97,13 +111,14 @@ const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
         data ? { ...selectedAction, data } : selectedAction,
         notes.trim() || undefined
       );
+      toast.success(doneMessage(selectedAction.type, choice));
       onClose();
     } catch (error) {
       console.error('Failed to transition stage:', error);
-      toast.error(
-        `Failed to transition stage: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        { action: { label: 'Retry', onClick: handleSubmit } }
-      );
+      // The detail is logged above; the volunteer gets a plain message and a way to retry.
+      toast.error("We couldn't update this application. Check your connection and try again.", {
+        action: { label: 'Retry', onClick: handleSubmit },
+      });
     } finally {
       setIsSubmitting(false);
     }

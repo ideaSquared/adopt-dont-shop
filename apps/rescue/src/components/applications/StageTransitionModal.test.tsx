@@ -63,6 +63,7 @@ const grantOnly = (granted: string[]) =>
     error: null,
   }));
 
+import { toast } from '@adopt-dont-shop/lib.components';
 import StageTransitionModal from './StageTransitionModal';
 
 beforeEach(() => {
@@ -217,5 +218,38 @@ describe("StageTransitionModal decision options follow the reviewer's permission
     renderAt('PENDING');
 
     expect(screen.queryByRole('button', { name: /reject application/i })).toBeNull();
+  });
+});
+
+describe('StageTransitionModal feedback', () => {
+  const renderPending = (onTransition: () => Promise<void>) => {
+    const onClose = vi.fn();
+    render(
+      <StageTransitionModal currentStage="PENDING" onClose={onClose} onTransition={onTransition} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /start review/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Transition' }));
+    return onClose;
+  };
+
+  it('says the step worked before the window closes', async () => {
+    const onClose = renderPending(vi.fn().mockResolvedValue(undefined));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(toast.success).toHaveBeenCalledWith('Review started');
+  });
+
+  it('shows a plain message and a retry, never the raw error', async () => {
+    renderPending(
+      vi.fn().mockRejectedValue(new Error('SCHEDULE_VISIT requires a scheduledAt timestamp'))
+    );
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    const [message, options] = vi.mocked(toast.error).mock.calls[0];
+    expect(message).toMatch(/couldn't update this application/i);
+    expect(message).not.toMatch(/scheduledAt/);
+    expect(options).toEqual(
+      expect.objectContaining({ action: expect.objectContaining({ label: 'Retry' }) })
+    );
   });
 });

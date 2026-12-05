@@ -232,9 +232,11 @@ const PetManagement: React.FC = () => {
 
   const handleDeletePet = async (petId: string, reason?: string) => {
     try {
+      const name = pets.find(pet => pet.pet_id === petId)?.name;
       await deleteMutation.mutateAsync({ petId, reason });
       // Clear any previous errors
       setActionError(null);
+      toast.success(name ? `${name} deleted` : 'Pet deleted');
     } catch (err) {
       console.error('Failed to delete pet:', err);
       setActionError(err instanceof Error ? err.message : 'Failed to delete pet');
