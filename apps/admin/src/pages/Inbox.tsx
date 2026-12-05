@@ -23,6 +23,7 @@ import {
   type InboxFilters,
   type InboxSource,
 } from '../hooks/useInbox';
+import { useNarrowColumns } from '@/hooks/useNarrowColumns';
 import * as styles from './Inbox.css';
 
 type BadgeVariant = NonNullable<React.ComponentProps<typeof Badge>['variant']>;
@@ -326,6 +327,8 @@ const Inbox: React.FC = () => {
     },
   ];
 
+  const tableColumns = useNarrowColumns(columns);
+
   if (error) {
     return <ErrorState size='sm' title='Error loading inbox' message={error.message} />;
   }
@@ -400,7 +403,8 @@ const Inbox: React.FC = () => {
       <DataTable
         frameless
         surface
-        columns={columns}
+        columns={tableColumns}
+        responsive='cards'
         rows={items as unknown as Record<string, unknown>[]}
         loading={isLoading}
         emptyMessage='No items found matching your criteria. Try adjusting your filters.'

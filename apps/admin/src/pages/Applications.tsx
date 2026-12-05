@@ -22,6 +22,7 @@ import { BulkActionToolbar } from '../components/ui';
 import { BulkConfirmationModal } from '../components/modals';
 import { ApplicationDetailPanel, EntityDetailLayout } from '../components/detail';
 import type { AdminApplication, ApplicationStatus } from '../services/applicationService';
+import { useNarrowColumns } from '@/hooks/useNarrowColumns';
 import * as styles from './Applications.css';
 
 type BulkApplicationActionType = 'approve' | 'reject';
@@ -188,6 +189,8 @@ const Applications: React.FC = () => {
     },
   ];
 
+  const tableColumns = useNarrowColumns(columns);
+
   return (
     <Stack spacing='lg'>
       <PageHeader
@@ -263,7 +266,8 @@ const Applications: React.FC = () => {
             <DataTable
               frameless
               surface
-              columns={columns}
+              columns={tableColumns}
+              responsive='cards'
               rows={applications as unknown as Record<string, unknown>[]}
               loading={isLoading}
               emptyMessage='No applications found matching your criteria'

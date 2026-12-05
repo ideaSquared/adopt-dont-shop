@@ -43,6 +43,7 @@ import {
   type BulkModerationSubmitData,
 } from '../components/moderation/BulkModerationModal';
 import { useRefreshUserSanctions } from '../hooks/useUserSanctions';
+import { useNarrowColumns } from '@/hooks/useNarrowColumns';
 import * as styles from './Moderation.css';
 
 const getStatusBadgeLabel = (status: string): string => {
@@ -495,6 +496,8 @@ const Moderation: React.FC = () => {
     },
   ];
 
+  const tableColumns = useNarrowColumns(columns);
+
   if (error) {
     return (
       <ErrorState
@@ -626,7 +629,8 @@ const Moderation: React.FC = () => {
       <DataTable
         frameless
         surface
-        columns={columns}
+        columns={tableColumns}
+        responsive='cards'
         rows={reports as unknown as Record<string, unknown>[]}
         loading={isLoading}
         emptyMessage='No reports found matching your criteria. Try adjusting your filters or search query.'
