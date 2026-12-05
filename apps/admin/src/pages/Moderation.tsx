@@ -304,6 +304,9 @@ const Moderation: React.FC = () => {
       }
 
       handleCloseActionModal();
+      toast.success(
+        actionData.actionType === 'no_action' ? 'Report dismissed' : 'Action recorded on the report'
+      );
       // A ban or suspension is applied after the action is recorded: make the
       // sanctions view fetch afresh so it shows the new action as pending.
       void refreshUserSanctions();

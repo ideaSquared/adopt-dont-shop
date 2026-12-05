@@ -208,6 +208,35 @@ describe('Moderation handleActionSubmit error feedback', () => {
     expect(resolveReportMock.mock.calls[0][2]).toMatchObject({ duration: 30 });
   });
 
+  it('confirms with a toast when a report is dismissed', async () => {
+    const { toast } = await import('@adopt-dont-shop/lib.components');
+    dismissReportMock.mockResolvedValueOnce(undefined);
+
+    renderWithProviders(<Moderation />);
+
+    openActionModalForFirstReport();
+    fireEvent.click(screen.getByTestId('stub-action-submit'));
+
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith('Report dismissed');
+    });
+  });
+
+  it('confirms with a toast when an action is taken on a report', async () => {
+    const { toast } = await import('@adopt-dont-shop/lib.components');
+    stubActionType = 'user_suspended';
+    resolveReportMock.mockResolvedValueOnce(undefined);
+
+    renderWithProviders(<Moderation />);
+
+    openActionModalForFirstReport();
+    fireEvent.click(screen.getByTestId('stub-action-submit'));
+
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith('Action recorded on the report');
+    });
+  });
+
   it('surfaces an inline error in the modal when the dismiss mutation throws', async () => {
     dismissReportMock.mockRejectedValueOnce(new Error('Server exploded'));
 
