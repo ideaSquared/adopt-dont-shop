@@ -271,7 +271,7 @@ const FosterCoordination: React.FC = () => {
     <div className={pageStack}>
       <PageHeader
         className={pageHeaderCard}
-        title="Foster Coordination"
+        title="Foster"
         description="Manage active and historical foster placements for your rescue."
         actions={<Button onClick={() => setShowCreate(true)}>New Placement</Button>}
       />

@@ -28,7 +28,7 @@ const messagesLink = (page: Page, unread?: string) =>
   page.getByRole('link', { name: unread ? `Messages ${unread}` : 'Messages', exact: true });
 
 const communicationLoaded = (page: Page) =>
-  expect(page.getByRole('heading', { name: 'Communication', exact: true })).toBeVisible({
+  expect(page.getByRole('heading', { name: 'Messages', exact: true })).toBeVisible({
     timeout: 30_000,
   });
 

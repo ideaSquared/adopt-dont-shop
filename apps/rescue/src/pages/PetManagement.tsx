@@ -299,7 +299,7 @@ const PetManagement: React.FC = () => {
   if (petsQuery.isLoading) {
     return (
       <Container className={pageStack}>
-        <PageHeader className={pageHeaderCard} title="Pet Management" />
+        <PageHeader className={pageHeaderCard} title="Pets" />
         <PetListSkeleton />
       </Container>
     );
@@ -327,7 +327,7 @@ const PetManagement: React.FC = () => {
       <div className={pageStack}>
         <PageHeader
           className={pageHeaderCard}
-          title="Pet Management"
+          title="Pets"
           description="Manage your rescue's pet inventory, medical records, and adoption status."
           actions={
             <div className={styles.headerActions}>

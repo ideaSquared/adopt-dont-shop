@@ -171,7 +171,7 @@ const RescueSettings: React.FC = () => {
       <div className={pageStack}>
         <PageHeader
           className={pageHeaderCard}
-          title="Rescue Settings"
+          title="Settings"
           description="Configure your rescue profile, adoption policies, and application questions."
         />
         <ErrorState title="Unable to Load Settings" message={error} />
@@ -184,7 +184,7 @@ const RescueSettings: React.FC = () => {
       <div className={pageStack}>
         <PageHeader
           className={pageHeaderCard}
-          title="Rescue Settings"
+          title="Settings"
           description="Configure your rescue profile, adoption policies, and application questions."
         />
         <SettingsFormSkeleton />
@@ -197,7 +197,7 @@ const RescueSettings: React.FC = () => {
       <div className={pageStack}>
         <PageHeader
           className={pageHeaderCard}
-          title="Rescue Settings"
+          title="Settings"
           description="Configure your rescue profile, adoption policies, and application questions."
         />
         <ErrorState
@@ -212,7 +212,7 @@ const RescueSettings: React.FC = () => {
     <div className={pageStack}>
       <PageHeader
         className={pageHeaderCard}
-        title="Rescue Settings"
+        title="Settings"
         description="Configure your rescue profile, adoption policies, and application questions."
       />
 

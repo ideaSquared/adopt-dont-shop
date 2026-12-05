@@ -63,7 +63,7 @@ test.describe('foster coordination', () => {
       );
       expect(ended.ok()).toBe(true);
       await page.reload();
-      await expect(page.getByRole('heading', { name: 'Foster Coordination' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Foster', exact: true })).toBeVisible();
       await expect(row).toBeHidden();
     } finally {
       // Ending twice is harmless; this only matters when an assertion above failed.

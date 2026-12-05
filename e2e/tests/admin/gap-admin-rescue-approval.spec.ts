@@ -108,11 +108,11 @@ test.describe('approving a pending rescue (ADM-031)', () => {
       try {
         await loginViaUI(rescueApp, rescue.manager.email, rescue.manager.password);
         await expect(
-          rescueApp.getByRole('heading', { level: 1, name: 'Rescue Dashboard' })
+          rescueApp.getByRole('heading', { level: 1, name: 'Dashboard', exact: true })
         ).toBeVisible({ timeout: 30_000 });
         await rescueApp.goto('/pets');
         await expect(
-          rescueApp.getByRole('heading', { level: 1, name: 'Pet Management' })
+          rescueApp.getByRole('heading', { level: 1, name: 'Pets', exact: true })
         ).toBeVisible({ timeout: 30_000 });
       } finally {
         await rescueApp.context().close();
