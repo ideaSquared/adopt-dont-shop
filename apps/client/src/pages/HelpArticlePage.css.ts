@@ -73,6 +73,13 @@ globalStyle(`${articleContent} ul, ${articleContent} ol`, {
   marginBottom: vars.spacing['4'],
 });
 
+// Wide CMS tables scroll inside the article instead of widening the page.
+globalStyle(`${articleContent} table`, {
+  display: 'block',
+  maxWidth: '100%',
+  overflowX: 'auto',
+});
+
 globalStyle(`${articleContent} blockquote`, {
   borderLeft: `${vars.border.width.thick} solid ${vars.colors.primary}`,
   borderRadius: vars.border.radius.base,
