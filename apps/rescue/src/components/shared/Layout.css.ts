@@ -1,9 +1,8 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
-import { SIDEBAR_MOBILE_MAX_WIDTH } from '@adopt-dont-shop/lib.components';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 // Must match NavSidebar's drawer breakpoint — see Navigation.css.ts.
-const MOBILE = `(max-width: ${SIDEBAR_MOBILE_MAX_WIDTH})`;
+const MOBILE = media.down('lg');
 
 export const appLayout = style({
   display: 'flex',

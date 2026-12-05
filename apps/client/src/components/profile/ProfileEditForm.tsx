@@ -8,6 +8,7 @@ import {
   TextArea,
   useConfirm,
 } from '@adopt-dont-shop/lib.components';
+import { UK_ADDRESS_CONFIG } from '@adopt-dont-shop/lib.utils';
 import React, { useEffect, useState } from 'react';
 import { z } from 'zod';
 import * as styles from './ProfileEditForm.css';
@@ -59,6 +60,7 @@ const contactMethodOptions = [
 ];
 
 const countryOptions = [
+  { value: 'GB', label: 'United Kingdom' },
   { value: 'US', label: 'United States' },
   { value: 'CA', label: 'Canada' },
 ];
@@ -84,7 +86,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
       address: user.location?.address || user.addressLine1 || '',
       city: user.location?.city || user.city || '',
       zipCode: user.location?.zipCode || user.postalCode || '',
-      country: user.location?.country || user.country || 'US',
+      country: user.location?.country || user.country || 'GB',
     },
   });
 
@@ -298,7 +300,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
           value={formData.location.address}
           onChange={e => handleInputChange('location.address', e.target.value)}
           disabled={isLoading}
-          placeholder='123 Main Street'
+          placeholder={UK_ADDRESS_CONFIG.fields.street.placeholder}
         />
       </FormField>
 
@@ -311,7 +313,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
             value={formData.location.city}
             onChange={e => handleInputChange('location.city', e.target.value)}
             disabled={isLoading}
-            placeholder='San Francisco'
+            placeholder={UK_ADDRESS_CONFIG.fields.city.placeholder}
           />
         </FormField>
 

@@ -1,10 +1,9 @@
 import { style } from '@vanilla-extract/css';
 import { media, vars } from '@adopt-dont-shop/lib.components/theme';
-import { SIDEBAR_MOBILE_MAX_WIDTH } from '@adopt-dont-shop/lib.components';
 
 // Must match NavSidebar's drawer breakpoint. Below this the sidebar is
 // off-canvas and the hamburger trigger takes over.
-const MOBILE = `(max-width: ${SIDEBAR_MOBILE_MAX_WIDTH})`;
+const MOBILE = media.down('lg');
 
 // Sticky rather than fixed: the header is a flow child of the main column, so
 // it spans exactly the space left by the sidebar without tracking the sidebar

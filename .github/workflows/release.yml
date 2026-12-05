@@ -28,9 +28,11 @@ name: Release
 # filter below only matches the *head branch name in the triggering run*, which
 # for a fork PR is a branch in the attacker's fork — trivially named `main`. The
 # `guard` job is what actually keeps this safe: it additionally requires the
-# triggering run's event to be `push` and its head repository to be this repo,
-# so a fork-originated `pull_request` run (however its branch is named) can
-# never reach the secret-bearing build jobs. [ADS-1013]
+# triggering run's event to be `push` or `workflow_dispatch` (how ship.yml starts
+# main's CI run; only someone with write access to this repo can start one) and
+# its head repository to be this repo, so a fork-originated `pull_request` run
+# (however its branch is named) can never reach the secret-bearing build jobs.
+# [ADS-1013]
 on:
   workflow_run:
     workflows: [CI]
@@ -62,7 +64,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'workflow_run' &&
        github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
+       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     steps:
       - name: CI passed
