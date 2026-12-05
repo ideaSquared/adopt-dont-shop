@@ -3,7 +3,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const container = style({
-  minHeight: '100vh',
+  minHeight: ['100vh', '100dvh'],
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
