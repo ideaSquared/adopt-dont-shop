@@ -36,7 +36,10 @@ The canonical list lives in [`src/index.ts`](src/index.ts), grouped:
 - **Theme**: `ThemeProvider`, `useTheme`, `darkTheme`,
   `lightTheme`, `normalTheme`, `vars`, `THEME_STORAGE_KEY`, and the static `breakpoints` / `media.up()` /
   `media.down()` helpers for media queries (`vars.breakpoints` cannot be used in one).
-- **Hooks**: `useConfirm`, `useToast`, `useDebouncedValue`, `useFilterParamSetter`.
+- **Hooks**: `useConfirm`, `useToast`, `useDebouncedValue`, `useFilterParamSetter`, `useMediaQuery` (build the
+  query with `media.up()` / `media.down()`; correct on the first render, SSR-safe default), `useIsPhone`
+  (below `md`). Both are also exported from `@adopt-dont-shop/lib.components/theme`, for code whose tests
+  mock the component bundle.
 - **Foundation**: `Logo`, `Avatar`, `Badge`, `StatusBadge`, `Button`, `DateTime`, `Heading`,
   `Spinner`, `DotSpinner`, `Text`, `DropdownMenu`, `Tooltip`, `MatchReasonChips`, `Skeleton` (+
   `SkeletonCard` / `SkeletonText` / `SkeletonTableRow`).

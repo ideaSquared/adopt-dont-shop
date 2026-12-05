@@ -26,8 +26,7 @@ import { ReferenceChecksContainer } from './ReferenceChecks/ReferenceChecksConta
 import { ApplicationTimelineContainer } from './ApplicationTimeline/ApplicationTimelineContainer';
 import { ApplicationDetails } from './ApplicationDetails/ApplicationDetails';
 import { extractReferences } from './extractReferences';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
-import { useIsPhone } from '../../hooks/useIsPhone';
+import { useIsPhone, vars } from '@adopt-dont-shop/lib.components/theme';
 import * as styles from './ApplicationReview.css';
 import type { ApplicationReviewProps } from './applicationReviewTypes';
 
