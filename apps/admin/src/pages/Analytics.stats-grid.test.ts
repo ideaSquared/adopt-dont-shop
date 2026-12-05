@@ -16,3 +16,16 @@ describe('Analytics metric cards on phones', () => {
     expect(block).toMatch(/minmax\(150px, 1fr\)/);
   });
 });
+
+// At 360px the time-range select and the Export Report button do not fit side by
+// side; without wrapping the button is pushed past the right edge and clipped.
+describe('Analytics header controls on phones', () => {
+  it('wrap under the sm breakpoint so the Export Report button stays on screen', () => {
+    const source = readFileSync(path.resolve(__dirname, './Analytics.css.ts'), 'utf8');
+
+    const block = source.match(/export const headerActions = style\(\{[\s\S]*?\n\}\);/)?.[0] ?? '';
+
+    expect(block).toMatch(/media\.down\('sm'\)/);
+    expect(block).toMatch(/flexWrap:\s*'wrap'/);
+  });
+});

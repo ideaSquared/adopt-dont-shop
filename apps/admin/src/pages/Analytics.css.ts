@@ -8,6 +8,13 @@ export const headerActions = style({
   display: 'flex',
   alignItems: 'flex-end',
   gap: vars.spacing['2'],
+  '@media': {
+    // The select and the Export button do not fit side by side on a narrow
+    // phone; wrap rather than squeeze the button until its label is clipped.
+    [media.down('sm')]: {
+      flexWrap: 'wrap',
+    },
+  },
 });
 
 export const statsGrid = style({
