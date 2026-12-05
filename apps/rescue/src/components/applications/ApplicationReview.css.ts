@@ -87,6 +87,21 @@ globalStyle(`${content} [role="tablist"] > button`, {
 
 globalStyle(`${content} [role="tabpanel"]`, {
   padding: vars.spacing['4'],
+  '@media': {
+    [media.down('md')]: {
+      padding: `${vars.spacing['3']} ${vars.spacing['1']}`,
+    },
+  },
+});
+
+// Tighter tabs on phones so more of the four fit before the strip has to scroll.
+globalStyle(`${content} [role="tablist"] > button`, {
+  '@media': {
+    [media.down('md')]: {
+      paddingLeft: vars.spacing['3'],
+      paddingRight: vars.spacing['3'],
+    },
+  },
 });
 
 export const timelineContainer = style({
@@ -307,7 +322,7 @@ export const sectionTitle = style({
 
 export const grid = style({
   display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
   gap: vars.spacing['4'],
 });
 
