@@ -110,7 +110,8 @@ export const MessagesTab: React.FC<MessagesTabProps> = ({ chatId, onMessageDelet
                         title='Delete message'
                         aria-label='Delete message'
                       >
-                        <Trash2 size='1em' />
+                        <Trash2 size='1em' aria-hidden />
+                        <span className={styles.messageActionLabel}>Delete</span>
                       </Button>
                     </div>
                   )}

@@ -8,6 +8,8 @@ export const actionGroup = style({
   alignItems: 'center',
 });
 
+export const actionLabel = style({ marginInlineStart: vars.spacing['1'] });
+
 // Row action buttons are 32px by default; give them a full touch target on phones.
 globalStyle(`${actionGroup} button`, {
   '@media': {
