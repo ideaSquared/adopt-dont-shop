@@ -1,8 +1,9 @@
 import * as TooltipPrimitive from '@radix-ui/react-tooltip';
 import clsx from 'clsx';
-import React, { useRef, useState } from 'react';
+import React from 'react';
 
 import * as styles from './Tooltip.css';
+import { useTapTooltip } from './useTapTooltip';
 
 export type TooltipProps = {
   content: React.ReactNode;
@@ -23,48 +24,12 @@ export const Tooltip: React.FC<TooltipProps> = ({
   align = 'center',
   className,
 }) => {
-  const [open, setOpen] = useState(false);
-  // True from a touch pointerdown on the trigger until its click has been
-  // handled. Radix does not open on touch, and its own trigger click and focus
-  // handlers would otherwise fight the tap-to-toggle below.
-  const touchGesture = useRef(false);
-
-  const handleOpenChange = (next: boolean) => {
-    if (touchGesture.current) {
-      return;
-    }
-    setOpen(next);
-  };
-
-  const handlePointerDown = (event: React.PointerEvent) => {
-    touchGesture.current = event.pointerType === 'touch';
-  };
-
-  const handleClick = () => {
-    if (!touchGesture.current) {
-      return;
-    }
-    setOpen(current => !current);
-    // Radix's own click handler (it closes the tooltip) runs after this one
-    // in the same event; release the gesture once it has been ignored.
-    setTimeout(() => {
-      touchGesture.current = false;
-    }, 0);
-  };
-
-  const handlePointerCancel = () => {
-    touchGesture.current = false;
-  };
+  const { open, onOpenChange, triggerProps } = useTapTooltip();
 
   return (
     <TooltipPrimitive.Provider>
-      <TooltipPrimitive.Root open={open} onOpenChange={handleOpenChange}>
-        <TooltipPrimitive.Trigger
-          asChild
-          onPointerDown={handlePointerDown}
-          onPointerCancel={handlePointerCancel}
-          onClick={handleClick}
-        >
+      <TooltipPrimitive.Root open={open} onOpenChange={onOpenChange}>
+        <TooltipPrimitive.Trigger asChild {...triggerProps}>
           {children}
         </TooltipPrimitive.Trigger>
         <TooltipPrimitive.Portal>

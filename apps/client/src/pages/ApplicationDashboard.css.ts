@@ -17,11 +17,13 @@ export const applicationCard = style({
   padding: vars.spacing['4'],
   cursor: 'pointer',
   transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
-  ':hover': {
-    transform: 'translateY(-2px)',
-    boxShadow: vars.shadows.lg,
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        transform: 'translateY(-2px)',
+        boxShadow: vars.shadows.lg,
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },
   },
 });

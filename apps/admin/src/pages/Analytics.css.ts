@@ -8,6 +8,13 @@ export const headerActions = style({
   display: 'flex',
   alignItems: 'flex-end',
   gap: vars.spacing['2'],
+  '@media': {
+    // The select and the Export button do not fit side by side on a narrow
+    // phone; wrap rather than squeeze the button until its label is clipped.
+    [media.down('sm')]: {
+      flexWrap: 'wrap',
+    },
+  },
 });
 
 export const statsGrid = style({
@@ -15,6 +22,12 @@ export const statsGrid = style({
   gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
   gap: vars.spacing['3'],
   marginBottom: vars.spacing['3'],
+  '@media': {
+    // Two compact columns on a phone instead of one tall card per row.
+    [media.down('sm')]: {
+      gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+    },
+  },
 });
 
 export const analyticsGrid = style({

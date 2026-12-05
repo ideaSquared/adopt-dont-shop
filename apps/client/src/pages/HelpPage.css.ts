@@ -34,16 +34,20 @@ export const articleCard = style({
   textDecoration: 'none',
   transition: `border-color ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
   selectors: {
-    '&:hover': {
-      borderColor: vars.colors.primaryBorderSubtle,
-      boxShadow: vars.shadows.base,
-    },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
       outlineOffset: vars.border.focusOffset,
     },
   },
   '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          borderColor: vars.colors.primaryBorderSubtle,
+          boxShadow: vars.shadows.base,
+        },
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
@@ -87,11 +91,11 @@ export const articleExcerpt = style({
 });
 
 export const articleChevron = style({
+  '@media': {
+    '(hover: hover)': { selectors: { [`${articleCard}:hover &`]: { color: vars.colors.primary } } },
+  },
   flexShrink: 0,
   color: vars.text.tertiary,
-  selectors: {
-    [`${articleCard}:hover &`]: { color: vars.colors.primary },
-  },
 });
 
 export const contactPrompt = style({
@@ -115,12 +119,12 @@ export const contactText = style({
 });
 
 export const contactLink = style({
+  '@media': { '(hover: hover)': { selectors: { '&:hover': { color: vars.text.linkHover } } } },
   color: vars.text.link,
   fontWeight: vars.typography.weight.semibold,
   textDecoration: 'underline',
   textUnderlineOffset: '2px',
   selectors: {
-    '&:hover': { color: vars.text.linkHover },
     '&:focus-visible': {
       outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
       outlineOffset: vars.border.focusOffset,

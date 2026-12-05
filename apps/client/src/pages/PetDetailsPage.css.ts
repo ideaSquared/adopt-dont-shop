@@ -30,13 +30,17 @@ export const actionLink = style({
 });
 
 export const actionLinkPrimary = style({
+  '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.colors.primaryHover,
+        boxShadow: vars.shadows.base,
+        transform: 'translateY(-1px)',
+      },
+    },
+  },
   background: vars.colors.primary,
   color: vars.text.inverse,
-  ':hover': {
-    background: vars.colors.primaryHover,
-    boxShadow: vars.shadows.base,
-    transform: 'translateY(-1px)',
-  },
 });
 
 export const actionLinkLarge = style({
@@ -66,11 +70,13 @@ export const errorActionLink = style({
   transition: `background-color ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
   background: vars.colors.primary,
   color: vars.text.inverse,
-  ':hover': {
-    background: vars.colors.primaryHover,
-    transform: 'translateY(-1px)',
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.colors.primaryHover,
+        transform: 'translateY(-1px)',
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
@@ -137,7 +143,11 @@ globalStyle(`${imageSection} .thumbnail.active`, {
 });
 
 globalStyle(`${imageSection} .thumbnail:hover`, {
-  borderColor: vars.border.color.default,
+  '@media': {
+    '(hover: hover)': {
+      borderColor: vars.border.color.default,
+    },
+  },
 });
 
 globalStyle(`${imageSection} .thumbnail img`, {
@@ -351,6 +361,13 @@ export const contactButton = style({
 // primary (Apply) and secondary (Ask a question) actions, so it reads as
 // a low-emphasis affordance rather than competing for attention.
 export const tertiaryLink = style({
+  '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        color: vars.text.primary,
+      },
+    },
+  },
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -362,7 +379,4 @@ export const tertiaryLink = style({
   textDecoration: 'underline',
   background: 'transparent',
   border: 'none',
-  ':hover': {
-    color: vars.text.primary,
-  },
 });

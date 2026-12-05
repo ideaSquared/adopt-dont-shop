@@ -33,12 +33,14 @@ test.describe('2FA in the account settings UI', () => {
     try {
       await dismissCookieBannerWhenShown(page);
       const panel = await openTwoFactorSettings(page);
-      await expect(panel.getByRole('button', { name: 'Turn on two-factor sign-in' })).toBeVisible();
+      await expect(
+        panel.getByRole('button', { name: 'Turn on extra sign-in security' })
+      ).toBeVisible();
 
       const setupAnswered = page.waitForResponse(
         res => res.url().endsWith('/auth/2fa/setup') && res.request().method() === 'POST'
       );
-      await panel.getByRole('button', { name: 'Turn on two-factor sign-in' }).click();
+      await panel.getByRole('button', { name: 'Turn on extra sign-in security' }).click();
       const { secret } = (await (await setupAnswered).json()) as { secret?: string };
       expect(secret).toBeTruthy();
 
@@ -64,7 +66,7 @@ test.describe('2FA in the account settings UI', () => {
       // Settings now say 2FA is on (the gateway used to strip twoFactorEnabled
       // from /auth/me, so this went back to "Off").
       await expect(
-        panel.getByRole('button', { name: 'Turn off two-factor sign-in' })
+        panel.getByRole('button', { name: 'Turn off extra sign-in security' })
       ).toBeVisible();
 
       // 2FA is on: a password-only login is now answered with the code challenge.
@@ -87,14 +89,16 @@ test.describe('2FA in the account settings UI', () => {
       await dismissCookieBannerWhenShown(page);
       const panel = await openTwoFactorSettings(page);
       await expect(
-        panel.getByRole('button', { name: 'Turn off two-factor sign-in' })
+        panel.getByRole('button', { name: 'Turn off extra sign-in security' })
       ).toBeVisible();
 
-      await panel.getByRole('button', { name: 'Turn off two-factor sign-in' }).click();
+      await panel.getByRole('button', { name: 'Turn off extra sign-in security' }).click();
       await panel.getByPlaceholder('000000').fill(await nextTotpCode(secret, usedCode));
       await panel.getByRole('button', { name: 'Turn off', exact: true }).click();
 
-      await expect(panel.getByRole('button', { name: 'Turn on two-factor sign-in' })).toBeVisible();
+      await expect(
+        panel.getByRole('button', { name: 'Turn on extra sign-in security' })
+      ).toBeVisible();
       expect(await loginAsksForTwoFactor(account)).toBe(false);
     } finally {
       await session.close();
