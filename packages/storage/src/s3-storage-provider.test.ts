@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PutObjectCommand, type S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import sharp from 'sharp';
 import { S3StorageProvider } from './s3-storage-provider.js';
 import type { S3StorageConfig } from './config.js';
 
@@ -23,6 +24,11 @@ const makeClient = (): FakeClient => ({ send: vi.fn(async () => ({})) });
 // without an `any` cast at the call site.
 const asClient = (client: FakeClient): S3Client => client as unknown as S3Client;
 
+const uploadedBody = (client: FakeClient): Buffer => client.send.mock.calls[0][0].input.Body;
+
+const makeJpeg = (width: number, height: number) =>
+  sharp({ create: { width, height, channels: 3, background: '#ff0000' } }).jpeg();
+
 afterEach(() => {
   vi.clearAllMocks();
 });
@@ -33,7 +39,7 @@ describe('S3StorageProvider', () => {
     const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
 
     const result = await provider.uploadFile(
-      Buffer.from('bytes'),
+      await makeJpeg(64, 64).toBuffer(),
       'photo.jpg',
       'image/jpeg',
       'pets'
@@ -46,7 +52,78 @@ describe('S3StorageProvider', () => {
     expect(command.input.Key).toBe(`pets/${result.filename}`);
     expect(command.input.ServerSideEncryption).toBe('AES256');
     expect(result.url).toBe(`https://my-bucket.s3.eu-west-2.amazonaws.com/pets/${result.filename}`);
-    expect(result.size).toBe(5);
+    expect(result.size).toBe(uploadedBody(client).length);
+  });
+
+  it('strips EXIF metadata (including GPS) from an image before storing it', async () => {
+    const client = makeClient();
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+    const withGps = await makeJpeg(64, 64)
+      .withExif({
+        IFD0: { Copyright: 'private-gps-owner' },
+        IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '51/1 30/1 0/1' },
+      })
+      .toBuffer();
+    expect((await sharp(withGps).metadata()).exif).toBeDefined();
+
+    await provider.uploadFile(withGps, 'photo.jpg', 'image/jpeg', 'pets');
+
+    const metadata = await sharp(uploadedBody(client)).metadata();
+    expect(metadata.format).toBe('jpeg');
+    expect(metadata.exif).toBeUndefined();
+  });
+
+  it('downscales an oversized image to fit within 1920x1080 before storing it', async () => {
+    const client = makeClient();
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+    const oversized = await makeJpeg(4000, 3000).toBuffer();
+
+    const result = await provider.uploadFile(oversized, 'big.jpg', 'image/jpeg', 'pets');
+
+    const stored = uploadedBody(client);
+    const metadata = await sharp(stored).metadata();
+    expect(metadata.width).toBeLessThanOrEqual(1920);
+    expect(metadata.height).toBeLessThanOrEqual(1080);
+    expect(result.size).toBe(stored.length);
+  });
+
+  it('labels a re-encoded image with the JPEG content type it is stored as', async () => {
+    const client = makeClient();
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+    const png = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: '#00ff00' },
+    })
+      .png()
+      .toBuffer();
+
+    await provider.uploadFile(png, 'cat.png', 'image/png', 'pets');
+
+    expect((await sharp(uploadedBody(client)).metadata()).format).toBe('jpeg');
+    expect(client.send.mock.calls[0][0].input.ContentType).toBe('image/jpeg');
+  });
+
+  it('rejects an image that cannot be decoded instead of storing the original bytes', async () => {
+    const client = makeClient();
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+
+    await expect(
+      provider.uploadFile(Buffer.from('not really an image'), 'bad.png', 'image/png', 'pets')
+    ).rejects.toThrow();
+
+    expect(client.send).not.toHaveBeenCalled();
+  });
+
+  it('stores a non-image upload untouched', async () => {
+    const client = makeClient();
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+    const pdfBytes = Buffer.from('%PDF-1.4 fake pdf body', 'utf8');
+
+    const result = await provider.uploadFile(pdfBytes, 'form.pdf', 'application/pdf', 'documents');
+
+    const input = client.send.mock.calls[0][0].input;
+    expect(input.Body.equals(pdfBytes)).toBe(true);
+    expect(input.ContentType).toBe('application/pdf');
+    expect(result.size).toBe(pdfBytes.length);
   });
 
   it('returns a CloudFront URL when a domain is configured', async () => {

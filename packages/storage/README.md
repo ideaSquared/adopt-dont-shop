@@ -40,10 +40,13 @@ The canonical list lives in [`src/index.ts`](src/index.ts):
 - `StorageProvider` contract: `uploadFile`, `deleteFile`, `getFileInfo`,
   `getName`, `validateConfiguration`, `supportsSignedUrls`, `getSignedUrl`.
 
-Local processes `image/*` through sharp (resize >1920px → JPEG, pixel cap
-`100_000_000`), stores other content untouched, and does not support signed
+Both providers run `image/*` through the same sharp step
+(`src/image-processing.ts`: auto-orient, resize >1920px, re-encode to JPEG so
+EXIF/GPS metadata is dropped, pixel cap `100_000_000`; an undecodable image is
+rejected) and store other content untouched. Local does not support signed
 URLs. S3 uploads with SSE-S3 + `Content-Disposition: attachment` for non-image
-content and mints short-lived signed URLs.
+content, labels processed images `image/jpeg`, and mints short-lived signed
+URLs.
 
 ## Environment variables consumed
 
