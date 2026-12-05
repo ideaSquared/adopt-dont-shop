@@ -39,7 +39,7 @@ const FILTER_SELECTS = {
       { value: 'adopted', label: 'Adopted' },
       { value: 'foster', label: 'Foster' },
       { value: 'medical_hold', label: 'Medical Hold' },
-      { value: 'behavioral_hold', label: 'Behavioral Hold' },
+      { value: 'behavioral_hold', label: 'Behavioural Hold' },
       { value: 'not_available', label: 'Not Available' },
     ],
   },

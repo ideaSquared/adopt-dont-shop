@@ -166,7 +166,7 @@ const PetManagement: React.FC = () => {
       return null;
     }
     if (err instanceof Error && err.message.includes(NO_RESCUE_MESSAGE)) {
-      return 'You need to be associated with a rescue organization to manage pets.';
+      return 'You need to be associated with a rescue organisation to manage pets.';
     }
     return err instanceof Error ? err.message : 'Failed to fetch pets';
   })();

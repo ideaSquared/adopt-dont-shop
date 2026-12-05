@@ -41,7 +41,7 @@ const INLINE_STATUS_OPTIONS: { value: PetStatus; label: string }[] = [
   { value: 'pending' as PetStatus, label: 'Pending' },
   { value: 'adopted' as PetStatus, label: 'Adopted' },
   { value: 'medical_hold' as PetStatus, label: 'Medical Hold' },
-  { value: 'behavioral_hold' as PetStatus, label: 'Behavioral Hold' },
+  { value: 'behavioral_hold' as PetStatus, label: 'Behavioural Hold' },
 ];
 
 const PetCard: React.FC<PetCardProps> = ({

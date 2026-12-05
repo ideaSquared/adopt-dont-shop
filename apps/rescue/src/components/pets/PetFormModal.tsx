@@ -598,7 +598,7 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
             />
           </FormField>
 
-          <FormField label="Pet Type *" htmlFor="type">
+          <FormField label="Pet Type" required htmlFor="type">
             <SelectInput
               data-testid="type"
               options={PET_TYPE_OPTIONS}
@@ -663,7 +663,7 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
             />
           </FormField>
 
-          <FormField label="Gender *" htmlFor="gender">
+          <FormField label="Gender" required htmlFor="gender">
             <SelectInput
               data-testid="gender"
               options={GENDER_OPTIONS}
@@ -673,7 +673,7 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
             />
           </FormField>
 
-          <FormField label="Size *" htmlFor="size">
+          <FormField label="Size" required htmlFor="size">
             <SelectInput
               data-testid="size"
               options={SIZE_OPTIONS}
@@ -683,7 +683,7 @@ const PetFormModal: React.FC<PetFormModalProps> = ({
             />
           </FormField>
 
-          <FormField label="Color" htmlFor="color" error={errors.color}>
+          <FormField label="Colour" htmlFor="color" error={errors.color}>
             <Input
               id="color"
               type="text"

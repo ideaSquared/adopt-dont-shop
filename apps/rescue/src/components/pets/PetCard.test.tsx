@@ -102,13 +102,13 @@ describe('PetCard inline status edit (ADS-646)', () => {
       .getAllByRole('option')
       .map(option => option.textContent);
 
-    expect(optionLabels).toEqual(expect.arrayContaining(['Medical Hold', 'Behavioral Hold']));
+    expect(optionLabels).toEqual(expect.arrayContaining(['Medical Hold', 'Behavioural Hold']));
     expect(optionLabels).not.toContain('Hold');
   });
 
   it.each([
     ['medical_hold', 'Medical Hold'],
-    ['behavioral_hold', 'Behavioral Hold'],
+    ['behavioral_hold', 'Behavioural Hold'],
   ])('sends %s when "%s" is chosen (RES-023)', async (status, label) => {
     const user = userEvent.setup();
     const onStatusChange = vi.fn();

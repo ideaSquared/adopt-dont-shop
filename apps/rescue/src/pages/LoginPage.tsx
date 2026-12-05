@@ -27,7 +27,7 @@ const LoginPage = () => {
         onForgotPassword={() => navigate('/forgot-password')}
         helperText={
           <div className={styles.helperText}>
-            <strong>Rescue Staff Only:</strong> This app is for rescue organization staff. <br />
+            <strong>Rescue Staff Only:</strong> This app is for rescue organisation staff. <br />
             Pet adopters should use the <strong>Client App</strong>. <br />
             System admins should use the <strong>Admin App</strong>.
           </div>

@@ -32,7 +32,7 @@ type SubmitArg = PetCreateData | PetUpdateData;
 // payload keep working. (Breed is a picker now: PetFormModal.breeds.test.tsx.)
 const fillRequiredFields = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(screen.getByLabelText(/pet name/i), 'Rex');
-  await user.type(screen.getByLabelText(/^color/i), 'Brown');
+  await user.type(screen.getByLabelText(/^colour/i), 'Brown');
   await user.type(screen.getByLabelText(/short description/i), 'A friendly dog.');
 };
 
