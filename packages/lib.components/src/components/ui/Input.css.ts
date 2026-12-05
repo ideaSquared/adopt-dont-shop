@@ -2,7 +2,7 @@ import { recipe } from '@vanilla-extract/recipes';
 import { style } from '@vanilla-extract/css';
 
 import { vars } from '../../styles/theme.css';
-import { control } from '../form/control.css';
+import { control, controlNarrow } from '../form/control.css';
 
 export const inputWrapper = recipe({
   base: {
@@ -89,11 +89,13 @@ export const styledInput = recipe({
         height: control.height.sm,
         padding: `0 ${control.paddingX}`,
         fontSize: control.fontSize.sm,
+        ...controlNarrow,
       },
       md: {
         height: control.height.md,
         padding: `0 ${control.paddingX}`,
         fontSize: control.fontSize.md,
+        ...controlNarrow,
       },
       lg: {
         height: control.height.lg,
