@@ -413,7 +413,7 @@ describe('PetsService', () => {
     it('throws when the response has no data', async () => {
       mockApiService.get.mockResolvedValueOnce({ success: true });
 
-      await expect(service.getPetById('1')).rejects.toThrow('Invalid API response structure');
+      await expect(service.getPetById('1')).rejects.toThrow(/try again/i);
     });
 
     it('propagates API errors', async () => {
