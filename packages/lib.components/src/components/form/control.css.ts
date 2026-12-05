@@ -2,7 +2,7 @@ import { media } from '../../styles/breakpoints';
 import { vars } from '../../styles/theme.css';
 
 /**
- * Shared shape for every single-line form control (Input, TextInput, SelectInput, DateInput)
+ * Shared shape for every single-line form control (Input, SelectInput, DateInput)
  * and the box styling TextArea reuses. Change it here and all controls follow.
  */
 export const control = {

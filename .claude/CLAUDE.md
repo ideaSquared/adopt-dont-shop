@@ -248,8 +248,8 @@ invoked by a person (`/name`), not auto-loaded. Load a skill before writing code
 - The gateway owns no schema and has no `db:migrate`. Only the ten domain services and `service-ops` migrate.
 - `useFeatureGate(name)` returns `{ value }`, not a boolean.
 - `apiService.get(url, params)` takes the query object as the second argument, not `{ params }`.
-- `TextInput` is deprecated; use `Input` from `@adopt-dont-shop/lib.components`. `pnpm check:forms`
-  ratchets the remaining raw-control and `TextInput` count downward and fails on any increase.
+- Use `Input` from `@adopt-dont-shop/lib.components` for text fields. `pnpm check:forms`
+  ratchets the remaining raw-control count downward and fails on any increase.
 - Dev personas are generated through the gateway, not SQL: `pnpm db:seed` (`scripts/seed.mjs`)
   runs the SQL bootstrap (`auth` super_admin, `pets` breeds) and then creates everything else via
   the API, using the token-peek routes (`E2E_TOKEN_PEEK=true`, on by default in dev). Seeded ids
