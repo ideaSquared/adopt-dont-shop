@@ -271,7 +271,7 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
               <Button variant="secondary" onClick={toggleStatusUpdate}>
                 Update Status
               </Button>
-              <Button variant="secondary" onClick={onClose} aria-label="Close">
+              <Button variant="ghost" onClick={onClose} aria-label="Close">
                 <X size="1em" aria-hidden="true" />
               </Button>
             </div>
