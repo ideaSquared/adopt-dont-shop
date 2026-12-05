@@ -31,22 +31,27 @@ export const STAGE_ACTIONS: Record<ApplicationStage, StageAction[]> = {
     { type: 'WITHDRAW', stage: 'PENDING', nextStage: 'RESOLVED' },
   ],
   REVIEWING: [
-    { type: 'SCHEDULE_VISIT', stage: 'REVIEWING', nextStage: 'VISITING' },
-    { type: 'MAKE_DECISION', stage: 'REVIEWING', nextStage: 'DECIDING' }, // Skip visit option
+    { type: 'SCHEDULE_VISIT', stage: 'REVIEWING', nextStage: 'VISITING', requiresInput: true },
+    { type: 'MAKE_DECISION', stage: 'REVIEWING', nextStage: 'DECIDING', requiresInput: true }, // Skip visit option
     { type: 'REJECT', stage: 'REVIEWING', nextStage: 'RESOLVED' },
     { type: 'WITHDRAW', stage: 'REVIEWING', nextStage: 'RESOLVED' },
   ],
   VISITING: [
-    { type: 'COMPLETE_VISIT', stage: 'VISITING', nextStage: 'DECIDING' },
+    { type: 'COMPLETE_VISIT', stage: 'VISITING', nextStage: 'DECIDING', requiresInput: true },
     { type: 'REJECT', stage: 'VISITING', nextStage: 'RESOLVED' },
     { type: 'WITHDRAW', stage: 'VISITING', nextStage: 'RESOLVED' },
   ],
   DECIDING: [
-    { type: 'MAKE_DECISION', stage: 'DECIDING', nextStage: 'RESOLVED' },
+    { type: 'MAKE_DECISION', stage: 'DECIDING', nextStage: 'RESOLVED', requiresInput: true },
     { type: 'WITHDRAW', stage: 'DECIDING', nextStage: 'RESOLVED' },
   ],
   RESOLVED: [],
 };
+
+// The normal forward step from a stage: the first action that is not a rejection or a
+// withdrawal. Those two close the application, so they are never "the next step".
+export const getNextStepAction = (stage: ApplicationStage): StageAction | undefined =>
+  STAGE_ACTIONS[stage].find(action => action.type !== 'REJECT' && action.type !== 'WITHDRAW');
 
 // Stage display configuration
 export const STAGE_CONFIG = {
