@@ -46,10 +46,19 @@ describe('Toaster bottom placement on phones', () => {
     expect(viewportBase).toMatch(/width: 'auto'/);
   });
 
-  it('clears the safe area and the app-supplied offset', () => {
-    expect(viewportBase).toMatch(/bottom: `calc\(\$\{inset\('bottom'\)\}/);
-    expect(css).toMatch(/env\(safe-area-inset-\$\{side\}, 0px\)/);
-    expect(viewportBase).toMatch(/var\(--toaster-bottom-offset, 0px\)/);
+  it('clears the safe area, a pinned Modal footer and the app-supplied offset', () => {
+    expect(viewportBase).toMatch(
+      /bottom: `calc\(\$\{vars\.spacing\['3'\]\} \+ max\(env\(safe-area-inset-bottom, 0px\), var\(--modal-pinned-footer-height, 0px\)\) \+ var\(--toaster-bottom-offset, 0px\)\)`/
+    );
+  });
+
+  it('reads the pinned footer height only inside the phone query, so desktop is unchanged', () => {
+    const outsideQuery = viewportBase.replace(/'@media':\s*\{[\s\S]*\}\s*,?\s*\n\}\);$/, '');
+    expect(outsideQuery).not.toMatch(/modal-pinned-footer-height/);
+  });
+
+  it('counts the safe area once: the footer height already includes its own safe-area padding', () => {
+    expect(viewportBase).not.toMatch(/inset\('bottom'\)[^\n]*modal-pinned-footer-height/);
   });
 
   it('slides up into place on phones instead of down from the top', () => {

@@ -62,3 +62,72 @@ export const currentLabel = style({
   fontWeight: vars.typography.weight.normal,
   color: vars.text.secondary,
 });
+
+// Phone layout: one stacked card per plan instead of the table.
+export const cardList = style({
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'grid',
+  gap: vars.spacing['3'],
+});
+
+export const planCard = style({
+  padding: vars.spacing['3'],
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
+  borderRadius: vars.border.radius.lg,
+  background: vars.background.surface,
+});
+
+export const currentCard = style({
+  borderColor: vars.colors.primary,
+  backgroundColor: vars.colors.primaryBgSubtle,
+});
+
+export const planCardTitle = style({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: vars.spacing['2'],
+  margin: 0,
+  marginBottom: vars.spacing['2'],
+  fontSize: vars.typography.size.lg,
+  fontWeight: vars.typography.weight.semibold,
+  color: vars.text.primary,
+});
+
+export const currentBadge = style({
+  padding: `${vars.spacing['1']} ${vars.spacing['2']}`,
+  borderRadius: vars.border.radius.pill,
+  fontSize: vars.typography.size.sm,
+  fontWeight: vars.typography.weight.medium,
+  color: vars.text.inverse,
+  backgroundColor: vars.colors.primary,
+});
+
+export const planCardRows = style({
+  margin: 0,
+  display: 'grid',
+  gap: vars.spacing['2'],
+});
+
+export const planCardRow = style({
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'baseline',
+  gap: vars.spacing['3'],
+  paddingTop: vars.spacing['2'],
+  borderTop: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
+});
+
+export const planCardLabel = style({
+  color: vars.text.secondary,
+  fontSize: vars.typography.size.sm,
+});
+
+export const planCardValue = style({
+  margin: 0,
+  color: vars.text.primary,
+  fontWeight: vars.typography.weight.medium,
+  textAlign: 'right',
+});

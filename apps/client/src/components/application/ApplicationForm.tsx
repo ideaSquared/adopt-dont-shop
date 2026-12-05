@@ -25,6 +25,7 @@ type ApplicationFormProps = {
   prefilledKeys?: ReadonlySet<string>;
   onStepComplete: (answers: Record<string, unknown>) => void;
   onStepBack: () => void;
+  onEditStep?: (step: number) => void;
   onSubmit: () => void;
   onSaveDraft: () => void;
   onChange: (answers: Record<string, unknown>) => void;
@@ -133,19 +134,22 @@ const ReviewStep: React.FC<{
   referencesConsented: boolean;
   showConsentError: boolean;
   onReferencesConsentChange: (consented: boolean) => void;
+  onEditStep?: (step: number) => void;
 }> = ({
   categories,
   answers,
   referencesConsented,
   showConsentError,
   onReferencesConsentChange,
+  onEditStep,
 }) => (
   <div className={styles.reviewContainer}>
     <h2 className={styles.reviewTitle}>One last look 👀</h2>
     <p className={styles.reviewDescription}>
-      Everything checked? You can pop back to any section to tweak an answer before we send it off.
+      Everything checked? Press Edit on any section to pop back and tweak an answer before we send
+      it off.
     </p>
-    {categories.map(({ category, title, questions }) => {
+    {categories.map(({ category, title, questions }, index) => {
       const answeredQuestions = questions.filter(
         q =>
           shouldShowQuestion(q, answers) &&
@@ -157,7 +161,19 @@ const ReviewStep: React.FC<{
       }
       return (
         <div className={styles.reviewCategory} key={category}>
-          <h3 className={styles.reviewCategoryTitle}>{title}</h3>
+          <div className={styles.reviewCategoryHeader}>
+            <h3 className={styles.reviewCategoryTitle}>{title}</h3>
+            {onEditStep && (
+              <Button
+                variant='link'
+                size='sm'
+                aria-label={`Edit ${title}`}
+                onClick={() => onEditStep(index + 1)}
+              >
+                Edit
+              </Button>
+            )}
+          </div>
           {answeredQuestions.map(q => (
             <div className={styles.reviewItem} key={q.questionId}>
               <span className={styles.reviewLabel}>{q.questionText}</span>
@@ -199,6 +215,7 @@ export const ApplicationForm: React.FC<ApplicationFormProps> = ({
   prefilledKeys,
   onStepComplete,
   onStepBack,
+  onEditStep,
   onSubmit,
   onSaveDraft,
   onChange,
@@ -230,6 +247,7 @@ export const ApplicationForm: React.FC<ApplicationFormProps> = ({
           referencesConsented={referencesConsented}
           showConsentError={showConsentError}
           onReferencesConsentChange={onReferencesConsentChange}
+          onEditStep={onEditStep}
         />
       );
     }

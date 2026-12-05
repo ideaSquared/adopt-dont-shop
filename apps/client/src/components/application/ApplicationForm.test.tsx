@@ -105,6 +105,75 @@ describe('ApplicationForm – review step answers', () => {
   });
 });
 
+describe('ApplicationForm – review step wording', () => {
+  it('tells the adopter they can pop back to a section with its Edit button', () => {
+    render(
+      <ApplicationForm
+        {...baseProps}
+        categories={[]}
+        currentStep={1}
+        answers={{}}
+        saveStatus='idle'
+        lastSaved={null}
+        referencesConsented={false}
+        onReferencesConsentChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/press edit on any section to pop back/i)).toBeInTheDocument();
+    expect(screen.queryByText(/use back to return/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('ApplicationForm – review step Edit links', () => {
+  const question = (questionKey: string, category: string) => ({
+    questionId: questionKey,
+    questionKey,
+    questionText: `Question ${questionKey}`,
+    questionType: 'text' as const,
+    category,
+    isRequired: false,
+    displayOrder: 1,
+  });
+  const categories: CategoryGroup[] = [
+    { category: 'a', title: 'About you', questions: [question('name', 'a')] },
+    { category: 'b', title: 'Your home', questions: [question('home', 'b')] },
+    { category: 'c', title: 'Unanswered', questions: [question('skipped', 'c')] },
+  ];
+  const reviewProps = {
+    ...baseProps,
+    categories,
+    currentStep: 4,
+    answers: { name: 'Sam', home: 'Flat' },
+    saveStatus: 'idle' as const,
+    lastSaved: null,
+    referencesConsented: false,
+    onReferencesConsentChange: vi.fn(),
+  };
+
+  it('jumps straight to the section whose Edit button is pressed', async () => {
+    const onEditStep = vi.fn();
+    render(<ApplicationForm {...reviewProps} onEditStep={onEditStep} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Your home' }));
+
+    expect(onEditStep).toHaveBeenCalledWith(2);
+  });
+
+  it('offers Edit only for sections that appear in the review', () => {
+    render(<ApplicationForm {...reviewProps} onEditStep={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Edit About you' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit Unanswered' })).not.toBeInTheDocument();
+  });
+
+  it('shows no Edit buttons when the page gives no way to jump', () => {
+    render(<ApplicationForm {...reviewProps} />);
+
+    expect(screen.queryByRole('button', { name: /^Edit / })).not.toBeInTheDocument();
+  });
+});
+
 describe('ApplicationForm – review step submit', () => {
   const reviewProps = {
     ...baseProps,
