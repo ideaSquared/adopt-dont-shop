@@ -54,6 +54,13 @@ globalStyle(`${logo} [data-wordmark]`, {
   minWidth: 0,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
+  '@media': {
+    // Below the narrowest common phone width the wordmark would be cut ("AdoptDontSh…"),
+    // so show the logo mark alone; the link keeps its accessible name.
+    '(max-width: 380px)': {
+      display: 'none',
+    },
+  },
 });
 
 export const primaryLinks = style({
@@ -140,4 +147,13 @@ globalStyle(`${badgeOverlay} span[role='status']`, {
   color: vars.brandFixed.primaryActive,
   border: `${vars.border.width.base} solid ${vars.brandFixed.primaryHover}`,
   boxShadow: vars.shadows.sm,
+});
+
+// On phones the account menu lives in the bottom tab bar, so the navbar copy is hidden there.
+export const desktopAccountMenu = style({
+  '@media': {
+    [media.down('md')]: {
+      display: 'none',
+    },
+  },
 });

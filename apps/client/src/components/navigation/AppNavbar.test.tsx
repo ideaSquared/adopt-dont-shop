@@ -219,4 +219,9 @@ describe('AppNavbar', () => {
     const logo = screen.getByRole('link', { name: /adoptdontshop/i });
     expect(logo).toHaveAttribute('href', '/');
   });
+
+  it('names the logo link even when the wordmark is hidden on narrow phones', () => {
+    renderWithProviders(<AppNavbar />);
+    expect(screen.getByRole('link', { name: 'AdoptDontShop home' })).toHaveAttribute('href', '/');
+  });
 });
