@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const headerInfo = style({
   flex: 1,
@@ -15,6 +15,13 @@ export const headerName = style({
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
+  '@media': {
+    // Names and emails wrap to extra lines on phones instead of truncating.
+    [media.down('sm')]: {
+      whiteSpace: 'normal',
+      overflowWrap: 'anywhere',
+    },
+  },
 });
 
 export const headerEmail = style({
@@ -24,6 +31,13 @@ export const headerEmail = style({
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
+  '@media': {
+    // Names and emails wrap to extra lines on phones instead of truncating.
+    [media.down('sm')]: {
+      whiteSpace: 'normal',
+      overflowWrap: 'anywhere',
+    },
+  },
 });
 
 export const headerBadges = style({

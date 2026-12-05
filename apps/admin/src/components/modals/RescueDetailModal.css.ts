@@ -333,6 +333,16 @@ export const closeButton = style({
   },
 });
 
+// The default h2 is oversized in a phone-width panel header.
+export const headerTitle = style({
+  '@media': {
+    [media.down('sm')]: {
+      fontSize: vars.typography.size.xl,
+      overflowWrap: 'anywhere',
+    },
+  },
+});
+
 export const headerActions = style({
   display: 'flex',
   flexWrap: 'wrap',

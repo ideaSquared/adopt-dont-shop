@@ -199,7 +199,9 @@ export const RescueDetailPanel: React.FC<RescueDetailPanelProps> = ({
       tabs={tabs}
       header={
         <div className={styles.headerContent}>
-          <Heading level='h2'>{rescue.name || 'Rescue Details'}</Heading>
+          <Heading level='h2' className={styles.headerTitle}>
+            {rescue.name || 'Rescue Details'}
+          </Heading>
           <Text className={styles.headerSpacing}>
             <StatusBadge kind='rescue' status={rescue.status} /> &bull; Registered{' '}
             {formatRescueDate(rescue.createdAt)}
