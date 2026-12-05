@@ -82,15 +82,34 @@ const unregisterOpenModal = (id: string) => {
   openModals = openModals.filter(modal => modal.id !== id);
 };
 
-const isTopModal = (id: string) => {
+const topModalId = (): string | undefined => {
   const withoutOpenDescendant = openModals.filter(
     modal => !openModals.some(other => other.ancestorIds.includes(modal.id))
   );
-  const top = withoutOpenDescendant.reduce<OpenModal | undefined>(
+  return withoutOpenDescendant.reduce<OpenModal | undefined>(
     (best, modal) => (!best || modal.order > best.order ? modal : best),
     undefined
-  );
-  return top?.id === id;
+  )?.id;
+};
+
+const isTopModal = (id: string) => topModalId() === id;
+
+// Pinned-footer heights of open full-screen-on-phones modals, by modal id. The top-most open modal's
+// height is published on the document root so a Toaster can clear the footer; a top-most modal with
+// no pinned footer publishes nothing. Set through the CSSOM (not a style attribute) so it is allowed
+// under the production CSP.
+const PINNED_FOOTER_HEIGHT_VAR = '--modal-pinned-footer-height';
+const pinnedFooterHeights = new Map<string, number>();
+
+const publishPinnedFooterHeight = () => {
+  const topId = topModalId();
+  const height = topId === undefined ? 0 : (pinnedFooterHeights.get(topId) ?? 0);
+  const root = document.documentElement.style;
+  if (height > 0) {
+    root.setProperty(PINNED_FOOTER_HEIGHT_VAR, `${Math.round(height)}px`);
+    return;
+  }
+  root.removeProperty(PINNED_FOOTER_HEIGHT_VAR);
 };
 
 const ModalAncestryContext = createContext<readonly string[]>([]);
@@ -135,6 +154,38 @@ export const Modal: React.FC<ModalProps> = ({
     };
   }, [isOpen, fullScreenOnPhones]);
 
+  // While this modal is open on a phone with a pinned footer, keep its footer height in the registry so
+  // the top-most one is published (see publishPinnedFooterHeight). Declared after the registering
+  // effect so this modal is already registered when its height is first reported.
+  const footerRef = useRef<HTMLDivElement>(null);
+  const hasPinnedFooter = fullScreenOnPhones && Boolean(footer);
+  useEffect(() => {
+    const element = footerRef.current;
+    if (!isOpen || !hasPinnedFooter || !element) {
+      return undefined;
+    }
+    const report = (height: number) => {
+      pinnedFooterHeights.set(titleId, height);
+      publishPinnedFooterHeight();
+    };
+    report(element.getBoundingClientRect().height);
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(entries => {
+            const entry = entries[entries.length - 1];
+            report(
+              entry.borderBoxSize?.[0]?.blockSize ?? entry.target.getBoundingClientRect().height
+            );
+          });
+    observer?.observe(element);
+    return () => {
+      observer?.disconnect();
+      pinnedFooterHeights.delete(titleId);
+      publishPinnedFooterHeight();
+    };
+  }, [isOpen, hasPinnedFooter, titleId]);
+
   const handleEscape = useCallback(
     (event: KeyboardEvent) => {
       if (closeOnEscape && event.key === 'Escape' && isTopModal(titleId)) {
@@ -149,9 +200,11 @@ export const Modal: React.FC<ModalProps> = ({
       return undefined;
     }
     registerOpenModal(titleId, ancestorIds);
+    publishPinnedFooterHeight();
     document.body.style.overflow = 'hidden';
     return () => {
       unregisterOpenModal(titleId);
+      publishPinnedFooterHeight();
       if (openModals.length === 0) {
         document.body.style.overflow = '';
       }
@@ -282,6 +335,7 @@ export const Modal: React.FC<ModalProps> = ({
 
         {footer && (
           <div
+            ref={footerRef}
             className={clsx(styles.modalFooter, fullScreenOnPhones && styles.modalFooterFullScreen)}
           >
             {footer}

@@ -111,8 +111,7 @@ test.describe('client application journeys', () => {
     try {
       await dismissCookieBannerPatiently(page);
       await page.goto(`/apply/${petId}`);
-      // The step is announced twice: a compact line shown on phones only and the
-      // Stepper's own status. Follow whichever one this viewport shows.
+      // The step is announced by one compact "Step n of m" line on every viewport.
       const status = page
         .getByText(/^Step \d+ of \d+/)
         .filter({ visible: true })

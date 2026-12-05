@@ -27,13 +27,21 @@ export const reviewCategory = style({
   borderRadius: vars.border.radius.base,
 });
 
+export const reviewCategoryHeader = style({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: vars.spacing['3'],
+  margin: `0 0 ${vars.spacing['3']} 0`,
+  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.default}`,
+});
+
 export const reviewCategoryTitle = style({
   fontSize: vars.typography.size.base,
   fontWeight: vars.typography.weight.semibold,
   color: vars.text.primary,
-  margin: `0 0 ${vars.spacing['3']} 0`,
+  margin: 0,
   paddingBottom: vars.spacing['2'],
-  borderBottom: `${vars.border.width.thin} solid ${vars.border.color.default}`,
 });
 
 export const reviewItem = style({

@@ -248,7 +248,7 @@ test.describe('client layout at 375px', () => {
     await expectNoHorizontalScroll(page);
   });
 
-  // CLI-141 (the apply Stepper fits the viewport since #1602)
+  // CLI-141 (the apply progress line and bar fit the viewport)
   test('the apply form does not scroll sideways', async ({ browser, apiAs }) => {
     const { petId } = await createAvailablePet(await apiAs('rescue'), 'MobileApply');
     const session = await openSignedInSession(browser, await createVerifiedAdopter('mobile'));

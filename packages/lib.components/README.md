@@ -105,6 +105,9 @@ rules are in [`docs/ACCESSIBILITY.md`](../../docs/ACCESSIBILITY.md#mobile-and-sm
   height while the on-screen keyboard is open) and kept inside the safe areas.
 - Put the primary actions in the existing `footer` prop. It is pinned to the
   bottom, outside the scrolling body, so it stays visible above the keyboard.
+- While it is open, the modal publishes its pinned footer's height as `--modal-pinned-footer-height` on
+  the document root (the top-most modal wins; cleared on close), so a phone `Toaster` stacks above the
+  footer instead of covering it. No setup needed.
 - At `md` and above nothing changes. Other `size` values are ignored on
   phones while the option is on.
 

@@ -1,6 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render, screen } from '@/test-utils/render';
-import userEvent from '@testing-library/user-event';
 import { ApplicationProgress } from './ApplicationProgress';
 
 const steps = [
@@ -9,44 +8,46 @@ const steps = [
   { id: 3, title: 'Review', description: 'Final check' },
 ];
 
-describe('ApplicationProgress (shared Stepper adoption)', () => {
-  it('renders every step title', () => {
-    render(<ApplicationProgress steps={steps} currentStep={2} onStepClick={vi.fn()} />);
-
-    expect(screen.getByText('About you')).toBeInTheDocument();
-    expect(screen.getByText('Your home')).toBeInTheDocument();
-    expect(screen.getByText('Review')).toBeInTheDocument();
-  });
-
-  it('marks the active step with aria-current="step"', () => {
-    render(<ApplicationProgress steps={steps} currentStep={2} onStepClick={vi.fn()} />);
-
-    const current = screen.getByText('Your home').closest('[aria-current="step"]');
-    expect(current).not.toBeNull();
-  });
-
-  it('renders completed steps as interactive controls and upcoming steps as non-interactive', () => {
-    render(<ApplicationProgress steps={steps} currentStep={2} onStepClick={vi.fn()} />);
-
-    // Completed step is a real button…
-    expect(screen.getByRole('button', { name: /about you/i })).toBeInTheDocument();
-    // …the current and upcoming steps are not.
-    expect(screen.queryByRole('button', { name: /your home/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /review/i })).toBeNull();
-  });
-
-  it('invokes onStepClick with the 1-based step number when a completed step is activated', async () => {
-    const onStepClick = vi.fn();
-    const user = userEvent.setup();
-    render(<ApplicationProgress steps={steps} currentStep={3} onStepClick={onStepClick} />);
-
-    await user.click(screen.getByRole('button', { name: /about you/i }));
-    expect(onStepClick).toHaveBeenCalledWith(1);
-  });
-
-  it('shows a compact "Step N of M" line with the current step title', () => {
-    render(<ApplicationProgress steps={steps} currentStep={2} onStepClick={vi.fn()} />);
+describe('ApplicationProgress', () => {
+  it('shows one compact "Step N of M" line with the current step title', () => {
+    render(<ApplicationProgress steps={steps} currentStep={2} />);
 
     expect(screen.getByText('Step 2 of 3 — Your home')).toBeInTheDocument();
+  });
+
+  it('does not list every step', () => {
+    render(<ApplicationProgress steps={steps} currentStep={2} />);
+
+    expect(screen.queryByText('About you')).not.toBeInTheDocument();
+    expect(screen.queryByText('Review')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('application-stepper')).not.toBeInTheDocument();
+  });
+
+  it('exposes the progress to assistive technology as a progress bar', () => {
+    render(<ApplicationProgress steps={steps} currentStep={2} />);
+
+    const bar = screen.getByRole('progressbar', { name: /application progress/i });
+    expect(bar).toHaveAttribute('aria-valuemin', '1');
+    expect(bar).toHaveAttribute('aria-valuemax', '3');
+    expect(bar).toHaveAttribute('aria-valuenow', '2');
+    expect(bar).toHaveAttribute('aria-valuetext', 'Step 2 of 3: Your home');
+  });
+
+  it('announces the new step when it changes', () => {
+    const { rerender } = render(<ApplicationProgress steps={steps} currentStep={2} />);
+    const announcement = screen.getByRole('status');
+    expect(announcement).toHaveTextContent('Step 2 of 3 — Your home');
+
+    rerender(<ApplicationProgress steps={steps} currentStep={3} />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Step 3 of 3 — Review');
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3');
+  });
+
+  it('works for a rescue with a single step', () => {
+    render(<ApplicationProgress steps={[steps[2]]} currentStep={1} />);
+
+    expect(screen.getByText('Step 1 of 1 — Review')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '1');
   });
 });

@@ -60,8 +60,30 @@ vi.mock('@/hooks/useApplicationDraft', () => ({
 }));
 
 vi.mock('@/components/application', () => ({
-  ApplicationForm: ({ categories }: { categories: { title: string }[] }) => (
-    <div data-testid='application-form'>{categories.map(c => c.title).join('|')}</div>
+  ApplicationForm: ({
+    categories,
+    currentStep,
+    onStepComplete,
+    onStepBack,
+    onEditStep,
+  }: {
+    categories: { title: string; questions: { questionKey: string }[] }[];
+    currentStep: number;
+    onStepComplete: (answers: Record<string, unknown>) => void;
+    onStepBack: () => void;
+    onEditStep: (step: number) => void;
+  }) => (
+    <>
+      <div data-testid='application-form'>
+        {categories
+          .map(c => `${c.title}:${c.questions.map(q => q.questionKey).join(',')}`)
+          .join('|')}
+      </div>
+      <output data-testid='current-step'>{currentStep}</output>
+      <button onClick={() => onStepComplete({})}>mock continue</button>
+      <button onClick={onStepBack}>mock back</button>
+      <button onClick={() => onEditStep(2)}>mock edit step 2</button>
+    </>
   ),
   ApplicationProgress: () => <div data-testid='application-progress' />,
   QuickApplyView: () => <div data-testid='quick-apply' />,
@@ -86,13 +108,24 @@ const question: Question = {
   displayOrder: 1,
 };
 
-const mockApi = (applications: unknown[]) => {
+const mockApi = (applications: unknown[], questions: Question[] = [question]) => {
   apiGetMock.mockImplementation((url: string) =>
     url.includes('/questions')
-      ? Promise.resolve({ data: [question] })
+      ? Promise.resolve({ data: questions })
       : Promise.resolve({ data: applications })
   );
 };
+
+const inCategory = (category: string, questionKey: string, displayOrder = 1): Question => ({
+  ...question,
+  questionId: `id-${questionKey}`,
+  questionKey,
+  category,
+  displayOrder,
+});
+
+const formSteps = async (): Promise<string[]> =>
+  ((await screen.findByTestId('application-form')).textContent ?? '').split('|');
 
 describe('ApplicationPage', () => {
   beforeEach(() => {
@@ -134,5 +167,124 @@ describe('ApplicationPage', () => {
     await user.click(screen.getByRole('button', { name: /try again/i }));
 
     expect(await screen.findByTestId('application-form')).toBeInTheDocument();
+  });
+
+  describe('how the questions are grouped into steps', () => {
+    const everyCategory = [
+      inCategory('personal_information', 'name'),
+      inCategory('household_information', 'home'),
+      inCategory('pet_ownership_experience', 'past_pets'),
+      inCategory('lifestyle_compatibility', 'activity'),
+      inCategory('pet_care_commitment', 'vet'),
+      inCategory('references_verification', 'referee'),
+      inCategory('final_acknowledgments', 'agree'),
+    ];
+
+    it('puts each topic on its own screen instead of one long pet-experience step', async () => {
+      mockApi([], everyCategory);
+
+      render(<ApplicationPage />);
+
+      expect(await formSteps()).toEqual([
+        'About you 👋:name',
+        'Your home 🏠:home',
+        'Your pets & experience 🐾:past_pets',
+        'Your lifestyle 🏡:activity,vet',
+        'Your references 📝:referee',
+        'About Luna ❤️:agree',
+      ]);
+    });
+
+    it('keeps every question, in display order within its screen', async () => {
+      mockApi(
+        [],
+        [
+          inCategory('lifestyle_compatibility', 'second', 2),
+          inCategory('pet_care_commitment', 'third', 1),
+          inCategory('lifestyle_compatibility', 'first', 1),
+        ]
+      );
+
+      render(<ApplicationPage />);
+
+      expect(await formSteps()).toEqual(['Your lifestyle 🏡:first,second,third']);
+    });
+
+    describe('editing a section from the review step', () => {
+      const threeSections = () =>
+        mockApi(
+          [],
+          [
+            inCategory('personal_information', 'name'),
+            inCategory('household_information', 'home'),
+            inCategory('final_acknowledgments', 'agree'),
+          ]
+        );
+      const currentStep = () => screen.getByTestId('current-step').textContent;
+
+      it('returns to the review step after the edited section is continued', async () => {
+        threeSections();
+        render(<ApplicationPage />);
+        await formSteps();
+        const user = userEvent.setup();
+        await user.click(screen.getByRole('button', { name: 'mock continue' }));
+        await user.click(screen.getByRole('button', { name: 'mock continue' }));
+        await user.click(screen.getByRole('button', { name: 'mock continue' }));
+        expect(currentStep()).toBe('4');
+
+        await user.click(screen.getByRole('button', { name: 'mock edit step 2' }));
+        expect(currentStep()).toBe('2');
+
+        await user.click(screen.getByRole('button', { name: 'mock continue' }));
+        expect(currentStep()).toBe('4');
+      });
+
+      it('goes forward normally once the user leaves the edited section with Back', async () => {
+        threeSections();
+        render(<ApplicationPage />);
+        await formSteps();
+        const user = userEvent.setup();
+        for (let i = 0; i < 3; i += 1) {
+          await user.click(screen.getByRole('button', { name: 'mock continue' }));
+        }
+
+        await user.click(screen.getByRole('button', { name: 'mock edit step 2' }));
+        await user.click(screen.getByRole('button', { name: 'mock back' }));
+        expect(currentStep()).toBe('1');
+
+        await user.click(screen.getByRole('button', { name: 'mock continue' }));
+        expect(currentStep()).toBe('2');
+      });
+    });
+
+    it('gives a rescue with only a few questions only the screens it needs', async () => {
+      mockApi(
+        [],
+        [inCategory('personal_information', 'name'), inCategory('final_acknowledgments', 'agree')]
+      );
+
+      render(<ApplicationPage />);
+
+      expect(await formSteps()).toEqual(['About you 👋:name', 'About Luna ❤️:agree']);
+    });
+
+    it('puts a rescue’s custom questions on an extras screen before the last one', async () => {
+      mockApi(
+        [],
+        [
+          inCategory('personal_information', 'name'),
+          inCategory('rescue_custom', 'custom'),
+          inCategory('final_acknowledgments', 'agree'),
+        ]
+      );
+
+      render(<ApplicationPage />);
+
+      expect(await formSteps()).toEqual([
+        'About you 👋:name',
+        'A few extras 🧩:custom',
+        'About Luna ❤️:agree',
+      ]);
+    });
   });
 });
