@@ -283,6 +283,35 @@ describe('Questions Builder - Behavioral Tests', () => {
       expect(keyInput.value).toBe('do_you_have_a_garden');
     });
 
+    it('keeps the question key and conditional logic out of sight until asked for', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<QuestionsBuilder rescueId={RESCUE_ID} />);
+
+      await waitFor(() => expect(screen.getByTestId('add-question-btn')).toBeInTheDocument());
+      await user.click(screen.getByTestId('add-question-btn'));
+
+      expect(screen.getByTestId('question-advanced-options')).not.toHaveAttribute('open');
+      await user.click(screen.getByText('Advanced options'));
+      expect(screen.getByTestId('question-advanced-options')).toHaveAttribute('open');
+    });
+
+    it('opens the advanced options when one of them has an error', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<QuestionsBuilder rescueId={RESCUE_ID} />);
+
+      await waitFor(() => expect(screen.getByTestId('add-question-btn')).toBeInTheDocument());
+      await user.click(screen.getByTestId('add-question-btn'));
+      await user.type(screen.getByTestId('question-text-input'), 'Valid question text here');
+      await user.click(screen.getByTestId('conditional-logic-input'));
+      await user.paste('not valid json at all');
+      expect(screen.getByTestId('question-advanced-options')).not.toHaveAttribute('open');
+
+      await user.click(screen.getByTestId('save-question-btn'));
+
+      expect(screen.getByTestId('question-advanced-options')).toHaveAttribute('open');
+      expect(screen.getByText(/must be valid json/i)).toBeInTheDocument();
+    });
+
     it('shows question templates for quick creation', async () => {
       const user = userEvent.setup();
       renderWithProviders(<QuestionsBuilder rescueId={RESCUE_ID} />);
