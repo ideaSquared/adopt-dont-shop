@@ -270,6 +270,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
         <FormField label='First Name' htmlFor='firstName' required error={errors.firstName}>
           <Input
             id='firstName'
+            autoComplete='given-name'
             type='text'
             value={formData.firstName}
             onChange={e => handleInputChange('firstName', e.target.value)}
@@ -281,6 +282,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
         <FormField label='Last Name' htmlFor='lastName' required error={errors.lastName}>
           <Input
             id='lastName'
+            autoComplete='family-name'
             type='text'
             value={formData.lastName}
             onChange={e => handleInputChange('lastName', e.target.value)}
@@ -304,6 +306,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
         <FormField label='Phone Number' htmlFor='phone' error={errors.phone}>
           <Input
             id='phone'
+            autoComplete='tel'
             type='tel'
             value={formData.phone}
             onChange={e => handleInputChange('phone', e.target.value)}
@@ -344,6 +347,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
       <FormField label='Address' htmlFor='address'>
         <Input
           id='address'
+          autoComplete='street-address'
           type='text'
           value={formData.location.address}
           onChange={e => handleInputChange('location.address', e.target.value)}
@@ -356,6 +360,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
         <FormField label='City' htmlFor='city'>
           <Input
             id='city'
+            autoComplete='address-level2'
             type='text'
             value={formData.location.city}
             onChange={e => handleInputChange('location.city', e.target.value)}
@@ -380,6 +385,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
         <FormField label='Postcode' htmlFor='zipCode' error={errors.zipCode}>
           <Input
             id='zipCode'
+            autoComplete='postal-code'
             type='text'
             value={formData.location.zipCode}
             onChange={e => handleInputChange('location.zipCode', e.target.value)}
