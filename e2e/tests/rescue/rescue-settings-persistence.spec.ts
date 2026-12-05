@@ -58,7 +58,7 @@ test.describe('editing the rescue profile', () => {
       await page.getByLabel('Phone Number').fill(phone);
       await page.getByLabel('Description').fill(description);
       await page.getByRole('button', { name: 'Save Changes' }).click();
-      await expect(page.getByText('Rescue details saved')).toBeVisible();
+      await expect(page.getByText('Rescue profile updated successfully!')).toBeVisible();
 
       await page.reload();
       await expect(page.getByLabel('Description')).toHaveValue(description);

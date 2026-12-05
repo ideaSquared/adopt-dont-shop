@@ -123,7 +123,7 @@ test.describe('X-003 report and moderate', () => {
       const modal = admin.getByRole('dialog', { name: 'Take Moderation Action' });
       await chooseSelectOption(admin, modal.getByLabel('Action Type'), 'Issue Warning');
       await modal.getByLabel(/^Reason/).fill('E2E: a formal warning');
-      await modal.getByRole('button', { name: 'Take Action' }).click();
+      await modal.getByRole('button', { name: 'Issue warning' }).click();
       await expect(admin.getByText(/error loading reports/i)).toHaveCount(0);
       await expect(row.getByText(/resolved/i)).toBeVisible();
     } finally {
