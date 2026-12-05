@@ -10,6 +10,7 @@ import {
   runtimeConfig,
 } from '@adopt-dont-shop/lib.observability';
 import React from 'react';
+import { mutationErrorMessage } from './utils/mutation-error-message';
 import ReactDOM from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router';
@@ -56,8 +57,8 @@ const queryClient = new QueryClient({
     // message generic so we don't leak server internals; specific mutations
     // can opt out by providing their own onError.
     mutations: {
-      onError: () => {
-        toast.error('Something went wrong. Please try again.', { duration: 6000 });
+      onError: error => {
+        toast.error(mutationErrorMessage(error), { duration: 6000 });
       },
     },
   },

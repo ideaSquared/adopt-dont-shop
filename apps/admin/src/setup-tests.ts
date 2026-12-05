@@ -1072,8 +1072,6 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     onClose: (id: string) => void;
     position: string;
   }) => React.createElement('div', { role: 'status', ...props }, message),
-  ToastContainer: ({ children }: { children: React.ReactNode }) =>
-    React.createElement('div', { 'data-testid': 'toast-container' }, children),
   // EntityInspector — minimal mock that renders the header, every tab as a
   // role="tab" button, the close button (if onClose provided), and the
   // active tab body. Mirrors the real component's a11y surface so tests
