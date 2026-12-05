@@ -21,6 +21,15 @@ export const card = style({
   },
 });
 
+// The success page has no pinned button bar, so it does not need the room for one.
+export const cardWithoutBar = style({
+  '@media': {
+    [media.down('md')]: {
+      paddingBottom: vars.spacing['4'],
+    },
+  },
+});
+
 export const stepper = style({
   marginBottom: vars.spacing['6'],
 });
@@ -162,6 +171,11 @@ export const reviewValue = style({
 export const successContainer = style({
   textAlign: 'center',
   padding: vars.spacing['6'],
+  '@media': {
+    [media.down('md')]: {
+      padding: vars.spacing['2'],
+    },
+  },
 });
 
 export const successTitle = style({
@@ -174,6 +188,30 @@ export const successTitle = style({
 export const successMessage = style({
   color: vars.text.secondary,
   lineHeight: vars.typography.lineHeight.relaxed,
+});
+
+export const nextStepsTitle = style({
+  margin: `${vars.spacing['4']} 0 ${vars.spacing['2']}`,
+  fontSize: vars.typography.size.lg,
+  fontWeight: vars.typography.weight.semibold,
+  color: vars.text.primary,
+  textAlign: 'left',
+});
+
+export const nextSteps = style({
+  margin: 0,
+  paddingLeft: vars.spacing['5'],
+  display: 'grid',
+  gap: vars.spacing['3'],
+  color: vars.text.secondary,
+  lineHeight: vars.typography.lineHeight.relaxed,
+  textAlign: 'left',
+});
+
+export const successNote = style({
+  marginTop: vars.spacing['4'],
+  color: vars.text.tertiary,
+  fontSize: vars.typography.size.sm,
 });
 
 export const optionalHint = style({
