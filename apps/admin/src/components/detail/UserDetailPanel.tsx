@@ -42,6 +42,11 @@ type UserDetailPanelProps = {
   onMessage: (user: AdminUser) => void;
 };
 
+const humanise = (value: string): string => {
+  const spaced = value.replace(/_/g, ' ');
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+};
+
 const getUserInitials = (
   firstName: string | null | undefined,
   lastName: string | null | undefined
@@ -109,12 +114,8 @@ const OverviewTab: React.FC<{ user: AdminUser }> = ({ user }) => (
       value={user.phoneNumber}
       emptyText='Not provided'
     />
-    <DetailField
-      icon={<User size='1em' />}
-      label='User Type'
-      value={user.userType.replace('_', ' ').toUpperCase()}
-    />
-    <DetailField icon={<Shield size='1em' />} label='Status' value={user.status.toUpperCase()} />
+    <DetailField icon={<User size='1em' />} label='User Type' value={humanise(user.userType)} />
+    <DetailField icon={<Shield size='1em' />} label='Status' value={humanise(user.status)} />
     <DetailField
       icon={<Shield size='1em' />}
       label='Email Verified'

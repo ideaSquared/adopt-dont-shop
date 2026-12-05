@@ -56,7 +56,7 @@ describe('PrivacyTools', () => {
   });
 
   const typeUserId = (value = 'user-123') => {
-    const input = screen.getByPlaceholderText('UUID of the target user') as HTMLInputElement;
+    const input = screen.getByPlaceholderText('ID of the user') as HTMLInputElement;
     fireEvent.change(input, { target: { value } });
   };
 
