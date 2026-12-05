@@ -15,6 +15,12 @@ export const statsGrid = style({
   gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
   gap: vars.spacing['3'],
   marginBottom: vars.spacing['3'],
+  '@media': {
+    // Two compact columns on a phone instead of one tall card per row.
+    [media.down('sm')]: {
+      gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+    },
+  },
 });
 
 export const analyticsGrid = style({
