@@ -10,6 +10,15 @@ import { WithdrawApplicationModal } from '../components/application';
 import { PetsYouMightLike } from '../components/application/PetsYouMightLike';
 import * as styles from './ApplicationDetailsPage.css';
 
+const STATUS_SUMMARY: Record<string, string> = {
+  submitted: 'The rescue is reading your application. They usually reply within a few days.',
+  approved:
+    'Good news: the rescue has approved your application and will be in touch about next steps.',
+  rejected:
+    'The rescue has decided not to go ahead with this application. Their message, if they left one, is below.',
+  withdrawn: 'You withdrew this application.',
+};
+
 export const ApplicationDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -107,7 +116,7 @@ export const ApplicationDetailsPage: React.FC = () => {
       <div className={styles.container}>
         <Alert variant='error'>{error || 'Application not found'}</Alert>
         <div className={styles.buttonGroup}>
-          <Button onClick={() => navigate('/profile')}>Back to Profile</Button>
+          <Button onClick={() => navigate('/applications')}>Back to my applications</Button>
         </div>
       </div>
     );
@@ -119,6 +128,10 @@ export const ApplicationDetailsPage: React.FC = () => {
         title='Application Details'
         description={`Application #${application.id.slice(-6)}`}
       />
+
+      {STATUS_SUMMARY[application.status] && (
+        <p className={styles.statusSummary}>{STATUS_SUMMARY[application.status]}</p>
+      )}
 
       <div className={styles.messageRescueRow}>
         <Button
@@ -201,7 +214,7 @@ export const ApplicationDetailsPage: React.FC = () => {
           </div>
           {application.reviewNotes && (
             <div className={styles.infoItem}>
-              <span className={styles.infoLabel}>Review Notes</span>
+              <span className={styles.infoLabel}>Message from the rescue</span>
               <span className={styles.infoValue}>{application.reviewNotes}</span>
             </div>
           )}
@@ -211,7 +224,7 @@ export const ApplicationDetailsPage: React.FC = () => {
       {application.status === 'rejected' && <PetsYouMightLike petId={application.petId} />}
 
       <div className={styles.buttonGroup}>
-        <Button onClick={() => navigate('/profile')}>Back to Profile</Button>
+        <Button onClick={() => navigate('/applications')}>Back to my applications</Button>
         {application.status === 'submitted' && (
           <Button
             variant='secondary'

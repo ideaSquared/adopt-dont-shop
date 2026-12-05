@@ -2,14 +2,7 @@ import { style } from '@vanilla-extract/css';
 import { vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const modalContent = style({
-  padding: vars.spacing['4'],
   maxWidth: '500px',
-});
-
-export const title = style({
-  color: vars.text.primary,
-  marginBottom: vars.spacing['3'],
-  fontSize: vars.typography.size['2xl'],
 });
 
 export const description = style({
@@ -36,7 +29,8 @@ export const textArea = style({
   border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.base,
   fontFamily: 'inherit',
-  fontSize: vars.typography.size.sm,
+  // 16px so iOS Safari does not zoom the page on focus.
+  fontSize: vars.typography.size.base,
   resize: 'vertical',
   ':focus-visible': {
     outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,

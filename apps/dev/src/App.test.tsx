@@ -202,6 +202,36 @@ describe('quick start', () => {
     expect(within(created).getByText('demo-owner@example.com')).toBeInTheDocument();
   });
 
+  it('links to the created-logins panel once something has been created', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    await screen.findByRole('button', { name: 'Generate rescue' });
+    expect(
+      screen.queryByRole('link', { name: /jump to what you created/i })
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Generate rescue' }));
+
+    expect(
+      await screen.findByRole('link', { name: 'Jump to what you created (1)' })
+    ).toHaveAttribute('href', '#created');
+  });
+
+  it('puts the short id first in the rescue option, where a narrow select keeps it visible', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    await user.click(await screen.findByRole('button', { name: 'Generate rescue' }));
+
+    const card = screen.getByRole('article', { name: 'Pets for a rescue' });
+    await waitFor(() =>
+      expect(within(card).getByRole('combobox', { name: 'Rescue id' })).toHaveTextContent(
+        new RegExp(`^${RESCUE_ID.slice(0, 8)} ·`)
+      )
+    );
+  });
+
   it('offers only the presets the ops service has', async () => {
     renderWithProviders(<App />);
 

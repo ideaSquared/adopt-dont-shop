@@ -1,6 +1,14 @@
 import React, { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Alert, Button, FormField, Modal, Text, TextArea } from '@adopt-dont-shop/lib.components';
+import {
+  Alert,
+  Button,
+  FormField,
+  Modal,
+  Text,
+  TextArea,
+  toast,
+} from '@adopt-dont-shop/lib.components';
 import type { AdminRescue, RescueVerificationPayload } from '@/types/rescue';
 import { rescueService } from '@/services/rescueService';
 import * as styles from './RescueVerificationModal.css';
@@ -34,6 +42,7 @@ export const RescueVerificationModal: React.FC<RescueVerificationModalProps> = (
         ? rescueService.verify(rescue.rescueId, payload)
         : rescueService.reject(rescue.rescueId, payload),
     onSuccess: () => {
+      toast.success(`${rescue.name} ${isApproval ? 'approved' : 'rejected'}`);
       onSuccess();
       onClose();
     },

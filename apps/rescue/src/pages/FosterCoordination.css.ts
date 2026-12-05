@@ -23,3 +23,10 @@ export const modalActions = style({
   gap: vars.spacing['2'],
   justifyContent: 'flex-end',
 });
+
+export const fosterEmail = style({
+  display: 'block',
+  overflowWrap: 'anywhere',
+  fontSize: vars.typography.size.sm,
+  color: vars.text.tertiary,
+});

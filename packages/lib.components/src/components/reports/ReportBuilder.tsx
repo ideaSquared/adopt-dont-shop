@@ -141,14 +141,25 @@ export const ReportBuilder: React.FC<ReportBuilderProps> = ({
                   </div>
                 </div>
                 <div className={styles.widgetActions}>
-                  <button type='button' onClick={() => handleMove(i, -1)} aria-label='Move up'>
+                  <button
+                    type='button'
+                    className={styles.widgetActionButton}
+                    onClick={() => handleMove(i, -1)}
+                    aria-label='Move up'
+                  >
                     ↑
                   </button>
-                  <button type='button' onClick={() => handleMove(i, 1)} aria-label='Move down'>
+                  <button
+                    type='button'
+                    className={styles.widgetActionButton}
+                    onClick={() => handleMove(i, 1)}
+                    aria-label='Move down'
+                  >
                     ↓
                   </button>
                   <button
                     type='button'
+                    className={styles.widgetActionButton}
                     onClick={() => handleRemove(widget.id)}
                     aria-label='Remove widget'
                   >
@@ -160,7 +171,12 @@ export const ReportBuilder: React.FC<ReportBuilderProps> = ({
           </div>
         </div>
         <div className={styles.buttonRow}>
-          <button type='button' onClick={() => setPickerOpen(true)} data-testid='add-widget'>
+          <button
+            type='button'
+            className={styles.actionButton}
+            onClick={() => setPickerOpen(true)}
+            data-testid='add-widget'
+          >
             Add widget
           </button>
           {onSave ? (
@@ -169,7 +185,7 @@ export const ReportBuilder: React.FC<ReportBuilderProps> = ({
               onClick={onSave}
               disabled={isSaving}
               data-testid='save-report'
-              className={styles.saveButton}
+              className={clsx(styles.actionButton, styles.saveButton)}
             >
               {isSaving ? 'Saving…' : 'Save'}
             </button>

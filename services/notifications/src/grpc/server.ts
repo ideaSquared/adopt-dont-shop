@@ -98,7 +98,10 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
       deps: { pool, nats },
       logger,
     }),
-    sendEmail: adapt(sendEmail, { deps: { pool, nats, authClient }, logger }),
+    sendEmail: adapt(sendEmail, {
+      deps: { pool, nats, authClient, frontendUrl: config.frontendUrl },
+      logger,
+    }),
     getLatestQueuedEmail: adapt(getLatestQueuedEmail, {
       deps: { pool, nats, emailDeliveryOff: deliversNoEmail(config.emailProvider) },
       logger,
@@ -116,7 +119,10 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     createEmailTemplate: adapt(createEmailTemplate, { deps: { pool, nats }, logger }),
     updateEmailTemplate: adapt(updateEmailTemplate, { deps: { pool, nats }, logger }),
     deleteEmailTemplate: adapt(deleteEmailTemplate, { deps: { pool, nats }, logger }),
-    previewEmailTemplate: adapt(previewEmailTemplate, { deps: { pool, nats }, logger }),
+    previewEmailTemplate: adapt(previewEmailTemplate, {
+      deps: { pool, nats, frontendUrl: config.frontendUrl },
+      logger,
+    }),
     broadcast: adapt(broadcast, { deps, logger }),
   });
 

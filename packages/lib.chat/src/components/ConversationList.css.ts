@@ -1,5 +1,5 @@
 import { globalStyle, keyframes, style, styleVariants } from '@vanilla-extract/css';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const conversationContainer = style({
   background: vars.background.body,
@@ -9,7 +9,7 @@ export const conversationContainer = style({
   display: 'flex',
   flexDirection: 'column',
   '@media': {
-    '(max-width: 768px)': {
+    [media.down('md')]: {
       borderRight: 'none',
       borderBottom: `1px solid ${vars.border.color.muted}`,
     },
@@ -249,7 +249,7 @@ export const lastMessageUnread = style({
 });
 
 export const petInfo = style({
-  fontSize: '0.6875rem',
+  fontSize: '0.75rem',
   color: vars.colors.primaryHover,
   marginTop: '0.375rem',
   fontWeight: '600',

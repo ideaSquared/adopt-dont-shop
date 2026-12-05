@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import clsx from 'clsx';
 
+import { media } from '../../../styles/breakpoints';
 import * as styles from './NavSidebar.css';
 
 export type NavSidebarItem = {
@@ -102,6 +103,18 @@ export const NavSidebar = ({
     previouslyFocused.current = active instanceof HTMLElement ? active : null;
     const handle = setTimeout(() => closeButtonRef.current?.focus(), 0);
     return () => clearTimeout(handle);
+  }, [mobileOpen]);
+
+  // The drawer is modal on narrow screens: stop the page behind it from scrolling.
+  useEffect(() => {
+    if (!mobileOpen || !window.matchMedia?.(media.down('lg')).matches) {
+      return;
+    }
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
   }, [mobileOpen]);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {

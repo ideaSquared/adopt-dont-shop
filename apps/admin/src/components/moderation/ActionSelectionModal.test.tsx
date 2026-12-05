@@ -17,8 +17,42 @@ const submitWithReason = () => {
   fireEvent.change(screen.getByLabelText(/reason \(visible to user\)/i), {
     target: { value: 'repeated spam' },
   });
-  fireEvent.click(screen.getByRole('button', { name: /take action/i }));
+  fireEvent.click(screen.getByRole('button', { name: /suspend user/i }));
 };
+
+describe('ActionSelectionModal default and submit label', () => {
+  it('does not preselect an action, so nothing can be submitted yet', () => {
+    const onSubmit = renderModal();
+    fireEvent.change(screen.getByLabelText(/reason \(visible to user\)/i), {
+      target: { value: 'looks wrong' },
+    });
+
+    const submit = screen.getByRole('button', { name: 'Take action' });
+    expect(submit).toBeDisabled();
+    fireEvent.click(submit);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('names the dismiss action on the submit button', () => {
+    const onSubmit = renderModal();
+    fireEvent.change(screen.getByLabelText(/action type/i), { target: { value: 'no_action' } });
+    fireEvent.change(screen.getByLabelText(/reason \(visible to user\)/i), {
+      target: { value: 'not a breach' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss report' }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ actionType: 'no_action' }));
+  });
+
+  it('names the suspension length on the submit button', () => {
+    renderModal();
+    chooseSuspension();
+    expect(screen.getByRole('button', { name: 'Suspend user for 7 days' })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/suspension duration/i), { target: { value: '0' } });
+    expect(screen.getByRole('button', { name: 'Suspend user indefinitely' })).toBeInTheDocument();
+  });
+});
 
 describe('ActionSelectionModal suspension duration', () => {
   beforeEach(() => {

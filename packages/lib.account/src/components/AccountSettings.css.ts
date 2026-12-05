@@ -41,6 +41,11 @@ export const rowText = style({
   minWidth: 0,
 });
 
+// The label must never be squeezed by a long summary beside it.
+export const rowAction = style({
+  flexShrink: 0,
+});
+
 export const rowTitle = style({
   margin: 0,
   fontSize: vars.typography.size.base,

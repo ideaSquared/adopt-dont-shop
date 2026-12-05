@@ -92,3 +92,7 @@ export const entityFilterBanner = style({
   background: vars.colors.infoBgSubtle,
   color: vars.colors.infoTextEmphasis,
 });
+
+export const actionLabel = style({
+  marginInlineStart: vars.spacing['1'],
+});

@@ -403,7 +403,8 @@ describe('registerAuthEmailSubscribers', () => {
         expect(body).not.toContain('confirm-email-change');
         expect(body).not.toContain('newada@example.org');
       }
-      expect(notice.htmlContent).not.toContain('<a ');
+      // Only the footer's privacy policy and terms links: no link into the account.
+      expect(notice.htmlContent.match(/<a /g)).toHaveLength(2);
     });
 
     it('keys the two emails of one request separately, and the same way on redelivery', async () => {
@@ -443,7 +444,7 @@ describe('registerAuthEmailSubscribers', () => {
       const email = emailTo('taken@example.org');
       expect(email.subject).toMatch(/already has an account/i);
       expect(email.textContent).toMatch(/sign in/i);
-      expect(email.htmlContent).not.toContain('<a ');
+      expect(email.htmlContent.match(/<a /g)).toHaveLength(2);
       expect(email.textContent).not.toContain('token=');
       expect(email.metadata).toEqual({ essential: true });
     });

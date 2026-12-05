@@ -1,6 +1,7 @@
 import { recipe } from '@vanilla-extract/recipes';
 import { style, styleVariants } from '@vanilla-extract/css';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 export const container = style({
@@ -14,6 +15,13 @@ export const checkboxContainer = style({
   alignItems: 'flex-start',
   gap: vars.spacing['2'],
   cursor: 'pointer',
+  // The row is the tap target (the native input is hidden): 44px tall on a phone.
+  '@media': {
+    [media.down('md')]: {
+      alignItems: 'center',
+      minHeight: vars.size.touchTarget,
+    },
+  },
 });
 
 export const hiddenCheckbox = style({

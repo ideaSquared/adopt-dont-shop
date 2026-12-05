@@ -68,7 +68,7 @@ globalStyle(`${messageTextAreaWrapper} textarea`, {
   resize: 'none',
   borderRadius: '22px',
   padding: '0.75rem 1rem',
-  fontSize: '0.95rem',
+  fontSize: '1rem',
   lineHeight: '1.4',
   background: vars.background.surface,
   border: 'none',

@@ -350,6 +350,10 @@ describe('Dashboard page', () => {
       });
       renderWithProviders(<Dashboard />);
       expect(screen.getByText('User threats')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'User threats' })).toHaveAttribute(
+        'href',
+        '/moderation/r1'
+      );
     });
 
     it('shows the oldest pending applicant and pet name', () => {
@@ -377,6 +381,10 @@ describe('Dashboard page', () => {
       });
       renderWithProviders(<Dashboard />);
       expect(screen.getByText(/jane doe.*rex/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /jane doe.*rex/i })).toHaveAttribute(
+        'href',
+        '/applications/a1'
+      );
     });
 
     it('shows the subject of each escalated ticket', () => {
@@ -407,6 +415,10 @@ describe('Dashboard page', () => {
       });
       renderWithProviders(<Dashboard />);
       expect(screen.getByText('Payment failed')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Payment failed' })).toHaveAttribute(
+        'href',
+        '/support/t1'
+      );
     });
 
     it('shows an empty message in critical reports section when none are pending', () => {

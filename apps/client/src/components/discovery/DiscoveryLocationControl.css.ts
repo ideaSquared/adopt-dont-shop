@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const container = style({
   display: 'flex',
@@ -22,6 +22,16 @@ export const hint = style({
   margin: 0,
   fontSize: vars.typography.size.sm,
   color: vars.text.secondary,
+  '@media': {
+    [media.down('md')]: {
+      // One-line summary on phones so the card does not push the pet card off screen.
+      flex: '1 1 8rem',
+      minWidth: 0,
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+    },
+  },
 });
 
 export const status = recipe({

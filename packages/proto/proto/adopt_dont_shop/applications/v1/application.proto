@@ -220,6 +220,20 @@ service ApplicationService {
   rpc GetCheckInSettings(GetCheckInSettingsRequest) returns (GetCheckInSettingsResponse);
 
   rpc UpdateCheckInSettings(UpdateCheckInSettingsRequest) returns (UpdateCheckInSettingsResponse);
+
+  // --- Adopter check-in answers (#1908) ---------------------------------
+  //
+  // Self-scoped: the caller only ever sees and answers check-ins where they
+  // are the adopter. Pending means sent and not yet answered, on an
+  // application that is still adopted.
+
+  // Caller's own pending check-ins, oldest due first.
+  rpc ListMyPendingCheckIns(ListMyPendingCheckInsRequest) returns (ListMyPendingCheckInsResponse);
+
+  // Caller answers one of their own sent check-ins, once. NOT_FOUND when the
+  // check-in is not theirs (or does not exist); FAILED_PRECONDITION when it
+  // is already answered or not sent yet.
+  rpc RespondToCheckIn(RespondToCheckInRequest) returns (RespondToCheckInResponse);
   // --- Landlord consent (#1935, step 1 of #1754) -----------------------
   //
   // Advisory record of an adopter's landlord pet consent for one
@@ -873,6 +887,40 @@ message UpdateCheckInSettingsRequest {
 
 message UpdateCheckInSettingsResponse {
   CheckInSettings settings = 1;
+}
+
+// One post-adoption check-in as its adopter sees it. The free-text note is
+// never returned here: only the rescue's staff read it (#1909).
+message AdopterCheckIn {
+  string check_in_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string application_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string pet_id = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  int32 offset_days = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string due_at = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string sent_at = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Unset until answered.
+  optional string responded_at = 8 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // going_well, some_challenges or struggling; unset until answered.
+  optional string mood = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ListMyPendingCheckInsRequest {}
+
+message ListMyPendingCheckInsResponse {
+  repeated AdopterCheckIn check_ins = 1;
+}
+
+message RespondToCheckInRequest {
+  string check_in_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // going_well, some_challenges or struggling.
+  string mood = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Optional free text, at most 1000 characters. Never logged or put on an event.
+  optional string note = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+}
+
+message RespondToCheckInResponse {
+  AdopterCheckIn check_in = 1;
 }
 
 // --- Landlord consent (#1935) --------------------------------------------
