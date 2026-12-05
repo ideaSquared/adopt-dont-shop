@@ -13,6 +13,10 @@ interface ImportMetaEnv {
   // ADS-950: set by the PR preview workflow so BrowserRouter uses the correct
   // sub-path base when deployed under pr-previews/<PR>/admin/.
   readonly VITE_ROUTER_BASENAME?: string;
+  // Where the login page sends adopters and rescue staff. Unset or not a web
+  // address: the names are shown as plain text.
+  readonly VITE_CLIENT_APP_URL?: string;
+  readonly VITE_RESCUE_APP_URL?: string;
   // more env variables...
 }
 

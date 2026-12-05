@@ -39,3 +39,14 @@ export const helperText = style({
 globalStyle(`${helperText} strong`, {
   color: vars.text.secondary,
 });
+
+// The app names are links when their URLs are configured. Underlined, so they
+// read as links even inside bold text.
+globalStyle(`${helperText} a`, {
+  color: vars.text.link,
+  textDecoration: 'underline',
+});
+
+globalStyle(`${helperText} a strong`, {
+  color: 'inherit',
+});

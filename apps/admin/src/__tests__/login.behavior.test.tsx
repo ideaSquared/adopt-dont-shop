@@ -10,7 +10,7 @@
  * - Forgot password navigates to the forgot-password route
  */
 
-import { vi, describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { vi, describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { renderWithProviders, screen } from '../test-utils';
 import userEvent from '@testing-library/user-event';
 import { COOKIE_CONSENT_STORAGE_KEY } from '@adopt-dont-shop/lib.legal';
@@ -123,6 +123,44 @@ describe('Login page', () => {
     it('mentions the Rescue App for rescue staff', () => {
       renderWithProviders(<LoginPage />);
       expect(screen.getByText(/rescue app/i)).toBeInTheDocument();
+    });
+  });
+
+  describe('links to the other apps', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it('links Client App and Rescue App when their URLs are configured', () => {
+      vi.stubEnv('VITE_CLIENT_APP_URL', 'https://adopt.example.org');
+      vi.stubEnv('VITE_RESCUE_APP_URL', 'https://rescue.example.org');
+      renderWithProviders(<LoginPage />);
+
+      expect(screen.getByRole('link', { name: 'Client App' })).toHaveAttribute(
+        'href',
+        'https://adopt.example.org/'
+      );
+      expect(screen.getByRole('link', { name: 'Rescue App' })).toHaveAttribute(
+        'href',
+        'https://rescue.example.org/'
+      );
+    });
+
+    it('keeps plain text, with no link, when a URL is not configured', () => {
+      vi.stubEnv('VITE_CLIENT_APP_URL', '');
+      vi.stubEnv('VITE_RESCUE_APP_URL', '');
+      renderWithProviders(<LoginPage />);
+
+      expect(screen.getByText(/client app/i)).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Client App' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Rescue App' })).not.toBeInTheDocument();
+    });
+
+    it('does not link a value that is not a web address', () => {
+      vi.stubEnv('VITE_CLIENT_APP_URL', 'javascript:alert(1)');
+      renderWithProviders(<LoginPage />);
+
+      expect(screen.queryByRole('link', { name: 'Client App' })).not.toBeInTheDocument();
     });
   });
 
