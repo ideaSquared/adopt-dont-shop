@@ -100,6 +100,21 @@ describe('TicketDetailModal — breadcrumb navigation', () => {
   });
 });
 
+describe('TicketDetailModal — phones', () => {
+  it('opens full-screen on phones', () => {
+    render(
+      <TicketDetailModal
+        isOpen
+        onClose={vi.fn()}
+        ticket={makeTicket()}
+        onReply={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+
+    expect(screen.getByRole('dialog')).toHaveAttribute('data-full-screen-on-phones', 'true');
+  });
+});
+
 describe('TicketDetailModal — customer link', () => {
   it('renders the customer name as a link to the user detail route', () => {
     render(

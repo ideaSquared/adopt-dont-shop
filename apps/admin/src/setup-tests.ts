@@ -627,6 +627,7 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     footer,
     showCloseButton = true,
     closeOnEscape = true,
+    fullScreenOnPhones = false,
     'data-testid': testId,
   }: {
     isOpen: boolean;
@@ -637,6 +638,7 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     footer?: React.ReactNode;
     showCloseButton?: boolean;
     closeOnEscape?: boolean;
+    fullScreenOnPhones?: boolean;
     'data-testid'?: string;
     [k: string]: unknown;
   }) =>
@@ -648,6 +650,7 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
             'aria-modal': 'true',
             'aria-label': title,
             'data-testid': testId,
+            'data-full-screen-on-phones': fullScreenOnPhones ? 'true' : undefined,
             onKeyDown: (e: React.KeyboardEvent) => {
               if (e.key === 'Escape' && closeOnEscape) {
                 onClose();

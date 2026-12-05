@@ -414,6 +414,7 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
       title='Support Ticket Details'
       size='xl'
       centered
+      fullScreenOnPhones
       closeOnOverlayClick
       closeOnEscape
     >
