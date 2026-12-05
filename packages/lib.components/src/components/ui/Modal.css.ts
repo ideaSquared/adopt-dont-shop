@@ -98,8 +98,31 @@ export const modalContainer = recipe({
         },
       },
     },
+    // Opt-in: below md the dialog becomes a full-screen sheet. Declared after
+    // `centered` so its offsets and transform win. The height follows the
+    // visual viewport (--modal-viewport-height, set by Modal) so a pinned
+    // footer stays above the on-screen keyboard; 100dvh is the fallback.
+    fullScreenOnPhones: {
+      true: {
+        '@media': {
+          [media.down('md')]: {
+            top: 0,
+            left: 0,
+            width: '100%',
+            maxWidth: 'none',
+            height: ['100vh', '100dvh', 'var(--modal-viewport-height, 100dvh)'],
+            maxHeight: 'none',
+            transform: 'none',
+            animation: 'none',
+            borderRadius: 0,
+            boxShadow: 'none',
+          },
+        },
+      },
+      false: {},
+    },
   },
-  defaultVariants: { size: 'md', centered: true },
+  defaultVariants: { size: 'md', centered: true, fullScreenOnPhones: false },
 });
 
 export const modalHeader = style({
@@ -121,6 +144,16 @@ export const modalHeaderClosable = style({
   '@media': {
     [media.down('md')]: {
       paddingRight: `calc(${vars.size.touchTarget} + ${vars.spacing['3']} + ${vars.spacing['2']})`,
+    },
+  },
+});
+
+// Full-screen sheet: keep the header and footer clear of the notch and home indicator.
+export const modalHeaderFullScreen = style({
+  '@media': {
+    [media.down('md')]: {
+      paddingTop: `max(${vars.spacing['4']}, env(safe-area-inset-top, 0px))`,
+      paddingLeft: `max(${vars.spacing['4']}, env(safe-area-inset-left, 0px))`,
     },
   },
 });
@@ -161,6 +194,16 @@ export const modalFooter = style({
   flexShrink: 0,
 });
 
+export const modalFooterFullScreen = style({
+  '@media': {
+    [media.down('md')]: {
+      paddingBottom: `max(${vars.spacing['4']}, env(safe-area-inset-bottom, 0px))`,
+      paddingLeft: `max(${vars.spacing['4']}, env(safe-area-inset-left, 0px))`,
+      paddingRight: `max(${vars.spacing['4']}, env(safe-area-inset-right, 0px))`,
+    },
+  },
+});
+
 export const closeButton = style({
   display: 'flex',
   position: 'absolute',
@@ -195,3 +238,12 @@ export const closeButton = style({
   },
 });
 globalStyle(`${closeButton} svg`, { width: '20px', height: '20px' });
+
+export const closeButtonFullScreen = style({
+  '@media': {
+    [media.down('md')]: {
+      top: `max(${vars.spacing['2']}, env(safe-area-inset-top, 0px))`,
+      right: `max(${vars.spacing['2']}, env(safe-area-inset-right, 0px))`,
+    },
+  },
+});
