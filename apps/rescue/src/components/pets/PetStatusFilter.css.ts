@@ -1,12 +1,26 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const statusFilterContainer = style({
   display: 'flex',
   flexWrap: 'wrap',
   gap: vars.spacing['2'],
   marginBottom: 0,
+  '@media': {
+    [media.down('md')]: {
+      // One scrolling row instead of nine buttons wrapped over several lines.
+      flexWrap: 'nowrap',
+      overflowX: 'auto',
+      paddingBottom: vars.spacing['1'],
+    },
+  },
+});
+
+globalStyle(`${statusFilterContainer} > *`, {
+  '@media': {
+    [media.down('md')]: { flexShrink: 0 },
+  },
 });
 
 export const visuallyHidden = style({

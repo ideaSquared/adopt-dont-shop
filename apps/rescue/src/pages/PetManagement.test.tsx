@@ -187,6 +187,17 @@ describe('PetManagement deep link', () => {
     expect(screen.getAllByText('64').length).toBeGreaterThan(0);
   });
 
+  it('says how many pets match the filters', async () => {
+    vi.mocked(petManagementService.getMyRescuePets).mockResolvedValueOnce({
+      pets: [],
+      pagination: { page: 1, limit: 12, total: 64, totalPages: 6, hasNext: true, hasPrev: false },
+    });
+
+    renderAt('/pets');
+
+    expect(await screen.findByText('64 pets found')).toBeInTheDocument();
+  });
+
   it('offers a retry when the pet list fails to load', async () => {
     vi.mocked(petManagementService.getMyRescuePets).mockRejectedValueOnce(new Error('boom'));
 
