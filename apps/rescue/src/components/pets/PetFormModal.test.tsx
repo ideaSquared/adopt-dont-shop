@@ -13,7 +13,7 @@
 import type { ImageUploadResponse } from '@adopt-dont-shop/lib.api';
 import type { Pet, PetCreateData, PetUpdateData } from '@adopt-dont-shop/lib.pets';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   act,
   fireEvent,
@@ -846,5 +846,96 @@ describe('PetFormModal — collapsible sections on phones', () => {
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0].shortDescription).toBe('A friendly dog.');
+  });
+});
+
+describe('PetFormModal — full screen on phones', () => {
+  const originalMatchMedia = window.matchMedia;
+
+  const pretendToBeAPhone = () => {
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })) as typeof window.matchMedia;
+  };
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  const renderForm = (
+    onSubmit = vi.fn((_data: SubmitArg) => Promise.resolve()),
+    onClose = vi.fn()
+  ) => renderWithProviders(<PetFormModal isOpen={true} onClose={onClose} onSubmit={onSubmit} />);
+
+  it('opens full screen on a phone', () => {
+    pretendToBeAPhone();
+    renderForm();
+
+    expect(screen.getByRole('dialog')).toHaveAttribute('data-full-screen-on-phones', 'true');
+  });
+
+  it('pins Cancel and Add Pet in the footer on a phone, outside the scrolling form', () => {
+    pretendToBeAPhone();
+    const { container } = renderForm();
+
+    const footer = screen.getByTestId('modal-footer');
+    expect(within(footer).getByRole('button', { name: 'Add Pet' })).toBeInTheDocument();
+    expect(within(footer).getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    expect(container.querySelector('form')?.contains(footer)).toBe(false);
+    expect(screen.getAllByRole('button', { name: 'Add Pet' })).toHaveLength(1);
+  });
+
+  it('saves the pet from the pinned button', async () => {
+    pretendToBeAPhone();
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((_data: SubmitArg) => Promise.resolve());
+    renderForm(onSubmit);
+
+    await user.type(screen.getByLabelText(/pet name/i), 'Rex');
+    await user.click(
+      within(screen.getByTestId('modal-footer')).getByRole('button', { name: 'Add Pet' })
+    );
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].name).toBe('Rex');
+  });
+
+  it('asks "Discard changes?" when the pinned Cancel is used after typing, and not when nothing changed', async () => {
+    pretendToBeAPhone();
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    renderForm(undefined, onClose);
+
+    await user.click(
+      within(screen.getByTestId('modal-footer')).getByRole('button', { name: 'Cancel' })
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+    onClose.mockClear();
+
+    await user.type(screen.getByLabelText(/pet name/i), 'Rex');
+    await user.click(
+      within(screen.getByTestId('modal-footer')).getByRole('button', { name: 'Cancel' })
+    );
+
+    expect(await screen.findByText('Discard changes?')).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps Cancel and Add Pet at the end of the form on a wide screen', () => {
+    const { container } = renderForm();
+
+    expect(screen.queryByTestId('modal-footer')).not.toBeInTheDocument();
+    const form = container.querySelector('form');
+    expect(
+      within(form as HTMLElement).getByRole('button', { name: 'Add Pet' })
+    ).toBeInTheDocument();
+    expect(within(form as HTMLElement).getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
   });
 });
