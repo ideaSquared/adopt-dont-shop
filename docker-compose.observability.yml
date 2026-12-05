@@ -80,7 +80,7 @@ services:
 
   loki:
     <<: *obs-hardening
-    image: grafana/loki:3.7.10@sha256:b43c257ccfc925d4a50b8717cac61a3b51df8c48d01847936057e5c4075a24a7
+    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
     command: -config.file=/etc/loki/loki-config.yaml
     volumes:
       - ./observability/loki/loki-config.yaml:/etc/loki/loki-config.yaml:ro
@@ -129,7 +129,7 @@ services:
 
   alertmanager:
     <<: *obs-hardening
-    image: prom/alertmanager:v0.35.0@sha256:e638797febd034838eca8b98cdbd46f951e9bf7f178777aa8669167406a9946c
+    image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
     command:
       - '--config.file=/etc/alertmanager/alertmanager.yml'
       - '--storage.path=/alertmanager'
@@ -162,7 +162,7 @@ services:
 
   grafana:
     <<: *obs-hardening
-    image: grafana/grafana:13.3.1@sha256:0615ec4fbd4072004b7d86b46ded63013a74b7d6eb1119273dd89e8fa25c13cf
+    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
     # ADS-1376: GF_SECURITY_ADMIN_PASSWORD used to be passed as a plain env
     # var — visible verbatim in this container's `docker inspect` output
     # (Config.Env), which is exactly what cAdvisor's GET /containers/{id}/json
@@ -294,7 +294,7 @@ services:
   # run as root.
   docker-socket-proxy:
     <<: *obs-hardening
-    image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+    image: nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./observability/docker-socket-proxy/nginx.conf:/etc/nginx/nginx.conf:ro
@@ -425,7 +425,7 @@ services:
     # (same version) has /bin/sh, so the redis/nats-style
     # `sh -c '... "$$(cat /run/secrets/...)"'` file-secret wrapper works —
     # REDIS_PASSWORD never lands in `docker inspect`.
-    image: oliver006/redis_exporter:v1.98.0-alpine@sha256:a69a024124128929de06b56c22533d8884bcb2eba2f6c9eff5fd54eea316040d
+    image: oliver006/redis_exporter:v1.99.0-alpine@sha256:7c3fbd30b73ffa151654f092713ff7b39a98dcbf35266439c4e8f08ad93b005e
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777
