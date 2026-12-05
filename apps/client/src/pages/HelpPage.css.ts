@@ -6,7 +6,7 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 export const pageContainer = style({
   paddingTop: vars.spacing['6'],
   paddingBottom: vars.spacing['7'],
-  minHeight: 'calc(100vh - 200px)',
+  minHeight: ['calc(100vh - 200px)', 'calc(100dvh - 200px)'],
 });
 
 export const header = style({
