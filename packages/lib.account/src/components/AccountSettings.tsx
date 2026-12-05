@@ -62,7 +62,7 @@ const NotificationSummary = () => {
   if (!data) {
     return null;
   }
-  return <>{`Email ${onOff(data.emailEnabled)}, browser alerts ${onOff(data.pushEnabled)}`}</>;
+  return <>{`Email ${onOff(data.emailEnabled)}, this device ${onOff(data.pushEnabled)}`}</>;
 };
 
 type RowProps = { section: AccountSettingsSection; isOpen: boolean; onToggle: () => void };
@@ -139,7 +139,7 @@ export const AccountSettings = ({
     { id: 'password', label: 'Password', summary: '••••••••', content: <ChangePasswordForm /> },
     {
       id: 'two-factor',
-      label: 'Two-factor sign-in',
+      label: 'Extra sign-in security',
       summary: user?.twoFactorEnabled ? 'On' : 'Off',
       content: <TwoFactorSettings />,
     },

@@ -13,14 +13,14 @@ import {
   nextTotpCode,
 } from '../../helpers/two-factor';
 
-// TOTP 2FA set up and switched off from Settings > Two-factor sign-in (lib.auth's
+// TOTP 2FA set up and switched off from Settings > Extra sign-in security (lib.auth's
 // TwoFactorSettings, inside the shared lib.account settings). The API half is
 // covered by admin/2fa-enrollment.spec.ts; this drives the screens. Each test
 // uses a throwaway adopter: 2FA gates every later login of the account.
 
 const openTwoFactorSettings = async (page: Page): Promise<Locator> => {
   await openProfileSettings(page);
-  return openSettingsSection(page, 'Two-factor sign-in');
+  return openSettingsSection(page, 'Extra sign-in security');
 };
 
 test.describe('2FA in the account settings UI', () => {

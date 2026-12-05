@@ -29,7 +29,7 @@ test.describe('admin account settings', () => {
       'Your details',
       'Email',
       'Password',
-      'Two-factor sign-in',
+      'Extra sign-in security',
       'Notifications',
       'Theme',
     ]);
