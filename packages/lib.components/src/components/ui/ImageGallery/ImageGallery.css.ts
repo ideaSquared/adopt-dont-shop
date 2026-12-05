@@ -1,6 +1,7 @@
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 import { expandHitAreaRelative } from '../../../styles/hit-area.css';
 
@@ -11,7 +12,7 @@ export const galleryContainer = style({
   justifyContent: 'center',
   margin: '12px',
   '@media': {
-    '(max-width: 480px)': {
+    [media.down('xs')]: {
       gap: '8px',
       margin: '8px',
     },
@@ -23,7 +24,7 @@ export const imageContainer = style({
   width: '150px',
   height: '150px',
   '@media': {
-    '(max-width: 480px)': {
+    [media.down('xs')]: {
       width: '120px',
       height: '120px',
     },
@@ -37,7 +38,7 @@ export const imageWrapper = style({
   height: '300px',
   margin: '20px auto',
   '@media': {
-    '(max-width: 480px)': {
+    [media.down('xs')]: {
       height: '250px',
       margin: '12px auto',
     },
@@ -75,7 +76,7 @@ export const deleteButton = style({
   cursor: 'pointer',
   fontSize: '12px',
   '@media': {
-    '(max-width: 480px)': {
+    [media.down('xs')]: {
       padding: '4px 8px',
       fontSize: '10px',
       top: '5px',
@@ -94,7 +95,7 @@ export const navigationDots = style({
   justifyContent: 'center',
   marginTop: '16px',
   '@media': {
-    '(max-width: 480px)': {
+    [media.down('xs')]: {
       marginTop: '12px',
     },
   },

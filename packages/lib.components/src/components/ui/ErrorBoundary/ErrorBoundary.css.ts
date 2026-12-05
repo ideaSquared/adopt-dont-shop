@@ -69,7 +69,7 @@ export const actions = style({
   flexDirection: 'column',
   gap: vars.spacing['3'],
   '@media': {
-    '(min-width: 480px)': {
+    [media.up('xs')]: {
       flexDirection: 'row',
       justifyContent: 'center',
     },

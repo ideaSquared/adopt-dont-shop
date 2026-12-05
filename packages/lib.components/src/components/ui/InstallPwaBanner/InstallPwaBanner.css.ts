@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 export const banner = style({
@@ -16,7 +17,7 @@ export const banner = style({
   borderRadius: vars.border.radius.lg,
   boxShadow: vars.shadows.lg,
   '@media': {
-    '(min-width: 640px)': {
+    [media.up('sm')]: {
       left: 'auto',
       right: vars.spacing['4'],
       maxWidth: '420px',
@@ -51,7 +52,7 @@ export const actions = style({
   gap: vars.spacing['2'],
   alignSelf: 'stretch',
   '@media': {
-    '(min-width: 640px)': {
+    [media.up('sm')]: {
       alignSelf: 'center',
     },
   },

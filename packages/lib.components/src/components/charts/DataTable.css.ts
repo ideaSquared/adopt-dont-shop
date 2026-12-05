@@ -79,7 +79,7 @@ export const pagination = style({
  */
 export const cardsTable = style({});
 
-const MOBILE = 'screen and (max-width: 640px)';
+const MOBILE = media.down('sm');
 
 globalStyle(`${cardsTable} thead`, {
   '@media': {
