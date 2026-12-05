@@ -5,6 +5,8 @@ import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 export const navbarContainer = style({
   background: vars.colors.gradientPrimary,
   boxShadow: vars.shadows.base,
+  // Standalone (installed) app: the page is drawn under the notch, so the bar starts below it.
+  paddingTop: 'env(safe-area-inset-top, 0px)',
 });
 
 export const navContent = style({
