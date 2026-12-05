@@ -409,6 +409,7 @@ const ActionsTab: React.FC<{
         onConfirm={reason => onSuspend(user.userId, reason)}
         title='Suspend User'
         message='Are you sure you want to suspend this user? They will not be able to access their account.'
+        warning='You can lift the suspension later by setting their status back to Active on the Edit tab.'
         userName={userName}
         isDanger
         requiresReason
@@ -420,7 +421,8 @@ const ActionsTab: React.FC<{
         onClose={() => setConfirmType(null)}
         onConfirm={reason => onDelete(user.userId, reason)}
         title='Delete User'
-        message='Are you sure you want to delete this user? This action cannot be undone and will permanently remove all user data.'
+        message='Are you sure you want to delete this user? This will permanently remove all user data.'
+        warning='This action cannot be undone.'
         userName={userName}
         isDanger
         requiresReason

@@ -14,6 +14,7 @@ import { CookieBanner, LegalReacceptanceModal } from '@adopt-dont-shop/lib.legal
 import { permissionsService } from './services/libraryServices';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminLayout } from './components/layout/AdminLayout';
+import { ScrollToTop } from './components/layout/ScrollToTop';
 import DevLoginPanel from './components/dev/DevLoginPanel';
 import * as styles from './App.css';
 
@@ -100,6 +101,7 @@ const AdminApp: React.FC = () => {
     <PermissionsProvider service={permissionsService}>
       <ProtectedRoute>
         <AdminLayout>
+          <ScrollToTop />
           <Suspense fallback={<PageLoader />}>
             <Routes>
               {/* Auth routes are not valid for signed-in users — bounce home.

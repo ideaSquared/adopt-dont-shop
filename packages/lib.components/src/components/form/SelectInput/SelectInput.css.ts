@@ -1,8 +1,9 @@
 import { keyframes, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
-import { control } from '../control.css';
+import { control, controlNarrowMin } from '../control.css';
 
 const slideUpAndFade = keyframes({
   from: { opacity: 0, transform: 'translateY(2px)' },
@@ -99,12 +100,14 @@ export const trigger = recipe({
         fontSize: control.fontSize.sm,
         paddingLeft: control.paddingX,
         paddingRight: control.paddingX,
+        ...controlNarrowMin,
       },
       md: {
         minHeight: control.height.md,
         fontSize: control.fontSize.md,
         paddingLeft: control.paddingX,
         paddingRight: control.paddingX,
+        ...controlNarrowMin,
       },
       lg: {
         minHeight: control.height.lg,
@@ -244,6 +247,7 @@ export const searchInput = style({
   border: `1px solid ${vars.border.color.default}`,
   borderRadius: vars.spacing['1'],
   fontSize: vars.typography.size.sm,
+  '@media': { [media.down('md')]: { fontSize: vars.typography.size.base } },
   outline: 'none',
   selectors: {
     '&:focus': {

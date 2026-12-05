@@ -5,7 +5,8 @@ export const receiptWrapper = style({
   display: 'inline-flex',
   alignItems: 'center',
   marginLeft: '0.125rem',
-  fontSize: '0.7rem',
+  gap: '0.25rem',
+  fontSize: '0.75rem',
   color: vars.text.tertiary,
   userSelect: 'none',
 });
@@ -21,4 +22,8 @@ export const checkIcon = styleVariants({
     fontWeight: '700',
     color: vars.text.tertiary,
   },
+});
+
+export const receiptLabel = style({
+  fontSize: '0.75rem',
 });

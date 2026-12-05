@@ -30,3 +30,10 @@ export const rowLink = style({
   alignItems: 'center',
   minHeight: vars.size.touchTarget,
 });
+
+export const fosterEmail = style({
+  display: 'block',
+  overflowWrap: 'anywhere',
+  fontSize: vars.typography.size.sm,
+  color: vars.text.tertiary,
+});

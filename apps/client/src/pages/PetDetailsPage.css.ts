@@ -80,7 +80,8 @@ export const mainContent = style({
   gridTemplateColumns: '1fr',
   gap: vars.spacing['5'],
   '@media': {
-    [media.up('md')]: {
+    // lg, not md: at 768px the sidebar was only ~235px wide.
+    [media.up('lg')]: {
       gridTemplateColumns: '2fr 1fr',
     },
   },
@@ -91,6 +92,12 @@ export const imageSection = style({});
 globalStyle(`${imageSection} .primary-image`, {
   width: '100%',
   height: '400px',
+  '@media': {
+    // Shorter photo on phones so the Apply card is on the first screen.
+    [media.down('md')]: {
+      height: '260px',
+    },
+  },
   borderRadius: vars.border.radius['2xl'],
   overflow: 'hidden',
   marginBottom: vars.spacing['3'],
@@ -205,7 +212,7 @@ export const sidebar = style({
     // child shrink to content height so `position: sticky` engages.
     // The sidebar spans both grid rows so its sticky range covers the
     // description row; otherwise the full-width About card slid over it.
-    [media.up('md')]: {
+    [media.up('lg')]: {
       gridColumn: '2',
       gridRow: '1 / span 2',
       position: 'sticky',
@@ -221,6 +228,13 @@ export const sidebar = style({
 
 export const infoCard = style({
   padding: vars.spacing['5'],
+  // On phones the Apply card comes first, directly under the photo.
+  order: 2,
+  '@media': {
+    [media.up('lg')]: {
+      order: 0,
+    },
+  },
 });
 
 globalStyle(`${infoCard} h2`, {
@@ -238,6 +252,7 @@ globalStyle(`${infoCard} .info-grid`, {
 
 globalStyle(`${infoCard} .info-item`, {
   display: 'flex',
+  gap: vars.spacing['3'],
   justifyContent: 'space-between',
   alignItems: 'center',
   padding: `${vars.spacing['3']} 0`,
@@ -303,7 +318,7 @@ export const descriptionCard = style({
   gridColumn: '1 / -1',
   '@media': {
     // Sits under the images, beside the sidebar, instead of spanning under it.
-    [media.up('md')]: {
+    [media.up('lg')]: {
       gridColumn: '1',
       minWidth: 0,
     },

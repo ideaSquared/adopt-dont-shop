@@ -10,7 +10,9 @@ export const loadingFallback = style({
   display: 'flex',
   justifyContent: 'center',
   alignItems: 'center',
-  height: '100vh',
+  // 100vh is taller than the visible screen on phones (browser toolbars); dvh is not.
+  // Browsers without dvh keep the vh fallback.
+  height: ['100vh', '100dvh'],
   fontSize: '18px',
   color: '#666',
 });

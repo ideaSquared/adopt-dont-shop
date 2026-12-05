@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 export const container = style({
@@ -43,6 +44,7 @@ export const presetButton = style({
     },
   },
   '@media': {
+    [media.down('md')]: { minHeight: vars.size.touchTarget },
     '(prefers-reduced-motion: reduce)': {
       transition: 'none',
     },

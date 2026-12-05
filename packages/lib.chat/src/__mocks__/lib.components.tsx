@@ -36,19 +36,25 @@ export const TextArea = ({
   placeholder,
   disabled,
   className,
+  'aria-label': ariaLabel,
+  onKeyDown,
 }: {
   value?: string;
   onChange?: (e: { target: { value: string } }) => void;
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  'aria-label'?: string;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
 }) => (
   <textarea
     value={value ?? ''}
     onChange={onChange}
+    onKeyDown={onKeyDown}
     placeholder={placeholder}
     disabled={disabled}
     className={className}
+    aria-label={ariaLabel}
   />
 );
 
@@ -82,3 +88,7 @@ export const vars = makeVarsProxy();
 export const lightThemeClass = '';
 export const getScrollBehavior = (): ScrollBehavior => 'smooth';
 export const darkThemeClass = '';
+export const media = {
+  up: (name: string): string => `screen and (min-width: ${name})`,
+  down: (name: string): string => `screen and (max-width: ${name})`,
+};

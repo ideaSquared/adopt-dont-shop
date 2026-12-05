@@ -22,7 +22,8 @@ export const sidebar = recipe({
     display: 'flex',
     flexDirection: 'column',
     flexShrink: 0,
-    height: '100vh',
+    // dvh tracks the visible viewport on mobile, so the footer is not hidden under the toolbar.
+    height: ['100vh', '100dvh'],
     position: 'sticky',
     top: 0,
     width: EXPANDED_WIDTH,
@@ -45,6 +46,9 @@ export const sidebar = recipe({
         // the accessibility tree (a transform alone leaves it focusable).
         visibility: 'hidden',
         pointerEvents: 'none',
+        overscrollBehavior: 'contain',
+        paddingBottom: 'env(safe-area-inset-bottom)',
+        paddingLeft: 'env(safe-area-inset-left)',
       },
       // Respect users who prefer reduced motion — no width/transform animation.
       '(prefers-reduced-motion: reduce)': {
@@ -62,7 +66,7 @@ export const sidebar = recipe({
         '@media': {
           [MOBILE]: {
             transform: 'translateX(0)',
-            width: EXPANDED_WIDTH,
+            width: 'min(20rem, 90vw)',
             visibility: 'visible',
             pointerEvents: 'auto',
           },
@@ -93,6 +97,13 @@ export const header = style({
   gap: vars.spacing['2'],
   padding: vars.spacing['4'],
   minHeight: '64px',
+  // Tighter side padding in the drawer so the wordmark fits beside the 44px close button.
+  '@media': {
+    [MOBILE]: {
+      paddingLeft: vars.spacing['3'],
+      paddingRight: vars.spacing['3'],
+    },
+  },
 });
 
 export const headerBrand = recipe({
@@ -120,8 +131,9 @@ export const mobileCloseButton = style({
   display: 'none',
   alignItems: 'center',
   justifyContent: 'center',
-  width: '32px',
-  height: '32px',
+  flexShrink: 0,
+  width: vars.size.touchTarget,
+  height: vars.size.touchTarget,
   border: 'none',
   borderRadius: vars.border.radius.base,
   background: 'rgba(255, 255, 255, 0.08)',
@@ -172,6 +184,7 @@ export const link = recipe({
     fontSize: vars.typography.size.sm,
     fontWeight: vars.typography.weight.medium,
     cursor: 'pointer',
+    '@media': { [MOBILE]: { minHeight: vars.size.touchTarget } },
     selectors: {
       '&:hover': { background: 'rgba(255, 255, 255, 0.08)' },
       '&:focus-visible': { outline: `2px solid ${vars.border.color.focus}`, outlineOffset: '-2px' },
