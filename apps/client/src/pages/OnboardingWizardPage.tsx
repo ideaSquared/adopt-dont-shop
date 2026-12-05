@@ -215,7 +215,12 @@ const Tile: React.FC<TileProps> = ({ icon, label, checked, onChange }) => (
   </label>
 );
 
-const formatDistance = (v: number | '') => (v === '' ? 'Any' : `${v} km`);
+// The API stores kilometres; people see miles (as on pet cards). Display-only conversion.
+const KM_PER_MILE = 1.60934;
+const kmToMiles = (km: number): number => Math.round(km / KM_PER_MILE);
+const milesToKm = (miles: number): number => Math.round(miles * KM_PER_MILE);
+
+const formatDistance = (v: number | '') => (v === '' ? 'Any' : `${kmToMiles(v)} miles`);
 
 const labelFor = (
   value: string,
@@ -568,7 +573,8 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialForm }) => {
   );
 
   const renderStep3 = () => {
-    const distanceVal = form.max_distance_km === '' ? 50 : form.max_distance_km;
+    const distanceKm = form.max_distance_km === '' ? milesToKm(30) : form.max_distance_km;
+    const distanceMiles = kmToMiles(distanceKm);
     return (
       <>
         <div className={styles.section}>
@@ -576,17 +582,19 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialForm }) => {
           <div className={styles.sliderField}>
             <div className={styles.sliderHeader}>
               <span>How far are you willing to travel?</span>
-              <span className={styles.sliderValue}>{formatDistance(distanceVal)}</span>
+              <span className={styles.sliderValue}>{formatDistance(distanceKm)}</span>
             </div>
             <input
               className={styles.slider}
               type='range'
-              min={5}
-              max={500}
-              step={5}
-              value={distanceVal}
-              onChange={e => setForm(f => ({ ...f, max_distance_km: Number(e.target.value) }))}
-              aria-label='Max distance in kilometres'
+              min={3}
+              max={300}
+              step={1}
+              value={distanceMiles}
+              onChange={e =>
+                setForm(f => ({ ...f, max_distance_km: milesToKm(Number(e.target.value)) }))
+              }
+              aria-label='Max distance in miles'
             />
           </div>
         </div>
