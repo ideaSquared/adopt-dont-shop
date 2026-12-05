@@ -189,7 +189,7 @@ export const formGroupFullWidth = style({
 export const advancedOptions = style({
   gridColumn: '1 / -1',
   border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
-  borderRadius: vars.border.radius.md,
+  borderRadius: vars.border.radius.base,
   padding: `0 ${vars.spacing['4']}`,
 });
 
