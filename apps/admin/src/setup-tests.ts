@@ -1082,6 +1082,7 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     header,
     tabs,
     defaultTabId,
+    resetTabsOnKeyChange,
     onClose,
     closeLabel,
     'data-testid': testId,
@@ -1089,6 +1090,7 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     header: React.ReactNode;
     tabs: ReadonlyArray<{ id: string; label: string; content: React.ReactNode }>;
     defaultTabId?: string;
+    resetTabsOnKeyChange?: string | number;
     onClose?: () => void;
     closeLabel?: string;
     'data-testid'?: string;
@@ -1096,6 +1098,13 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     const initialId =
       defaultTabId && tabs.some(t => t.id === defaultTabId) ? defaultTabId : (tabs[0]?.id ?? null);
     const [activeId, setActiveId] = React.useState<string | null>(initialId);
+    // Mirrors the real component: the selection resets whenever `tabs` (a new
+    // array each render in most callers), `defaultTabId` or the key changes.
+    React.useEffect(() => {
+      setActiveId(
+        defaultTabId && tabs.some(t => t.id === defaultTabId) ? defaultTabId : (tabs[0]?.id ?? null)
+      );
+    }, [resetTabsOnKeyChange, defaultTabId, tabs]);
     const active = tabs.find(t => t.id === activeId) ?? null;
     return React.createElement(
       'div',

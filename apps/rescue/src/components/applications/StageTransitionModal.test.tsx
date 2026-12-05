@@ -40,6 +40,8 @@ vi.mock('@adopt-dont-shop/lib.components', async () => {
   );
   return {
     Button: actual.Button,
+    ConfirmDialog: actual.ConfirmDialog,
+    useConfirm: actual.useConfirm,
     FormField: actual.FormField,
     Input: actual.Input,
     Modal: actual.Modal,
@@ -126,25 +128,29 @@ describe('StageTransitionModal actions that need a value', () => {
     expect(confirm()).toBeDisabled();
   });
 
-  it('sends an approval decision', () => {
+  it('sends an approval decision once the reviewer confirms', async () => {
     const onTransition = renderModal('DECIDING');
     chooseAction(/make final decision/i);
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     fireEvent.click(confirm());
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve application' }));
 
+    await waitFor(() => expect(onTransition).toHaveBeenCalled());
     expect(onTransition).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'MAKE_DECISION', data: { status: 'approved' } }),
       undefined
     );
   });
 
-  it('sends a rejection decision with the notes as the reason', () => {
+  it('sends a rejection decision with the notes as the reason', async () => {
     const onTransition = renderModal('REVIEWING');
     chooseAction(/make final decision/i);
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     fireEvent.change(screen.getByLabelText(/notes/i), { target: { value: 'Not a fit' } });
     fireEvent.click(confirm());
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject application' }));
 
+    await waitFor(() => expect(onTransition).toHaveBeenCalled());
     expect(onTransition).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'MAKE_DECISION', data: { status: 'rejected' } }),
       'Not a fit'
@@ -182,6 +188,64 @@ describe('StageTransitionModal actions that need a value', () => {
       expect.objectContaining({ type: 'COMPLETE_VISIT', data: { outcome: 'passed' } }),
       undefined
     );
+  });
+});
+
+describe('StageTransitionModal confirmation of irreversible actions', () => {
+  const renderAt = (currentStage: 'PENDING' | 'REVIEWING' | 'VISITING') => {
+    const onTransition = vi.fn().mockResolvedValue(undefined);
+    render(
+      <StageTransitionModal
+        currentStage={currentStage}
+        onClose={vi.fn()}
+        onTransition={onTransition}
+      />
+    );
+    return onTransition;
+  };
+  const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Confirm Transition' }));
+
+  it('asks before rejecting, naming that the applicant is emailed, and sends nothing until confirmed', async () => {
+    const onTransition = renderAt('REVIEWING');
+    fireEvent.click(screen.getByRole('button', { name: /reject application/i }));
+    submit();
+
+    expect(await screen.findByText(/applicant will be notified by email/i)).toBeInTheDocument();
+    expect(onTransition).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reject application' }));
+    await waitFor(() =>
+      expect(onTransition).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'REJECT' }),
+        undefined
+      )
+    );
+  });
+
+  it('sends nothing when the reviewer goes back', async () => {
+    const onTransition = renderAt('REVIEWING');
+    fireEvent.click(screen.getByRole('button', { name: /reject application/i }));
+    submit();
+    fireEvent.click(await screen.findByRole('button', { name: 'Go back' }));
+
+    expect(onTransition).not.toHaveBeenCalled();
+  });
+
+  it('asks before withdrawing', async () => {
+    const onTransition = renderAt('PENDING');
+    fireEvent.click(screen.getByRole('button', { name: /withdraw application/i }));
+    submit();
+
+    expect(await screen.findByText('Withdraw this application?')).toBeInTheDocument();
+    expect(onTransition).not.toHaveBeenCalled();
+  });
+
+  it('does not ask before a routine step such as starting a review', async () => {
+    const onTransition = renderAt('PENDING');
+    fireEvent.click(screen.getByRole('button', { name: /start review/i }));
+    submit();
+
+    await waitFor(() => expect(onTransition).toHaveBeenCalled());
   });
 });
 
