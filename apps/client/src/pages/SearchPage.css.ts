@@ -65,7 +65,7 @@ export const filtersToggle = style({
   borderRadius: vars.border.radius.base,
   color: 'inherit',
   font: 'inherit',
-  fontWeight: 600,
+  fontWeight: vars.typography.weight.semibold,
   cursor: 'pointer',
   '@media': {
     [media.down('md')]: { display: 'inline-flex' },
