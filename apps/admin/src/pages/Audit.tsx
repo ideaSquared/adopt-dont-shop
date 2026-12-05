@@ -18,6 +18,7 @@ import {
 import { formatCustomDate } from '@adopt-dont-shop/lib.utils';
 import { RefreshCw, Shield, SquarePen, Trash, User } from 'lucide-react';
 import { AuditLogsService, AuditLogStatus, type AuditLog } from '@adopt-dont-shop/lib.audit-logs';
+import { useNarrowColumns } from '@/hooks/useNarrowColumns';
 import * as styles from './Audit.css';
 
 // Admin detail routes for the audited aggregate types that have one.
@@ -262,6 +263,8 @@ const Audit: React.FC = () => {
     },
   ];
 
+  const tableColumns = useNarrowColumns(columns);
+
   const filterConfig: FilterConfig[] = [
     {
       name: 'action',
@@ -335,7 +338,8 @@ const Audit: React.FC = () => {
       <DataTable
         frameless
         surface
-        columns={columns}
+        columns={tableColumns}
+        responsive='cards'
         rows={logs as unknown as Record<string, unknown>[]}
         loading={isLoading}
         emptyMessage='No audit logs found matching your criteria'

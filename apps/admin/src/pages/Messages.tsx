@@ -27,6 +27,7 @@ import {
   type Conversation,
 } from '@adopt-dont-shop/lib.chat';
 import { ChatDetailModal } from '../components/modals';
+import { useNarrowColumns } from '@/hooks/useNarrowColumns';
 import * as styles from './Messages.css';
 
 const PAGE_SIZE = 20;
@@ -369,6 +370,8 @@ const Messages: React.FC = () => {
     },
   ];
 
+  const tableColumns = useNarrowColumns(columns);
+
   return (
     <Stack spacing='lg'>
       <PageHeader
@@ -445,7 +448,8 @@ const Messages: React.FC = () => {
       <DataTable
         frameless
         surface
-        columns={columns}
+        columns={tableColumns}
+        responsive='cards'
         rows={chats as unknown as Record<string, unknown>[]}
         loading={loading}
         emptyMessage='No conversations found matching your criteria'

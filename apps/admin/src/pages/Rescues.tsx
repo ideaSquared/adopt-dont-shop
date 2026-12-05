@@ -25,6 +25,7 @@ import { RescueDetailPanel, EntityDetailLayout } from '@/components/detail';
 import { ExportButton, BulkActionToolbar } from '@/components/ui';
 import { useBulkUpdateRescues } from '@/hooks';
 import { useRescues } from '@/hooks/useRescues';
+import { useNarrowColumns } from '@/hooks/useNarrowColumns';
 import * as styles from './Rescues.css';
 
 // Text users see today; the colour comes from the shared rescue status variant.
@@ -306,6 +307,8 @@ const Rescues: React.FC = () => {
     },
   ];
 
+  const tableColumns = useNarrowColumns(columns);
+
   return (
     <Stack spacing='lg'>
       <PageHeader
@@ -356,7 +359,8 @@ const Rescues: React.FC = () => {
             <DataTable
               frameless
               surface
-              columns={columns}
+              columns={tableColumns}
+              responsive='cards'
               rows={rescues as unknown as Record<string, unknown>[]}
               loading={loading}
               emptyMessage='No rescue organizations found matching your criteria. Try adjusting your search or filters.'
