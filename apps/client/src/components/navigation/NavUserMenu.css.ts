@@ -4,6 +4,9 @@ import { vars } from '@adopt-dont-shop/lib.components/theme';
 export const triggerButton = style({
   display: 'inline-flex',
   alignItems: 'center',
+  justifyContent: 'center',
+  minWidth: vars.size.touchTarget,
+  minHeight: vars.size.touchTarget,
   gap: vars.spacing['2'],
   background: 'transparent',
   border: 'none',

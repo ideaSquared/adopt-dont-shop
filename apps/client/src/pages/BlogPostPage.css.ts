@@ -15,6 +15,7 @@ export const header = style({
 export const backLink = style({
   display: 'inline-flex',
   alignItems: 'center',
+  minHeight: vars.size.touchTarget,
   gap: vars.spacing['2'],
   color: vars.text.secondary,
   textDecoration: 'none',
