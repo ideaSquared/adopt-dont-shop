@@ -108,8 +108,8 @@ runs:
       # `bake` interpolates the compose files, so the `${VAR:?}` guards need
       # values; they are placeholders here because nothing secret is baked into
       # the image. scripts/e2e-isolated.mjs generates the real, per-run secrets.
-      # Only non-PR runs write the layer cache (a PR run reads main's), so PRs do
-      # not evict main's warm layers from the repo-wide 10 GB cache budget.
+      # Only main's runs write the layer cache (a PR or merge-queue run reads it), so
+      # they do not evict main's warm layers from the repo-wide 10 GB cache budget.
       shell: bash
       env:
         NATS_AUTH_TOKEN: build-only
@@ -120,7 +120,7 @@ runs:
       run: |
         set -euo pipefail
         set_args=(--set "app-admin.cache-from=type=gha,scope=e2e-dev-image")
-        if [ "${{ github.event_name }}" != "pull_request" ]; then
+        if [ "${{ github.event_name }}" != "pull_request" ] && [ "${{ github.event_name }}" != "merge_group" ]; then
           set_args+=(--set "app-admin.cache-to=type=gha,mode=min,scope=e2e-dev-image,ignore-error=true")
         fi
         # --load puts the image in the daemon store under the `image:` tag the

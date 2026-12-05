@@ -11,6 +11,8 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  # The merge queue: runs as a pull request run does (see README.md, Merge queue).
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -44,10 +46,10 @@ jobs:
               - 'scripts/check-lib-tests.mjs'
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        if: steps.filter.outputs.libs == 'true' || github.event_name != 'pull_request'
+        if: steps.filter.outputs.libs == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         with:
           node-version-file: '.nvmrc'
 
       - name: Run lib-tests guard
-        if: steps.filter.outputs.libs == 'true' || github.event_name != 'pull_request'
+        if: steps.filter.outputs.libs == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: node scripts/check-lib-tests.mjs

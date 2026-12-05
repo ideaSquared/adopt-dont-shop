@@ -193,9 +193,28 @@ Four required status checks on `main`:
 | `Schema Equivalence (migrate vs sync)` | `schema-equivalence.yml` | Every service's migrations apply cleanly and idempotently against a fresh Postgres, and new ones replay against seeded data. The heavy job is path-filtered to migration/schema code; this gate job always reports. Required to block broken migrations. |
 | `Production Image Smoke`               | `docker.yml`             | ADS-1314: boots the full production stack (all 15 `production` images, prod compose, per-stack nginx, TLS edge gateway) and checks real routes through HTTPS — same as `pnpm smoke:prod` locally.                                                        |
 
-`strict_required_status_checks_policy` is `true` (ADS-1316): a PR's required
-checks must have run against the branch's current base, not a stale one, or
-GitHub asks for an update/re-run before merge.
+#### Merge queue
+
+Pull requests reach `main` through GitHub's merge queue (the `merge_queue` rule
+in the ruleset). "Merge when ready" puts a PR in the queue; GitHub builds a
+temporary branch of `main` plus every PR ahead of it plus this one, runs the
+four required checks on that commit (the `merge_group` event), and squash-merges
+when they pass. Up to five PRs are tested at once and merged together, so a batch
+lands on `main` as one push and `ship.yml` deploys it once.
+
+- The queue tests what will land, so a PR does not have to be updated with
+  `main` first: `strict_required_status_checks_policy` is `false` (it was `true`
+  under ADS-1316, when checks on the PR branch were the only gate).
+- A queue run does what a default pull request run does and nothing more:
+  path-filtered unit, lint and contract jobs, the `@smoke` E2E subset, and no
+  image publish or cache write. It never runs the full E2E suite or boots the
+  production images: `ship.yml` runs those once on the commit it deploys. In
+  the workflows, `merge_group` is always grouped with `pull_request`;
+  `scripts/merge-queue-workflows.test.mjs` checks that.
+- A PR whose queue run fails is removed from the queue and the PRs behind it are
+  re-tested without it. Fix it and queue it again.
+- Every workflow behind a required check must trigger on `merge_group`, or the
+  queue waits for a check that never reports.
 
 #### Why these (and not the others)
 
@@ -249,7 +268,10 @@ If you add a new HIGH-accuracy regression-blocking job, the preferred path is
 to add it as a `needs:` entry on `ci-required` in `ci.yml` so it rolls up into
 the existing required check. Only add a new entry to the ruleset JSON if the
 job lives in a _separate_ workflow file (as `lib-test-guard` and
-`schema-equivalence` do).
+`schema-equivalence` do), and give that workflow a `merge_group` trigger.
+
+GitHub does not read the JSON: after changing it, re-import it (or edit the live
+ruleset to match) under **Settings → Rules → Rulesets**.
 
 ---
 
