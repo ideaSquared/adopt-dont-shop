@@ -19,7 +19,7 @@ export type AccountSettingsSection = {
 
 const THEME_OPTIONS: ReadonlyArray<{ value: ThemeMode; label: string }> = [
   { value: 'light', label: 'Light' },
-  { value: 'normal', label: 'Cosy' },
+  { value: 'normal', label: 'Warm' },
   { value: 'dark', label: 'Dark' },
 ];
 
