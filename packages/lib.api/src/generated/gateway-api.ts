@@ -395,6 +395,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                             };
                             roles?: string[];
                             permissions?: string[];
@@ -1153,6 +1154,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                             };
                             roles?: string[];
                         };
@@ -1205,6 +1207,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                             };
                         };
                     };
@@ -4085,6 +4088,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                                 createdAt?: string;
                                 updatedAt?: string;
                             };
@@ -4127,6 +4131,7 @@ export interface paths {
                         language?: string;
                         country?: string;
                         city?: string;
+                        county?: string;
                         addressLine1?: string;
                         address_line_1?: string;
                         addressLine2?: string;
@@ -4158,6 +4163,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                                 createdAt?: string;
                                 updatedAt?: string;
                             };
@@ -4418,6 +4424,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                                 createdAt?: string;
                                 updatedAt?: string;
                             }[];
@@ -4548,6 +4555,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                                 createdAt?: string;
                                 updatedAt?: string;
                             };
@@ -4613,6 +4621,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                                 createdAt?: string;
                                 updatedAt?: string;
                             };
@@ -4690,6 +4699,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                                 createdAt?: string;
                                 updatedAt?: string;
                             };
@@ -4760,6 +4770,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                                 createdAt?: string;
                                 updatedAt?: string;
                             };
@@ -4841,6 +4852,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                                 createdAt?: string;
                                 updatedAt?: string;
                             }[];
@@ -4917,6 +4929,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                                 createdAt?: string;
                                 updatedAt?: string;
                             };
@@ -4984,6 +4997,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                                 createdAt?: string;
                                 updatedAt?: string;
                             };
@@ -5054,6 +5068,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                                 createdAt?: string;
                                 updatedAt?: string;
                             };
@@ -5130,6 +5145,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                                 createdAt?: string;
                                 updatedAt?: string;
                             };
@@ -5366,6 +5382,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                                 createdAt?: string;
                                 updatedAt?: string;
                                 permissions?: string[];
@@ -5446,6 +5463,7 @@ export interface paths {
                                 language?: string;
                                 country?: string;
                                 city?: string;
+                                county?: string;
                                 createdAt?: string;
                                 updatedAt?: string;
                             };

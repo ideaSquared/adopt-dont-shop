@@ -502,6 +502,7 @@ message User {
   optional string last_login_at = 16 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string created_at = 17 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string updated_at = 18 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string county = 19 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
 }
 
 // TokenPair is the access+refresh tuple Login and RefreshToken return.
@@ -858,6 +859,7 @@ message UpdateAccountRequest {
   optional string address_line_1 = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
   optional string address_line_2 = 10 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
   optional string postal_code = 11 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string county = 12 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
 }
 
 message UpdateAccountResponse {

@@ -827,6 +827,7 @@ export async function updateAccount(
   setField('language', req.language);
   setField('country', req.country);
   setField('city', req.city);
+  setField('county', req.county);
   setField('address_line_1', req.addressLine1);
   setField('address_line_2', req.addressLine2);
   setField('postal_code', req.postalCode);

@@ -166,6 +166,7 @@ export type UserRow = {
   language: string | null;
   country: string | null;
   city: string | null;
+  county: string | null;
   last_login_at: Date | null;
   locked_until: Date | null;
   login_attempts: number;
@@ -208,6 +209,7 @@ export function rowToProtoUser(row: UserRow): AuthUser {
     language: row.language ?? undefined,
     country: row.country ?? undefined,
     city: row.city ?? undefined,
+    county: row.county ?? undefined,
     lastLoginAt: row.last_login_at?.toISOString(),
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),

@@ -37,6 +37,7 @@ const cases: readonly BoundsCase[] = [
       ['language', 'token'],
       ['country', 'token'],
       ['city', 'name'],
+      ['county', 'name'],
       ['addressLine1', 'name'],
       ['address_line_1', 'name'],
       ['addressLine2', 'name'],
