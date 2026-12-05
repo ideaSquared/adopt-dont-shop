@@ -48,6 +48,8 @@ export const button = recipe({
       // Long labels wrap on a phone instead of being clipped. The 44px minimum height is set
       // per size below: a base-level rule would lose to the size variants' own minHeight.
       [media.down('md')]: { whiteSpace: 'normal', maxWidth: '100%', lineHeight: '1.25' },
+      // Touch browsers keep :hover after a tap; do not leave the button lifted.
+      '(hover: none)': { selectors: { '&:hover:not(:disabled)': { transform: 'none' } } },
       '(prefers-reduced-motion: reduce)': {
         transition: 'none',
         selectors: { '&::after': { animation: 'none' }, '&::before': { animation: 'none' } },
