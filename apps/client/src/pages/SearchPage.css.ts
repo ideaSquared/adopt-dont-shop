@@ -4,7 +4,7 @@ import { recipe } from '@vanilla-extract/recipes';
 
 export const searchContainer = style({
   padding: `${vars.spacing['5']} 0`,
-  minHeight: 'calc(100vh - 200px)',
+  minHeight: ['calc(100vh - 200px)', 'calc(100dvh - 200px)'],
   '@media': {
     // The shared Container adds no side padding on phones.
     [media.down('md')]: {

@@ -72,7 +72,7 @@ export const toc = style({
     [media.up('lg')]: {
       position: 'sticky',
       top: vars.spacing['5'],
-      maxHeight: `calc(100vh - ${vars.spacing['7']})`,
+      maxHeight: [`calc(100vh - ${vars.spacing['7']})`, `calc(100dvh - ${vars.spacing['7']})`],
       overflowY: 'auto',
     },
   },
