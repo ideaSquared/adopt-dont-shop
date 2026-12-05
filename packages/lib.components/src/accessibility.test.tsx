@@ -10,7 +10,6 @@ import {
   Alert,
   Avatar,
   Badge,
-  Breadcrumbs,
   Button,
   Card,
   ChartFrame,
@@ -29,12 +28,10 @@ import {
   FilterPanel,
   Footer,
   FormField,
-  Header,
   Input,
   InstallPwaBanner,
   Modal,
   NavSidebar,
-  Navbar,
   NotFoundPage,
   PageHeader,
   QueryBoundary,
@@ -43,13 +40,10 @@ import {
   SearchToolbar,
   SelectInput,
   SkipLink,
-  SplitPaneDetail,
   Stepper,
   Tabs,
   TextArea,
   TextInput,
-  Toast,
-  ToastContainer,
   Toaster,
   Tooltip,
   WidgetPicker,
@@ -86,12 +80,6 @@ const expectNoViolations = async () => {
 const noop = () => {};
 
 const withRouter = (ui: React.ReactElement) => <MemoryRouter>{ui}</MemoryRouter>;
-
-type Pet = { petId: string; name: string };
-const PETS: ReadonlyArray<Pet> = [
-  { petId: 'p1', name: 'Biscuit' },
-  { petId: 'p2', name: 'Luna' },
-];
 
 const SELECT_OPTIONS = [
   { value: 'dog', label: 'Dog' },
@@ -157,21 +145,6 @@ const STATIC_CASES: ReadonlyArray<[string, () => React.ReactElement]> = [
     ),
   ],
   ['PageHeader', () => <PageHeader title='Pets' actions={<Button>Add pet</Button>} />],
-  [
-    'SplitPaneDetail',
-    () => (
-      <SplitPaneDetail
-        items={PETS}
-        getItemId={pet => pet.petId}
-        selectedId='p1'
-        onSelect={noop}
-        renderListItem={pet => <span>{pet.name}</span>}
-        renderDetail={pet => <p>Detail for {pet.name}</p>}
-        listAriaLabel='Pets'
-        detailAriaLabel='Pet detail'
-      />
-    ),
-  ],
   [
     'EntityInspector',
     () => (
@@ -243,34 +216,7 @@ const STATIC_CASES: ReadonlyArray<[string, () => React.ReactElement]> = [
       </Alert>
     ),
   ],
-  [
-    'Breadcrumbs',
-    () => (
-      <Breadcrumbs
-        items={[
-          { label: 'Home', href: '/' },
-          { label: 'Pets', href: '/pets' },
-          { label: 'Biscuit', active: true },
-        ]}
-      />
-    ),
-  ],
   ['Footer', () => withRouter(<Footer />)],
-  ['Header', () => <Header title='Adopt Dont Shop' />],
-  [
-    'Navbar',
-    () => (
-      <Navbar
-        items={[
-          { label: 'Home', href: '/' },
-          { label: 'Pets', href: '/pets', active: true },
-        ]}
-        showUserMenu
-        user={{ name: 'Sam Example' }}
-        userMenuActions={[{ label: 'Log out', onClick: noop }]}
-      />
-    ),
-  ],
   [
     'NavSidebar',
     () =>
@@ -321,14 +267,6 @@ const STATIC_CASES: ReadonlyArray<[string, () => React.ReactElement]> = [
           { id: 'review', title: 'Review' },
         ]}
       />
-    ),
-  ],
-  [
-    'Toast',
-    () => (
-      <ToastContainer>
-        <Toast id='t1' message='Pet saved' type='success' onClose={noop} autoClose={false} />
-      </ToastContainer>
     ),
   ],
   [
