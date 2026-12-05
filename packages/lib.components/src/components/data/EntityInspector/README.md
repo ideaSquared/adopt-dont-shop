@@ -28,10 +28,16 @@ import { EntityInspector } from '@adopt-dont-shop/lib.components';
 | `tabs`                 | `ReadonlyArray<EntityInspectorTab>` | Yes      | —            | Ordered tabs; `{ id, label, content }`.                                 |
 | `defaultTabId`         | `string`                            | No       | `tabs[0].id` | Tab selected on first render.                                           |
 | `resetTabsOnKeyChange` | `string \| number`                  | No       | —            | When this changes, resets to the default tab (e.g. pass the entity id). |
+| `onTabChange`          | `(tabId: string) => void`           | No       | —            | Called with the new tab id when the user switches tab.                  |
 | `onClose`              | `() => void`                        | No       | —            | Shows a close button that calls this; omit to hide it.                  |
 | `closeLabel`           | `string`                            | No       | —            | Accessible label for the close button.                                  |
 | `className`            | `string`                            | No       | —            | Extra class on the container.                                           |
 | `data-testid`          | `string`                            | No       | —            | Test id on the container.                                               |
+
+`onTabChange` fires only for user-initiated switches (click or arrow keys). It
+is not called for the initial tab, when the active tab is selected again, or
+when `resetTabsOnKeyChange` / `defaultTabId` reset the selection. The active tab
+stays uncontrolled; the callback is a notification only.
 
 `EntityInspectorTab` is `{ id: string; label: string; content: React.ReactNode }`.
 
