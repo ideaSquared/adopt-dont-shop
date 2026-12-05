@@ -156,6 +156,7 @@ const PetManagement: React.FC = () => {
   const stats = statsQuery.data ?? null;
 
   const pets = petsQuery.data?.pets ?? NO_PETS;
+  const totalPets = petsQuery.data?.pagination.total ?? 0;
   const totalPages = petsQuery.data?.pagination.totalPages ?? 1;
   const hasNext = petsQuery.data?.pagination.hasNext ?? false;
   const hasPrev = petsQuery.data?.pagination.hasPrev ?? false;
@@ -438,6 +439,12 @@ const PetManagement: React.FC = () => {
           busy={bulkMutation.isPending}
           resultSummary={bulkResult}
         />
+
+        {petsQuery.data && (
+          <p className={styles.resultCount} role="status">
+            {totalPets === 1 ? '1 pet found' : `${totalPets} pets found`}
+          </p>
+        )}
 
         {/* Pet Grid */}
         <div className={styles.mainContent}>
