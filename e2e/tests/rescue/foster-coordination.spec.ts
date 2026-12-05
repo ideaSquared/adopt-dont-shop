@@ -45,11 +45,12 @@ test.describe('foster coordination', () => {
       await page.goto('/foster');
       await dismissCookieBannerWhenShown(page);
 
-      // The list shows the placement against the pet and the carer, who is named by
-      // "First Last <email>"; the pet is named, found through the rescue's pets.
+      // The list shows the placement against the pet and the carer, whose name has
+      // the email beneath it; the pet is named, found through the rescue's pets.
       const row = page.getByRole('row', { name });
       await expect(row).toBeVisible();
-      await expect(row).toContainText('Sarah Johnson <sarah.johnson@pawsrescue.dev>');
+      await expect(row).toContainText('Sarah Johnson');
+      await expect(row).toContainText('sarah.johnson@pawsrescue.dev');
       await expect(row).toContainText('15/06/2030');
 
       await page.reload();

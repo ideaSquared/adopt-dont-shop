@@ -111,7 +111,12 @@ test.describe('client application journeys', () => {
     try {
       await dismissCookieBannerPatiently(page);
       await page.goto(`/apply/${petId}`);
-      const status = page.getByText(/^Step \d+ of \d+/).first();
+      // The step is announced twice: a compact line shown on phones only and the
+      // Stepper's own status. Follow whichever one this viewport shows.
+      const status = page
+        .getByText(/^Step \d+ of \d+/)
+        .filter({ visible: true })
+        .first();
       await expect(status).toBeVisible({ timeout: 20_000 });
       const stepBefore = (await status.textContent()) ?? '';
 

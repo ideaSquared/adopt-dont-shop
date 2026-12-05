@@ -89,7 +89,9 @@ test.describe('session expiry', () => {
       ).toBeVisible({ timeout: 20_000 });
       await expect(userMenu).toHaveCount(0);
       await expect(page.locator('main')).not.toContainText(RAW_ERROR);
-      await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
+      await expect(
+        page.locator('main').getByRole('link', { name: 'Sign in', exact: true })
+      ).toBeVisible();
     } finally {
       await session.close();
     }

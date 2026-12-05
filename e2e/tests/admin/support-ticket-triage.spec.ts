@@ -107,12 +107,13 @@ test.describe('admin support ticket triage', () => {
     );
     await page.getByRole('button', { name: 'Send Response' }).click();
     expect((await stored).status()).toBe(201);
-    // The page re-renders the ticket pane back on Overview once the reply lands;
-    // wait for that so the next action does not hit a pane being replaced.
-    await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
+    // The admin stays on Responses once the reply lands and the reply box empties;
+    // wait for that so the next action does not hit a form that is still sending.
+    await expect(page.getByRole('tab', { name: /^Responses/ })).toHaveAttribute(
       'aria-selected',
       'true'
     );
+    await expect(page.getByPlaceholder('Type your response here...')).toHaveValue('');
   };
 
   test('an admin reply is stored on the ticket and reaches the adopter; an internal note does not', async ({

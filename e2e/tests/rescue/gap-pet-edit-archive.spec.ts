@@ -118,6 +118,10 @@ test.describe('editing and archiving a pet', () => {
         .getByRole('region', { name: 'Bulk pet actions' })
         .getByRole('button', { name: 'Archive' })
         .click();
+      await page
+        .getByRole('dialog', { name: 'Archive 1 pet?' })
+        .getByRole('button', { name: 'Archive 1 pet' })
+        .click();
       await expect(page.getByText(/Bulk action complete: 1 succeeded, 0 failed/)).toBeVisible();
 
       // The client search no longer lists it, and its page is gone.

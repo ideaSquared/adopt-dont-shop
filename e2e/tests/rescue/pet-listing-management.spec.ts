@@ -68,7 +68,7 @@ test.describe('rescue pet listing management', () => {
 
     // Adopted: it is not, and the page says nothing matched.
     await page.goto(`/pets?search=${encodeURIComponent(name)}&status=adopted`);
-    await expect(page.getByRole('heading', { name: 'No pets found' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'No pets match your filters' })).toBeVisible({
       timeout: 30_000,
     });
     await expect(page.getByRole('heading', { name, level: 3 })).toBeHidden();
