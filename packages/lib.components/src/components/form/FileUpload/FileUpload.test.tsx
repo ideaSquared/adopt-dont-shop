@@ -56,10 +56,30 @@ describe('FileUpload', () => {
     expect(screen.getByText('Max 5MB')).toBeInTheDocument();
   });
 
-  it('shows accept types in subtext', () => {
+  it('shows accepted types in plain words rather than the raw accept string', () => {
     renderWithTheme(<FileUpload accept='.pdf,.doc,.docx' data-testid='file-upload' />);
 
-    expect(screen.getByText('Accepted formats: .pdf,.doc,.docx')).toBeInTheDocument();
+    expect(screen.getByText('Accepted formats: PDF, DOC or DOCX')).toBeInTheDocument();
+  });
+
+  it('names common image MIME types and collapses duplicates', () => {
+    renderWithTheme(
+      <FileUpload accept='image/jpeg,image/png,image/webp,.jpg,.jpeg' data-testid='file-upload' />
+    );
+
+    expect(screen.getByText('Accepted formats: JPG, PNG or WebP')).toBeInTheDocument();
+  });
+
+  it('says "images" for a wildcard image type', () => {
+    renderWithTheme(<FileUpload accept='image/*' data-testid='file-upload' />);
+
+    expect(screen.getByText('Accepted formats: images')).toBeInTheDocument();
+  });
+
+  it('mentions the file count limit when several files are allowed', () => {
+    renderWithTheme(<FileUpload multiple maxFiles={10} data-testid='file-upload' />);
+
+    expect(screen.getByText(/Up to 10 files/)).toBeInTheDocument();
   });
 
   it('shows max size in subtext', () => {

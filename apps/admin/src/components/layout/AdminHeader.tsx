@@ -42,6 +42,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onMobileMenuOpen }) =>
         <Button
           variant='outline'
           size='sm'
+          className={styles.mobileMenuButton}
           onClick={onMobileMenuOpen}
           aria-label='Open navigation menu'
         >

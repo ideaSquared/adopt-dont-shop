@@ -4,6 +4,12 @@ import { globalStyle, style } from '@vanilla-extract/css';
 export const pageContainer = style({
   minHeight: '100vh',
   padding: `${vars.spacing['5']} 0`,
+  '@media': {
+    // The shared Container adds no side padding on phones.
+    [media.down('md')]: {
+      padding: `${vars.spacing['5']} ${vars.spacing['3']}`,
+    },
+  },
 });
 
 export const petGrid = style({

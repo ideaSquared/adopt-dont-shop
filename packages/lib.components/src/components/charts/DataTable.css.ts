@@ -1,6 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import { media } from '../../styles/breakpoints';
 import { vars } from '../../styles/theme.css';
 
 export const scrollContainer = style({
@@ -12,6 +13,9 @@ export const table = style({
   width: '100%',
   borderCollapse: 'collapse',
   fontSize: '13px',
+  '@media': {
+    [media.down('md')]: { fontSize: vars.typography.size.sm },
+  },
 });
 
 export const th = style({
@@ -35,6 +39,9 @@ export const sortButton = style({
   color: 'inherit',
   font: 'inherit',
   fontWeight: 'inherit',
+  '@media': {
+    [media.down('md')]: { minHeight: vars.size.touchTarget },
+  },
 });
 
 export const td = style({
@@ -59,6 +66,9 @@ export const pagination = style({
   fontSize: '12px',
   color: vars.text.tertiary,
   paddingTop: '8px',
+  '@media': {
+    [media.down('md')]: { fontSize: vars.typography.size.sm, flexWrap: 'wrap' },
+  },
 });
 
 /**

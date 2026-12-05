@@ -184,6 +184,31 @@ export const formGroupFullWidth = style({
   gridColumn: '1 / -1',
 });
 
+// Developer-facing fields (internal key, conditional-logic JSON) live behind a
+// disclosure so a volunteer adding a question never has to read them.
+export const advancedOptions = style({
+  gridColumn: '1 / -1',
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
+  borderRadius: vars.border.radius.base,
+  padding: `0 ${vars.spacing['4']}`,
+});
+
+export const advancedSummary = style({
+  display: 'flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
+  cursor: 'pointer',
+  fontWeight: vars.typography.weight.semibold,
+  color: vars.text.secondary,
+});
+
+export const advancedBody = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['4'],
+  paddingBottom: vars.spacing['4'],
+});
+
 export const formActions = style({
   display: 'flex',
   justifyContent: 'flex-end',

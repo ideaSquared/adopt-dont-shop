@@ -5,6 +5,12 @@ import { recipe } from '@vanilla-extract/recipes';
 export const searchContainer = style({
   padding: `${vars.spacing['5']} 0`,
   minHeight: 'calc(100vh - 200px)',
+  '@media': {
+    // The shared Container adds no side padding on phones.
+    [media.down('md')]: {
+      padding: `${vars.spacing['5']} ${vars.spacing['3']}`,
+    },
+  },
 });
 
 export const filtersCard = style({
@@ -53,7 +59,8 @@ export const filtersGrid = style({
   marginBottom: vars.spacing['4'],
   '@media': {
     [media.down('md')]: {
-      gridTemplateColumns: '1fr',
+      // Two per row so the filters take half the height before the results start.
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
     },
   },
 });

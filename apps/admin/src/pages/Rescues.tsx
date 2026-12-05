@@ -268,6 +268,7 @@ const Rescues: React.FC = () => {
               onClick={() => handleViewDetails(rescue.rescueId)}
             >
               <Eye size='1em' aria-hidden />
+              <span className={styles.actionLabel}>View</span>
             </Button>
             {rescue.status === 'pending' && (
               <>
@@ -279,6 +280,7 @@ const Rescues: React.FC = () => {
                   onClick={() => handleApprove(rescue)}
                 >
                   <CircleCheck size='1em' aria-hidden />
+                  <span className={styles.actionLabel}>Approve</span>
                 </Button>
                 <Button
                   variant='danger'
@@ -288,6 +290,7 @@ const Rescues: React.FC = () => {
                   onClick={() => handleReject(rescue)}
                 >
                   <CircleX size='1em' aria-hidden />
+                  <span className={styles.actionLabel}>Reject</span>
                 </Button>
               </>
             )}
@@ -299,6 +302,7 @@ const Rescues: React.FC = () => {
               onClick={() => handleSendEmail(rescue)}
             >
               <Mail size='1em' aria-hidden />
+              <span className={styles.actionLabel}>Email</span>
             </Button>
           </div>
         );

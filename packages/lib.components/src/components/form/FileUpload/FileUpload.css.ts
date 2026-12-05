@@ -1,6 +1,7 @@
 import { recipe } from '@vanilla-extract/recipes';
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 export const container = recipe({
@@ -171,14 +172,21 @@ export const fileInfo = style({
   display: 'flex',
   alignItems: 'center',
   gap: vars.spacing['2'],
+  // Let a long file name shrink and truncate instead of pushing the remove button out of the row.
+  minWidth: 0,
 });
 
 export const fileName = style({
   fontSize: vars.typography.size.sm,
   color: vars.text.secondary,
+  minWidth: 0,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
 });
 
 export const fileSize = style({
+  flexShrink: 0,
   fontSize: vars.typography.size.xs,
   color: vars.text.muted,
 });
@@ -190,7 +198,14 @@ export const removeButton = style({
   cursor: 'pointer',
   padding: vars.spacing['1'],
   borderRadius: vars.border.radius.sm,
+  flexShrink: 0,
   transition: `background-color ${vars.transitions.fast}`,
+  '@media': {
+    [media.down('md')]: {
+      minWidth: vars.size.touchTarget,
+      minHeight: vars.size.touchTarget,
+    },
+  },
 
   selectors: {
     '&:hover': {

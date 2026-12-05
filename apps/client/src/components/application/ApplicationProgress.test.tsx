@@ -43,4 +43,10 @@ describe('ApplicationProgress (shared Stepper adoption)', () => {
     await user.click(screen.getByRole('button', { name: /about you/i }));
     expect(onStepClick).toHaveBeenCalledWith(1);
   });
+
+  it('shows a compact "Step N of M" line with the current step title', () => {
+    render(<ApplicationProgress steps={steps} currentStep={2} onStepClick={vi.fn()} />);
+
+    expect(screen.getByText('Step 2 of 3 — Your home')).toBeInTheDocument();
+  });
 });

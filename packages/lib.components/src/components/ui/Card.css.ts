@@ -152,6 +152,7 @@ export const cardFooter = recipe({
     paddingTop: '0',
     marginTop: vars.spacing['3'],
     display: 'flex',
+    flexWrap: 'wrap',
     gap: vars.spacing['2'],
     alignItems: 'center',
     justifyContent: 'flex-end',

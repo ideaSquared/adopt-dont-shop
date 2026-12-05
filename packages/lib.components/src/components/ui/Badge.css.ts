@@ -1,6 +1,7 @@
 import { recipe } from '@vanilla-extract/recipes';
 import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
 
+import { media } from '../../styles/breakpoints';
 import { darkThemeClass, vars } from '../../styles/theme.css';
 
 export const badge = recipe({
@@ -14,7 +15,10 @@ export const badge = recipe({
     verticalAlign: 'baseline',
     borderRadius: vars.border.radius.base,
     transition: `all ${vars.transitions.fast}`,
+    maxWidth: '100%',
     '@media': {
+      // Long status text wraps inside a narrow card instead of overflowing it.
+      [media.down('md')]: { whiteSpace: 'normal', overflowWrap: 'anywhere' },
       '(prefers-reduced-motion: reduce)': { transition: 'none' },
     },
   },
