@@ -30,71 +30,96 @@ export const SwipeControls: React.FC<SwipeControlsProps> = ({
       aria-label='Swipe actions'
     >
       {onUndo && (
+        <div className={styles.controlItem}>
+          <button
+            className={styles.actionButton({ variant: 'undo' })}
+            onClick={onUndo}
+            disabled={disabled || !canUndo}
+            aria-label='Undo last swipe'
+            title='Undo last swipe'
+            type='button'
+          >
+            <span className={styles.buttonIcon}>
+              <RotateCcw size='1em' />
+            </span>
+          </button>
+          <span className={styles.controlLabel} aria-hidden='true'>
+            Undo
+          </span>
+        </div>
+      )}
+
+      <div className={styles.controlItem}>
         <button
-          className={styles.actionButton({ variant: 'undo' })}
-          onClick={onUndo}
-          disabled={disabled || !canUndo}
-          aria-label='Undo last swipe'
-          title='Undo last swipe'
+          className={styles.actionButton({ variant: 'pass' })}
+          onClick={() => handleAction('pass')}
+          disabled={disabled}
+          aria-label='Pass on this pet'
+          title='Pass — not interested'
           type='button'
         >
           <span className={styles.buttonIcon}>
-            <RotateCcw size='1em' />
+            <X size='1em' />
           </span>
         </button>
-      )}
-
-      <button
-        className={styles.actionButton({ variant: 'pass' })}
-        onClick={() => handleAction('pass')}
-        disabled={disabled}
-        aria-label='Pass on this pet'
-        title='Pass — not interested'
-        type='button'
-      >
-        <span className={styles.buttonIcon}>
-          <X size='1em' />
+        <span className={styles.controlLabel} aria-hidden='true'>
+          Pass
         </span>
-      </button>
+      </div>
 
-      <button
-        className={styles.actionButton({ variant: 'super' })}
-        onClick={() => handleAction('super_like')}
-        disabled={disabled}
-        aria-label='Super like this pet'
-        title='Super Like — priority interest'
-        type='button'
-      >
-        <span className={styles.buttonIcon}>
-          <Star size='1em' />
+      <div className={styles.controlItem}>
+        <button
+          className={styles.actionButton({ variant: 'super' })}
+          onClick={() => handleAction('super_like')}
+          disabled={disabled}
+          aria-label='Super like this pet'
+          title='Super Like — priority interest'
+          type='button'
+        >
+          <span className={styles.buttonIcon}>
+            <Star size='1em' />
+          </span>
+        </button>
+        <span className={styles.controlLabel} aria-hidden='true'>
+          Super like
         </span>
-      </button>
+      </div>
 
-      <button
-        className={styles.actionButton({ variant: 'like' })}
-        onClick={() => handleAction('like')}
-        disabled={disabled}
-        aria-label='Like this pet'
-        title='Like — add to favourites'
-        type='button'
-      >
-        <span className={styles.buttonIcon}>
-          <Heart size='1em' />
+      <div className={styles.controlItem}>
+        <button
+          className={styles.actionButton({ variant: 'like' })}
+          onClick={() => handleAction('like')}
+          disabled={disabled}
+          aria-label='Like this pet'
+          title='Like — add to favourites'
+          type='button'
+        >
+          <span className={styles.buttonIcon}>
+            <Heart size='1em' />
+          </span>
+        </button>
+        <span className={styles.controlLabel} aria-hidden='true'>
+          Like
         </span>
-      </button>
+      </div>
 
-      <button
-        className={styles.actionButton({ variant: 'info' })}
-        onClick={() => handleAction('info')}
-        disabled={disabled}
-        aria-label='View pet details'
-        title='View full details'
-        type='button'
-      >
-        <span className={styles.buttonIcon}>
-          <Info size='1em' />
+      <div className={styles.controlItem}>
+        <button
+          className={styles.actionButton({ variant: 'info' })}
+          onClick={() => handleAction('info')}
+          disabled={disabled}
+          aria-label='View pet details'
+          title='View full details'
+          type='button'
+        >
+          <span className={styles.buttonIcon}>
+            <Info size='1em' />
+          </span>
+        </button>
+        <span className={styles.controlLabel} aria-hidden='true'>
+          Details
         </span>
-      </button>
+      </div>
     </div>
   );
 };
