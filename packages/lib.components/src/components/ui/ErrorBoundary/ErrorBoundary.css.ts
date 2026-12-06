@@ -89,6 +89,7 @@ const buttonBase = style({
   },
   '@media': {
     '(prefers-reduced-motion: reduce)': { transition: 'none' },
+    [media.down('md')]: { minHeight: vars.size.touchTarget },
   },
 });
 
