@@ -254,11 +254,11 @@ CLAMAV_FAIL_OPEN=false
 
 Off by default. The stub phase makes no Stripe network calls.
 
-| Variable                | Default | Notes                                                                                                                                                                 |
-| ----------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BILLING_ENABLED`       | `false` | `true` or `false`; any other value fails boot. The backend half of the double gate; the frontend half is the Statsig gate `rescue_billing_enabled`.                   |
-| `STRIPE_WEBHOOK_SECRET` | unset   | Required when `BILLING_ENABLED=true` (min 16 bytes). Signs and verifies billing webhooks. Also accepted as `STRIPE_WEBHOOK_SECRET_FILE`. Never logged.                |
-| `STRIPE_SECRET_KEY`     | unset   | Not used in the stub phase. If set, a live key (`sk_live_` or `rk_live_`) refuses boot in every environment. Also accepted as `STRIPE_SECRET_KEY_FILE`. Never logged. |
+| Variable                | Default | Notes                                                                                                                                                                                                          |
+| ----------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BILLING_ENABLED`       | `false` | `true` or `false`; any other value fails boot. The backend half of the double gate (off, the Stripe webhook and the stub checkout routes 404); the frontend half is the Statsig gate `rescue_billing_enabled`. |
+| `STRIPE_WEBHOOK_SECRET` | unset   | Required when `BILLING_ENABLED=true` (min 16 bytes). Signs and verifies billing webhooks. Also accepted as `STRIPE_WEBHOOK_SECRET_FILE`. Never logged.                                                         |
+| `STRIPE_SECRET_KEY`     | unset   | Not used in the stub phase. If set, a live key (`sk_live_` or `rk_live_`) refuses boot in every environment. Also accepted as `STRIPE_SECRET_KEY_FILE`. Never logged.                                          |
 
 The gateway reads the same three variables. With `BILLING_ENABLED=true` it serves `POST /api/v1/webhooks/stripe` (public and CSRF-exempt for that path only; the signature on the raw body is the credential, using Stripe's `t=...,v1=...` HMAC-SHA256 scheme with a five-minute tolerance). Off, the path 404s.
 

@@ -18,6 +18,8 @@ import {
   type ClearRescuePlanOverrideRequest,
   type ClearRescuePlanOverrideResponse,
   type ApplyBillingEventResponse,
+  type CreateCheckoutSessionRequest,
+  type CreateCheckoutSessionResponse,
   type AcceptInvitationResponse,
   type RegisterRescueRequest,
   type RegisterRescueResponse,
@@ -129,6 +131,10 @@ export type RescueClient = {
     req: ApplyBillingEventRequest,
     metadata: Metadata
   ): Promise<ApplyBillingEventResponse>;
+  createCheckoutSession(
+    req: CreateCheckoutSessionRequest,
+    metadata: Metadata
+  ): Promise<CreateCheckoutSessionResponse>;
   getRescueStatistics(
     req: GetRescueStatisticsRequest,
     metadata: Metadata
@@ -344,6 +350,9 @@ export const createRescueClient = (opts: CreateRescueClientOptions): RescueClien
       callUnary(stub.clearRescuePlanOverride, req, metadata, true),
     // Safe to retry: the rescue service stores the event id, so a replay is a no-op.
     applyBillingEvent: (req, metadata) => callUnary(stub.applyBillingEvent, req, metadata, true),
+    // Not retried: each call mints a new session.
+    createCheckoutSession: (req, metadata) =>
+      callUnary(stub.createCheckoutSession, req, metadata, false),
     sendRescueEmail: (req, metadata) => callUnary(stub.sendRescueEmail, req, metadata, false),
     verify: (req, metadata) => callUnary(stub.verify, req, metadata, false),
     delete: (req, metadata) => callUnary(stub.delete, req, metadata, false),

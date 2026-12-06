@@ -1370,6 +1370,26 @@ describe('createServer — billing webhook registration (#2354)', () => {
     expect(signed.statusCode).toBe(200);
   });
 
+  it('404s the stub checkout when billing is off', async () => {
+    server = await createServer({ config: baseConfig, logger: quietLogger, rescueClient });
+    const res = await server.inject({
+      method: 'POST',
+      url: '/api/v1/rescues/rsc-1/billing/checkout-session',
+      payload: {},
+    });
+    expect(res.statusCode).toBe(404);
+  });
+
+  it('serves the stub checkout route when billing is on (an empty body is a 400, not a 404)', async () => {
+    server = await createServer({ config: billingOn, logger: quietLogger, rescueClient });
+    const res = await server.inject({
+      method: 'POST',
+      url: '/api/v1/rescues/rsc-1/billing/checkout-session',
+      payload: {},
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
   it('keeps the dev fake-webhook route off unless the dev flag is set', async () => {
     server = await createServer({ config: billingOn, logger: quietLogger, rescueClient });
     const res = await server.inject({

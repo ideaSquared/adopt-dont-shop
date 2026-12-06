@@ -19,6 +19,7 @@ import { createPostcodesIoGeocoder, type Geocoder } from '../geocode.js';
 
 import { adapt, adaptUnauth } from './adapter.js';
 import { applyBillingEvent } from './billing-handlers.js';
+import { createCheckoutSession } from './checkout-handlers.js';
 import {
   countRescues,
   createRescue,
@@ -87,7 +88,12 @@ export type { RunningGrpcServer };
 
 export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
   const { config, pool, nats, logger } = opts;
-  const deps = { pool, nats, geocode: opts.geocoder ?? createPostcodesIoGeocoder() };
+  const deps = {
+    pool,
+    nats,
+    geocode: opts.geocoder ?? createPostcodesIoGeocoder(),
+    billingEnabled: config.billing.enabled,
+  };
   const petsClient = opts.petsClient ?? createPetsClient({ address: config.petsGrpcUrl });
   const server = new Server();
 
@@ -129,6 +135,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     updateRescuePlan: adapt(updateRescuePlan, { deps, logger }),
     clearRescuePlanOverride: adapt(clearRescuePlanOverride, { deps, logger }),
     applyBillingEvent: adapt(applyBillingEvent, { deps, logger }),
+    createCheckoutSession: adapt(createCheckoutSession, { deps, logger }),
     getRescueStatistics: adapt(getRescueStatistics, { deps, logger }),
     countRescues: adapt(countRescues, { deps, logger }),
     // Public like `get` — visibility is decided in the handler.

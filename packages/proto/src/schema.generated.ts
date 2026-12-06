@@ -22705,6 +22705,86 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.rescue.v1.CreateCheckoutSessionRequest': {
+      fullName: 'adopt_dont_shop.rescue.v1.CreateCheckoutSessionRequest',
+      fields: [
+        {
+          name: 'rescue_id',
+          jsonName: 'rescueId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'plan',
+          jsonName: 'plan',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment: "'growth' | 'professional'.",
+        },
+        {
+          name: 'promotion_code',
+          jsonName: 'promotionCode',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+          comment:
+            'A charity or non-profit discount code. Accepted and recorded by the stub; applied by the\npayment provider once it is wired in.',
+        },
+        {
+          name: 'success_url',
+          jsonName: 'successUrl',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment:
+            'Where the provider sends the person back to. The gateway only passes on URLs on an allowed\norigin.',
+        },
+        {
+          name: 'cancel_url',
+          jsonName: 'cancelUrl',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.rescue.v1.CreateCheckoutSessionResponse': {
+      fullName: 'adopt_dont_shop.rescue.v1.CreateCheckoutSessionResponse',
+      fields: [
+        {
+          name: 'session_id',
+          jsonName: 'sessionId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+        {
+          name: 'url',
+          jsonName: 'url',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment:
+            'Where to send the person to pay. The stub returns the success URL with the session id added.',
+        },
+      ],
+    },
     'adopt_dont_shop.rescue.v1.CreateFosterPlacementRequest': {
       fullName: 'adopt_dont_shop.rescue.v1.CreateFosterPlacementRequest',
       fields: [
@@ -28414,6 +28494,13 @@ export const PROTO_SCHEMA: ProtoSchema = {
           outputType: 'adopt_dont_shop.rescue.v1.ClearRescuePlanOverrideResponse',
           comment:
             "Removes the admin override so billing events drive the plan again (#2354). The plan is\nput back in line with the stored subscription, if there is one. Requires\n`admin.security.manage`. NOT_FOUND when the rescue doesn't exist; a no-op when the plan\nis not overridden.",
+        },
+        {
+          name: 'CreateCheckoutSession',
+          inputType: 'adopt_dont_shop.rescue.v1.CreateCheckoutSessionRequest',
+          outputType: 'adopt_dont_shop.rescue.v1.CreateCheckoutSessionResponse',
+          comment:
+            "Starts a checkout for a paid plan (#2361). A STUB: no payment provider is called. It checks\nthe caller holds `rescue.billing.manage` for this rescue, that billing is on, and that the\nplan can be bought (published, with a price), then returns a stub session and records the\nrequest, including any promotion code, in the audit trail. INVALID_ARGUMENT for an unknown\nplan or a malformed promotion code or URL; FAILED_PRECONDITION when billing is off or the\nplan cannot be bought yet; NOT_FOUND when the rescue doesn't exist.",
         },
         {
           name: 'GetRescueStatistics',

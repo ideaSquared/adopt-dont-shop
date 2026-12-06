@@ -96,6 +96,7 @@ import { registerDonationClickRoutes } from './routes/donation-clicks.js';
 import { registerRescuesPublicRoutes } from './routes/rescues-public.js';
 import { registerRescueAdminRoutes } from './routes/rescue-admin.js';
 import { registerRescueEmbedRoutes } from './routes/rescue-embed.js';
+import { registerBillingCheckoutRoutes } from './routes/billing-checkout.js';
 import { registerBillingWebhookRoutes } from './routes/billing-webhook.js';
 import { registerSearchRoutes } from './routes/search.js';
 import { registerSecurityRoutes } from './routes/security.js';
@@ -739,6 +740,13 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
         webhookSecret: config.billing.webhookSecret,
         principalSigningKey: config.principalSigningKey,
         devWebhookEnabled: config.billing.devWebhookEnabled,
+      });
+    }
+    // Stub checkout (#2361). Behind the same BILLING_ENABLED gate; off, it 404s too.
+    if (config.billing.enabled) {
+      await registerBillingCheckoutRoutes(server, {
+        client: opts.rescueClient,
+        allowedOrigins: config.cors.origins,
       });
     }
   }

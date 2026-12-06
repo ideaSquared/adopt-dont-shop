@@ -40,6 +40,7 @@ import {
   RESCUE_SETTINGS_VIEW as RESCUES_READ,
   STAFF_CREATE,
   type Permission,
+  type PlanCatalogueEntry,
   type RescueId,
 } from '@adopt-dont-shop/lib.types';
 import {
@@ -99,6 +100,10 @@ export type HandlerDeps = WithTransactionDeps & {
   // Optional: postcode → coordinates for new/updated rescues. Omitted in
   // tests and wherever geocoding isn't wired; rescues then have no coordinates.
   geocode?: Geocoder;
+  // The backend half of the billing double gate (BILLING_ENABLED). Off or unset: checkout is refused.
+  billingEnabled?: boolean;
+  // Lifecycle and prices of each plan. Defaults to PLAN_CATALOGUE; tests pass their own.
+  planCatalogue?: ReadonlyArray<PlanCatalogueEntry>;
 };
 
 // postcodes.io only knows UK postcodes, so other countries skip geocoding.
