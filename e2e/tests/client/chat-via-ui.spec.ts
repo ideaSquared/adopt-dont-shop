@@ -45,7 +45,9 @@ async function openConversation(page: Page, path: string, lastMessage?: string):
 async function send(page: Page, text: string): Promise<void> {
   const input = page.getByRole('textbox', { name: /message input/i });
   await input.fill(text);
-  await input.press('Enter');
+  // Touch keyboards use Return for a new line, so the app sends on Enter only for
+  // mouse-and-keyboard setups; the Send button works for both.
+  await page.getByRole('button', { name: 'Send message' }).click();
 }
 
 test.describe('chat in the UI', () => {

@@ -388,18 +388,37 @@ export default defineConfig({
     {
       name: 'mobile-client',
       testDir: './tests/mobile',
+      testMatch: ['**/no-horizontal-scroll.spec.ts', '**/tap-targets-client.spec.ts'],
       use: { ...devices['Pixel 7'], baseURL: URLS.client },
     },
     {
       name: 'mobile-rescue',
       testDir: './tests/mobile',
+      testMatch: ['**/no-horizontal-scroll.spec.ts', '**/tap-targets-rescue.spec.ts'],
       use: { ...devices['Pixel 7'], baseURL: URLS.rescue, storageState: AUTH_FILES.rescue },
     },
     {
       name: 'mobile-admin',
       testDir: './tests/mobile',
+      testMatch: ['**/no-horizontal-scroll.spec.ts', '**/tap-targets-admin.spec.ts'],
       use: { ...devices['Pixel 7'], baseURL: URLS.admin, storageState: AUTH_FILES.admin },
     },
+    // Phone smoke: the existing @smoke journeys of each app, run as a touch Pixel 7
+    // (Chromium). `grep` keeps these projects to @smoke tests only, so a full run
+    // does not repeat the whole suite on a phone. One project per app because the
+    // baseURL and saved login differ; the device is the same. A journey that
+    // fails here is a mobile bug or a desktop-only selector, never a reason to skip.
+    ...(['client', 'rescue', 'admin'] as const).map(app => ({
+      name: `phone-${app}`,
+      testDir: `./tests/${app}`,
+      testMatch: onlyUnparked(UNPARKED[app]),
+      grep: /@smoke/,
+      use: {
+        ...devices['Pixel 7'],
+        baseURL: URLS[app],
+        storageState: AUTH_FILES[app === 'client' ? 'adopter' : app],
+      },
+    })),
     // WebKit (iPhone 14) is opt-in: CI installs Chromium only. Run it with
     // `E2E_WEBKIT=1` after `playwright install webkit`.
     ...(process.env.E2E_WEBKIT

@@ -22,6 +22,13 @@ test.describe('adding a pet in the rescue app', () => {
     await page.getByRole('button', { name: 'Add New Pet' }).click();
 
     await page.getByRole('textbox', { name: 'Pet Name *' }).fill(name);
+    // On a phone the form's sections are collapsed accordions; open Descriptions if so.
+    const descriptions = page.getByRole('button', { name: /^descriptions$/i });
+    if ((await descriptions.count()) > 0 && (await descriptions.isVisible())) {
+      if ((await descriptions.getAttribute('aria-expanded')) === 'false') {
+        await descriptions.click();
+      }
+    }
     await page.getByRole('textbox', { name: 'Short Description' }).fill('Loves long walks.');
     const created = page.waitForResponse(
       res => res.url().endsWith('/api/v1/pets') && res.request().method() === 'POST'
