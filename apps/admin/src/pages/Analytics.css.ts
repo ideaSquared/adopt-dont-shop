@@ -59,6 +59,12 @@ export const barChart = style({
   height: '100%',
   gap: vars.spacing['2'],
   padding: `${vars.spacing['3']} 0`,
+  '@media': {
+    // Room under the bars for a two-line label ("08" over "Jan").
+    [media.down('sm')]: {
+      paddingBottom: '3rem',
+    },
+  },
 });
 
 export const bar = style({
@@ -93,6 +99,17 @@ export const barLabel = style({
   color: vars.text.tertiary,
   fontWeight: vars.typography.weight.medium,
   whiteSpace: 'nowrap',
+  '@media': {
+    // A dozen bars are about 20px wide on a phone, so a one-line "08 Jan" label
+    // runs into its neighbours. Wrap it inside its bar ("08" over "Jan").
+    [media.down('sm')]: {
+      whiteSpace: 'normal',
+      width: '100%',
+      textAlign: 'center',
+      lineHeight: 1.2,
+      bottom: '-44px',
+    },
+  },
 });
 
 export const barValue = style({
