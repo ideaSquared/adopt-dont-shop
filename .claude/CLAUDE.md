@@ -145,6 +145,9 @@ Commits
   commitlint (`config-conventional`) checks only the type and format, so a ticket-less subject
   still passes the hook and CI.
 - Every commit is a complete, working change with its tests. One feature or fix per PR.
+- Never stack PRs. Every PR's base is `main`, and its branch starts from the latest `main`. Work
+  that builds on an open PR waits until that PR has merged. A PR based on another PR's branch
+  blocks the merge queue ("base branch is the protected head branch of a queued pull request").
 - A feature that needs backend and frontend ships as two PRs, backend first. The frontend is
   built against staging once the backend is deployed there. See the `staging-web-dev` skill.
 
