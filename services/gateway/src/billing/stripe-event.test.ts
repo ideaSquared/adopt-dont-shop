@@ -38,6 +38,7 @@ describe('mapStripeEvent', () => {
         status: 'active',
         currentPeriodEnd: new Date(PERIOD_END * 1000).toISOString(),
         cancelAtPeriodEnd: false,
+        startsSubscription: false,
       },
     });
   });
@@ -48,6 +49,16 @@ describe('mapStripeEvent', () => {
     ['customer.subscription.deleted'],
   ])('handles %s', type => {
     expect(mapStripeEvent(subscriptionEvent({ type }))).toMatchObject({ kind: 'apply' });
+  });
+
+  it('flags only a creation event as starting the subscription', () => {
+    const starts = (type: string) => {
+      const result = mapStripeEvent(subscriptionEvent({ type }));
+      return result.kind === 'apply' && result.request.startsSubscription;
+    };
+    expect(starts('customer.subscription.created')).toBe(true);
+    expect(starts('customer.subscription.updated')).toBe(false);
+    expect(starts('customer.subscription.deleted')).toBe(false);
   });
 
   it.each([

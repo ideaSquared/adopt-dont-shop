@@ -22351,6 +22351,17 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: true,
           sensitivity: 'INTERNAL',
         },
+        {
+          name: 'starts_subscription',
+          jsonName: 'startsSubscription',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment:
+            'True when this event creates the subscription. A subscription other than the stored one\nreplaces it only when it starts here, or when the stored one is canceled.',
+        },
       ],
     },
     'adopt_dont_shop.rescue.v1.ApplyBillingEventResponse': {

@@ -23,8 +23,9 @@
 // Late events: an event older than the last one applied is ignored. The
 // subscription row's updated_at holds the provider time of the last applied
 // event. An event at the same instant applies (providers stamp whole seconds).
-// The cancellation of a subscription other than the stored one is ignored too
-// ('superseded'): an old subscription ending must not end the current one.
+// Events from a subscription other than the stored one are ignored too ('superseded')
+// unless it is being created or the stored one is canceled: an old subscription ending, or
+// running out its cancel-at-period-end, must not displace the current one.
 
 import { requirePermission, type Principal } from '@adopt-dont-shop/authz';
 import { withTransaction } from '@adopt-dont-shop/events';
@@ -46,6 +47,7 @@ type RescueBillingRow = {
 
 type SubscriptionRow = {
   provider_subscription_id: string;
+  status: string;
   past_due_since: Date | null;
   updated_at: Date;
   promotion_code: string | null;
@@ -142,7 +144,7 @@ export async function applyBillingEvent(
     }
 
     const subRes = await client.query<SubscriptionRow>(
-      `SELECT provider_subscription_id, past_due_since, updated_at, promotion_code,
+      `SELECT provider_subscription_id, status, past_due_since, updated_at, promotion_code,
               current_period_end
        FROM rescue.billing_subscriptions WHERE rescue_id = $1 FOR UPDATE`,
       [req.rescueId]
@@ -151,14 +153,18 @@ export async function applyBillingEvent(
     if (existing && occurredAt < existing.updated_at) {
       return { outcome: 'stale' };
     }
-    // The end of a subscription that is not the stored one cannot end the current one:
-    // cancel A at period end, resubscribe B early, and A's cancellation arrives after B
-    // started. A NEW subscription (any other status) replaces the stored one, because it
-    // can legitimately start before the old one's end event arrives.
+    // A subscription other than the stored one must not displace it, or an old subscription
+    // running out its cancel-at-period-end would replace the paying one, and its later deletion
+    // would then apply as "the stored one". A different subscription takes over only when the
+    // stored one is already canceled, or when this event creates it (a new subscription can
+    // legitimately start before the old one's end event arrives). Every event carries the full
+    // subscription state, so a new subscription whose earlier events were ignored here is
+    // restored by its creation event.
     if (
       existing &&
       existing.provider_subscription_id !== req.providerSubscriptionId &&
-      req.status === 'canceled'
+      existing.status !== 'canceled' &&
+      !req.startsSubscription
     ) {
       return { outcome: 'superseded' };
     }

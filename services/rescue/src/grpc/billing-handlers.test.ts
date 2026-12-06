@@ -93,6 +93,7 @@ const event = (overrides: Record<string, unknown> = {}) => ({
   status: 'active',
   currentPeriodEnd: PERIOD_END,
   cancelAtPeriodEnd: false,
+  startsSubscription: false,
   ...overrides,
 });
 
@@ -320,7 +321,66 @@ describe('applyBillingEvent', () => {
       const res = await applyBillingEvent(
         w.deps,
         BILLING_SYSTEM,
-        event({ eventId: 'evt_new_starts', providerSubscriptionId: 'sub_B', occurredAt: LATER })
+        event({
+          eventId: 'evt_new_starts',
+          providerSubscriptionId: 'sub_B',
+          startsSubscription: true,
+          occurredAt: LATER,
+        })
+      );
+      expect(res.outcome).toBe('applied');
+      expect(subscriptionUpsert(w).providerSubscriptionId).toBe('sub_B');
+    });
+
+    it('ignores a non-cancelling event from an old subscription once a newer one is stored', async () => {
+      w = makeWorld({
+        rescue: { plan: 'growth', plan_expires_at: new Date(PERIOD_END), plan_override: false },
+        sub: stored(),
+      });
+      const res = await applyBillingEvent(
+        w.deps,
+        BILLING_SYSTEM,
+        event({
+          eventId: 'evt_old_runs_out',
+          providerSubscriptionId: 'sub_A',
+          cancelAtPeriodEnd: true,
+          occurredAt: LATER,
+        })
+      );
+      expect(res.outcome).toBe('superseded');
+      expect(w.sqlCalls(/INSERT INTO rescue\.billing_subscriptions/)).toHaveLength(0);
+      expect(w.sqlCalls(/UPDATE rescue\.rescues/)).toHaveLength(0);
+    });
+
+    it('does not let the old subscription become the stored one, so its later deletion stays ignored', async () => {
+      // B is stored. A's update is ignored, so B is still what is stored when A's deletion
+      // arrives, and that is ignored too.
+      w = makeWorld({ sub: stored() });
+      await applyBillingEvent(
+        w.deps,
+        BILLING_SYSTEM,
+        event({ eventId: 'evt_a_update', providerSubscriptionId: 'sub_A', occurredAt: LATER })
+      );
+      const res = await applyBillingEvent(
+        w.deps,
+        BILLING_SYSTEM,
+        event({
+          eventId: 'evt_a_deleted',
+          providerSubscriptionId: 'sub_A',
+          status: 'canceled',
+          occurredAt: '2026-07-25T00:00:00.000Z',
+        })
+      );
+      expect(res.outcome).toBe('superseded');
+      expect(w.sqlCalls(/INSERT INTO rescue\.billing_subscriptions/)).toHaveLength(0);
+    });
+
+    it('lets a different subscription take over once the stored one is canceled, even without a creation event', async () => {
+      w = makeWorld({ sub: stored({ provider_subscription_id: 'sub_A', status: 'canceled' }) });
+      const res = await applyBillingEvent(
+        w.deps,
+        BILLING_SYSTEM,
+        event({ eventId: 'evt_b_update', providerSubscriptionId: 'sub_B', occurredAt: LATER })
       );
       expect(res.outcome).toBe('applied');
       expect(subscriptionUpsert(w).providerSubscriptionId).toBe('sub_B');

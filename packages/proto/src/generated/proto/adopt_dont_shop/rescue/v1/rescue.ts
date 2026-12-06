@@ -1139,7 +1139,14 @@ export interface ApplyBillingEventRequest {
     | undefined;
   /** Plain pence, GBP. No VAT. */
   pricePence?: number | undefined;
-  promotionCode?: string | undefined;
+  promotionCode?:
+    | string
+    | undefined;
+  /**
+   * True when this event creates the subscription. A subscription other than the stored one
+   * replaces it only when it starts here, or when the stored one is canceled.
+   */
+  startsSubscription: boolean;
 }
 
 export interface ApplyBillingEventResponse {
@@ -10348,6 +10355,7 @@ function createBaseApplyBillingEventRequest(): ApplyBillingEventRequest {
     pendingPlan: undefined,
     pricePence: undefined,
     promotionCode: undefined,
+    startsSubscription: false,
   };
 }
 
@@ -10388,6 +10396,9 @@ export const ApplyBillingEventRequest: MessageFns<ApplyBillingEventRequest> = {
     }
     if (message.promotionCode !== undefined) {
       writer.uint32(98).string(message.promotionCode);
+    }
+    if (message.startsSubscription !== false) {
+      writer.uint32(104).bool(message.startsSubscription);
     }
     return writer;
   },
@@ -10501,6 +10512,14 @@ export const ApplyBillingEventRequest: MessageFns<ApplyBillingEventRequest> = {
             message.promotionCode = reader.string();
             continue;
           }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.startsSubscription = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -10567,6 +10586,11 @@ export const ApplyBillingEventRequest: MessageFns<ApplyBillingEventRequest> = {
         : isSet(object.promotion_code)
         ? globalThis.String(object.promotion_code)
         : undefined,
+      startsSubscription: isSet(object.startsSubscription)
+        ? globalThis.Boolean(object.startsSubscription)
+        : isSet(object.starts_subscription)
+        ? globalThis.Boolean(object.starts_subscription)
+        : false,
     };
   },
 
@@ -10608,6 +10632,9 @@ export const ApplyBillingEventRequest: MessageFns<ApplyBillingEventRequest> = {
     if (message.promotionCode !== undefined) {
       obj.promotionCode = message.promotionCode;
     }
+    if (message.startsSubscription !== false) {
+      obj.startsSubscription = message.startsSubscription;
+    }
     return obj;
   },
 
@@ -10628,6 +10655,7 @@ export const ApplyBillingEventRequest: MessageFns<ApplyBillingEventRequest> = {
     message.pendingPlan = object.pendingPlan ?? undefined;
     message.pricePence = object.pricePence ?? undefined;
     message.promotionCode = object.promotionCode ?? undefined;
+    message.startsSubscription = object.startsSubscription ?? false;
     return message;
   },
 };

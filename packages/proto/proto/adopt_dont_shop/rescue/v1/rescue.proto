@@ -1011,6 +1011,9 @@ message ApplyBillingEventRequest {
   // Plain pence, GBP. No VAT.
   optional int32 price_pence = 11;
   optional string promotion_code = 12 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // True when this event creates the subscription. A subscription other than the stored one
+  // replaces it only when it starts here, or when the stored one is canceled.
+  bool starts_subscription = 13;
 }
 
 message ApplyBillingEventResponse {

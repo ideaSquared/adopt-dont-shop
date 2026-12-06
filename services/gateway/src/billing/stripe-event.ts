@@ -97,6 +97,7 @@ export const mapStripeEvent = (payload: unknown): MappedStripeEvent => {
       plan: sub.metadata.plan,
       status,
       cancelAtPeriodEnd: sub.cancel_at_period_end ?? false,
+      startsSubscription: event.data.type === 'customer.subscription.created',
       ...(sub.current_period_end !== undefined
         ? { currentPeriodEnd: toIso(sub.current_period_end) }
         : {}),
