@@ -54,7 +54,11 @@ pnpm type-check   # TypeScript type-check
 
 ## Public surface
 
-One page (`src/App.tsx`):
+One page (`src/App.tsx`). A sidebar (`src/components/SectionNav.tsx`) lists Quick start,
+Scenarios and every recipe, and the main column shows only the one chosen, so nothing needs a long
+scroll. The others stay mounted but hidden, so a result and its passwords survive switching away.
+Below `lg` the sidebar becomes a row of buttons above the section. The created list sits in its own
+column from `lg` up, and after the section below it.
 
 - **Quick start**: one-click presets (generate everything, a rescue, an adopter, pets or an
   application for the latest rescue) that run a recipe at once with default settings, no preview.
@@ -66,7 +70,7 @@ One page (`src/App.tsx`):
   in the created list and shows all logins at the end. Offered only when the catalog has every
   recipe a scenario uses.
 - **Recipes**: built from the ops catalog (`demo.create-*` commands, so a new recipe appears
-  without a UI change). Each card says what the recipe creates, what it needs and when to use it
+  without a UI change), one sidebar entry each. Each card says what the recipe creates, what it needs and when to use it
   (`guideFor` in `src/utils/recipe-guide.ts`, falling back to the catalog summary for a recipe it
   does not know). A `rescueId` field is a select of the rescues this browser made (latest
   first, labelled with date and short id) with an "Enter an id…" option for any other; with none

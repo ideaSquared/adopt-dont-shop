@@ -56,7 +56,7 @@ export const QuickStart = ({
           Quick start
         </h2>
         <p className={styles.muted}>
-          One click, default settings, no preview. Use the recipes below to change settings.
+          One click, default settings, no preview. Pick a recipe in the sidebar to change settings.
         </p>
       </div>
       <ul className={styles.tiles}>

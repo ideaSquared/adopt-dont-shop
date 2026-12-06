@@ -103,7 +103,14 @@ const answer = (results: Record<string, unknown>) => async (request: InvokeReque
 
 const invokeCalls = () => vi.mocked(opsService.invoke).mock.calls.map(([request]) => request);
 
+// The sidebar shows one section at a time; the others stay mounted but hidden.
+const show = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+  const nav = await screen.findByRole('navigation', { name: 'Sections' });
+  await user.click(within(nav).getByRole('button', { name }));
+};
+
 const createKit = async (user: ReturnType<typeof userEvent.setup>) => {
+  await show(user, 'Full test kit');
   const card = await screen.findByRole('article', { name: 'Full test kit' });
   await user.click(within(card).getByRole('button', { name: 'Preview' }));
   await user.click(await within(card).findByRole('button', { name: 'Create' }));
@@ -129,11 +136,47 @@ describe('recipes', () => {
   it('lists the demo recipes that create something, for the environment the ops service is in', async () => {
     renderWithProviders(<App />);
 
-    expect(await screen.findByRole('article', { name: 'Full test kit' })).toBeInTheDocument();
-    expect(screen.getByRole('article', { name: 'Pets for a rescue' })).toBeInTheDocument();
-    expect(screen.queryByRole('article', { name: 'Delete kit' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('article', { name: 'Get' })).not.toBeInTheDocument();
+    const recipes = await screen.findByRole('list', { name: 'Recipes' });
+    expect(within(recipes).getByRole('button', { name: 'Full test kit' })).toBeInTheDocument();
+    expect(within(recipes).getByRole('button', { name: 'Pets for a rescue' })).toBeInTheDocument();
+    expect(within(recipes).queryByRole('button', { name: 'Delete kit' })).not.toBeInTheDocument();
+    expect(within(recipes).queryByRole('button', { name: 'Get' })).not.toBeInTheDocument();
     expect(screen.getByText('staging')).toBeInTheDocument();
+  });
+
+  it('opens on the quick start and shows only the section chosen in the sidebar', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Quick start' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Sections' });
+    expect(within(nav).getByRole('button', { name: 'Quick start' })).toHaveAttribute(
+      'aria-current',
+      'true'
+    );
+    expect(screen.queryByRole('article', { name: 'Full test kit' })).not.toBeInTheDocument();
+
+    await show(user, 'Full test kit');
+
+    expect(screen.getByRole('article', { name: 'Full test kit' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Quick start' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: 'Pets for a rescue' })).not.toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'Full test kit' })).toHaveAttribute(
+      'aria-current',
+      'true'
+    );
+  });
+
+  it("keeps a recipe's logins on screen after switching to another section and back", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+    await createKit(user);
+
+    await show(user, 'Pets for a rescue');
+    await show(user, 'Full test kit');
+
+    const card = screen.getByRole('article', { name: 'Full test kit' });
+    expect(within(card).getByText('pw-owner')).toBeInTheDocument();
   });
 
   it('links to the staging inbox, since staging sends no real email', async () => {
@@ -163,7 +206,9 @@ describe('recipes', () => {
 
 describe('explaining each recipe', () => {
   it('says what a recipe creates, what it needs and when to use it', async () => {
+    const user = userEvent.setup();
     renderWithProviders(<App />);
+    await show(user, 'Pets for a rescue');
 
     const card = await screen.findByRole('article', { name: 'Pets for a rescue' });
     expect(within(card).getByText(/search, filters, matching/)).toBeInTheDocument();
@@ -174,7 +219,9 @@ describe('explaining each recipe', () => {
 
   it("falls back to the catalog's summary for a recipe it does not know", async () => {
     vi.mocked(opsService.catalog).mockResolvedValue(FULL);
+    const user = userEvent.setup();
     renderWithProviders(<App />);
+    await show(user, 'Create something new');
 
     const card = await screen.findByRole('article', { name: 'Create something new' });
     expect(within(card).getByText('Makes something new.')).toBeInTheDocument();
@@ -223,6 +270,7 @@ describe('quick start', () => {
     renderWithProviders(<App />);
 
     await user.click(await screen.findByRole('button', { name: 'Generate rescue' }));
+    await show(user, 'Pets for a rescue');
 
     const card = screen.getByRole('article', { name: 'Pets for a rescue' });
     await waitFor(() =>
@@ -264,6 +312,7 @@ describe('quick start', () => {
     renderWithProviders(<App />);
 
     await user.click(await screen.findByRole('button', { name: 'Generate rescue' }));
+    await show(user, 'Pets for a rescue');
 
     const card = screen.getByRole('article', { name: 'Pets for a rescue' });
     await waitFor(() =>
@@ -323,12 +372,18 @@ describe('choosing a rescue and a pet', () => {
           };
     });
     const generate = await screen.findByRole('button', { name: 'Generate rescue' });
-    const card = await screen.findByRole('article', { name: 'Application' });
-    const rescueSelect = () => within(card).getByRole('combobox', { name: 'Rescue id' });
+    const created = screen.getByRole('region', { name: 'Created from this browser on dev' });
     await user.click(generate);
-    await waitFor(() => expect(rescueSelect()).toHaveTextContent(OLDER_RESCUE_ID.slice(0, 8)));
+    await waitFor(() => expect(within(created).getAllByText('Generate rescue')).toHaveLength(1));
     await user.click(generate);
-    await waitFor(() => expect(rescueSelect()).toHaveTextContent(RESCUE_ID.slice(0, 8)));
+    await waitFor(() => expect(within(created).getAllByText('Generate rescue')).toHaveLength(2));
+    await show(user, 'Application');
+    const card = screen.getByRole('article', { name: 'Application' });
+    await waitFor(() =>
+      expect(within(card).getByRole('combobox', { name: 'Rescue id' })).toHaveTextContent(
+        RESCUE_ID.slice(0, 8)
+      )
+    );
     return card;
   };
 
@@ -435,7 +490,9 @@ describe('choosing a rescue and a pet', () => {
   });
 
   it('keeps a plain rescue id input when this browser has made no rescue', async () => {
+    const user = userEvent.setup();
     renderWithProviders(<App />);
+    await show(user, 'Application');
 
     const card = await screen.findByRole('article', { name: 'Application' });
     expect(within(card).getByRole('textbox', { name: /Rescue id/ })).toBeInTheDocument();
@@ -473,7 +530,8 @@ describe('scenarios', () => {
     const user = userEvent.setup();
     renderWithProviders(<App />);
 
-    await user.click(await screen.findByRole('button', { name: 'Adopter with applications' }));
+    await show(user, 'Scenarios');
+    await user.click(screen.getByRole('button', { name: 'Adopter with applications' }));
 
     await screen.findByRole('region', { name: 'Adopter with applications logins' });
     expect(invokeCalls()).toEqual([
@@ -490,7 +548,8 @@ describe('scenarios', () => {
     const user = userEvent.setup();
     renderWithProviders(<App />);
 
-    await user.click(await screen.findByRole('button', { name: 'Adopter with applications' }));
+    await show(user, 'Scenarios');
+    await user.click(screen.getByRole('button', { name: 'Adopter with applications' }));
 
     const logins = await screen.findByRole('region', { name: 'Adopter with applications logins' });
     expect(within(logins).getByText('pw-owner')).toBeInTheDocument();
@@ -513,7 +572,8 @@ describe('scenarios', () => {
     const user = userEvent.setup();
     renderWithProviders(<App />);
 
-    await user.click(await screen.findByRole('button', { name: 'Adopter with applications' }));
+    await show(user, 'Scenarios');
+    await user.click(screen.getByRole('button', { name: 'Adopter with applications' }));
 
     expect(
       await screen.findByText(/Adopter with applications: step 1 of 4, demo.create-rescue/)
@@ -534,7 +594,8 @@ describe('scenarios', () => {
     const user = userEvent.setup();
     renderWithProviders(<App />);
 
-    await user.click(await screen.findByRole('button', { name: 'Adopter with applications' }));
+    await show(user, 'Scenarios');
+    await user.click(screen.getByRole('button', { name: 'Adopter with applications' }));
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('stopped at step 3 of 4');
@@ -549,6 +610,7 @@ describe('creating', () => {
   it('previews first, shows the warnings, and creates only when asked', async () => {
     const user = userEvent.setup();
     renderWithProviders(<App />);
+    await show(user, 'Full test kit');
 
     const card = await screen.findByRole('article', { name: 'Full test kit' });
     await user.click(within(card).getByRole('button', { name: 'Preview' }));
@@ -617,6 +679,7 @@ describe('creating', () => {
   it('checks the fields before asking the ops service', async () => {
     const user = userEvent.setup();
     renderWithProviders(<App />);
+    await show(user, 'Pets for a rescue');
 
     const card = await screen.findByRole('article', { name: 'Pets for a rescue' });
     await user.click(within(card).getByRole('button', { name: 'Preview' }));
@@ -641,6 +704,7 @@ describe('creating', () => {
     vi.mocked(opsService.invoke).mockRejectedValue(new Error('rescue is not verified'));
     const user = userEvent.setup();
     renderWithProviders(<App />);
+    await show(user, 'Full test kit');
 
     const card = await screen.findByRole('article', { name: 'Full test kit' });
     await user.click(within(card).getByRole('button', { name: 'Preview' }));

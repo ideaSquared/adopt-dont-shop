@@ -58,6 +58,8 @@ describe('signing in from the hosted simulator on staging', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     const user = userEvent.setup();
     renderWithProviders(<App />);
+    const nav = await screen.findByRole('navigation', { name: 'Sections' });
+    await user.click(within(nav).getByRole('button', { name: 'Adopter' }));
 
     const card = await screen.findByRole('article', { name: 'Adopter' });
     await user.click(within(card).getByRole('button', { name: 'Preview' }));
