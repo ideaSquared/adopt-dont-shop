@@ -389,6 +389,8 @@ export type {
   UpdateRescuePlanResponse,
   ClearRescuePlanOverrideRequest,
   ClearRescuePlanOverrideResponse,
+  CreateCheckoutSessionRequest,
+  CreateCheckoutSessionResponse,
   ApplyBillingEventRequest,
   ApplyBillingEventResponse,
   EmbedTheme,

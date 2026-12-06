@@ -214,6 +214,13 @@ service RescueService {
   // `admin.security.manage`. NOT_FOUND when the rescue doesn't exist; a no-op when the plan
   // is not overridden.
   rpc ClearRescuePlanOverride(ClearRescuePlanOverrideRequest) returns (ClearRescuePlanOverrideResponse);
+  // Starts a checkout for a paid plan (#2361). A STUB: no payment provider is called. It checks
+  // the caller holds `rescue.billing.manage` for this rescue, that billing is on, and that the
+  // plan can be bought (published, with a price), then returns a stub session and records the
+  // request, including any promotion code, in the audit trail. INVALID_ARGUMENT for an unknown
+  // plan or a malformed promotion code or URL; FAILED_PRECONDITION when billing is off or the
+  // plan cannot be bought yet; NOT_FOUND when the rescue doesn't exist.
+  rpc CreateCheckoutSession(CreateCheckoutSessionRequest) returns (CreateCheckoutSessionResponse);
 
   // Compute a rescue's headline statistics for the admin detail panel.
   // staff_count is sourced from this vertical's staff_members table; the
@@ -1054,6 +1061,25 @@ message ClearRescuePlanOverrideRequest {
 
 message ClearRescuePlanOverrideResponse {
   Rescue rescue = 1;
+}
+
+message CreateCheckoutSessionRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // 'growth' | 'professional'.
+  string plan = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // A charity or non-profit discount code. Accepted and recorded by the stub; applied by the
+  // payment provider once it is wired in.
+  optional string promotion_code = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Where the provider sends the person back to. The gateway only passes on URLs on an allowed
+  // origin.
+  string success_url = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string cancel_url = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message CreateCheckoutSessionResponse {
+  string session_id = 1;
+  // Where to send the person to pay. The stub returns the success URL with the session id added.
+  string url = 2;
 }
 
 message GetRescueStatisticsRequest {

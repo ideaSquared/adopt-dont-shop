@@ -42,7 +42,12 @@ Fixed facts at the time of this decision:
    do not hold them, and the handler still checks the caller's own rescue.
 3. **No Stripe SDK and no network call in this phase.** Signature handling is HMAC-SHA256 in the
    gateway. A stub checkout and a dev-only route that fires a signed fake event stand in for Stripe. The
-   dev route needs `BILLING_DEV_WEBHOOK=true` and `NODE_ENV` of exactly `development` or `test`.
+   stub checkout is `POST /api/v1/rescues/:rescueId/billing/checkout-session`: it needs
+   `rescue.billing.manage` for that rescue, is rate limited, and only accepts return URLs on an origin
+   in `CORS_ORIGIN`. It returns a stub session and records the plan and any promotion code in the audit
+   trail; it never changes the rescue's plan. A plan can be bought only when it is published and has a
+   price, so every checkout is refused (`FAILED_PRECONDITION`) until prices are set. The dev
+   route needs `BILLING_DEV_WEBHOOK=true` and `NODE_ENV` of exactly `development` or `test`.
 4. **Double gate, off by default.** `BILLING_ENABLED=false` (backend) and the Statsig gate
    `rescue_billing_enabled` (frontend). A live Stripe key (`sk_live_`, `rk_live_`) refuses boot in every
    environment.

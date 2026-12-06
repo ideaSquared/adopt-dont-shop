@@ -1184,6 +1184,31 @@ export interface ClearRescuePlanOverrideResponse {
   rescue?: Rescue | undefined;
 }
 
+export interface CreateCheckoutSessionRequest {
+  rescueId: string;
+  /** 'growth' | 'professional'. */
+  plan: string;
+  /**
+   * A charity or non-profit discount code. Accepted and recorded by the stub; applied by the
+   * payment provider once it is wired in.
+   */
+  promotionCode?:
+    | string
+    | undefined;
+  /**
+   * Where the provider sends the person back to. The gateway only passes on URLs on an allowed
+   * origin.
+   */
+  successUrl: string;
+  cancelUrl: string;
+}
+
+export interface CreateCheckoutSessionResponse {
+  sessionId: string;
+  /** Where to send the person to pay. The stub returns the success URL with the session id added. */
+  url: string;
+}
+
 export interface GetRescueStatisticsRequest {
   rescueId: string;
 }
@@ -11130,6 +11155,246 @@ export const ClearRescuePlanOverrideResponse: MessageFns<ClearRescuePlanOverride
   },
 };
 
+function createBaseCreateCheckoutSessionRequest(): CreateCheckoutSessionRequest {
+  return { rescueId: "", plan: "", promotionCode: undefined, successUrl: "", cancelUrl: "" };
+}
+
+export const CreateCheckoutSessionRequest: MessageFns<CreateCheckoutSessionRequest> = {
+  encode(message: CreateCheckoutSessionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.plan !== "") {
+      writer.uint32(18).string(message.plan);
+    }
+    if (message.promotionCode !== undefined) {
+      writer.uint32(26).string(message.promotionCode);
+    }
+    if (message.successUrl !== "") {
+      writer.uint32(34).string(message.successUrl);
+    }
+    if (message.cancelUrl !== "") {
+      writer.uint32(42).string(message.cancelUrl);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateCheckoutSessionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateCheckoutSessionRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.plan = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.promotionCode = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.successUrl = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.cancelUrl = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateCheckoutSessionRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      plan: isSet(object.plan) ? globalThis.String(object.plan) : "",
+      promotionCode: isSet(object.promotionCode)
+        ? globalThis.String(object.promotionCode)
+        : isSet(object.promotion_code)
+        ? globalThis.String(object.promotion_code)
+        : undefined,
+      successUrl: isSet(object.successUrl)
+        ? globalThis.String(object.successUrl)
+        : isSet(object.success_url)
+        ? globalThis.String(object.success_url)
+        : "",
+      cancelUrl: isSet(object.cancelUrl)
+        ? globalThis.String(object.cancelUrl)
+        : isSet(object.cancel_url)
+        ? globalThis.String(object.cancel_url)
+        : "",
+    };
+  },
+
+  toJSON(message: CreateCheckoutSessionRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.plan !== "") {
+      obj.plan = message.plan;
+    }
+    if (message.promotionCode !== undefined) {
+      obj.promotionCode = message.promotionCode;
+    }
+    if (message.successUrl !== "") {
+      obj.successUrl = message.successUrl;
+    }
+    if (message.cancelUrl !== "") {
+      obj.cancelUrl = message.cancelUrl;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateCheckoutSessionRequest>, I>>(base?: I): CreateCheckoutSessionRequest {
+    return CreateCheckoutSessionRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateCheckoutSessionRequest>, I>>(object: I): CreateCheckoutSessionRequest {
+    const message = createBaseCreateCheckoutSessionRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.plan = object.plan ?? "";
+    message.promotionCode = object.promotionCode ?? undefined;
+    message.successUrl = object.successUrl ?? "";
+    message.cancelUrl = object.cancelUrl ?? "";
+    return message;
+  },
+};
+
+function createBaseCreateCheckoutSessionResponse(): CreateCheckoutSessionResponse {
+  return { sessionId: "", url: "" };
+}
+
+export const CreateCheckoutSessionResponse: MessageFns<CreateCheckoutSessionResponse> = {
+  encode(message: CreateCheckoutSessionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.sessionId !== "") {
+      writer.uint32(10).string(message.sessionId);
+    }
+    if (message.url !== "") {
+      writer.uint32(18).string(message.url);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateCheckoutSessionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateCheckoutSessionResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.sessionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.url = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateCheckoutSessionResponse {
+    return {
+      sessionId: isSet(object.sessionId)
+        ? globalThis.String(object.sessionId)
+        : isSet(object.session_id)
+        ? globalThis.String(object.session_id)
+        : "",
+      url: isSet(object.url) ? globalThis.String(object.url) : "",
+    };
+  },
+
+  toJSON(message: CreateCheckoutSessionResponse): unknown {
+    const obj: any = {};
+    if (message.sessionId !== "") {
+      obj.sessionId = message.sessionId;
+    }
+    if (message.url !== "") {
+      obj.url = message.url;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateCheckoutSessionResponse>, I>>(base?: I): CreateCheckoutSessionResponse {
+    return CreateCheckoutSessionResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateCheckoutSessionResponse>, I>>(
+    object: I,
+  ): CreateCheckoutSessionResponse {
+    const message = createBaseCreateCheckoutSessionResponse();
+    message.sessionId = object.sessionId ?? "";
+    message.url = object.url ?? "";
+    return message;
+  },
+};
+
 function createBaseGetRescueStatisticsRequest(): GetRescueStatisticsRequest {
   return { rescueId: "" };
 }
@@ -13557,6 +13822,25 @@ export const RescueServiceService = {
       ClearRescuePlanOverrideResponse.decode(value),
   },
   /**
+   * Starts a checkout for a paid plan (#2361). A STUB: no payment provider is called. It checks
+   * the caller holds `rescue.billing.manage` for this rescue, that billing is on, and that the
+   * plan can be bought (published, with a price), then returns a stub session and records the
+   * request, including any promotion code, in the audit trail. INVALID_ARGUMENT for an unknown
+   * plan or a malformed promotion code or URL; FAILED_PRECONDITION when billing is off or the
+   * plan cannot be bought yet; NOT_FOUND when the rescue doesn't exist.
+   */
+  createCheckoutSession: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/CreateCheckoutSession" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CreateCheckoutSessionRequest): Buffer =>
+      Buffer.from(CreateCheckoutSessionRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateCheckoutSessionRequest => CreateCheckoutSessionRequest.decode(value),
+    responseSerialize: (value: CreateCheckoutSessionResponse): Buffer =>
+      Buffer.from(CreateCheckoutSessionResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateCheckoutSessionResponse => CreateCheckoutSessionResponse.decode(value),
+  },
+  /**
    * Compute a rescue's headline statistics for the admin detail panel.
    * staff_count is sourced from this vertical's staff_members table; the
    * pet- and application-derived counts (which live in other verticals)
@@ -14011,6 +14295,15 @@ export interface RescueServiceServer extends UntypedServiceImplementation {
    * is not overridden.
    */
   clearRescuePlanOverride: handleUnaryCall<ClearRescuePlanOverrideRequest, ClearRescuePlanOverrideResponse>;
+  /**
+   * Starts a checkout for a paid plan (#2361). A STUB: no payment provider is called. It checks
+   * the caller holds `rescue.billing.manage` for this rescue, that billing is on, and that the
+   * plan can be bought (published, with a price), then returns a stub session and records the
+   * request, including any promotion code, in the audit trail. INVALID_ARGUMENT for an unknown
+   * plan or a malformed promotion code or URL; FAILED_PRECONDITION when billing is off or the
+   * plan cannot be bought yet; NOT_FOUND when the rescue doesn't exist.
+   */
+  createCheckoutSession: handleUnaryCall<CreateCheckoutSessionRequest, CreateCheckoutSessionResponse>;
   /**
    * Compute a rescue's headline statistics for the admin detail panel.
    * staff_count is sourced from this vertical's staff_members table; the
@@ -14756,6 +15049,29 @@ export interface RescueServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: ClearRescuePlanOverrideResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Starts a checkout for a paid plan (#2361). A STUB: no payment provider is called. It checks
+   * the caller holds `rescue.billing.manage` for this rescue, that billing is on, and that the
+   * plan can be bought (published, with a price), then returns a stub session and records the
+   * request, including any promotion code, in the audit trail. INVALID_ARGUMENT for an unknown
+   * plan or a malformed promotion code or URL; FAILED_PRECONDITION when billing is off or the
+   * plan cannot be bought yet; NOT_FOUND when the rescue doesn't exist.
+   */
+  createCheckoutSession(
+    request: CreateCheckoutSessionRequest,
+    callback: (error: ServiceError | null, response: CreateCheckoutSessionResponse) => void,
+  ): ClientUnaryCall;
+  createCheckoutSession(
+    request: CreateCheckoutSessionRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateCheckoutSessionResponse) => void,
+  ): ClientUnaryCall;
+  createCheckoutSession(
+    request: CreateCheckoutSessionRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateCheckoutSessionResponse) => void,
   ): ClientUnaryCall;
   /**
    * Compute a rescue's headline statistics for the admin detail panel.
