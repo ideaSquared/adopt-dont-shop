@@ -7,8 +7,16 @@ import { RescueV1, type Rescue } from '@adopt-dont-shop/proto';
 import type { AuthClient } from '../grpc-clients/auth-client.js';
 import type { RescueClient } from '../grpc-clients/rescue-client.js';
 
+import { invalidateRescueIdCache } from '../middleware/authenticate.js';
 import { registerRescueAdminRoutes } from './rescue-admin.js';
 import { stubClient } from '../../test/helpers/stub-client.js';
+
+// The admin route drops the target's cached membership so the new admin permissions apply on
+// their next request; the real function is replaced with a spy.
+vi.mock('../middleware/authenticate.js', async importOriginal => ({
+  ...(await importOriginal<typeof import('../middleware/authenticate.js')>()),
+  invalidateRescueIdCache: vi.fn(),
+}));
 
 type Mocks = {
   client: RescueClient;
@@ -21,6 +29,7 @@ type Mocks = {
   listStaffMembers: ReturnType<typeof vi.fn>;
   createStaffMember: ReturnType<typeof vi.fn>;
   updateStaffMember: ReturnType<typeof vi.fn>;
+  setStaffAdmin: ReturnType<typeof vi.fn>;
   removeStaffMember: ReturnType<typeof vi.fn>;
   listRescueInvitations: ReturnType<typeof vi.fn>;
   inviteStaff: ReturnType<typeof vi.fn>;
@@ -37,6 +46,7 @@ function makeClient(): Mocks {
   const listStaffMembers = vi.fn();
   const createStaffMember = vi.fn();
   const updateStaffMember = vi.fn();
+  const setStaffAdmin = vi.fn();
   const removeStaffMember = vi.fn();
   const listRescueInvitations = vi.fn();
   const inviteStaff = vi.fn();
@@ -59,6 +69,7 @@ function makeClient(): Mocks {
     listStaffMembers,
     createStaffMember,
     updateStaffMember,
+    setStaffAdmin,
     removeStaffMember,
     listRescueInvitations,
     cancelRescueInvitation,
@@ -84,6 +95,7 @@ function makeClient(): Mocks {
     listStaffMembers,
     createStaffMember,
     updateStaffMember,
+    setStaffAdmin,
     removeStaffMember,
     listRescueInvitations,
     inviteStaff,
@@ -677,6 +689,111 @@ const invitation = (overrides: Partial<RescueV1.Invitation> = {}): RescueV1.Invi
 function makeAuthClient(getUser: ReturnType<typeof vi.fn>): AuthClient {
   return { adminGetUser: getUser } as unknown as AuthClient;
 }
+
+describe('PATCH /api/v1/rescues/:rescueId/staff/:userId/admin', () => {
+  let app: FastifyInstance;
+  let m: Mocks;
+
+  beforeEach(async () => {
+    m = makeClient();
+    app = await makeApp(m.client);
+    vi.mocked(invalidateRescueIdCache).mockClear();
+  });
+  afterEach(async () => {
+    await app.close();
+  });
+
+  const call = (payload: unknown) =>
+    app.inject({
+      method: 'PATCH',
+      url: '/api/v1/rescues/rsc-1/staff/usr-1/admin',
+      headers: ADMIN_HEADERS,
+      payload: payload as never,
+    });
+
+  it('promotes a member and returns them with the admin flag', async () => {
+    m.setStaffAdmin.mockResolvedValue({ staffMember: staffMember({ isAdmin: true }) });
+
+    const res = await call({ isAdmin: true });
+
+    expect(res.statusCode).toBe(200);
+    expect(m.setStaffAdmin.mock.calls[0][0]).toEqual({
+      rescueId: 'rsc-1',
+      userId: 'usr-1',
+      isAdmin: true,
+    });
+    expect(res.json()).toMatchObject({
+      success: true,
+      message: 'Staff member made a rescue admin',
+      data: { staffMemberId: 'stf-1', userId: 'usr-1', isAdmin: true },
+    });
+  });
+
+  it('demotes a member', async () => {
+    m.setStaffAdmin.mockResolvedValue({ staffMember: staffMember({ isAdmin: false }) });
+
+    const res = await call({ isAdmin: false });
+
+    expect(res.statusCode).toBe(200);
+    expect(m.setStaffAdmin.mock.calls[0][0]).toMatchObject({ isAdmin: false });
+    expect(res.json()).toMatchObject({
+      message: 'Staff member is no longer a rescue admin',
+      data: { isAdmin: false },
+    });
+  });
+
+  it.each([
+    ['no body', {}],
+    ['a string', { isAdmin: 'yes' }],
+    ['null', { isAdmin: null }],
+  ])('rejects %s with 400 and changes nothing', async (_name, payload) => {
+    const res = await call(payload);
+    expect(res.statusCode).toBe(400);
+    expect(m.setStaffAdmin).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [grpcStatus.PERMISSION_DENIED, 403],
+    [grpcStatus.NOT_FOUND, 404],
+    [grpcStatus.FAILED_PRECONDITION, 409],
+  ])('maps gRPC status %i to HTTP %i', async (code, http) => {
+    m.setStaffAdmin.mockRejectedValue({ code, details: 'no' });
+    expect((await call({ isAdmin: false })).statusCode).toBe(http);
+  });
+
+  it('drops the target cached membership on success so the change applies on their next request', async () => {
+    m.setStaffAdmin.mockResolvedValue({ staffMember: staffMember({ isAdmin: true }) });
+    await call({ isAdmin: true });
+    expect(invalidateRescueIdCache).toHaveBeenCalledWith('usr-1');
+  });
+
+  it('leaves the cache alone when the change fails', async () => {
+    m.setStaffAdmin.mockRejectedValue({ code: grpcStatus.FAILED_PRECONDITION, details: 'last' });
+    await call({ isAdmin: false });
+    expect(invalidateRescueIdCache).not.toHaveBeenCalled();
+  });
+});
+
+describe('the staff view carries the admin flag', () => {
+  it('lists isAdmin for each member', async () => {
+    const m = makeClient();
+    const app = await makeApp(m.client);
+    try {
+      m.listStaffMembers.mockResolvedValue({
+        staffMembers: [staffMember({ isAdmin: true }), staffMember({ userId: 'usr-2' })],
+      });
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/rescues/rsc-1/staff',
+        headers: ADMIN_HEADERS,
+      });
+      const rows = (res.json() as { data: Array<{ isAdmin: boolean }> }).data;
+      expect(rows.map(r => r.isAdmin)).toEqual([true, false]);
+    } finally {
+      await app.close();
+    }
+  });
+});
 
 describe('GET /api/v1/rescues/:rescueId/staff', () => {
   it('enriches each member with name/email and wraps in a paginated envelope', async () => {

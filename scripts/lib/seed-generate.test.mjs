@@ -30,6 +30,25 @@ const fakeGateway = routes => {
   return { fetchImpl, calls };
 };
 
+// Each rescue's staff, as the admin Staff tab reads them: the personas flagged `admin` already are.
+// `rescueIdOf` is how the surrounding test names its rescues.
+const staffListRoutes = rescueIdOf =>
+  Object.fromEntries(
+    personas.RESCUES.map(rescue => [
+      `GET /api/v1/rescues/${encodeURIComponent(rescueIdOf(rescue))}/staff`,
+      () => [
+        200,
+        {
+          data: personas.STAFF.filter(s => s.rescue === rescue.key).map(s => ({
+            userId: `user-${s.email}`,
+            email: s.email,
+            isAdmin: !!s.admin,
+          })),
+        },
+      ],
+    ])
+  );
+
 // Routes for a stack where every persona already exists and is in its final
 // state — what a second `pnpm db:seed` sees.
 const fullySeededRoutes = () => ({
@@ -50,6 +69,7 @@ const fullySeededRoutes = () => ({
       { data: [{ pet_id: `pet-${name}`, name, status: pet.status, featured: !!pet.featured }] },
     ];
   },
+  ...staffListRoutes(rescue => `rescue-${rescue.name}`),
   'POST /api/v1/pets/pet-Buddy/favorite': () => [409, { error: 'already favourited' }],
   'POST /api/v1/pets/pet-Luna/favorite': () => [409, { error: 'already favourited' }],
   'GET /api/v1/applications': () => [
@@ -165,6 +185,7 @@ describe('createGenerator', () => {
           () => [200, {}],
         ])
       ),
+      ...staffListRoutes(r => `rescue-${r.key}`),
     };
     const { fetchImpl, calls } = fakeGateway(routes);
     const generator = createGenerator({ baseUrl: BASE, password: 'pw', fetchImpl });
@@ -196,6 +217,7 @@ describe('createGenerator', () => {
       ...Object.fromEntries(
         personas.RESCUES.map(r => [`PATCH /api/v1/rescue/rescue-${r.key}`, () => [200, {}]])
       ),
+      ...staffListRoutes(r => `rescue-${r.key}`),
     };
     const { fetchImpl, calls } = fakeGateway(routes);
     const generator = createGenerator({ baseUrl: BASE, password: 'pw', fetchImpl });
@@ -364,6 +386,78 @@ describe('createGenerator', () => {
     expect(submit.body).toEqual({ petId: 'pet-Luna' });
     const review = calls.find(c => c.path === '/api/v1/applications/app-9/review');
     expect(review.body).toEqual({ expectedVersion: 2 });
+  });
+});
+
+describe('rescue admins', () => {
+  const adminPersonas = personas.STAFF.filter(s => s.admin);
+  const rescueIdOf = key => `rescue-${personas.RESCUES.find(r => r.key === key).name}`;
+  const staffPath = key => `/api/v1/rescues/${encodeURIComponent(rescueIdOf(key))}/staff`;
+
+  it('makes the first staff persona of each rescue its admin, the others plain staff', () => {
+    expect(adminPersonas.map(s => s.email)).toEqual([
+      'rescue.manager@pawsrescue.dev',
+      'maria@happytailsrescue.dev',
+    ]);
+    for (const rescue of personas.RESCUES) {
+      expect(adminPersonas.filter(s => s.rescue === rescue.key)).toHaveLength(1);
+    }
+    expect(personas.STAFF.find(s => s.email === 'sarah.johnson@pawsrescue.dev').admin).toBeFalsy();
+  });
+
+  it('leaves a rescue alone when its admin persona is already an admin', async () => {
+    const { fetchImpl, calls } = fakeGateway(fullySeededRoutes());
+    const generator = createGenerator({ baseUrl: BASE, password: 'pw', fetchImpl });
+
+    await generator.run(personas);
+
+    expect(calls.filter(c => c.path.endsWith('/admin'))).toEqual([]);
+  });
+
+  it('promotes an admin persona who is not yet an admin, as the super admin', async () => {
+    const routes = {
+      ...fullySeededRoutes(),
+      [`GET ${staffPath('paws')}`]: () => [
+        200,
+        {
+          data: [
+            { userId: 'user-manager', email: 'rescue.manager@pawsrescue.dev', isAdmin: false },
+            { userId: 'user-sarah', email: 'sarah.johnson@pawsrescue.dev', isAdmin: true },
+          ],
+        },
+      ],
+      [`PATCH ${staffPath('paws')}/user-manager/admin`]: () => [200, { success: true }],
+    };
+    const { fetchImpl, calls } = fakeGateway(routes);
+    const generator = createGenerator({ baseUrl: BASE, password: 'pw', fetchImpl });
+
+    await generator.run(personas);
+
+    const promotions = calls.filter(c => c.method === 'PATCH' && c.path.endsWith('/admin'));
+    expect(promotions.map(c => [c.path, c.body])).toEqual([
+      [`${staffPath('paws')}/user-manager/admin`, { isAdmin: true }],
+    ]);
+  });
+
+  it('does not demote or promote anyone who is not flagged as an admin persona', async () => {
+    const routes = {
+      ...fullySeededRoutes(),
+      [`GET ${staffPath('paws')}`]: () => [
+        200,
+        {
+          data: [
+            { userId: 'user-manager', email: 'rescue.manager@pawsrescue.dev', isAdmin: true },
+            { userId: 'user-sarah', email: 'sarah.johnson@pawsrescue.dev', isAdmin: false },
+          ],
+        },
+      ],
+    };
+    const { fetchImpl, calls } = fakeGateway(routes);
+    const generator = createGenerator({ baseUrl: BASE, password: 'pw', fetchImpl });
+
+    await generator.run(personas);
+
+    expect(calls.filter(c => c.path.endsWith('/admin'))).toEqual([]);
   });
 });
 

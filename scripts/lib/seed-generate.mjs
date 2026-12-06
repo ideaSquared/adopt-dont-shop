@@ -149,6 +149,23 @@ export const createGenerator = ({ baseUrl, password, fetchImpl, log = () => {} }
     log(`  + ${staff.email} (staff)`);
   };
 
+  // A rescue's first staff member to join becomes its admin, but the seed does not depend on
+  // that: an admin persona is promoted by the super_admin if it is not one already.
+  const ensureStaffAdmin = async (staff, rescueId, superAdmin) => {
+    const list = await superAdmin.get(`/api/v1/rescues/${rescueId}/staff?limit=100`);
+    const member = (list.body.data ?? []).find(m => m.email === staff.email);
+    if (!member) {
+      throw new Error(`${staff.email} is not on the staff list of rescue ${rescueId}`);
+    }
+    if (member.isAdmin) {
+      return;
+    }
+    await superAdmin.patch(`/api/v1/rescues/${rescueId}/staff/${member.userId}/admin`, {
+      isAdmin: true,
+    });
+    log(`  ^ ${staff.email} (rescue admin)`);
+  };
+
   // --- rescues + pets -----------------------------------------------------
 
   const ensureRescue = async (rescue, superAdmin) => {
@@ -293,6 +310,9 @@ export const createGenerator = ({ baseUrl, password, fetchImpl, log = () => {} }
     log('rescue staff');
     for (const staff of data.STAFF) {
       await ensureStaff(staff, rescueIds[staff.rescue], superAdmin);
+      if (staff.admin) {
+        await ensureStaffAdmin(staff, rescueIds[staff.rescue], superAdmin);
+      }
     }
 
     log('adopters');

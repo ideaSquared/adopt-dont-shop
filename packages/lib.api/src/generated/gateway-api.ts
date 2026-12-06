@@ -9767,6 +9767,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rescues/{rescueId}/staff/{userId}/admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Make a staff member a rescue admin, or remove the role */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    rescueId: string;
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        isAdmin: unknown;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success?: boolean;
+                            message?: string;
+                            data?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/v1/rescues/{rescueId}/invitations": {
         parameters: {
             query?: never;

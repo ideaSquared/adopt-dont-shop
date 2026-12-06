@@ -51,6 +51,7 @@ import {
 
 import type { AuthClient } from '../grpc-clients/auth-client.js';
 import type { RescueClient } from '../grpc-clients/rescue-client.js';
+import { invalidateRescueIdCache } from '../middleware/authenticate.js';
 import { buildMetadata } from '../middleware/metadata.js';
 import { handleGrpcError } from '../middleware/grpc-error.js';
 import { buildPaginationEnvelope, parsePagination } from '../middleware/pagination.js';
@@ -112,6 +113,7 @@ const staffMemberToView = (
   email: user?.email ?? '',
   title: member.title,
   isVerified: member.isVerified,
+  isAdmin: member.isAdmin,
   addedAt: member.addedAt,
   addedBy: member.addedBy,
 });
@@ -882,6 +884,74 @@ export const registerRescueAdminRoutes = async (
         return reply.send({
           success: true,
           message: 'Staff member updated',
+          data: staffMemberToView(member, user),
+        });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  // PATCH /api/v1/rescues/:rescueId/staff/:userId/admin — promote a staff member to
+  // rescue admin, or demote them (RescueService.SetStaffAdmin, #2451). The service
+  // checks the caller (an admin of that rescue, or a platform admin) and refuses to
+  // demote the last admin. On success the target's cached membership is dropped so
+  // the new admin permissions apply on their next request.
+  app.patch<{ Params: { rescueId: string; userId: string }; Body: { isAdmin?: unknown } }>(
+    '/api/v1/rescues/:rescueId/staff/:userId/admin',
+    {
+      config: { rateLimit: RL_WRITE },
+      schema: {
+        tags: ['rescues'],
+        summary: 'Make a staff member a rescue admin, or remove the role',
+        params: {
+          type: 'object',
+          properties: { rescueId: { type: 'string' }, userId: { type: 'string' } },
+          required: ['rescueId', 'userId'],
+        },
+        // Deliberately untyped: schema coercion would turn null into false, which would demote
+        // the member. The handler requires a real boolean.
+        body: {
+          type: 'object',
+          properties: { isAdmin: {} },
+          required: ['isAdmin'],
+        },
+        response: {
+          200: {
+            type: 'object',
+            properties: {
+              success: { type: 'boolean' },
+              message: { type: 'string' },
+              data: { type: 'object', additionalProperties: true },
+            },
+          },
+        },
+      },
+    },
+    async (req, reply) => {
+      const isAdmin = req.body?.isAdmin;
+      if (typeof isAdmin !== 'boolean') {
+        return reply.code(400).send({ success: false, error: 'isAdmin must be true or false' });
+      }
+      const metadata = buildMetadata(req);
+      try {
+        const res = await client.setStaffAdmin(
+          { rescueId: req.params.rescueId, userId: req.params.userId, isAdmin },
+          metadata
+        );
+        const member = res.staffMember;
+        if (member === undefined) {
+          return reply
+            .code(500)
+            .send({ success: false, error: 'setStaffAdmin returned no member' });
+        }
+        invalidateRescueIdCache(member.userId);
+        const user = await enrichStaffUser(authClient, member.userId, metadata);
+        return reply.send({
+          success: true,
+          message: isAdmin
+            ? 'Staff member made a rescue admin'
+            : 'Staff member is no longer a rescue admin',
           data: staffMemberToView(member, user),
         });
       } catch (err) {

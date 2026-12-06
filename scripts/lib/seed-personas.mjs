@@ -69,6 +69,9 @@ export const RESCUES = [
 
 // Invited to their rescue by the super_admin, then accepted through
 // POST /api/v1/invitations/accept (which provisions the account).
+// `admin: true` makes the persona a rescue admin: only an admin can invite and manage staff or edit
+// the rescue's settings, so the E2E journeys that do that sign in as one of these. The seed sets the
+// flag explicitly, not by relying on who happens to join first.
 export const STAFF = [
   {
     email: 'rescue.manager@pawsrescue.dev',
@@ -76,6 +79,7 @@ export const STAFF = [
     lastName: 'Manager',
     rescue: 'paws',
     title: 'Rescue Manager',
+    admin: true,
   },
   {
     email: 'sarah.johnson@pawsrescue.dev',
@@ -90,6 +94,7 @@ export const STAFF = [
     lastName: 'Garcia',
     rescue: 'happyTails',
     title: 'Director',
+    admin: true,
   },
 ];
 

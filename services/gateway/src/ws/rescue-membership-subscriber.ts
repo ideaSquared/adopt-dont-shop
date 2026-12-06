@@ -4,7 +4,9 @@
 // service handlers authorise on the stamped principal.rescueId without
 // re-checking membership. service.rescue publishes rescue.staffMemberRemoved
 // after the removal commits; this drops the user's cached entry so their next
-// request re-resolves membership (NOT_FOUND → no x-rescue-id).
+// request re-resolves membership (NOT_FOUND → no x-rescue-id). It does the same
+// for rescue.staffMemberUpdated, which is published when a member is promoted to
+// or demoted from rescue admin (#2451), so the admin permissions follow at once.
 //
 // Every replica must see the event (each holds its own in-process cache), so
 // each gets its own deliverNew durable, same as auth-subscriber.ts.
@@ -29,35 +31,38 @@ export type RegisterRescueMembershipSubscribersOptions = {
   logger: ServiceLogger;
 };
 
-// Mirrors what service.rescue publishes (staff-foster-handlers.ts).
+// Mirrors what service.rescue publishes for both subjects (staff-foster-handlers.ts).
 type StaffMemberRemovedPayload = {
   staffMemberId: string;
   rescueId: string;
   userId: string;
 };
 
+// Removal drops the rescue scope; an update (a title change, a promotion or a demotion)
+// can change the admin flag. Either way the cached membership must be re-read.
+const MEMBERSHIP_SUBJECTS = ['rescue.staffMemberRemoved', 'rescue.staffMemberUpdated'] as const;
+
 export const registerRescueMembershipSubscribers = (
   opts: RegisterRescueMembershipSubscribersOptions
 ): SubscriptionHandle[] => {
   const { nats, logger } = opts;
-  const subject = 'rescue.staffMemberRemoved';
 
-  const handle = subscribe<StaffMemberRemovedPayload>(
-    nats,
-    {
-      subject,
-      durable: `gw-rescue-membership-${subject.replace(/\./g, '-')}-${REPLICA_ID}`,
-      deliverNew: true,
-      inactiveThresholdMs: INACTIVE_THRESHOLD_MS,
-      onError: (err, ctx) => {
-        logger.error('rescue membership subscriber failed', { subject: ctx.subject }, err);
+  return MEMBERSHIP_SUBJECTS.map(subject =>
+    subscribe<StaffMemberRemovedPayload>(
+      nats,
+      {
+        subject,
+        durable: `gw-rescue-membership-${subject.replace(/\./g, '-')}-${REPLICA_ID}`,
+        deliverNew: true,
+        inactiveThresholdMs: INACTIVE_THRESHOLD_MS,
+        onError: (err, ctx) => {
+          logger.error('rescue membership subscriber failed', { subject: ctx.subject }, err);
+        },
       },
-    },
-    payload => {
-      invalidateRescueIdCache(payload.userId);
-      logger.info('rescue membership cache invalidated', { userId: payload.userId });
-    }
+      payload => {
+        invalidateRescueIdCache(payload.userId);
+        logger.info('rescue membership cache invalidated', { userId: payload.userId });
+      }
+    )
   );
-
-  return [handle];
 };

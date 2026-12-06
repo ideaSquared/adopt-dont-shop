@@ -56,6 +56,7 @@ describe('auth migrations', () => {
     '030_create_event_outbox.ts',
     '040_drop_events_permissions.ts',
     '041_seed_reports_read_rescue_permission.ts',
+    '045_restrict_rescue_staff_admin_permissions.ts',
   ])('%s exports `up` and `down` functions', async filename => {
     const mod = (await import(`./${filename}`)) as {
       up: unknown;

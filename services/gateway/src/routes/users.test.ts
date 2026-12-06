@@ -1074,6 +1074,40 @@ describe('user permissions + role + bulk routes', () => {
     expect(body.data.permissions).toEqual(['pets.read', 'pets.update']);
   });
 
+  it("GET /:userId/permissions adds the caller's derived rescue admin permissions to their own list (#2451)", async () => {
+    auth.getUserPermissionsMock.mockResolvedValueOnce({ permissions: ['pets.read'] });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/users/usr-self/permissions',
+      headers: {
+        'x-user-id': 'usr-self',
+        'x-user-roles': 'rescue_staff',
+        'x-user-permissions': 'pets.read,staff.create,rescues.update',
+      },
+    });
+    const body = res.json() as { data: { permissions: string[] } };
+    expect([...body.data.permissions].sort()).toEqual([
+      'pets.read',
+      'rescues.update',
+      'staff.create',
+    ]);
+  });
+
+  it("GET /:userId/permissions does not lend the caller's derived permissions to someone else's list", async () => {
+    auth.getUserPermissionsMock.mockResolvedValueOnce({ permissions: ['pets.read'] });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/users/usr-other/permissions',
+      headers: {
+        'x-user-id': 'usr-self',
+        'x-user-roles': 'rescue_staff',
+        'x-user-permissions': 'pets.read,staff.create,rescues.update',
+      },
+    });
+    const body = res.json() as { data: { permissions: string[] } };
+    expect(body.data.permissions).toEqual(['pets.read']);
+  });
+
   it('GET /:userId/with-permissions composes user + permissions', async () => {
     auth.adminGetUserMock.mockResolvedValueOnce({ user: ADMIN_USER_FIXTURE });
     auth.getUserPermissionsMock.mockResolvedValueOnce({ permissions: ['pets.read'] });

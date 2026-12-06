@@ -81,6 +81,8 @@ import {
   type ListStaffMembersResponse,
   type RemoveStaffMemberRequest,
   type RemoveStaffMemberResponse,
+  type SetStaffAdminRequest,
+  type SetStaffAdminResponse,
   type UpdateStaffMemberRequest,
   type UpdateStaffMemberResponse,
   type UpdateRescueRequest,
@@ -187,6 +189,7 @@ export type RescueClient = {
     req: RemoveStaffMemberRequest,
     metadata: Metadata
   ): Promise<RemoveStaffMemberResponse>;
+  setStaffAdmin(req: SetStaffAdminRequest, metadata: Metadata): Promise<SetStaffAdminResponse>;
   listRescueInvitations(
     req: ListRescueInvitationsRequest,
     metadata: Metadata
@@ -348,6 +351,8 @@ export const createRescueClient = (opts: CreateRescueClientOptions): RescueClien
     createStaffMember: (req, metadata) => callUnary(stub.createStaffMember, req, metadata, false),
     updateStaffMember: (req, metadata) => callUnary(stub.updateStaffMember, req, metadata, false),
     removeStaffMember: (req, metadata) => callUnary(stub.removeStaffMember, req, metadata, false),
+    // Setting the value a member already has is a no-op, so a retry is safe.
+    setStaffAdmin: (req, metadata) => callUnary(stub.setStaffAdmin, req, metadata, true),
     cancelRescueInvitation: (req, metadata) =>
       callUnary(stub.cancelRescueInvitation, req, metadata, false),
     getEmbedSettings: (req, metadata) => callUnary(stub.getEmbedSettings, req, metadata, false),
