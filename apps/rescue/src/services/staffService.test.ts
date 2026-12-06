@@ -4,6 +4,7 @@ const apiServiceMock = vi.hoisted(() => ({
   get: vi.fn<(url: string) => Promise<unknown>>(),
   post: vi.fn<(url: string, body: unknown) => Promise<unknown>>(),
   put: vi.fn<(url: string, body: unknown) => Promise<unknown>>(),
+  patch: vi.fn<(url: string, body: unknown) => Promise<unknown>>(),
   delete: vi.fn<(url: string) => Promise<unknown>>(),
 }));
 
@@ -93,6 +94,7 @@ describe('RescueStaffService', () => {
           email: 'sarah@rescue.org',
           title: 'Manager',
           isVerified: true,
+          isAdmin: false,
           addedAt: '2024-01-01T00:00:00Z',
         },
       ]);
@@ -188,6 +190,50 @@ describe('RescueStaffService', () => {
 
       await expect(service.updateStaffMember('u1', { title: 'x' }, 'r1')).rejects.toThrow(
         'Invalid response format'
+      );
+    });
+  });
+
+  describe('rescue admins', () => {
+    it('reads whether each colleague is a rescue admin, defaulting to not', async () => {
+      apiServiceMock.get.mockResolvedValue({
+        success: true,
+        data: [
+          { id: 's1', userId: 'u1', isAdmin: true },
+          { id: 's2', userId: 'u2' },
+        ],
+      });
+
+      const staff = await service.getRescueStaff();
+
+      expect(staff.map(member => member.isAdmin)).toEqual([true, false]);
+    });
+
+    it('promotes a member to admin', async () => {
+      apiServiceMock.patch.mockResolvedValue({ success: true });
+
+      await service.setStaffAdmin('u1', 'r1', true);
+
+      expect(apiServiceMock.patch).toHaveBeenCalledWith('/api/v1/rescues/r1/staff/u1/admin', {
+        isAdmin: true,
+      });
+    });
+
+    it('demotes a member from admin', async () => {
+      apiServiceMock.patch.mockResolvedValue({ success: true });
+
+      await service.setStaffAdmin('u1', 'r1', false);
+
+      expect(apiServiceMock.patch).toHaveBeenCalledWith('/api/v1/rescues/r1/staff/u1/admin', {
+        isAdmin: false,
+      });
+    });
+
+    it('propagates a refusal such as the last-admin rule', async () => {
+      apiServiceMock.patch.mockRejectedValue(new Error('a rescue needs at least one admin'));
+
+      await expect(service.setStaffAdmin('u1', 'r1', false)).rejects.toThrow(
+        'a rescue needs at least one admin'
       );
     });
   });

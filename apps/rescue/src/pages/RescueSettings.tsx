@@ -9,6 +9,7 @@ import { RESCUE_SETTINGS_UPDATE } from '@adopt-dont-shop/lib.permissions';
 import RescueProfileForm from '../components/rescue/RescueProfileForm';
 import AdoptionPolicyForm from '../components/rescue/AdoptionPolicyForm';
 import QuestionsBuilder from '../components/rescue/QuestionsBuilder';
+import AdminOnlyNotice from '../components/staff/AdminOnlyNotice';
 import type { RescueProfile, AdoptionPolicy } from '../types/rescue';
 import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import * as styles from './RescueSettings.css';
@@ -198,10 +199,7 @@ const RescueSettings: React.FC = () => {
           title="Settings"
           description="Configure your rescue profile, adoption policies, and application questions."
         />
-        <ErrorState
-          title="Access Denied"
-          message="You don't have permission to modify rescue settings."
-        />
+        <AdminOnlyNotice action="change the rescue's settings" />
       </div>
     );
   }

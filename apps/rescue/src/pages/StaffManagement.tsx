@@ -8,11 +8,22 @@ import {
   toast,
   useConfirm,
 } from '@adopt-dont-shop/lib.components';
-import { StaffList, StaffForm, InviteStaffModal, PendingInvitations } from '../components/staff';
+import {
+  StaffList,
+  StaffForm,
+  InviteStaffModal,
+  PendingInvitations,
+  AdminOnlyNotice,
+} from '../components/staff';
 import { StaffMember, NewStaffMember } from '../types/staff';
 import { useStaff } from '../hooks/useStaff';
 import { useAuth, useHasPermission } from '@adopt-dont-shop/lib.auth';
-import { STAFF_CREATE, STAFF_DELETE, STAFF_UPDATE } from '@adopt-dont-shop/lib.permissions';
+import {
+  STAFF_ADMIN_MANAGE,
+  STAFF_CREATE,
+  STAFF_DELETE,
+  STAFF_UPDATE,
+} from '@adopt-dont-shop/lib.permissions';
 import { InvitationPayload, type PendingInvitation } from '@adopt-dont-shop/lib.invitations';
 import { invitationService } from '../services/libraryServices';
 import { pageHeaderCard, pageStack } from '../components/shared/page.css';
@@ -31,10 +42,14 @@ const StaffManagement: React.FC = () => {
   const { allowed: hasDeleteStaff, isLoading: deletePermLoading } = useHasPermission(STAFF_DELETE);
   const { allowed: hasEditStaff, isLoading: editPermLoading } = useHasPermission(STAFF_UPDATE);
   const { allowed: hasAddStaff, isLoading: addPermLoading } = useHasPermission(STAFF_CREATE);
+  const { allowed: hasManageAdmin, isLoading: adminPermLoading } =
+    useHasPermission(STAFF_ADMIN_MANAGE);
   const canDeleteStaff = hasDeleteStaff && !deletePermLoading;
   const canEditStaff = hasEditStaff && !editPermLoading;
   const canAddStaff = hasAddStaff && !addPermLoading;
-  const { staff, loading, error, refetch, removeStaffMember, updateStaffMember } = useStaff();
+  const canManageAdmin = hasManageAdmin && !adminPermLoading;
+  const { staff, loading, error, refetch, removeStaffMember, updateStaffMember, setStaffAdmin } =
+    useStaff();
   const { staffLimitReached } = useRescuePlan();
 
   // State for modals
@@ -194,6 +209,35 @@ const StaffManagement: React.FC = () => {
     }
   };
 
+  const handleToggleAdmin = async (staffMember: StaffMember) => {
+    const name = `${staffMember.firstName} ${staffMember.lastName}`;
+    const makeAdmin = !staffMember.isAdmin;
+
+    if (!makeAdmin) {
+      const confirmed = await confirm({
+        title: 'Remove admin rights?',
+        message: `${name} will no longer be able to manage billing, staff or the rescue's settings. They stay on your team.`,
+        confirmText: 'Remove admin rights',
+        cancelText: 'Keep as admin',
+        variant: 'danger',
+      });
+      if (!confirmed) {
+        return;
+      }
+    }
+
+    setActionLoading(true);
+
+    try {
+      await setStaffAdmin(staffMember.userId, makeAdmin, getRescueId());
+      toast.success(makeAdmin ? `${name} is now an admin.` : `${name} is no longer an admin.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to change admin rights');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleCloseForm = () => {
     setShowInviteModal(false);
     setInviteError(null);
@@ -231,6 +275,8 @@ const StaffManagement: React.FC = () => {
         }
       />
 
+      {!canAddStaff && !addPermLoading && <AdminOnlyNotice action="invite, edit or remove staff" />}
+
       {staffLimitReached && (
         <UpgradePrompt title="You have used all the staff seats on your plan">
           You cannot invite more people until you upgrade your plan, or remove someone who no longer
@@ -261,8 +307,10 @@ const StaffManagement: React.FC = () => {
           loading={loading}
           onEdit={canEditStaff ? setEditingStaff : undefined}
           onRemove={canDeleteStaff ? handleRemoveStaff : undefined}
+          onToggleAdmin={canManageAdmin ? handleToggleAdmin : undefined}
           canEdit={canEditStaff}
           canRemove={canDeleteStaff}
+          canManageAdmin={canManageAdmin}
           currentUserId={user?.userId}
         />
       </PageSection>
