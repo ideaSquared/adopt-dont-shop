@@ -193,6 +193,16 @@ ${tailLogs(service, LOG_TAIL_LINES)}`
   return plan.state;
 }
 
+// Starts database/nats/redis ahead of the full `up`, so their init (5-6 s to
+// healthy) overlaps the gateway's node_modules volume copy during that `up`.
+// `pull` is already in flight (started before the libs build); a failed pull is
+// only logged because `up` pulls whatever is missing anyway. Sequential with the
+// full `up` on purpose: two concurrent `up`s on one project race.
+export async function startInfra({ pull, up, log }) {
+  if ((await pull) !== 0) log('pulling the infra images failed; `up` will pull them');
+  if ((await up()) !== 0) throw new Error('docker compose up failed');
+}
+
 // Runs `up` (which waits on health-gated dependencies, e.g. the limits gateway
 // waits on the main gateway) while supervising the stack, so a service that
 // dies during `up` is restarted instead of failing the whole run. If `up` still
@@ -324,11 +334,11 @@ function main() {
       ...opts,
     }).status ?? 1;
   // Async variant for long calls (`up`), so the memory sampler keeps running.
-  const composeAsync = (args, { profiles = allProfiles } = {}) =>
+  const composeAsync = (args, { profiles = allProfiles, stdio = 'inherit' } = {}) =>
     new Promise(resolve => {
       const child = spawn('docker', [...composeBase, ...profiles, ...args], {
         cwd: ROOT,
-        stdio: 'inherit',
+        stdio,
         env: stackEnv(),
       });
       child.on('exit', status => resolve(status ?? 1));
@@ -490,6 +500,12 @@ function main() {
         // the source tree is bind-mounted into the containers (nothing in the
         // shared dev image builds them), so build them once here on the host.
         // turbo caches reruns.
+        // The network is idle during the host build: pull the infra images now.
+        const infraServices = ['database', 'nats', 'redis'];
+        const infraPull = composeAsync(['pull', '--quiet', ...infraServices], {
+          profiles: upProfiles,
+          stdio: ['ignore', 'ignore', 'inherit'],
+        });
         log('building the lib.* packages on the host');
         const libs = spawnSync('pnpm', ['run', 'build:libs'], {
           cwd: ROOT,
@@ -503,6 +519,12 @@ function main() {
         assertNodeModulesCopiedOnce();
 
         log(`booting ${PROJECT}`);
+        await startInfra({
+          pull: infraPull,
+          up: () =>
+            composeAsync(['up', '-d', '--no-build', ...infraServices], { profiles: upProfiles }),
+          log,
+        });
         const supervision = await startWithSupervision({
           up: () => composeAsync(['up', '-d', '--no-build'], { profiles: upProfiles }),
           readRows: psRows,
@@ -650,7 +672,7 @@ function main() {
         log(`waiting for: ${waiting.join(', ') || urls.join(', ')}`);
         lastReport = Date.now();
       }
-      await sleep(5_000);
+      await sleep(1_000);
     }
     throw new Error(`stack did not become healthy within ${minutes(budgetMs)}`);
   }
