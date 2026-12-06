@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   assertSafeProject,
   findDevProjects,
+  nodeModulesVolumeOwners,
   parseArgs,
   parseMemUsageMiB,
   planRestarts,
@@ -48,6 +49,34 @@ describe('findDevProjects', () => {
 
   it('ignores the e2e project itself and unrelated containers', () => {
     expect(findDevProjects('ads-e2e|database\nother|nginx', 'ads-e2e')).toEqual([]);
+  });
+});
+
+describe('nodeModulesVolumeOwners', () => {
+  const own = { type: 'volume', target: '/app/node_modules', volume: {} };
+  const source = { type: 'bind', source: '/checkout', target: '/app', bind: {} };
+
+  it('names the services that get their own copy of node_modules', () => {
+    const model = {
+      services: {
+        'service-gateway': { volumes: [source, own] },
+        'service-auth': { volumes_from: ['service-gateway'] },
+        'app-client': { volumes: [source, own] },
+        database: { volumes: [{ type: 'volume', source: 'postgres_data', target: '/data' }] },
+      },
+    };
+
+    expect(nodeModulesVolumeOwners(model)).toEqual(['service-gateway', 'app-client']);
+  });
+
+  it('ignores a node_modules volume that is named, so shared', () => {
+    const model = { services: { a: { volumes: [{ ...own, source: 'shared' }] } } };
+
+    expect(nodeModulesVolumeOwners(model)).toEqual([]);
+  });
+
+  it('copes with a model that has no services', () => {
+    expect(nodeModulesVolumeOwners({})).toEqual([]);
   });
 });
 
