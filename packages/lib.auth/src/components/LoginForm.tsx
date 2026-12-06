@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ApiError, AuthenticationError, AuthorizationError } from '@adopt-dont-shop/lib.api';
 import { Alert, Button, Input } from '@adopt-dont-shop/lib.components';
 import { LoginRequestSchema } from '@adopt-dont-shop/lib.validation';
 import { useAuth } from '../hooks/useAuth';
@@ -14,6 +15,24 @@ import * as styles from './LoginForm.css';
 // fields this form actually owns — the 2FA token is collected
 // separately and submitted only after the back-end demands it.
 const loginSchema = LoginRequestSchema.pick({ email: true, password: true });
+
+const SIGN_IN_FAILED_MESSAGE = 'Sign-in failed. Please try again.';
+
+// The gateway deliberately masks login failures as generic codes (wrong password, unknown
+// email, locked account and unverified email must stay indistinguishable), so key on the
+// error class / HTTP status that lib.api builds from the response, never on the raw text.
+const getSignInErrorMessage = (err: unknown): string => {
+  if (err instanceof AuthenticationError) {
+    return "Email or password is incorrect. If you've just signed up, check your inbox for the verification link.";
+  }
+  if (err instanceof AuthorizationError) {
+    return "This account can't sign in right now. Contact support if you think this is wrong.";
+  }
+  if (err instanceof ApiError && err.status === 429) {
+    return 'Too many sign-in attempts. Wait a few minutes and try again.';
+  }
+  return SIGN_IN_FAILED_MESSAGE;
+};
 
 export interface LoginFormProps {
   /**
@@ -81,12 +100,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       onSuccess?.();
     } catch (err: unknown) {
       console.error('Login error:', err);
-      const error = err as Error & { response?: { data?: { message?: string; error?: string } } };
-      const errorMessage =
-        error.response?.data?.error ||
-        error.response?.data?.message ||
-        error.message ||
-        'Login failed. Please check your credentials and try again.';
+      const errorMessage = err instanceof Error ? err.message : '';
 
       if (errorMessage.includes(TWO_FACTOR_REQUIRED_MESSAGE)) {
         setNeeds2FA(true);
@@ -101,7 +115,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         return;
       }
 
-      setError(errorMessage);
+      setError(getSignInErrorMessage(err));
     }
   };
 
