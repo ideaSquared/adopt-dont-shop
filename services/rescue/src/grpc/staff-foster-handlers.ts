@@ -88,6 +88,7 @@ type StaffMemberRow = {
   added_at: Date;
   created_at: Date;
   updated_at: Date;
+  is_admin: boolean;
 };
 
 type FosterPlacementRow = {
@@ -130,6 +131,7 @@ const staffRowToProto = (row: StaffMemberRow): StaffMember => ({
   addedAt: row.added_at.toISOString(),
   createdAt: row.created_at.toISOString(),
   updatedAt: row.updated_at.toISOString(),
+  isAdmin: row.is_admin,
 });
 
 const fosterStatusToProto = (
@@ -188,7 +190,7 @@ const invitationRowToProto = (row: InvitationRow) => ({
 
 const STAFF_SELECT = `
   staff_member_id, user_id, rescue_id, title, is_verified, verified_by,
-  verified_at, added_by, added_at, created_at, updated_at
+  verified_at, added_by, added_at, created_at, updated_at, is_admin
 `;
 
 const FOSTER_SELECT = `
@@ -1013,17 +1015,26 @@ export async function acceptInvitation(
     // added_by is NOT NULL — fall back to the invitee themselves when the
     // invitation didn't record an inviter.
     const addedBy = inv.invited_by ?? req.userId;
+    // The first full-staff member to join a rescue with no live admin becomes
+    // its admin (#2451). A volunteer never does. assertStaffSeatAvailable above
+    // holds the rescue row lock, so two joiners cannot both see "no admin".
     const insertRes = await client.query<StaffMemberRow>(
       `
       INSERT INTO rescue.staff_members (
         staff_member_id, rescue_id, user_id, title,
         is_verified, verified_by, verified_at,
-        added_by, added_at, created_by, version, created_at, updated_at
+        added_by, added_at, created_by, version, created_at, updated_at, is_admin
       )
-      VALUES ($1, $2, $3, $4, true, $5, now(), $5, now(), $5, 0, now(), now())
+      VALUES (
+        $1, $2, $3, $4, true, $5, now(), $5, now(), $5, 0, now(), now(),
+        ($6 = 'rescue_staff' AND NOT EXISTS (
+          SELECT 1 FROM rescue.staff_members
+          WHERE rescue_id = $2 AND is_admin AND deleted_at IS NULL
+        ))
+      )
       RETURNING ${STAFF_SELECT}
       `,
-      [staffMemberId, inv.rescue_id, req.userId, inv.title ?? null, addedBy]
+      [staffMemberId, inv.rescue_id, req.userId, inv.title ?? null, addedBy, inv.role]
     );
 
     await client.query(
