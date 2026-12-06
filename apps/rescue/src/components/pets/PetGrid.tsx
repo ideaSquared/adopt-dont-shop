@@ -2,9 +2,14 @@ import React from 'react';
 import clsx from 'clsx';
 import { Card, Button, SkeletonCard, Text } from '@adopt-dont-shop/lib.components';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Pet, PetStatus } from '@adopt-dont-shop/lib.pets';
+import { IMPORTABLE_FIELDS, Pet, PetStatus } from '@adopt-dont-shop/lib.pets';
 import PetCard from './PetCard.tsx';
 import * as styles from './PetGrid.css';
+
+// Read from the importer's own field list, so this never drifts from what it actually requires.
+const REQUIRED_CSV_COLUMNS = IMPORTABLE_FIELDS.filter(field => field.required)
+  .map(field => field.label)
+  .join(', ');
 
 interface PetGridProps {
   pets: Pet[];
@@ -91,19 +96,7 @@ const PetGrid: React.FC<PetGridProps> = ({
           </div>
           {onOpenCsvImport && (
             <p className={styles.emptyStateCsvHint}>
-              Got a spreadsheet of pets?{' '}
-              <a
-                // ADS-646: link to the repo-hosted import guide. The app
-                // doesn't serve markdown directly so we point at the
-                // canonical source on GitHub.
-                href="https://github.com/ideaSquared/adopt-dont-shop/blob/main/docs/operations/pet-csv-import.md"
-                target="_blank"
-                rel="noreferrer noopener"
-                className={styles.emptyStateCsvLink}
-              >
-                See the CSV import guide
-              </a>{' '}
-              for the column format we accept.
+              Your file needs these columns: {REQUIRED_CSV_COLUMNS}.
             </p>
           )}
         </Card>

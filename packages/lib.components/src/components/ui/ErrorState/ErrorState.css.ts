@@ -1,6 +1,7 @@
 import { recipe } from '@vanilla-extract/recipes';
 import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
 
+import { media } from '../../../styles/breakpoints';
 import { vars } from '../../../styles/theme.css';
 
 export const container = recipe({
@@ -119,5 +120,8 @@ export const retryButton = style({
       outline: `2px solid ${vars.colors.primary}`,
       outlineOffset: '2px',
     },
+  },
+  '@media': {
+    [media.down('md')]: { minHeight: vars.size.touchTarget },
   },
 });

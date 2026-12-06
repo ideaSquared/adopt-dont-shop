@@ -26,9 +26,15 @@ export const segmentLink = style({
   textDecoration: 'none',
   borderRadius: vars.border.radius.sm,
   padding: `${vars.spacing['1']} ${vars.spacing['1']}`,
-  ':hover': {
-    color: vars.text.primary,
-    textDecoration: 'underline',
+  '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          color: vars.text.primary,
+          textDecoration: 'underline',
+        },
+      },
+    },
   },
   ':focus-visible': {
     outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,

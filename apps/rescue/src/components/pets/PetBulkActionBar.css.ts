@@ -16,8 +16,8 @@ export const container = style({
       // visibly does something where the user tapped. Fixed rather than sticky: the
       // app shell's main area has overflow: auto, which stops sticky from pinning.
       position: 'fixed',
-      left: vars.spacing['3'],
-      right: vars.spacing['3'],
+      left: `calc(${vars.spacing['3']} + env(safe-area-inset-left, 0px))`,
+      right: `calc(${vars.spacing['3']} + env(safe-area-inset-right, 0px))`,
       bottom: `calc(${vars.spacing['3']} + env(safe-area-inset-bottom, 0px))`,
       zIndex: vars.zIndex.sticky,
       maxHeight: '60vh',
