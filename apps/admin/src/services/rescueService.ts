@@ -347,6 +347,24 @@ class AdminRescueService {
   }
 
   /**
+   * Make a staff member a rescue admin, or remove the role. A platform admin may do this for
+   * any rescue (recovery); the server refuses to remove the last admin.
+   */
+  async setStaffAdmin(rescueId: string, userId: string, isAdmin: boolean): Promise<void> {
+    const response = await apiService.patch<{
+      success: boolean;
+      message?: string;
+      error?: string;
+    }>(`${this.baseUrl}/${rescueId}/staff/${userId}/admin`, { isAdmin });
+
+    if (!response.success) {
+      throw new Error(
+        response.error || response.message || 'Failed to update the rescue admin role'
+      );
+    }
+  }
+
+  /**
    * Get pending invitations for a rescue
    */
   async getInvitations(rescueId: string): Promise<StaffInvitation[]> {
