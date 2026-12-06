@@ -126,7 +126,7 @@ services:
   # Ephemeral task-queue broker/cache — no persistence needed (tasks re-queue).
   glitchtip-redis:
     <<: *gt-hardening
-    image: redis:8.10-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+    image: redis:8.12-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
     secrets:
       - glitchtip_redis_password
     # ADS-1342: --requirepass read from the file-mounted secret at container
