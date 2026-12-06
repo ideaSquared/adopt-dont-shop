@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
-import { Container, PageHeader } from '@adopt-dont-shop/lib.components';
+import { Container, PageHeader, useMediaQuery } from '@adopt-dont-shop/lib.components';
+import { media } from '@adopt-dont-shop/lib.components/theme';
 import type { ParsedLegalDocument } from '@adopt-dont-shop/lib.legal';
 import { SafeHtml } from '@/components/SafeHtml';
 import * as styles from './LegalDocumentView.css';
@@ -11,11 +12,6 @@ const DOCUMENT_LINKS: ReadonlyArray<{ slug: LegalDocumentSlug; label: string }> 
   { slug: 'privacy', label: 'Privacy' },
   { slug: 'cookies', label: 'Cookies' },
 ];
-
-const DESKTOP_QUERY = '(min-width: 1024px)';
-
-const startsOpenOnDesktop = (): boolean =>
-  typeof window.matchMedia === 'function' && window.matchMedia(DESKTOP_QUERY).matches;
 
 type LegalDocumentViewProps = {
   slug: LegalDocumentSlug;
@@ -31,7 +27,9 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({ slug, docu
   const navigate = useNavigate();
   const { hash } = useLocation();
   const pageRef = React.useRef<HTMLDivElement>(null);
-  const [isTocOpen, setIsTocOpen] = React.useState(startsOpenOnDesktop);
+  // Open to start with on a desktop screen; after that the reader's own toggling decides.
+  const isDesktop = useMediaQuery(media.up('lg'));
+  const [isTocOpen, setIsTocOpen] = React.useState(isDesktop);
 
   // Switching documents is a client-side navigation, which keeps the old scroll
   // position and focus. Start the new document at the top with focus on it,
