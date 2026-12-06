@@ -39,9 +39,8 @@ describe('merge queue', () => {
     WORKFLOWS.forEach(file => {
       expect(workflow(file)).not.toMatch(UNGUARDED);
     });
-    expect(read('.github/actions/e2e-suite/action.yml')).toMatch(
-      /"pull_request" \] && \[ "\$\{\{ github\.event_name \}\}" != "merge_group" \]/
-    );
+    // The E2E jobs only read the dev image and its layer cache, whatever the event.
+    expect(read('.github/actions/e2e-suite/action.yml')).not.toMatch(/cache-to|docker push/);
   });
 
   it('runs the smoke E2E subset, not the full suite or the production image boot', () => {

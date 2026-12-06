@@ -499,6 +499,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # `deps-<key>` names the image by its install inputs
+      # (scripts/dev-image-key.mjs), so ci.yml's E2E jobs can pull it for any
+      # commit with the same inputs instead of each building it
+      # (.github/actions/e2e-suite). `latest` is what developers pull
+      # (scripts/docker-dev.mjs), so a manual run on a branch does not move it.
+      - name: Resolve the dev image content key
+        id: key
+        run: echo "key=$(node scripts/dev-image-key.mjs)" >> "$GITHUB_OUTPUT"
+
       - name: Build (and push on non-PR) dev image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
@@ -510,7 +519,8 @@ jobs:
           push: ${{ (github.event_name != 'pull_request' && github.event_name != 'merge_group') }}
           tags: |
             ghcr.io/ideasquared/adopt-dont-shop/dev:${{ github.sha }}
-            ghcr.io/ideasquared/adopt-dont-shop/dev:latest
+            ghcr.io/ideasquared/adopt-dont-shop/dev:deps-${{ steps.key.outputs.key }}
+            ${{ (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main') && 'ghcr.io/ideasquared/adopt-dont-shop/dev:latest' || '' }}
           cache-from: type=gha,scope=dev-image
           cache-to: type=gha,mode=max,ignore-error=true,scope=dev-image
 

@@ -1,6 +1,6 @@
 name: 'E2E Suite (Playwright)'
 description: >-
-  Full body of ci.yml's test-e2e job (ADS-953): builds the shared dev image,
+  Full body of ci.yml's test-e2e job (ADS-953): pulls or builds the shared dev image,
   boots the isolated ads-e2e stack (docker-compose.e2e.yml, via
   scripts/e2e-isolated.mjs), runs the Playwright suite against it. The stack is
   left up: the runner is thrown away after the job, and tearing it down took up
@@ -35,13 +35,48 @@ runs:
 
     - uses: ./.github/actions/setup-workspace
 
+    - name: Pull the shared dev image
+      # The isolated stack (docker-compose.e2e.yml on top of the dev compose
+      # files) runs every app and service from ONE image, the same
+      # adopt-dont-shop-dev:latest the dev stack uses: a single workspace
+      # install baked once, with the checkout bind-mounted over /app. Because
+      # of that bind mount only the image's install matters, so an image built
+      # from another commit with the same install inputs is the same image
+      # here. docker.yml publishes it from main as `dev:deps-<key>`
+      # (scripts/dev-image-key.mjs); pulling it replaces a build, a `--load`
+      # export and a cache write in each of the five E2E jobs.
+      #
+      # A miss is not an error: the tag does not exist yet for a change to the
+      # lockfile, a manifest or Dockerfile.dev, and a fork's token may not be
+      # allowed to read the package. The steps below then build the image.
+      id: dev-image
+      shell: bash
+      env:
+        GHCR_USER: ${{ github.actor }}
+        GHCR_TOKEN: ${{ github.token }}
+      run: |
+        image="ghcr.io/ideasquared/adopt-dont-shop/dev:deps-$(node scripts/dev-image-key.mjs)"
+        echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin > /dev/null 2>&1 \
+          || echo "GHCR login failed; trying an anonymous pull"
+        started=$SECONDS
+        if docker pull --quiet "$image"; then
+          docker tag "$image" adopt-dont-shop-dev:latest
+          echo "pulled=true" >> "$GITHUB_OUTPUT"
+          echo "Pulled $image in $((SECONDS - started))s"
+        else
+          echo "pulled=false" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Dev image::$image is not published (or not readable); building it in this job"
+        fi
+        docker logout ghcr.io > /dev/null 2>&1 || true
+
     # ADS-792: expose ACTIONS_RUNTIME_TOKEN + cache-service URLs to plain
     # `run:` steps so the raw `docker buildx bake` call below can use
-    # cache-from/cache-to type=gha. JS actions (docker/build-push-action)
+    # cache-from type=gha. JS actions (docker/build-push-action)
     # receive these implicitly; shell steps do not.
     - uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
+      if: steps.dev-image.outputs.pulled != 'true'
 
-    # ADS-792: type=gha cache import/export requires a docker-container
+    # ADS-792: type=gha cache import requires a docker-container
     # builder — the daemon's integrated BuildKit does not support it.
     # Known tradeoff (this previously kept buildx out of this job): the
     # container builder stores layers twice at peak — BuildKit cache plus
@@ -56,6 +91,7 @@ runs:
     # COMPOSE_PARALLEL_LIMIT=4: 12 concurrent `pnpm install` runs against the
     # registry was the ECONNRESET source ADS-792 describes.
     - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      if: steps.dev-image.outputs.pulled != 'true'
       with:
         driver-opts: |
           image=moby/buildkit:v0.23.0
@@ -98,18 +134,16 @@ runs:
           || echo "::warning title=Playwright system packages::apt install failed (mirror unreachable?); continuing with the runner image's packages"
 
     - name: Build the shared dev image
-      # The isolated stack (docker-compose.e2e.yml on top of the dev compose
-      # files) runs every app and service from ONE image, the same
-      # adopt-dont-shop-dev:latest the dev stack uses: a single workspace
-      # install baked once, with the checkout bind-mounted over /app. That
-      # replaces the previous 14 per-service images (and their ~25 GB of disk
-      # and per-target cache scopes) with one build and one gha cache scope.
+      # Fallback for a pull miss above.
       #
       # `bake` interpolates the compose files, so the `${VAR:?}` guards need
       # values; they are placeholders here because nothing secret is baked into
       # the image. scripts/e2e-isolated.mjs generates the real, per-run secrets.
-      # Only main's runs write the layer cache (a PR or merge-queue run reads it), so
-      # they do not evict main's warm layers from the repo-wide 10 GB cache budget.
+      # The layer cache is read-only here: docker.yml's build-dev-image job
+      # builds the same Dockerfile.dev target and is the one writer of the
+      # `dev-image` scope. Five E2E jobs writing one scope at once cost up to
+      # five and a half minutes in a single job.
+      if: steps.dev-image.outputs.pulled != 'true'
       shell: bash
       env:
         NATS_AUTH_TOKEN: build-only
@@ -119,14 +153,15 @@ runs:
         GF_SECURITY_ADMIN_PASSWORD: build-only
       run: |
         set -euo pipefail
-        set_args=(--set "app-admin.cache-from=type=gha,scope=e2e-dev-image")
-        if [ "${{ github.event_name }}" != "pull_request" ] && [ "${{ github.event_name }}" != "merge_group" ]; then
-          set_args+=(--set "app-admin.cache-to=type=gha,mode=min,scope=e2e-dev-image,ignore-error=true")
-        fi
         # --load puts the image in the daemon store under the `image:` tag the
         # dev override sets, where `compose up --no-build` expects it.
-        docker buildx bake -f docker-compose.yml -f docker-compose.dev.yml --load "${set_args[@]}" app-admin
+        docker buildx bake -f docker-compose.yml -f docker-compose.dev.yml --load \
+          --set "app-admin.cache-from=type=gha,scope=dev-image" app-admin
         docker buildx prune -af > /dev/null
+
+    - name: Show the dev image and free disk
+      shell: bash
+      run: |
         docker image ls adopt-dont-shop-dev
         df -h /
 

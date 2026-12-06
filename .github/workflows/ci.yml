@@ -794,6 +794,10 @@ jobs:
       (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-e2e'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # packages: read lets the e2e-suite action pull the prebuilt dev image.
+    permissions:
+      contents: read
+      packages: read
     strategy:
       # Let every shard finish so one red shard still reports the others.
       fail-fast: false
@@ -897,6 +901,10 @@ jobs:
         (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'run-e2e')))
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # packages: read lets the e2e-suite action pull the prebuilt dev image.
+    permissions:
+      contents: read
+      packages: read
 
     # Same stack env as test-e2e (no TURBO_TOKEN — steps build/run via docker
     # compose directly, never `turbo run`; see test-e2e-shard's ADS-1014 note).
