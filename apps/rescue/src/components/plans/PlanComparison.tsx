@@ -1,11 +1,30 @@
 import React from 'react';
-import { PLAN_HIERARCHY, type RescuePlan } from '@adopt-dont-shop/lib.types';
+import {
+  PLAN_CATALOGUE,
+  type PlanCatalogueEntry,
+  type RescuePlan,
+} from '@adopt-dont-shop/lib.types';
+import { useFeatureGate } from '@adopt-dont-shop/lib.feature-flags';
 import { useIsPhone } from '@adopt-dont-shop/lib.components/theme';
-import { PLAN_COMPARISON_ROWS, PLAN_NAMES } from './plan-catalogue';
+import {
+  planComparisonRows,
+  PLAN_NAMES,
+  visiblePlans,
+  type PlanComparisonRow,
+} from './plan-catalogue';
 import * as styles from './PlanComparison.css';
 
 type PlanComparisonProps = {
   /** Highlights this plan's column as the rescue's current plan. */
+  currentPlan?: RescuePlan;
+  /** Lifecycle and prices of each plan. Defaults to PLAN_CATALOGUE; tests pass their own. */
+  catalogue?: ReadonlyArray<PlanCatalogueEntry>;
+};
+
+// What the table and the cards both draw: which plans, and the rows to fill in.
+type Shown = {
+  plans: RescuePlan[];
+  rows: ReadonlyArray<PlanComparisonRow>;
   currentPlan?: RescuePlan;
 };
 
@@ -13,14 +32,14 @@ const cellClass = (base: string, plan: RescuePlan, currentPlan?: RescuePlan): st
   plan === currentPlan ? `${base} ${styles.currentColumn}` : base;
 
 /** Side-by-side table of what each plan includes. */
-const PlanTable: React.FC<PlanComparisonProps> = ({ currentPlan }) => (
+const PlanTable: React.FC<Shown> = ({ plans, rows, currentPlan }) => (
   <table className={styles.table} aria-label="What each plan includes">
     <thead>
       <tr>
         <th scope="col" className={styles.rowHeading}>
           What you get
         </th>
-        {PLAN_HIERARCHY.map(plan => (
+        {plans.map(plan => (
           <th key={plan} scope="col" className={cellClass(styles.planHeading, plan, currentPlan)}>
             {PLAN_NAMES[plan]}
             {plan === currentPlan && <span className={styles.currentLabel}>Your plan</span>}
@@ -29,12 +48,12 @@ const PlanTable: React.FC<PlanComparisonProps> = ({ currentPlan }) => (
       </tr>
     </thead>
     <tbody>
-      {PLAN_COMPARISON_ROWS.map(row => (
+      {rows.map(row => (
         <tr key={row.label}>
           <th scope="row" className={styles.rowHeading}>
             {row.label}
           </th>
-          {PLAN_HIERARCHY.map(plan => (
+          {plans.map(plan => (
             <td key={plan} className={cellClass(styles.cell, plan, currentPlan)}>
               {row.values[plan]}
             </td>
@@ -46,9 +65,9 @@ const PlanTable: React.FC<PlanComparisonProps> = ({ currentPlan }) => (
 );
 
 /** One card per plan, listing what it includes, for screens too narrow for the table. */
-const PlanCards: React.FC<PlanComparisonProps> = ({ currentPlan }) => (
+const PlanCards: React.FC<Shown> = ({ plans, rows, currentPlan }) => (
   <ul className={styles.cardList} aria-label="What each plan includes">
-    {PLAN_HIERARCHY.map(plan => (
+    {plans.map(plan => (
       <li
         key={plan}
         className={
@@ -60,7 +79,7 @@ const PlanCards: React.FC<PlanComparisonProps> = ({ currentPlan }) => (
           {plan === currentPlan && <span className={styles.currentBadge}>Your plan</span>}
         </h3>
         <dl className={styles.planCardRows}>
-          {PLAN_COMPARISON_ROWS.map(row => (
+          {rows.map(row => (
             <div key={row.label} className={styles.planCardRow}>
               <dt className={styles.planCardLabel}>{row.label}</dt>
               <dd className={styles.planCardValue}>{row.values[plan]}</dd>
@@ -73,14 +92,23 @@ const PlanCards: React.FC<PlanComparisonProps> = ({ currentPlan }) => (
 );
 
 /** What each plan includes: a table on wide screens, one card per plan on a phone. */
-const PlanComparison: React.FC<PlanComparisonProps> = ({ currentPlan }) => {
+const PlanComparison: React.FC<PlanComparisonProps> = ({
+  currentPlan,
+  catalogue = PLAN_CATALOGUE,
+}) => {
   const isPhone = useIsPhone();
+  const { value: showDrafts } = useFeatureGate('rescue_plans_draft_preview');
+  const shown: Shown = {
+    plans: visiblePlans(catalogue, showDrafts),
+    rows: planComparisonRows(catalogue),
+    currentPlan,
+  };
   if (isPhone) {
-    return <PlanCards currentPlan={currentPlan} />;
+    return <PlanCards {...shown} />;
   }
   return (
     <div className={styles.scroller}>
-      <PlanTable currentPlan={currentPlan} />
+      <PlanTable {...shown} />
     </div>
   );
 };
