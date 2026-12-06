@@ -1,11 +1,19 @@
 import React from 'react';
-import { ErrorState, PageHeader, Spinner } from '@adopt-dont-shop/lib.components';
+import { useSearchParams } from 'react-router';
+import { Alert, ErrorState, PageHeader, Spinner } from '@adopt-dont-shop/lib.components';
+import { useHasPermission } from '@adopt-dont-shop/lib.auth';
+import { useFeatureGate } from '@adopt-dont-shop/lib.feature-flags';
+import { RESCUE_BILLING_MANAGE, RESCUE_BILLING_VIEW } from '@adopt-dont-shop/lib.permissions';
 import { PLAN_LIMITS, type RescuePlan } from '@adopt-dont-shop/lib.types';
 import { formatDate } from '@adopt-dont-shop/lib.utils';
 import PageSection from '../components/shared/PageSection';
 import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import PlanComparison from '../components/plans/PlanComparison';
+import GracePeriodBanner from '../components/plans/GracePeriodBanner';
+import UpgradePanel from '../components/plans/UpgradePanel';
+import { AdminOnlyNotice } from '../components/staff';
 import { nextPlanUp, PLAN_NAMES } from '../components/plans/plan-catalogue';
+import { useBillingStatus } from '../hooks/useBilling';
 import { getSupportEmail, supportMailtoHref } from '../utils/support-contact';
 import { useRescuePlan } from '../hooks/useRescuePlan';
 import * as styles from './PlanPage.css';
@@ -62,8 +70,34 @@ const PlanChange: React.FC<{ plan: RescuePlan }> = ({ plan }) => {
 
 const PAGE_TITLE = 'Plan';
 
+// How the person's last checkout went, from the address the payment page sent them back to.
+const CheckoutResult: React.FC<{ result: string | null }> = ({ result }) => {
+  if (result === 'success') {
+    return (
+      <Alert variant="success">
+        Checkout started. Your plan changes once the payment is confirmed, which can take a minute.
+        Refresh this page to check.
+      </Alert>
+    );
+  }
+  if (result === 'cancelled') {
+    return <Alert variant="info">Checkout cancelled. Nothing was charged.</Alert>;
+  }
+  return null;
+};
+
 const PlanPage: React.FC = () => {
   const { state, isLoading, refetch } = useRescuePlan();
+  // The upgrade flow is double-gated: this Statsig gate and BILLING_ENABLED on the backend. Off,
+  // the page is what it was before billing: nothing below asks for or shows anything new.
+  const { value: billingOn } = useFeatureGate('rescue_billing_enabled');
+  const { allowed: canManageBilling } = useHasPermission(RESCUE_BILLING_MANAGE);
+  const { allowed: canViewBilling } = useHasPermission(RESCUE_BILLING_VIEW);
+  const [searchParams] = useSearchParams();
+  const billing = useBillingStatus(state?.rescueId, billingOn && canViewBilling);
+  const planEndsAt = billing.data?.planEndsAt ?? null;
+  const inGracePeriod =
+    billing.data?.status === 'past_due' && planEndsAt !== null && new Date(planEndsAt) > new Date();
 
   if (isLoading) {
     return (
@@ -97,6 +131,9 @@ const PlanPage: React.FC = () => {
         description="Your rescue's plan, how much of it you are using, and what the other plans include."
       />
 
+      {billingOn && <CheckoutResult result={searchParams.get('checkout')} />}
+      {billingOn && inGracePeriod && planEndsAt && <GracePeriodBanner planEndsAt={planEndsAt} />}
+
       <PageSection title="Your plan" description="What your rescue is using right now.">
         <div className={styles.planSummary}>
           <span className={styles.planName}>{PLAN_NAMES[state.plan]}</span>
@@ -116,6 +153,12 @@ const PlanPage: React.FC = () => {
 
       <PageSection title="Compare plans" description="What each plan includes.">
         <PlanComparison currentPlan={state.plan} />
+        {billingOn &&
+          (canManageBilling ? (
+            <UpgradePanel rescueId={state.rescueId} currentPlan={state.plan} />
+          ) : (
+            <AdminOnlyNotice action="change your plan" />
+          ))}
         <PlanChange plan={state.plan} />
       </PageSection>
     </div>
