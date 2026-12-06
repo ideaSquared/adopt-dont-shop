@@ -33,6 +33,7 @@ export const devPanel = recipe({
     position: 'fixed',
     top: 0,
     width: '420px',
+    maxWidth: '100%',
     height: ['100vh', '100dvh'],
     background: 'linear-gradient(to bottom, #ffffff 0%, #f8fafc 100%)',
     borderLeft: '1px solid #e2e8f0',
