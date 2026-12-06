@@ -228,7 +228,7 @@ interface FosterPlacementAttributes {
 - Permissions: `permissionsService` (`lib.permissions`)
 - Foster: `/api/v1/foster/placements` (new)
 
-_Out of scope:_ Calendar/payment/social/vet third-party integrations.
+_Out of scope:_ Calendar/social/vet third-party integrations. Payments are not live: plan upgrades are a placeholder behind the `rescue_billing_enabled` gate, with no real charges (see [ADR 0019](../adr/0019-placeholder-billing-in-service-rescue.md)).
 
 ## Success Metrics
 
@@ -277,7 +277,7 @@ _Out of scope:_ Calendar/payment/social/vet third-party integrations.
 
 - External calendar integration (Google/iCal)
 - Webhook delivery for third-party integrations
-- Per-rescue financial reporting (if monetization lands)
+- Per-rescue financial reporting (once billing goes live; see [ADR 0019](../adr/0019-placeholder-billing-in-service-rescue.md))
 - Application status model extension (add `CONDITIONAL` final outcome)
 
 ### Deferred / De-scoped

@@ -98,6 +98,7 @@ Documentation for the adopt-don't-shop monorepo, organised by audience: **Start 
 - [Host reboot](./runbooks/host-reboot.md) — the prod host rebooted; verify the stack came back
 - [TLS cert renewal](./runbooks/tls-cert-renewal.md) — the public TLS cert is expiring/expired
 - [Secret rotation (emergency)](./runbooks/secret-rotation-emergency.md) — a signing key/secret leaked and must be rotated now
+- [Billing webhook secret rotation](./runbooks/billing-webhook-secret-rotation.md) — rotate the billing webhook secret once billing is on
 - [Observability stack down](./runbooks/observability-stack-down.md) — Prometheus/Grafana/Loki/Tempo down; alerts may be silent
 - [Enable observability stack](./runbooks/observability-enable.md) — turn on the metrics/logs/traces/alerting + GlitchTip stack
 - [Ops CLI admin guide](./runbooks/ops-cli.md) — onboard/offboard developers, OAuth app, alerting, unlock alerts, access log
@@ -158,6 +159,7 @@ Documentation for the adopt-don't-shop monorepo, organised by audience: **Start 
 - [ADR 0016 — developer ops CLI](./adr/0016-developer-ops-cli.md) — _Accepted — implemented_
 - [ADR 0017 — ops contract over HTTPS](./adr/0017-ops-contract-over-https.md) — _Accepted_
 - [ADR 0018 — independent image deploys](./adr/0018-independent-image-deploys.md) — _Accepted — implemented_
+- [ADR 0019 — placeholder billing in service.rescue](./adr/0019-placeholder-billing-in-service-rescue.md) — _Accepted_
 
 ### Standards & templates
 
