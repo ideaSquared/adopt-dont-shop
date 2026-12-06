@@ -13,6 +13,10 @@ import { validatePostcode, validatePhoneNumber } from '@adopt-dont-shop/lib.util
 import type { RescueProfile, RescueAddress } from '../../types/rescue';
 import * as styles from './RescueProfileForm.css';
 
+// The pinned bar measures about 4.8rem (77px) tall; the Toaster adds its own gap above this.
+const TOASTER_OFFSET_VAR = '--toaster-bottom-offset';
+const PINNED_BAR_CLEARANCE = '5rem';
+
 interface RescueProfileFormProps {
   rescue: RescueProfile | null;
   onSave: (profile: Partial<RescueProfile>) => Promise<void>;
@@ -123,6 +127,21 @@ const RescueProfileForm: React.FC<RescueProfileFormProps> = ({
       setHasChanges(false);
     }
   }, [rescue]);
+
+  // On phones the Save bar is pinned over the bottom of the screen while there are unsaved edits.
+  // Lift toasts above it for as long as it shows, so a failed save's message is not hidden behind
+  // the very button the person needs to press again. Set through the CSSOM (not a style attribute)
+  // because the production CSP forbids inline styles; the Toaster ignores it at md and above.
+  useEffect(() => {
+    if (!hasChanges) {
+      return undefined;
+    }
+    const root = document.documentElement.style;
+    root.setProperty(TOASTER_OFFSET_VAR, PINNED_BAR_CLEARANCE);
+    return () => {
+      root.removeProperty(TOASTER_OFFSET_VAR);
+    };
+  }, [hasChanges]);
 
   const handleField = (
     field: 'name' | 'email' | 'phone' | 'website' | 'donationUrl' | 'description',
