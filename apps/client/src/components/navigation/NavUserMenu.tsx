@@ -1,8 +1,9 @@
 import React from 'react';
 import { BookOpen, CircleHelp, FileText, Info, LogOut, Mail, Settings, User } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import { Avatar, DropdownMenu, toast, useIsPhone } from '@adopt-dont-shop/lib.components';
+import { Avatar, DropdownMenu, toast, useMediaQuery } from '@adopt-dont-shop/lib.components';
 import { useAuth } from '@adopt-dont-shop/lib.auth';
+import { phoneLayout } from './phone-layout';
 import * as styles from './NavUserMenu.css';
 
 export type NavUserMenuProps = {
@@ -14,7 +15,7 @@ export type NavUserMenuProps = {
 export const NavUserMenu: React.FC<NavUserMenuProps> = ({ className, label }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const isPhone = useIsPhone();
+  const isPhone = useMediaQuery(phoneLayout);
 
   if (!user) {
     return null;

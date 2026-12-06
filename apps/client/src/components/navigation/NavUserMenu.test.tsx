@@ -110,6 +110,19 @@ describe('NavUserMenu', () => {
       expect(mockNavigate).toHaveBeenCalledWith(route);
     });
 
+    it('offers the same extra links on a phone held sideways', async () => {
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes('(max-height: 500px) and (orientation: landscape)'),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+      const user = userEvent.setup();
+      renderWithProviders(<NavUserMenu />);
+      await user.click(screen.getByRole('button', { name: /user menu/i }));
+      expect(await screen.findByRole('menuitem', { name: 'Blog' })).toBeInTheDocument();
+    });
+
     it('keeps the menu short on larger screens', async () => {
       setPhone(false);
       const user = userEvent.setup();
