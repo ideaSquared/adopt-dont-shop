@@ -27,6 +27,12 @@ function makeClient(rowCounts: number[]): {
 }
 
 describe('eraseRescue', () => {
+  it('leaves billing records alone: they are keyed by rescue and hold no personal data', async () => {
+    const { client, calls } = makeClient([1, 1, 1, 1, 1]);
+    await eraseRescue(client, PAYLOAD);
+    expect(calls.some(c => c.text.includes('billing_'))).toBe(false);
+  });
+
   it('targets only columns that exist on the rescue schema (no invited_user_id)', async () => {
     const { client, calls } = makeClient([1, 1, 1, 1, 1]);
     await eraseRescue(client, PAYLOAD);
