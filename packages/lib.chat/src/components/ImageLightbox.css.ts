@@ -45,8 +45,9 @@ export const lightboxImage = style({
 
 export const lightboxControls = style({
   position: 'absolute',
-  top: '20px',
-  right: '20px',
+  // Keep the controls clear of the notch, status bar and rounded corners in a full-screen app.
+  top: 'max(20px, env(safe-area-inset-top, 0px))',
+  right: 'max(20px, env(safe-area-inset-right, 0px))',
   display: 'flex',
   gap: '10px',
 });
@@ -113,9 +114,9 @@ export const navigationButton = style({
 });
 
 export const navigationButtonPrev = style({
-  left: '20px',
+  left: 'max(20px, env(safe-area-inset-left, 0px))',
 });
 
 export const navigationButtonNext = style({
-  right: '20px',
+  right: 'max(20px, env(safe-area-inset-right, 0px))',
 });
