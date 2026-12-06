@@ -16,8 +16,21 @@ import {
 
 const RESCUE_ID = 'rsc-1';
 
+// Can edit the rescue's settings (and so its application questions): a rescue admin.
 const STAFF: Principal = {
   userId: 'usr-staff' as UserId,
+  roles: ['rescue_staff'],
+  permissions: [
+    'applications.read' as Permission,
+    'applications.update' as Permission,
+    'rescues.update' as Permission,
+  ],
+  rescueId: RESCUE_ID as RescueId,
+};
+
+// Processes applications but cannot edit the rescue's settings: any non-admin staff member.
+const APPLICATION_PROCESSOR: Principal = {
+  userId: 'usr-processor' as UserId,
   roles: ['rescue_staff'],
   permissions: ['applications.read' as Permission, 'applications.update' as Permission],
   rescueId: RESCUE_ID as RescueId,
@@ -162,9 +175,9 @@ describe('createApplicationQuestion', () => {
     expect(params).toContain('e2e_key');
   });
 
-  it('requires applications.update (read-only staff is denied)', async () => {
+  it('requires rescues.update (read-only staff is denied)', async () => {
     await expect(createApplicationQuestion(mocks.deps, READ_ONLY_STAFF, validReq)).rejects.toThrow(
-      /applications.update/
+      /rescues.update/
     );
     expect(mocks.poolMock.query).not.toHaveBeenCalled();
   });
@@ -247,13 +260,13 @@ describe('deleteApplicationQuestion', () => {
     ).rejects.toThrow(/not found/);
   });
 
-  it('denies a caller without applications.update for the owning rescue', async () => {
+  it('denies a caller without rescues.update for the owning rescue', async () => {
     mocks.poolMock.query.mockResolvedValueOnce({
       rows: [{ rescue_id: RESCUE_ID, scope: 'rescue_specific' }],
     });
     await expect(
       deleteApplicationQuestion(mocks.deps, READ_ONLY_STAFF, { questionId: 'q-1' })
-    ).rejects.toThrow(/applications.update/);
+    ).rejects.toThrow(/rescues.update/);
   });
 });
 
@@ -327,12 +340,12 @@ describe('updateApplicationQuestion', () => {
     expect(mocks.poolMock.connect).not.toHaveBeenCalled();
   });
 
-  it('denies a caller without applications.update for the owning rescue', async () => {
+  it('denies a caller without rescues.update for the owning rescue', async () => {
     mocks.poolMock.query.mockResolvedValueOnce({
       rows: [{ rescue_id: RESCUE_ID, scope: 'rescue_specific' }],
     });
     await expect(updateApplicationQuestion(mocks.deps, READ_ONLY_STAFF, baseReq)).rejects.toThrow(
-      /applications.update/
+      /rescues.update/
     );
     expect(mocks.poolMock.connect).not.toHaveBeenCalled();
   });
@@ -472,13 +485,70 @@ describe('reorderApplicationQuestions', () => {
     expect(mocks.poolMock.connect).not.toHaveBeenCalled();
   });
 
-  it('denies a caller without applications.update for the rescue', async () => {
+  it('denies a caller without rescues.update for the rescue', async () => {
     await expect(
       reorderApplicationQuestions(mocks.deps, READ_ONLY_STAFF, {
         rescueId: RESCUE_ID,
         questionIds: ['q-1'],
       })
-    ).rejects.toThrow(/applications.update/);
+    ).rejects.toThrow(/rescues.update/);
     expect(mocks.poolMock.query).not.toHaveBeenCalled();
+  });
+});
+
+describe('application question writes need rescue settings access, not just application access', () => {
+  let mocks: ReturnType<typeof makeMocks>;
+  beforeEach(() => {
+    mocks = makeMocks();
+  });
+
+  const ownedQuestion = () =>
+    mocks.poolMock.query.mockResolvedValueOnce({
+      rows: [{ rescue_id: RESCUE_ID, scope: 'rescue_specific' }],
+    });
+
+  it('refuses a staff member who can only process applications: create', async () => {
+    await expect(
+      createApplicationQuestion(mocks.deps, APPLICATION_PROCESSOR, {
+        rescueId: RESCUE_ID,
+        questionKey: 'k',
+        questionText: 'Q?',
+        questionType: 'text',
+        category: 'personal_information',
+      } as never)
+    ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+  });
+
+  it('refuses a staff member who can only process applications: update', async () => {
+    ownedQuestion();
+    await expect(
+      updateApplicationQuestion(mocks.deps, APPLICATION_PROCESSOR, {
+        questionId: 'q-1',
+        questionText: 'New?',
+      } as never)
+    ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+  });
+
+  it('refuses a staff member who can only process applications: delete', async () => {
+    ownedQuestion();
+    await expect(
+      deleteApplicationQuestion(mocks.deps, APPLICATION_PROCESSOR, { questionId: 'q-1' })
+    ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+  });
+
+  it('refuses a staff member who can only process applications: reorder', async () => {
+    await expect(
+      reorderApplicationQuestions(mocks.deps, APPLICATION_PROCESSOR, {
+        rescueId: RESCUE_ID,
+        questionIds: ['q-1'],
+      })
+    ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+  });
+
+  it('still lets that staff member read the questions', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [] });
+    await expect(
+      listApplicationQuestions(mocks.deps, APPLICATION_PROCESSOR, { rescueId: RESCUE_ID } as never)
+    ).resolves.toBeDefined();
   });
 });
