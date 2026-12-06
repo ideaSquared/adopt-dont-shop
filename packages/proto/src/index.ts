@@ -344,6 +344,8 @@ export type {
   UpdateStaffMemberResponse,
   RemoveStaffMemberRequest,
   RemoveStaffMemberResponse,
+  SetStaffAdminRequest,
+  SetStaffAdminResponse,
   FosterPlacement,
   CreateFosterPlacementRequest,
   CreateFosterPlacementResponse,

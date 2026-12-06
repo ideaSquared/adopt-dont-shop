@@ -24843,6 +24843,52 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.rescue.v1.SetStaffAdminRequest': {
+      fullName: 'adopt_dont_shop.rescue.v1.SetStaffAdminRequest',
+      fields: [
+        {
+          name: 'rescue_id',
+          jsonName: 'rescueId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'user_id',
+          jsonName: 'userId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'is_admin',
+          jsonName: 'isAdmin',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+      ],
+    },
+    'adopt_dont_shop.rescue.v1.SetStaffAdminResponse': {
+      fullName: 'adopt_dont_shop.rescue.v1.SetStaffAdminResponse',
+      fields: [
+        {
+          name: 'staff_member',
+          jsonName: 'staffMember',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.rescue.v1.StaffMember',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+      ],
+    },
     'adopt_dont_shop.rescue.v1.StaffMember': {
       fullName: 'adopt_dont_shop.rescue.v1.StaffMember',
       fields: [
@@ -28218,6 +28264,13 @@ export const PROTO_SCHEMA: ProtoSchema = {
           outputType: 'adopt_dont_shop.rescue.v1.RemoveStaffMemberResponse',
           comment:
             "Soft-delete a staff member's rescue membership. Caller MUST have\n`staff.delete` scoped to the rescue. NOT_FOUND when the membership\ndoesn't exist or was already removed. Publishes\n`rescue.staffMemberRemoved` on NATS after commit.",
+        },
+        {
+          name: 'SetStaffAdmin',
+          inputType: 'adopt_dont_shop.rescue.v1.SetStaffAdminRequest',
+          outputType: 'adopt_dont_shop.rescue.v1.SetStaffAdminResponse',
+          comment:
+            "Makes a staff member a rescue admin, or clears the flag (#2451). Caller MUST have\n`staff.admin.manage` scoped to the rescue, or be a platform admin. The last admin of a\nrescue cannot be demoted (FAILED_PRECONDITION). NOT_FOUND when the membership doesn't exist.",
         },
         {
           name: 'CreateFosterPlacement',

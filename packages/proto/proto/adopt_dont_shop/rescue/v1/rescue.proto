@@ -109,6 +109,12 @@ service RescueService {
   rpc RemoveStaffMember(RemoveStaffMemberRequest)
       returns (RemoveStaffMemberResponse);
 
+  // Makes a staff member a rescue admin, or clears the flag (#2451). Caller MUST have
+  // `staff.admin.manage` scoped to the rescue, or be a platform admin. The last admin of a
+  // rescue cannot be demoted (FAILED_PRECONDITION). NOT_FOUND when the membership doesn't exist.
+  rpc SetStaffAdmin(SetStaffAdminRequest)
+      returns (SetStaffAdminResponse);
+
   // --- Foster placements ----------------------------------------------
 
   // Create a foster placement. Caller MUST have `foster.create` scoped
@@ -672,6 +678,16 @@ message RemoveStaffMemberRequest {
 
 message RemoveStaffMemberResponse {
   bool removed = 1;
+}
+
+message SetStaffAdminRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string user_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  bool is_admin = 3;
+}
+
+message SetStaffAdminResponse {
+  StaffMember staff_member = 1;
 }
 
 // --- FosterPlacement --------------------------------------------------

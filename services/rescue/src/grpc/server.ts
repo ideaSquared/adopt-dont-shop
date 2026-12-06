@@ -49,6 +49,7 @@ import {
   listStaffMembers,
   makeCreateFosterPlacement,
   removeStaffMember,
+  setStaffAdmin,
   updateStaffMember,
 } from './staff-foster-handlers.js';
 import { getDonationClickCounts, recordDonationClick } from './donation-click-handlers.js';
@@ -110,6 +111,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     createStaffMember: adapt(createStaffMember, { deps, logger }),
     updateStaffMember: adapt(updateStaffMember, { deps, logger }),
     removeStaffMember: adapt(removeStaffMember, { deps, logger }),
+    setStaffAdmin: adapt(setStaffAdmin, { deps, logger }),
     createFosterPlacement: adapt(makeCreateFosterPlacement(petsClient), { deps, logger }),
     listFosterPlacements: adapt(listFosterPlacements, { deps, logger }),
     countFosterPlacements: adapt(countFosterPlacements, { deps, logger }),
