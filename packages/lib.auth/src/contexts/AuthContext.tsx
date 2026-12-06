@@ -3,6 +3,7 @@ import { apiService } from '@adopt-dont-shop/lib.api';
 import { toast } from '@adopt-dont-shop/lib.components';
 import { authService } from '../services/auth-service';
 import { LoginRequest, RegisterRequest, User, STORAGE_KEYS } from '../types';
+import { readDemoLogin, withoutDemoLogin, type DemoLogin } from '../utils/demo-login';
 
 const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please log in again.';
 
@@ -86,6 +87,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     sessionUserRef.current = user;
   }, [user]);
 
+  // A demo sign-in from the staging simulator (utils/demo-login.ts). Read during the first render,
+  // before a child route's redirect can drop the fragment, and used once.
+  const demoLoginRef = useRef<DemoLogin | null | undefined>(undefined);
+  if (demoLoginRef.current === undefined) {
+    demoLoginRef.current = readDemoLogin(window.location);
+  }
+
   // Fire a single post-authentication signal so consuming apps can run
   // session-scoped setup (e.g. initialize notifications) for both fresh
   // logins and rehydrated sessions through one hook.
@@ -100,6 +108,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
   // Initialize auth state from localStorage
   useEffect(() => {
     const initializeAuth = async () => {
+      const demoLogin = demoLoginRef.current;
+      if (demoLogin) {
+        demoLoginRef.current = null;
+        window.history.replaceState(window.history.state, '', withoutDemoLogin(window.location));
+        // Replaces any session this browser has; the rehydration below then picks the new one up.
+        await authService.login(demoLogin).catch((error: unknown) => {
+          toast.error(
+            `Could not sign in as ${demoLogin.email}: ${error instanceof Error ? error.message : 'unknown error'}`
+          );
+        });
+      }
+
       try {
         // In development mode, check for dev user first
         if (import.meta.env?.DEV) {

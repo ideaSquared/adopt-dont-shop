@@ -1,4 +1,4 @@
-import type { AppName } from './logins';
+import type { AppName, Login } from './logins';
 
 // `rescueOwner` -> `Rescue owner`, `create-kit` -> `Create kit`.
 export const humanise = (name: string): string => {
@@ -35,5 +35,14 @@ export const isHostedSimulator = (location: Pick<Location, 'hostname'>): boolean
   location.hostname === HOSTED_SIMULATOR;
 
 export const stagingLoginUrl = (app: AppName): string => `${STAGING_APP_ORIGIN[app]}/login`;
+
+// The app's sign-in page with the login after the #, which the staging apps sign in with and then
+// remove from the address (packages/lib.auth/src/utils/demo-login.ts, which names the same fields).
+// The fragment is never sent to a server.
+export const stagingSignInUrl = (app: AppName, login: Pick<Login, 'email' | 'password'>): string =>
+  `${stagingLoginUrl(app)}#${new URLSearchParams({
+    'demo-email': login.email,
+    'demo-password': login.password,
+  }).toString()}`;
 
 export const STAGING_INBOX_URL = 'https://staging-mail.adoptdontshop.app';
