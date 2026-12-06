@@ -243,8 +243,11 @@ blocks merge for services (72–91%) and most libs (77–99%), real lint/type-ch
 contract gates behind a clean `ci-required` aggregator with no soft-fails.
 Gaps: E2E doesn't gate PRs, coverage ungated for `authz`/`events`/non-lib
 packages and disabled for two libs, app floors (35–65%) below the stated goal,
-contract breadth narrow (3 of ~20 service edges). No payments subsystem exists,
-so that's not a gap.
+contract breadth narrow (3 of ~20 service edges). No live payments subsystem
+exists (a placeholder billing path is off by default and makes no real charges,
+see [ADR 0019](./adr/0019-placeholder-billing-in-service-rescue.md)), so that is
+not a gap yet; it becomes one before billing goes live (real keys, VAT, refunds,
+chargebacks).
 
 ### Observability & reliability
 
