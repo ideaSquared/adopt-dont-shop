@@ -16,6 +16,11 @@ import {
   type UploadResult,
 } from './base-provider.js';
 import { type S3StorageConfig, type StorageLogger, resolveLogger } from './config.js';
+import {
+  isImageContentType,
+  PROCESSED_IMAGE_CONTENT_TYPE,
+  processImage,
+} from './image-processing.js';
 
 type ValidatedS3Config = {
   bucket: string;
@@ -100,12 +105,19 @@ export class S3StorageProvider implements StorageProvider {
     const contentDisposition = isInlineSafeContentType(contentType) ? undefined : 'attachment';
 
     try {
+      // Same processing as the local provider: images are re-encoded (dropping
+      // EXIF/GPS) and capped in size; an undecodable image throws here, before
+      // anything is sent to S3. The stored bytes are then JPEG, so the object
+      // is labelled as such.
+      const isImage = isImageContentType(contentType);
+      const body = isImage ? await processImage(file) : file;
+
       await this.client.send(
         new PutObjectCommand({
           Bucket: bucket,
           Key: key,
-          Body: file,
-          ContentType: contentType,
+          Body: body,
+          ContentType: isImage ? PROCESSED_IMAGE_CONTENT_TYPE : contentType,
           // Defence-in-depth: enforce SSE-S3 even if the bucket default is misconfigured.
           ServerSideEncryption: 'AES256',
           ...(contentDisposition ? { ContentDisposition: contentDisposition } : {}),
@@ -116,9 +128,9 @@ export class S3StorageProvider implements StorageProvider {
 
       // Do not log `url` — for private categories the URL is a credential-equivalent
       // identifier. Key + size are enough for ops correlation.
-      this.logger.info('file uploaded to S3', { key, size: file.length, category });
+      this.logger.info('file uploaded to S3', { key, size: body.length, category });
 
-      return { url, filename, size: file.length };
+      return { url, filename, size: body.length };
     } catch (error) {
       this.logger.error('failed to upload file to S3', { key, category }, error);
       throw error;

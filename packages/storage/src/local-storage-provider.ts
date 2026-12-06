@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import fs from 'fs-extra';
-import sharp from 'sharp';
 import {
   assertSafePathSegment,
   type FileInfo,
@@ -10,12 +9,7 @@ import {
   type UploadResult,
 } from './base-provider.js';
 import { type LocalStorageConfig, type StorageLogger, resolveLogger } from './config.js';
-
-// Cap decoded pixels so a small-on-disk image declaring extreme header
-// dimensions (e.g. 100000x100000) can't make sharp allocate
-// width*height*channels bytes and OOM the process. Hard-coded here to keep the
-// package free of monolith config coupling.
-const MAX_IMAGE_PIXELS = 100_000_000;
+import { isImageContentType, processImage } from './image-processing.js';
 
 export class LocalStorageProvider implements StorageProvider {
   private readonly uploadDir: string;
@@ -51,8 +45,8 @@ export class LocalStorageProvider implements StorageProvider {
 
       // Process images only — non-image content (e.g. application/pdf) passes
       // through untouched.
-      if (contentType.startsWith('image/')) {
-        processedBuffer = await this.processImage(file);
+      if (isImageContentType(contentType)) {
+        processedBuffer = await processImage(file);
       }
 
       await fs.writeFile(fullPath, processedBuffer);
@@ -74,31 +68,6 @@ export class LocalStorageProvider implements StorageProvider {
       this.logger.error('failed to upload file to local storage', { category }, error);
       throw error;
     }
-  }
-
-  // Fails closed: an image sharp cannot process is rejected, never stored as-is.
-  private async processImage(buffer: Buffer): Promise<Buffer> {
-    // rotate() with no arguments auto-orients from EXIF, so portrait phone photos
-    // stay upright once the orientation tag is stripped on output.
-    const image = sharp(buffer, { limitInputPixels: MAX_IMAGE_PIXELS }).rotate();
-    const metadata = await image.metadata();
-
-    // Resize if too large (max 1920x1080)
-    // metadata().width ignores EXIF orientation; autoOrient holds the oriented size.
-    if (metadata.autoOrient.width > 1920) {
-      return await image
-        .resize(1920, 1080, {
-          fit: 'inside',
-          withoutEnlargement: true,
-        })
-        .jpeg({ quality: 85 })
-        .toBuffer();
-    }
-
-    // Always re-encode (JPEG stays JPEG): metadata() only parses the header, so
-    // returning the original bytes would keep EXIF/GPS data and accept corrupt
-    // pixel data. sharp drops metadata on output by default.
-    return await image.jpeg({ quality: 90 }).toBuffer();
   }
 
   async deleteFile(filename: string, category: string = 'documents'): Promise<void> {
