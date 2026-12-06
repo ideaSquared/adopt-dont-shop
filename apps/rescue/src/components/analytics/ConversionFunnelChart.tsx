@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { EmptyState, Skeleton } from '@adopt-dont-shop/lib.components';
 import { vars } from '@adopt-dont-shop/lib.components/theme';
 import * as styles from './ConversionFunnelChart.css';
@@ -33,6 +33,53 @@ const getConversionRateColor = (rate: number): string => {
     return vars.colors.warning;
   }
   return vars.colors.danger;
+};
+
+type StageBarProps = {
+  count: number;
+  fillStyle: React.CSSProperties;
+};
+
+// The count sits inside the bar, but a very small conversion rate leaves a bar narrower than the
+// count, which would spill out of it as pale text on the pale track. In that case it goes to the
+// right of the bar instead.
+const StageBar: React.FC<StageBarProps> = ({ count, fillStyle }) => {
+  const fillRef = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLDivElement>(null);
+  const [outside, setOutside] = useState(false);
+
+  useLayoutEffect(() => {
+    const fill = fillRef.current;
+    const label = labelRef.current;
+    if (!fill || !label) {
+      return undefined;
+    }
+    const measure = () => {
+      const computed = getComputedStyle(fill);
+      const padding = parseFloat(computed.paddingLeft) + parseFloat(computed.paddingRight) || 0;
+      setOutside(fill.offsetWidth - padding < label.offsetWidth);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(fill);
+    return () => observer.disconnect();
+  }, [count, fillStyle.width]);
+
+  return (
+    <div className={styles.barFill} style={fillStyle} ref={fillRef} data-testid="funnel-bar-fill">
+      <div
+        className={styles.barLabel}
+        ref={labelRef}
+        data-testid="funnel-bar-label"
+        data-placement={outside ? 'outside' : 'inside'}
+      >
+        {count}
+      </div>
+    </div>
+  );
 };
 
 const ConversionFunnelChart: React.FC<ConversionFunnelChartProps> = ({ data, loading = false }) => {
@@ -94,18 +141,16 @@ const ConversionFunnelChart: React.FC<ConversionFunnelChartProps> = ({ data, loa
             </div>
 
             <div className={styles.barContainer}>
-              <div
-                className={styles.barFill}
-                style={{
+              <StageBar
+                count={stage.applicationsCount}
+                fillStyle={{
                   width: `${stage.conversionRate}%`,
                   background: `linear-gradient(135deg, ${colorStart}, ${colorEnd})`,
                   borderRadius,
                   boxShadow: isActive ? vars.shadows.lg : vars.shadows.none,
                   transform: isActive ? 'scaleY(1.05)' : 'scaleY(1)',
                 }}
-              >
-                <div className={styles.barLabel}>{stage.applicationsCount}</div>
-              </div>
+              />
             </div>
 
             {index > 0 && dropOff > 0 && (

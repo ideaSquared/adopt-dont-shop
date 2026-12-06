@@ -107,6 +107,18 @@ export const barLabel = style({
   fontWeight: vars.typography.weight.semibold,
   whiteSpace: 'nowrap',
   textShadow: `0 1px 2px ${vars.background.overlay}`,
+  selectors: {
+    // A bar narrower than its count: the count sits just past the bar's end, in the normal text colour.
+    '&[data-placement="outside"]': {
+      position: 'absolute',
+      left: '100%',
+      top: '50%',
+      transform: 'translateY(-50%)',
+      marginLeft: vars.spacing['2'],
+      color: vars.text.primary,
+      textShadow: 'none',
+    },
+  },
 });
 
 export const dropOffIndicator = style({
