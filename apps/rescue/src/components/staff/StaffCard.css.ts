@@ -9,16 +9,12 @@ export const cardContainer = style({
   background: vars.background.surface,
   border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
   borderRadius: vars.border.radius.lg,
-  '@media': {
-    [media.down('sm')]: {
-      // Let the actions drop to their own row instead of squeezing the text into a sliver.
-      flexWrap: 'wrap',
-    },
-  },
+  // Let the actions drop to their own row instead of squeezing the text into a sliver.
+  flexWrap: 'wrap',
 });
 
 export const staffInfo = style({
-  flex: 1,
+  flex: '1 1 14rem',
   minWidth: 0,
 });
 
