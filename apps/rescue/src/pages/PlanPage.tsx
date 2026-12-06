@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
-import { Alert, Button, ErrorState, PageHeader, Spinner } from '@adopt-dont-shop/lib.components';
+import React from 'react';
+import { ErrorState, PageHeader, Spinner } from '@adopt-dont-shop/lib.components';
 import { PLAN_LIMITS, type RescuePlan } from '@adopt-dont-shop/lib.types';
 import { formatDate } from '@adopt-dont-shop/lib.utils';
 import PageSection from '../components/shared/PageSection';
 import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import PlanComparison from '../components/plans/PlanComparison';
 import { nextPlanUp, PLAN_NAMES } from '../components/plans/plan-catalogue';
+import { getSupportEmail, supportMailtoHref } from '../utils/support-contact';
 import { useRescuePlan } from '../hooks/useRescuePlan';
 import * as styles from './PlanPage.css';
 
@@ -35,24 +36,26 @@ const UsageRow: React.FC<UsageRowProps> = ({ label, used, limit }) => (
   </li>
 );
 
-const UpgradeAction: React.FC<{ plan: RescuePlan }> = ({ plan }) => {
-  const [asked, setAsked] = useState(false);
-  const upgradeTo = nextPlanUp(plan);
-  if (!upgradeTo) {
-    return null;
+// Plans are changed by the team for now: say how to ask, or that nobody here can change one.
+const PlanChange: React.FC<{ plan: RescuePlan }> = ({ plan }) => {
+  if (!nextPlanUp(plan)) {
+    return <p className={styles.planChangeText}>You are on our top plan.</p>;
+  }
+  const supportEmail = getSupportEmail();
+  if (!supportEmail) {
+    return (
+      <p className={styles.planChangeText}>Plans are managed by the Adopt Don&apos;t Shop team.</p>
+    );
   }
   return (
     <div className={styles.upgradeActions}>
-      <Button variant="primary" onClick={() => setAsked(true)}>
-        Upgrade to {PLAN_NAMES[upgradeTo]}
-      </Button>
-      <div role="status">
-        {asked && (
-          <Alert variant="info" title="Online upgrades are coming soon">
-            You cannot change your plan here yet. We are working on it.
-          </Alert>
-        )}
-      </div>
+      <p className={styles.planChangeText}>To change your plan, contact us.</p>
+      <a
+        className={styles.contactLink}
+        href={supportMailtoHref(supportEmail, "Change my rescue's plan")}
+      >
+        Contact us
+      </a>
     </div>
   );
 };
@@ -113,7 +116,7 @@ const PlanPage: React.FC = () => {
 
       <PageSection title="Compare plans" description="What each plan includes.">
         <PlanComparison currentPlan={state.plan} />
-        <UpgradeAction plan={state.plan} />
+        <PlanChange plan={state.plan} />
       </PageSection>
     </div>
   );

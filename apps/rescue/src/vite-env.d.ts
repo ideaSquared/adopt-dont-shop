@@ -10,6 +10,8 @@ interface ImportMetaEnv {
   // Optional release identifier surfaced to Sentry for sourcemap matching.
   // ADS-493: Statsig client key.
   readonly VITE_STATSIG_CLIENT_KEY?: string;
+  // Where rescues write to about their plan. Unset: the Plan page names no address.
+  readonly VITE_SUPPORT_EMAIL?: string;
   // ADS-950: set by the PR preview workflow so BrowserRouter uses the correct
   // sub-path base when deployed under pr-previews/<PR>/rescue/.
   readonly VITE_ROUTER_BASENAME?: string;

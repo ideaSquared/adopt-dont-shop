@@ -64,12 +64,13 @@ Alternative nginx-proxied dev URLs (only when the stack runs with `--profile ful
 
 Read at build time by all three apps unless noted.
 
-| Variable                  | Read in                                    | Default | Notes                                                                                        |
-| ------------------------- | ------------------------------------------ | ------- | -------------------------------------------------------------------------------------------- |
-| `VITE_STATSIG_CLIENT_KEY` | `apps/*/src/contexts/StatsigContext.tsx`   | unset   | Statsig client SDK key. Unset logs a warning and every feature gate returns false (ADS-453). |
-| `VITE_SENTRY_DSN`         | `apps/*/src/main.tsx`                      | unset   | Frontend error tracking. No-op when unset.                                                   |
-| `VITE_ROUTER_BASENAME`    | `apps/*/src/main.tsx`                      | `/`     | `BrowserRouter` basename when an app is served under a sub-path.                             |
-| `VITE_ANON_SWIPE_LIMIT`   | `apps/client/src/utils/anonSwipeBudget.ts` | `7`     | Anonymous swipe budget before the client prompts to sign up (ADS-625).                       |
+| Variable                  | Read in                                    | Default | Notes                                                                                                                             |
+| ------------------------- | ------------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_STATSIG_CLIENT_KEY` | `apps/*/src/contexts/StatsigContext.tsx`   | unset   | Statsig client SDK key. Unset logs a warning and every feature gate returns false (ADS-453).                                      |
+| `VITE_SENTRY_DSN`         | `apps/*/src/main.tsx`                      | unset   | Frontend error tracking. No-op when unset.                                                                                        |
+| `VITE_ROUTER_BASENAME`    | `apps/*/src/main.tsx`                      | `/`     | `BrowserRouter` basename when an app is served under a sub-path.                                                                  |
+| `VITE_ANON_SWIPE_LIMIT`   | `apps/client/src/utils/anonSwipeBudget.ts` | `7`     | Anonymous swipe budget before the client prompts to sign up (ADS-625).                                                            |
+| `VITE_SUPPORT_EMAIL`      | `apps/rescue/src/utils/support-contact.ts` | unset   | Optional. The one mailbox the rescue app's Plan page links as "Contact us"; anything else is ignored. Unset: no address is shown. |
 
 `ANON_SWIPE_LIMIT` (no `VITE_` prefix) is only checked to be numeric by `pnpm validate:env` (`packages/lib.validation/src/schemas/env.ts`); the client reads `VITE_ANON_SWIPE_LIMIT` above.
 
