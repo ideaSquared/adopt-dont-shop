@@ -234,12 +234,19 @@ export const imageAttachment = style({
   boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
   objectFit: 'cover',
   selectors: {
-    '&:hover': {
-      transform: 'scale(1.02)',
-      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
-    },
     '&:active': {
       transform: 'scale(0.98)',
+    },
+  },
+  '@media': {
+    // Scale up only where a pointer can hover: on touch it would stick after a tap.
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          transform: 'scale(1.02)',
+          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+        },
+      },
     },
   },
 });
@@ -313,7 +320,11 @@ export const downloadButtonOwn = style({
   selectors: {
     '&:hover': {
       background: 'rgba(255, 255, 255, 0.3)',
-      transform: 'scale(1.05)',
+    },
+  },
+  '@media': {
+    '(hover: hover)': {
+      selectors: { '&:hover': { transform: 'scale(1.05)' } },
     },
   },
 });
@@ -332,7 +343,11 @@ export const downloadButtonOther = style({
   selectors: {
     '&:hover': {
       background: vars.colors.primaryHover,
-      transform: 'scale(1.05)',
+    },
+  },
+  '@media': {
+    '(hover: hover)': {
+      selectors: { '&:hover': { transform: 'scale(1.05)' } },
     },
   },
 });
