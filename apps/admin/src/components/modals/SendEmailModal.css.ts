@@ -67,12 +67,16 @@ export const templateCard = style({
     '(prefers-reduced-motion: reduce)': {
       transition: 'none',
     },
+    '(hover: hover)': {
+      selectors: {
+        '&:hover:not(:disabled)': {
+          borderColor: vars.colors.primary,
+          background: vars.colors.primaryBgSubtle,
+        },
+      },
+    },
   },
   textAlign: 'left',
-  ':hover': {
-    borderColor: vars.colors.primary,
-    background: vars.colors.primaryBgSubtle,
-  },
   ':disabled': {
     cursor: 'not-allowed',
     opacity: 0.6,
