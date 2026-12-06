@@ -102,6 +102,8 @@ owns the invariant; 008 allows one live enquiry per adopter and pet).
 `gdpr.erasureCompleted` saga. Consumes `gdpr.erasureRequested` (durable
 `gdpr-chat`).
 
+**Staging demo purge** — consumes `auth.demoUsersPurged` and `rescue.demoRescuesPurged` (durables `chat-auth-demoUsersPurged` and `chat-rescue-demoRescuesPurged`) and hard-deletes a purged rescue's chats, every chat a purged user was the adopter in, and a purged user's messages, reads and reactions elsewhere (`src/gdpr/demo-purge.ts`).
+
 ## Environment variables consumed
 
 `DATABASE_URL` is **required** (boot fails fast without it). `CHAT_PORT`

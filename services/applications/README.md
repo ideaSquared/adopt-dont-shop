@@ -109,6 +109,8 @@ notification and email. When the adopter answers (`RespondToCheckIn`) the servic
 neither carries the free-text note. Notifications fans `applications.checkInStruggling` out to
 the rescue's staff; `ListCheckIns` gives that rescue's staff the answers and notes.
 
+**Staging demo purge** — consumes `auth.demoUsersPurged` and `rescue.demoRescuesPurged` (durables `applications-auth-demoUsersPurged` and `applications-rescue-demoRescuesPurged`) and hard-deletes applications by a purged user or to a purged rescue (with their documents and event-store rows), a purged user's drafts and preferences, and a purged rescue's check-in and agreement settings. Agreement templates are kept: their versions are append-only (`src/gdpr/demo-purge.ts`).
+
 ## Environment variables consumed
 
 `DATABASE_URL` is **required** (boot fails fast without it). `APPLICATIONS_PORT`

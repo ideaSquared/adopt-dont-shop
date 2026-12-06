@@ -151,6 +151,10 @@ The canonical list lives in [`src/index.ts`](src/index.ts):
 - `claimEvent` + `CONSUMER_REGISTRY` — the idempotent-consumer dedup helper.
 - `GDPR_ERASURE_REQUESTED` / `GDPR_ERASURE_COMPLETED` / `EXPECTED_GDPR_SERVICES`
   / `registerGdprSubscriber` — GDPR erasure saga primitives.
+- `DEMO_USERS_PURGED` / `DEMO_RESCUES_PURGED` / `registerDemoPurgeSubscribers` (plus
+  `DEMO_EMAIL_REGEX`, `DEMO_RETENTION_DAYS`) — the staging demo-data purge: auth and
+  rescue delete demo users and rescues older than 30 days and announce them; every
+  other service deletes its slice. See `src/demo-purge.ts`.
 - `redactAuditPayload` — payload-side redaction for audit publishes.
 
 ## Environment variables consumed

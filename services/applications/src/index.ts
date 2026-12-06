@@ -79,6 +79,18 @@ const main = async (): Promise<void> => {
       erase: eraseApplications,
       onError: (err, subject) => logger.error('gdpr erasure subscriber error', { subject }, err),
     });
+
+    // Staging demo purge: delete what purged demo users and rescues own here.
+    const { registerDemoPurgeSubscribers } = await import('@adopt-dont-shop/events');
+    const { purgeDemoUsers, purgeDemoRescues } = await import('./gdpr/demo-purge.js');
+    registerDemoPurgeSubscribers({
+      nats,
+      pool,
+      service: 'applications',
+      purgeUsers: purgeDemoUsers,
+      purgeRescues: purgeDemoRescues,
+      onError: (err, subject) => logger.error('demo purge subscriber error', { subject }, err),
+    });
     // Keeps the denormalised pet type / breed on applications current (migration 016).
     const petUpdates = registerPetUpdatesSubscriber({
       nats,

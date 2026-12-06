@@ -26,6 +26,21 @@ export {
 } from './gdpr.js';
 export { registerGdprSubscriber } from './gdpr-saga.js';
 export type { GdprEraseFn, RegisterGdprSubscriberOptions } from './gdpr-saga.js';
+export {
+  DEMO_EMAIL_REGEX,
+  DEMO_RESCUES_PURGED,
+  DEMO_RETENTION_DAYS,
+  DEMO_USERS_PURGED,
+  parseDemoRescuesPurged,
+  parseDemoUsersPurged,
+  registerDemoPurgeSubscribers,
+} from './demo-purge.js';
+export type {
+  DemoPurgeFn,
+  DemoRescuesPurgedPayload,
+  DemoUsersPurgedPayload,
+  RegisterDemoPurgeSubscribersOptions,
+} from './demo-purge.js';
 export { redactAuditPayload } from './redact-audit-payload.js';
 export { claimEvent } from './idempotency.js';
 export type { DedupConn } from './idempotency.js';
