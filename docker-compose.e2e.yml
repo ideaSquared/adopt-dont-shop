@@ -36,6 +36,16 @@ x-prod-limits: &prod-limits
   GATEWAY_RATE_LIMIT_MAX: '100'
   GATEWAY_AUTH_RATE_LIMIT_MAX: ''
 
+# Probe every 3 s instead of the base 10 s, so each tier is seen healthy within
+# seconds of being ready and the next tier starts sooner. Compose merges
+# healthcheck keys across files, so test, timeout and start_period still come
+# from the base file. retries is raised from 5 to 17 to keep the same ~50 s of
+# failures (5 x 10 s) before a service is flagged unhealthy; the runner's
+# restart-on-unhealthy logic assumes that tolerance.
+x-fast-health: &e2e-fast-health
+  interval: 3s
+  retries: 17
+
 # One copy of the baked node_modules for the whole stack. The dev override gives
 # every container its own anonymous volumes (x-dev-volumes), and Docker fills
 # each one by copying the image's node_modules: about 0.9 GB per container, so
@@ -45,21 +55,13 @@ x-prod-limits: &prod-limits
 # happens once. Nothing writes to a shared path: each Vite server caches under
 # its own apps/<name>/node_modules. scripts/e2e-isolated.mjs refuses to boot if
 # a container still carries its own node_modules volume.
+# One anchor on purpose: merging a list of anchors (`<<: [*a, *b]`) made the
+# Compose on the CI runners drop the !override tag, which brought the copies back.
 x-shared-mounts: &e2e-shared-mounts
   volumes: !override []
   volumes_from:
     - service-gateway
-
-# Probe every 3 s instead of the base 10 s, so each tier is seen healthy within
-# seconds of being ready and the next tier starts sooner. Compose merges
-# healthcheck keys across files, so test, timeout and start_period still come
-# from the base file. retries is raised from 5 to 17 to keep the same ~50 s of
-# failures (5 x 10 s) before a service is flagged unhealthy; the runner's
-# restart-on-unhealthy logic assumes that tolerance.
-x-fast-health: &e2e-fast-health
-  healthcheck:
-    interval: 3s
-    retries: 17
+  healthcheck: *e2e-fast-health
 
 x-app-env: &e2e-app-env
   # The browser reaches the e2e gateway's WebSocket, not :4000.
@@ -109,19 +111,19 @@ services:
 
   # ------------------------------------------------------------- services
   service-notifications:
-    <<: [*e2e-shared-mounts, *e2e-fast-health]
+    <<: *e2e-shared-mounts
     ports: !override []
     mem_limit: 640m
     cpus: 1
   service-auth:
-    <<: [*e2e-shared-mounts, *e2e-fast-health]
+    <<: *e2e-shared-mounts
     ports: !override []
     mem_limit: 640m
     cpus: 1
     # db:migrate + db:seed (bootstrap super_admin) only; no db:spam.
     command: sh -c "pnpm --filter @adopt-dont-shop/service.auth run --if-present db:migrate && pnpm --filter @adopt-dont-shop/service.auth run --if-present db:seed && pnpm --filter @adopt-dont-shop/service.auth run dev"
   service-pets:
-    <<: [*e2e-shared-mounts, *e2e-fast-health]
+    <<: *e2e-shared-mounts
     ports: !override []
     mem_limit: 640m
     cpus: 1
@@ -129,52 +131,52 @@ services:
     # only) would be a ~10 s no-op. The runner's persona seed is --api-only.
     command: sh -c "pnpm --filter @adopt-dont-shop/service.pets run --if-present db:migrate && pnpm --filter @adopt-dont-shop/service.pets run dev"
   service-rescue:
-    <<: [*e2e-shared-mounts, *e2e-fast-health]
+    <<: *e2e-shared-mounts
     ports: !override []
     mem_limit: 640m
     cpus: 1
     command: sh -c "pnpm --filter @adopt-dont-shop/service.rescue run --if-present db:migrate && pnpm --filter @adopt-dont-shop/service.rescue run dev"
   service-applications:
-    <<: [*e2e-shared-mounts, *e2e-fast-health]
+    <<: *e2e-shared-mounts
     ports: !override []
     mem_limit: 640m
     cpus: 1
   service-chat:
-    <<: [*e2e-shared-mounts, *e2e-fast-health]
+    <<: *e2e-shared-mounts
     ports: !override []
     mem_limit: 640m
     cpus: 1
   service-moderation:
-    <<: [*e2e-shared-mounts, *e2e-fast-health]
+    <<: *e2e-shared-mounts
     ports: !override []
     mem_limit: 640m
     cpus: 1
   service-matching:
-    <<: [*e2e-shared-mounts, *e2e-fast-health]
+    <<: *e2e-shared-mounts
     ports: !override []
     mem_limit: 640m
     cpus: 1
   service-audit:
-    <<: [*e2e-shared-mounts, *e2e-fast-health]
+    <<: *e2e-shared-mounts
     ports: !override []
     mem_limit: 640m
     cpus: 1
   service-cms:
-    <<: [*e2e-shared-mounts, *e2e-fast-health]
+    <<: *e2e-shared-mounts
     ports: !override []
     mem_limit: 640m
     cpus: 1
   # The developer ops CLI backend is not part of any journey: parked behind a
   # profile nobody enables, and (like every service here) nothing is published.
   service-ops:
-    <<: [*e2e-shared-mounts, *e2e-fast-health]
+    <<: *e2e-shared-mounts
     ports: !override []
     profiles: !override ['ops']
     mem_limit: 640m
     cpus: 1
 
   service-gateway:
-    <<: *e2e-fast-health
+    healthcheck: *e2e-fast-health
     ports: !override
       - '127.0.0.1:${E2E_API_PORT:-14000}:4000'
     mem_limit: 768m
@@ -261,21 +263,21 @@ services:
   # suite has always run against, so they stay until bundles are proven.
   # Libs resolve to src through the dev aliases, so no lib dist is needed here.
   app-client:
-    <<: [*e2e-shared-mounts, *e2e-fast-health]
+    <<: *e2e-shared-mounts
     ports: !override ['127.0.0.1:${E2E_CLIENT_PORT:-13000}:3000']
     environment: *e2e-app-env
     mem_limit: 2g
     memswap_limit: 2g
     cpus: 2
   app-admin:
-    <<: [*e2e-shared-mounts, *e2e-fast-health]
+    <<: *e2e-shared-mounts
     ports: !override ['127.0.0.1:${E2E_ADMIN_PORT:-13001}:3000']
     environment: *e2e-app-env
     mem_limit: 2g
     memswap_limit: 2g
     cpus: 2
   app-rescue:
-    <<: [*e2e-shared-mounts, *e2e-fast-health]
+    <<: *e2e-shared-mounts
     ports: !override ['127.0.0.1:${E2E_RESCUE_PORT:-13002}:3000']
     environment: *e2e-app-env
     mem_limit: 2g
