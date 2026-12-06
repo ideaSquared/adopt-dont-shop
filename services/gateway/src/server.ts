@@ -97,6 +97,7 @@ import { registerRescuesPublicRoutes } from './routes/rescues-public.js';
 import { registerRescueAdminRoutes } from './routes/rescue-admin.js';
 import { registerRescueEmbedRoutes } from './routes/rescue-embed.js';
 import { registerBillingCheckoutRoutes } from './routes/billing-checkout.js';
+import { registerBillingStatusRoutes } from './routes/billing-status.js';
 import { registerBillingWebhookRoutes } from './routes/billing-webhook.js';
 import { registerSearchRoutes } from './routes/search.js';
 import { registerSecurityRoutes } from './routes/security.js';
@@ -748,6 +749,7 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
         client: opts.rescueClient,
         allowedOrigins: config.cors.origins,
       });
+      await registerBillingStatusRoutes(server, { client: opts.rescueClient });
     }
   }
   // POST /api/v1/rescues/register — public rescue sign-up. Orchestrates auth

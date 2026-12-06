@@ -1209,6 +1209,31 @@ export interface CreateCheckoutSessionResponse {
   url: string;
 }
 
+export interface GetBillingStatusRequest {
+  rescueId: string;
+}
+
+export interface GetBillingStatusResponse {
+  /** 'none' (no subscription on record) | 'active' | 'past_due' | 'canceled'. */
+  status: string;
+  /** ISO-8601 end of the paid period. */
+  currentPeriodEnd?:
+    | string
+    | undefined;
+  /** True when the subscription ends at the end of the paid period. */
+  cancelAtPeriodEnd: boolean;
+  /** A lower plan the subscription moves to at the end of the paid period. */
+  pendingPlan?:
+    | string
+    | undefined;
+  /**
+   * ISO-8601 time the paid plan stops applying. Set while a payment is overdue (the end of the
+   * 7-day grace period, or the paid period's end if that is later), once canceled, and while a
+   * cancel is waiting for the end of the period. Unset otherwise.
+   */
+  planEndsAt?: string | undefined;
+}
+
 export interface GetRescueStatisticsRequest {
   rescueId: string;
 }
@@ -11395,6 +11420,234 @@ export const CreateCheckoutSessionResponse: MessageFns<CreateCheckoutSessionResp
   },
 };
 
+function createBaseGetBillingStatusRequest(): GetBillingStatusRequest {
+  return { rescueId: "" };
+}
+
+export const GetBillingStatusRequest: MessageFns<GetBillingStatusRequest> = {
+  encode(message: GetBillingStatusRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetBillingStatusRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetBillingStatusRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetBillingStatusRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetBillingStatusRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetBillingStatusRequest>, I>>(base?: I): GetBillingStatusRequest {
+    return GetBillingStatusRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetBillingStatusRequest>, I>>(object: I): GetBillingStatusRequest {
+    const message = createBaseGetBillingStatusRequest();
+    message.rescueId = object.rescueId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetBillingStatusResponse(): GetBillingStatusResponse {
+  return {
+    status: "",
+    currentPeriodEnd: undefined,
+    cancelAtPeriodEnd: false,
+    pendingPlan: undefined,
+    planEndsAt: undefined,
+  };
+}
+
+export const GetBillingStatusResponse: MessageFns<GetBillingStatusResponse> = {
+  encode(message: GetBillingStatusResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.status !== "") {
+      writer.uint32(10).string(message.status);
+    }
+    if (message.currentPeriodEnd !== undefined) {
+      writer.uint32(18).string(message.currentPeriodEnd);
+    }
+    if (message.cancelAtPeriodEnd !== false) {
+      writer.uint32(24).bool(message.cancelAtPeriodEnd);
+    }
+    if (message.pendingPlan !== undefined) {
+      writer.uint32(34).string(message.pendingPlan);
+    }
+    if (message.planEndsAt !== undefined) {
+      writer.uint32(42).string(message.planEndsAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetBillingStatusResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetBillingStatusResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.status = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.currentPeriodEnd = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.cancelAtPeriodEnd = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.pendingPlan = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.planEndsAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetBillingStatusResponse {
+    return {
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      currentPeriodEnd: isSet(object.currentPeriodEnd)
+        ? globalThis.String(object.currentPeriodEnd)
+        : isSet(object.current_period_end)
+        ? globalThis.String(object.current_period_end)
+        : undefined,
+      cancelAtPeriodEnd: isSet(object.cancelAtPeriodEnd)
+        ? globalThis.Boolean(object.cancelAtPeriodEnd)
+        : isSet(object.cancel_at_period_end)
+        ? globalThis.Boolean(object.cancel_at_period_end)
+        : false,
+      pendingPlan: isSet(object.pendingPlan)
+        ? globalThis.String(object.pendingPlan)
+        : isSet(object.pending_plan)
+        ? globalThis.String(object.pending_plan)
+        : undefined,
+      planEndsAt: isSet(object.planEndsAt)
+        ? globalThis.String(object.planEndsAt)
+        : isSet(object.plan_ends_at)
+        ? globalThis.String(object.plan_ends_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: GetBillingStatusResponse): unknown {
+    const obj: any = {};
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.currentPeriodEnd !== undefined) {
+      obj.currentPeriodEnd = message.currentPeriodEnd;
+    }
+    if (message.cancelAtPeriodEnd !== false) {
+      obj.cancelAtPeriodEnd = message.cancelAtPeriodEnd;
+    }
+    if (message.pendingPlan !== undefined) {
+      obj.pendingPlan = message.pendingPlan;
+    }
+    if (message.planEndsAt !== undefined) {
+      obj.planEndsAt = message.planEndsAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetBillingStatusResponse>, I>>(base?: I): GetBillingStatusResponse {
+    return GetBillingStatusResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetBillingStatusResponse>, I>>(object: I): GetBillingStatusResponse {
+    const message = createBaseGetBillingStatusResponse();
+    message.status = object.status ?? "";
+    message.currentPeriodEnd = object.currentPeriodEnd ?? undefined;
+    message.cancelAtPeriodEnd = object.cancelAtPeriodEnd ?? false;
+    message.pendingPlan = object.pendingPlan ?? undefined;
+    message.planEndsAt = object.planEndsAt ?? undefined;
+    return message;
+  },
+};
+
 function createBaseGetRescueStatisticsRequest(): GetRescueStatisticsRequest {
   return { rescueId: "" };
 }
@@ -13841,6 +14094,23 @@ export const RescueServiceService = {
     responseDeserialize: (value: Buffer): CreateCheckoutSessionResponse => CreateCheckoutSessionResponse.decode(value),
   },
   /**
+   * Reads where a rescue's paid subscription stands, for the Plan page (#2364). Read-only. The
+   * caller MUST hold `rescue.billing.read` for this rescue. Returns no provider ids, prices or
+   * promotion codes. INVALID_ARGUMENT without a rescue_id; FAILED_PRECONDITION when billing is
+   * off; NOT_FOUND when the rescue doesn't exist.
+   */
+  getBillingStatus: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/GetBillingStatus" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetBillingStatusRequest): Buffer =>
+      Buffer.from(GetBillingStatusRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetBillingStatusRequest => GetBillingStatusRequest.decode(value),
+    responseSerialize: (value: GetBillingStatusResponse): Buffer =>
+      Buffer.from(GetBillingStatusResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetBillingStatusResponse => GetBillingStatusResponse.decode(value),
+  },
+  /**
    * Compute a rescue's headline statistics for the admin detail panel.
    * staff_count is sourced from this vertical's staff_members table; the
    * pet- and application-derived counts (which live in other verticals)
@@ -14304,6 +14574,13 @@ export interface RescueServiceServer extends UntypedServiceImplementation {
    * plan cannot be bought yet; NOT_FOUND when the rescue doesn't exist.
    */
   createCheckoutSession: handleUnaryCall<CreateCheckoutSessionRequest, CreateCheckoutSessionResponse>;
+  /**
+   * Reads where a rescue's paid subscription stands, for the Plan page (#2364). Read-only. The
+   * caller MUST hold `rescue.billing.read` for this rescue. Returns no provider ids, prices or
+   * promotion codes. INVALID_ARGUMENT without a rescue_id; FAILED_PRECONDITION when billing is
+   * off; NOT_FOUND when the rescue doesn't exist.
+   */
+  getBillingStatus: handleUnaryCall<GetBillingStatusRequest, GetBillingStatusResponse>;
   /**
    * Compute a rescue's headline statistics for the admin detail panel.
    * staff_count is sourced from this vertical's staff_members table; the
@@ -15072,6 +15349,27 @@ export interface RescueServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: CreateCheckoutSessionResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Reads where a rescue's paid subscription stands, for the Plan page (#2364). Read-only. The
+   * caller MUST hold `rescue.billing.read` for this rescue. Returns no provider ids, prices or
+   * promotion codes. INVALID_ARGUMENT without a rescue_id; FAILED_PRECONDITION when billing is
+   * off; NOT_FOUND when the rescue doesn't exist.
+   */
+  getBillingStatus(
+    request: GetBillingStatusRequest,
+    callback: (error: ServiceError | null, response: GetBillingStatusResponse) => void,
+  ): ClientUnaryCall;
+  getBillingStatus(
+    request: GetBillingStatusRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetBillingStatusResponse) => void,
+  ): ClientUnaryCall;
+  getBillingStatus(
+    request: GetBillingStatusRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetBillingStatusResponse) => void,
   ): ClientUnaryCall;
   /**
    * Compute a rescue's headline statistics for the admin detail panel.

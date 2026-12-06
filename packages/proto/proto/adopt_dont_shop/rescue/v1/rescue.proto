@@ -221,6 +221,11 @@ service RescueService {
   // plan or a malformed promotion code or URL; FAILED_PRECONDITION when billing is off or the
   // plan cannot be bought yet; NOT_FOUND when the rescue doesn't exist.
   rpc CreateCheckoutSession(CreateCheckoutSessionRequest) returns (CreateCheckoutSessionResponse);
+  // Reads where a rescue's paid subscription stands, for the Plan page (#2364). Read-only. The
+  // caller MUST hold `rescue.billing.read` for this rescue. Returns no provider ids, prices or
+  // promotion codes. INVALID_ARGUMENT without a rescue_id; FAILED_PRECONDITION when billing is
+  // off; NOT_FOUND when the rescue doesn't exist.
+  rpc GetBillingStatus(GetBillingStatusRequest) returns (GetBillingStatusResponse);
 
   // Compute a rescue's headline statistics for the admin detail panel.
   // staff_count is sourced from this vertical's staff_members table; the
@@ -1080,6 +1085,25 @@ message CreateCheckoutSessionResponse {
   string session_id = 1;
   // Where to send the person to pay. The stub returns the success URL with the session id added.
   string url = 2;
+}
+
+message GetBillingStatusRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetBillingStatusResponse {
+  // 'none' (no subscription on record) | 'active' | 'past_due' | 'canceled'.
+  string status = 1;
+  // ISO-8601 end of the paid period.
+  optional string current_period_end = 2;
+  // True when the subscription ends at the end of the paid period.
+  bool cancel_at_period_end = 3;
+  // A lower plan the subscription moves to at the end of the paid period.
+  optional string pending_plan = 4;
+  // ISO-8601 time the paid plan stops applying. Set while a payment is overdue (the end of the
+  // 7-day grace period, or the paid period's end if that is later), once canceled, and while a
+  // cancel is waiting for the end of the period. Unset otherwise.
+  optional string plan_ends_at = 5;
 }
 
 message GetRescueStatisticsRequest {

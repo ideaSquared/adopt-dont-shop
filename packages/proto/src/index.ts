@@ -391,6 +391,8 @@ export type {
   ClearRescuePlanOverrideResponse,
   CreateCheckoutSessionRequest,
   CreateCheckoutSessionResponse,
+  GetBillingStatusRequest,
+  GetBillingStatusResponse,
   ApplyBillingEventRequest,
   ApplyBillingEventResponse,
   EmbedTheme,
