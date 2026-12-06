@@ -9,6 +9,9 @@ import {
   FOSTER_CREATE,
   FOSTER_READ,
   FOSTER_UPDATE,
+  RESCUE_BILLING_VIEW,
+  RESCUE_BILLING_MANAGE,
+  RESCUE_BILLING_APPLY_EVENT,
   RescuePermissions,
   RescuePermissionGroups,
 } from './rescue-permissions';
@@ -81,5 +84,31 @@ describe('RescuePermissionGroups', () => {
         expect(all.has(permission)).toBe(true);
       }
     }
+  });
+});
+
+describe('rescue billing permissions (#2357)', () => {
+  it('have their own rescue-scoped strings', () => {
+    expect(RESCUE_BILLING_VIEW).toBe('rescue.billing.read');
+    expect(RESCUE_BILLING_MANAGE).toBe('rescue.billing.manage');
+  });
+
+  it('are not platform-admin permissions in disguise', () => {
+    const platformAdminPermissions = ['admin.dashboard', 'admin.system_settings'];
+
+    expect(platformAdminPermissions).not.toContain(RESCUE_BILLING_VIEW);
+    expect(platformAdminPermissions).not.toContain(RESCUE_BILLING_MANAGE);
+  });
+
+  it('are distinct from each other and from the billing event permission', () => {
+    expect(
+      new Set([RESCUE_BILLING_VIEW, RESCUE_BILLING_MANAGE, RESCUE_BILLING_APPLY_EVENT]).size
+    ).toBe(3);
+  });
+
+  it('are collected with the rescue permissions', () => {
+    expect(Object.values(RescuePermissions)).toEqual(
+      expect.arrayContaining([RESCUE_BILLING_VIEW, RESCUE_BILLING_MANAGE])
+    );
   });
 });
