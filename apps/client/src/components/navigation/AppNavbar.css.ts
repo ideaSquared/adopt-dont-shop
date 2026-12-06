@@ -1,12 +1,16 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { media, vars } from '@adopt-dont-shop/lib.components/theme';
+import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { phoneLayout } from './phone-layout';
 
 export const navbarContainer = style({
   background: vars.colors.gradientPrimary,
   boxShadow: vars.shadows.base,
   // Standalone (installed) app: the page is drawn under the notch, so the bar starts below it.
   paddingTop: 'env(safe-area-inset-top, 0px)',
+  // In landscape the notch is at the side: the bar's colour still runs edge to edge, its content does not.
+  paddingLeft: 'env(safe-area-inset-left, 0px)',
+  paddingRight: 'env(safe-area-inset-right, 0px)',
 });
 
 export const navContent = style({
@@ -18,7 +22,7 @@ export const navContent = style({
   gap: vars.spacing['3'],
   height: '64px',
   '@media': {
-    [media.down('md')]: {
+    [phoneLayout]: {
       height: vars.size.topNav,
       padding: `0 ${vars.spacing['2']}`,
       gap: vars.spacing['2'],
@@ -71,7 +75,7 @@ export const primaryLinks = style({
   alignItems: 'center',
   gap: vars.spacing['1'],
   '@media': {
-    [media.down('md')]: {
+    [phoneLayout]: {
       display: 'none',
     },
   },
@@ -157,7 +161,7 @@ globalStyle(`${badgeOverlay} span[role='status']`, {
 // On phones the account menu lives in the bottom tab bar, so the navbar copy is hidden there.
 export const desktopAccountMenu = style({
   '@media': {
-    [media.down('md')]: {
+    [phoneLayout]: {
       display: 'none',
     },
   },

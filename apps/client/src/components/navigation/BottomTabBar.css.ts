@@ -1,6 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { media, vars } from '@adopt-dont-shop/lib.components/theme';
+import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { phoneLayout } from './phone-layout';
 
 export const bar = style({
   display: 'none',
@@ -19,7 +20,7 @@ export const bar = style({
   paddingLeft: 'env(safe-area-inset-left, 0px)',
   paddingRight: 'env(safe-area-inset-right, 0px)',
   '@media': {
-    [media.down('md')]: {
+    [phoneLayout]: {
       display: 'flex',
     },
   },

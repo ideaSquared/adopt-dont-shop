@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
-import { media, vars } from '@adopt-dont-shop/lib.components/theme';
+import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { phoneLayout } from '../navigation/phone-layout';
 
 export const shell = style({
   minHeight: ['100vh', '100dvh'],
@@ -24,7 +25,7 @@ export const main = style({
 // the shell so the fixed bar never covers the footer or the end of page content.
 export const shellWithBottomNav = style({
   '@media': {
-    [media.down('md')]: {
+    [phoneLayout]: {
       paddingBottom: `calc(${vars.size.bottomNav} + env(safe-area-inset-bottom, 0px))`,
     },
   },
