@@ -6,11 +6,16 @@ export const styledCard = style({
   overflow: 'hidden',
   transition: `transform ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}`,
   border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
-  ':hover': {
-    transform: 'translateY(-2px)',
-    boxShadow: vars.shadows.lg,
-  },
   '@media': {
+    // Only where the device can hover: on a touch screen the lift would stick after a tap.
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          transform: 'translateY(-2px)',
+          boxShadow: vars.shadows.lg,
+        },
+      },
+    },
     '(prefers-reduced-motion: reduce)': {
       transition: 'none',
     },

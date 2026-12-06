@@ -12,10 +12,15 @@ export const funnelStage = recipe({
     marginBottom: vars.spacing['2'],
     cursor: 'pointer',
     transition: `transform ${vars.transitions.fast}`,
-    ':hover': {
-      transform: 'translateX(4px)',
-    },
     '@media': {
+      // Only where the device can hover: on a touch screen the nudge would stick after a tap.
+      '(hover: hover)': {
+        selectors: {
+          '&:hover': {
+            transform: 'translateX(4px)',
+          },
+        },
+      },
       '(prefers-reduced-motion: reduce)': {
         transition: 'none',
       },
