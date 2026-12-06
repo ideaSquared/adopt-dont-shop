@@ -107,8 +107,14 @@ export const staffCard = style({
   border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
   borderRadius: vars.border.radius.base,
   background: vars.background.surface,
-  ':hover': {
-    background: vars.background.muted,
+  '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          background: vars.background.muted,
+        },
+      },
+    },
   },
 });
 
@@ -326,10 +332,14 @@ export const closeButton = style({
     '(prefers-reduced-motion: reduce)': {
       transition: 'none',
     },
-  },
-  ':hover': {
-    background: vars.background.muted,
-    color: vars.text.primary,
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          background: vars.background.muted,
+          color: vars.text.primary,
+        },
+      },
+    },
   },
 });
 

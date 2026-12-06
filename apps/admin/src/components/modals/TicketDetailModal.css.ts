@@ -200,8 +200,14 @@ export const userLink = style({
   color: vars.text.link,
   textDecoration: 'none',
   fontWeight: 'inherit',
-  ':hover': {
-    textDecoration: 'underline',
+  '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          textDecoration: 'underline',
+        },
+      },
+    },
   },
 });
 

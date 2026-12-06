@@ -133,11 +133,15 @@ export const actionButton = style({
     '(prefers-reduced-motion: reduce)': {
       transition: 'none',
     },
-  },
-  ':hover': {
-    background: vars.background.muted,
-    color: vars.colors.danger,
-    borderColor: vars.border.color.danger,
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          background: vars.background.muted,
+          color: vars.colors.danger,
+          borderColor: vars.border.color.danger,
+        },
+      },
+    },
   },
 });
 
@@ -333,8 +337,14 @@ export const moderationLink = style({
   color: vars.text.link,
   textDecoration: 'none',
   fontWeight: vars.typography.weight.medium,
-  ':hover': {
-    textDecoration: 'underline',
+  '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          textDecoration: 'underline',
+        },
+      },
+    },
   },
 });
 
@@ -368,7 +378,13 @@ export const entityLink = style({
   color: vars.text.link,
   textDecoration: 'none',
   fontWeight: 'inherit',
-  ':hover': {
-    textDecoration: 'underline',
+  '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          textDecoration: 'underline',
+        },
+      },
+    },
   },
 });
