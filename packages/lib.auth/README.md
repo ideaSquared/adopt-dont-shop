@@ -18,6 +18,14 @@ as HttpOnly cookies plus a non-HttpOnly `hasSession` marker cookie, and
 `lib.api` sends `credentials: 'include'` on every request. This library never
 reads or writes a token; it tracks session state from the `hasSession` marker.
 
+On the three staging hostnames only, `AuthProvider` also signs in from a
+`#demo-email=…&demo-password=…` fragment, which the staging simulator
+(`apps/dev`) puts in the link it opens, and removes it from the address
+(`src/utils/demo-login.ts`). It accepts only the generated
+`demo-xxxxxxxxxx@example.com` accounts the ops service's demo recipes make, so
+a link cannot sign anyone in to a real account, and it does nothing elsewhere,
+production included.
+
 ## Scripts
 
 ```bash

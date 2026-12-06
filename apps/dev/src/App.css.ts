@@ -461,11 +461,17 @@ export const latestEmail = style({
   selectors: { '&:empty': { display: 'none' } },
 });
 
+export const createdLogin = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['1'],
+});
+
 export const emails = style({
   listStyle: 'none',
   margin: 0,
   padding: 0,
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.spacing['1'],
+  gap: vars.spacing['2'],
 });

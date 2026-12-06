@@ -1,12 +1,16 @@
-export type AppName = 'client' | 'admin' | 'rescue';
+import { z } from 'zod';
 
-export type Login = {
-  role: string;
-  email: string;
-  password: string;
+export const AppNameSchema = z.enum(['client', 'admin', 'rescue']);
+export type AppName = z.infer<typeof AppNameSchema>;
+
+export const LoginSchema = z.object({
+  role: z.string(),
+  email: z.string(),
+  password: z.string(),
   // The app this account signs in to; null for a role this tool does not know.
-  app: AppName | null;
-};
+  app: AppNameSchema.nullable(),
+});
+export type Login = z.infer<typeof LoginSchema>;
 
 const APP_FOR_ROLE: Readonly<Record<string, AppName>> = {
   adopter: 'client',

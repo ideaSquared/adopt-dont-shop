@@ -1,32 +1,39 @@
 import { z } from 'zod';
 
 import { cleanupFor } from './cleanup';
-import { findLogins } from './logins';
+import { findLogins, LoginSchema } from './logins';
 
-// What this tool remembers about the accounts it created, per viewer, so they can be removed
-// later. Passwords are never stored: they are shown once, in the recipe's result.
+// What this tool remembers about the accounts it created, per viewer, so they can be signed in to
+// and removed later. The logins keep their passwords, in this browser only: they are throwaway demo
+// accounts on dev or staging, and signing in again later is the point. Records saved before the
+// logins were kept have only `emails`.
 export const CreatedRecordSchema = z.object({
   id: z.string(),
   label: z.string(),
   createdAt: z.string(),
   emails: z.array(z.string()),
+  logins: z.array(LoginSchema).default([]),
   cleanup: z.object({ command: z.string(), args: z.record(z.string(), z.string()) }).nullable(),
 });
 export type CreatedRecord = z.infer<typeof CreatedRecordSchema>;
 
-// The record kept for one recipe run: its logins' emails and the command that undoes it.
+// The record kept for one recipe run: its logins and the command that undoes it.
 export const recordFor = (
   command: string,
   label: string,
   args: Record<string, unknown>,
   result: unknown
-): CreatedRecord => ({
-  id: crypto.randomUUID(),
-  label,
-  createdAt: new Date().toISOString(),
-  emails: findLogins(result).map(login => login.email),
-  cleanup: cleanupFor(command, args, result),
-});
+): CreatedRecord => {
+  const logins = findLogins(result);
+  return {
+    id: crypto.randomUUID(),
+    label,
+    createdAt: new Date().toISOString(),
+    emails: logins.map(login => login.email),
+    logins,
+    cleanup: cleanupFor(command, args, result),
+  };
+};
 
 const storageKey = (environment: string): string => `ads-dev:created:${environment}`;
 

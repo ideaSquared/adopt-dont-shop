@@ -768,19 +768,47 @@ describe('cleaning up', () => {
     expect(await within(created).findByText('Nothing yet.')).toBeInTheDocument();
   });
 
-  it('remembers what was created after a reload, without the passwords', async () => {
+  it('remembers what was created after a reload, and signs in to it again in one click', async () => {
+    vi.mocked(signInService.signIn).mockResolvedValue();
+    vi.spyOn(window, 'open').mockReturnValue(null);
     const user = userEvent.setup();
     const first = renderWithProviders(<App />);
     await createKit(user);
     first.unmount();
 
-    expect(window.localStorage.getItem('ads-dev:created:staging')).not.toContain('pw-');
-
     renderWithProviders(<App />);
     const created = await screen.findByRole('region', {
       name: 'Created from this browser on staging',
     });
-    expect(await within(created).findByText('demo-adopter@example.com')).toBeInTheDocument();
+    await user.click(
+      await within(created).findByRole('button', {
+        name: 'Sign in as demo-owner@example.com to the rescue app',
+      })
+    );
+
+    expect(signInService.signIn).toHaveBeenCalledWith('demo-owner@example.com', 'pw-owner');
+  });
+
+  it('still lists records saved before passwords were kept, with no sign-in for them', async () => {
+    window.localStorage.setItem(
+      'ads-dev:created:staging',
+      JSON.stringify([
+        {
+          id: 'old',
+          label: 'Old kit',
+          createdAt: '2026-01-01T10:00:00.000Z',
+          emails: ['demo-old@example.com'],
+          cleanup: null,
+        },
+      ])
+    );
+    renderWithProviders(<App />);
+
+    const created = await screen.findByRole('region', {
+      name: 'Created from this browser on staging',
+    });
+    expect(within(created).getByText('demo-old@example.com')).toBeInTheDocument();
+    expect(within(created).queryByRole('button', { name: /Sign in/ })).not.toBeInTheDocument();
   });
 
   it('keeps the record when the delete command fails', async () => {

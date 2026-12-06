@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { opsService } from './services/opsService';
 import { signInService } from './services/signInService';
-import { renderWithProviders, screen, waitFor, within } from './test-utils/render';
+import { renderWithProviders, screen, within } from './test-utils/render';
 
 vi.mock('./services/opsService', () => ({
   opsService: { catalog: vi.fn(), invoke: vi.fn() },
@@ -52,9 +52,13 @@ beforeEach(() => {
 });
 
 // The hosted simulator's session cookies belong to its own hostname, so it cannot sign the
-// browser in to the other staging apps; it hands over the password and opens their sign-in page.
+// browser in to the other staging apps itself; it opens the app with the login after the #, and the
+// app signs itself in (packages/lib.auth/src/utils/demo-login.ts).
+const SIGN_IN_URL =
+  'https://staging.adoptdontshop.app/login#demo-email=demo-adopter%40example.com&demo-password=pw-adopter';
+
 describe('signing in from the hosted simulator on staging', () => {
-  it("copies the password and opens the account's app at its sign-in page", async () => {
+  it("opens the account's app with its login in the link, in one click", async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     const user = userEvent.setup();
     renderWithProviders(<App />);
@@ -66,16 +70,41 @@ describe('signing in from the hosted simulator on staging', () => {
     await user.click(await within(card).findByRole('button', { name: 'Create' }));
     const logins = await within(card).findByRole('list', { name: 'Logins' });
 
+    await user.click(within(logins).getByRole('button', { name: 'Sign in to the client app' }));
+
+    expect(open).toHaveBeenCalledWith(SIGN_IN_URL, '_blank', 'noopener');
+    expect(signInService.signIn).not.toHaveBeenCalled();
+  });
+
+  it('signs in again later from the created list, after a reload', async () => {
+    window.localStorage.setItem(
+      'ads-dev:created:staging',
+      JSON.stringify([
+        {
+          id: 'r-1',
+          label: 'Adopter',
+          createdAt: '2026-01-01T10:00:00.000Z',
+          emails: [ADOPTER.email],
+          logins: [
+            { role: 'adopter', email: ADOPTER.email, password: 'pw-adopter', app: 'client' },
+          ],
+          cleanup: null,
+        },
+      ])
+    );
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    const created = await screen.findByRole('region', {
+      name: 'Created from this browser on staging',
+    });
     await user.click(
-      within(logins).getByRole('button', { name: 'Copy password and open the client app' })
+      within(created).getByRole('button', {
+        name: 'Sign in as demo-adopter@example.com to the client app',
+      })
     );
 
-    expect(open).toHaveBeenCalledWith(
-      'https://staging.adoptdontshop.app/login',
-      '_blank',
-      'noopener'
-    );
-    await waitFor(async () => expect(await navigator.clipboard.readText()).toBe('pw-adopter'));
-    expect(signInService.signIn).not.toHaveBeenCalled();
+    expect(open).toHaveBeenCalledWith(SIGN_IN_URL, '_blank', 'noopener');
   });
 });

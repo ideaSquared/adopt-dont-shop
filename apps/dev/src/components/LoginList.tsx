@@ -1,11 +1,11 @@
 import { Badge, Button, toast } from '@adopt-dont-shop/lib.components';
 
-import { useSignIn } from '../hooks/useSignIn';
+import { useSignInTo } from '../hooks/useSignInTo';
 import * as styles from '../App.css';
 import { copyText } from '../utils/copy-text';
 import { formatLogins } from '../utils/format-logins';
-import { APP_LABEL, appUrl, humanise, isHostedSimulator, stagingLoginUrl } from '../utils/labels';
-import type { AppName, Login } from '../utils/logins';
+import { APP_LABEL, humanise } from '../utils/labels';
+import type { Login } from '../utils/logins';
 import { LatestEmail } from './LatestEmail';
 
 const copy = (text: string, what: string) => {
@@ -16,37 +16,9 @@ const copy = (text: string, what: string) => {
 
 type LoginListProps = { logins: Login[]; canReadEmail: boolean };
 
-// The logins a recipe generated. Each password is shown here once and is not stored.
+// The logins a recipe generated, with their passwords (also kept in the created list).
 export const LoginList = ({ logins, canReadEmail }: LoginListProps) => {
-  const signIn = useSignIn();
-
-  const handleSignIn = (login: Login, app: AppName) => {
-    // Open the tab inside the click, so a popup blocker allows it, and send it to the app once
-    // the browser is signed in.
-    const tab = window.open('', '_blank');
-    signIn.mutate(
-      { email: login.email, password: login.password },
-      {
-        onSuccess: () => {
-          if (tab !== null) {
-            tab.location.href = appUrl(app, window.location);
-          }
-        },
-        onError: error => {
-          tab?.close();
-          toast.error(error.message);
-        },
-      }
-    );
-  };
-
-  // Hosted on staging: hand over the password and open the app's sign-in page (see labels.ts).
-  const handleOpenSignIn = (login: Login, app: AppName) => {
-    window.open(stagingLoginUrl(app), '_blank', 'noopener');
-    copy(login.password, 'Password');
-  };
-
-  const hosted = isHostedSimulator(window.location);
+  const { signInTo, pendingEmail } = useSignInTo();
 
   return (
     <>
@@ -76,19 +48,11 @@ export const LoginList = ({ logins, canReadEmail }: LoginListProps) => {
               <dd className={styles.code}>{login.password}</dd>
             </dl>
             <div className={styles.actions}>
-              {login.app !== null && hosted && (
+              {login.app !== null && (
                 <Button
                   className={styles.wrapLabel}
-                  onClick={() => login.app !== null && handleOpenSignIn(login, login.app)}
-                >
-                  Copy password and open {APP_LABEL[login.app]}
-                </Button>
-              )}
-              {login.app !== null && !hosted && (
-                <Button
-                  className={styles.wrapLabel}
-                  isLoading={signIn.isPending && signIn.variables?.email === login.email}
-                  onClick={() => login.app !== null && handleSignIn(login, login.app)}
+                  isLoading={pendingEmail === login.email}
+                  onClick={() => login.app !== null && signInTo(login, login.app)}
                 >
                   Sign in to {APP_LABEL[login.app]}
                 </Button>
