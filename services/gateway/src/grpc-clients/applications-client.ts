@@ -178,6 +178,10 @@ export type ApplicationsClient = {
     req: ApplicationsV1.RespondToCheckInRequest,
     metadata: Metadata
   ): Promise<ApplicationsV1.RespondToCheckInResponse>;
+  listCheckIns(
+    req: ApplicationsV1.ListCheckInsRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.ListCheckInsResponse>;
   saveAgreementTemplateVersion(
     req: SaveAgreementTemplateVersionRequest,
     metadata: Metadata
@@ -350,6 +354,7 @@ export const createApplicationsClient = (
     getCheckInSettings: (req, metadata) => callUnary(stub.getCheckInSettings, req, metadata, true),
     listMyPendingCheckIns: (req, metadata) =>
       callUnary(stub.listMyPendingCheckIns, req, metadata, true),
+    listCheckIns: (req, metadata) => callUnary(stub.listCheckIns, req, metadata, true),
     getCurrentAgreementTemplate: (req, metadata) =>
       callUnary(stub.getCurrentAgreementTemplate, req, metadata, true),
     listAgreementTemplateVersions: (req, metadata) =>

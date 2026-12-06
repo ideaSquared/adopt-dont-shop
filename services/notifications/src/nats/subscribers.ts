@@ -40,6 +40,7 @@ import type {
   ApplicationAdoptedEvent,
   ApplicationApprovedEvent,
   ApplicationCheckInDueEvent,
+  ApplicationCheckInStrugglingEvent,
   ApplicationHomeVisitCompletedEvent,
   ApplicationHomeVisitScheduledEvent,
   ApplicationRejectedEvent,
@@ -459,6 +460,56 @@ export const registerSubscribers = (opts: RegisterSubscribersOptions): Subscript
     )
   );
 
+  // applications.checkInStruggling — an adopter answered a check-in
+  // "struggling" (#1909). Every staff member of that rescue gets a reminder so
+  // the adoption shows up for attention. Same recipient discovery and fail-open
+  // shape as staffNudgeDue, and like it this is the staff's only prompt, so a
+  // failed recipient throws after all were tried and JetStream redelivers; the
+  // per-recipient dedup keys make the replay a no-op for the rest.
+  subscriptions.push(
+    subscribe<ApplicationCheckInStrugglingEvent>(
+      nats,
+      {
+        subject: 'applications.checkInStruggling',
+        durable: durableFor('applications.checkInStruggling'),
+        onError,
+      },
+      async (payload, meta) => {
+        if (!rescueClient) {
+          logger.warn(
+            'applications.checkInStruggling fan-out skipped — no RESCUE_GRPC_URL configured',
+            { applicationId: payload.applicationId }
+          );
+          return;
+        }
+        const staff = await rescueClient.listStaffMembers(payload.rescueId);
+        let failed = 0;
+        for (const userId of staff) {
+          try {
+            await createNotification(
+              deps,
+              SYSTEM_PRINCIPAL,
+              buildApplicationCheckInStrugglingCreate(payload, userId),
+              perRecipientDedup('applications.checkInStruggling', meta, userId)
+            );
+          } catch (err) {
+            failed += 1;
+            logger.warn(
+              'applications.checkInStruggling notification create failed',
+              { applicationId: payload.applicationId, recipientUserId: userId },
+              err
+            );
+          }
+        }
+        if (failed > 0) {
+          throw new Error(
+            'applications.checkInStruggling: notification create failed for some staff'
+          );
+        }
+      }
+    )
+  );
+
   // rescue.recruitmentApplicationSubmitted — tell the rescue's staff a
   // foster or volunteer application is waiting. Same recipient discovery and
   // fail-open shape as rescue.verified. Like staffNudgeDue, this event is the
@@ -759,6 +810,31 @@ export const buildApplicationStaffNudgeDueCreate = (
   title: 'Application awaiting a response',
   message: `An application has had no action for ${event.inactivityDays} days.`,
   dataJson: JSON.stringify({
+    applicationId: event.applicationId,
+    petId: event.petId,
+    rescueId: event.rescueId,
+  }),
+  templateVariablesJson: '{}',
+  relatedEntityType:
+    NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_APPLICATION,
+  relatedEntityId: event.applicationId,
+});
+
+// applications.checkInStruggling — one recipient (a rescue staff member) per
+// call. The adopter's note is not included: staff read it on the check-ins
+// page, which only that rescue's staff can open.
+export const buildApplicationCheckInStrugglingCreate = (
+  event: ApplicationCheckInStrugglingEvent,
+  recipientUserId: string
+): CreateNotificationRequest => ({
+  userId: recipientUserId,
+  type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_REMINDER,
+  channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+  priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_HIGH,
+  title: 'An adopter needs support',
+  message: `An adopter said they are struggling at their ${event.offsetDays}-day check-in.`,
+  dataJson: JSON.stringify({
+    checkInId: event.checkInId,
     applicationId: event.applicationId,
     petId: event.petId,
     rescueId: event.rescueId,

@@ -61,6 +61,7 @@ function makeClient(): {
     'updateCheckInSettings',
     'listMyPendingCheckIns',
     'respondToCheckIn',
+    'listCheckIns',
     'getLandlordConsent',
     'updateLandlordConsent',
   ]) {
@@ -1169,6 +1170,81 @@ describe('applications routes', () => {
         payload: { mood: 'going_well' },
       });
       expect(res.statusCode).toBe(httpStatus);
+    });
+  });
+
+  describe('rescue check-ins (#1909)', () => {
+    const URL = '/api/v1/rescues/rsc-1/check-ins';
+    const STAFF_READER = { ...STAFF, 'x-user-permissions': 'applications.read' };
+    const CHECK_IN = {
+      checkInId: 'chk-1',
+      applicationId: 'app-1',
+      adopterId: 'usr-1',
+      petId: 'pet-1',
+      offsetDays: 21,
+      dueAt: '2026-06-04T08:00:00.000Z',
+      sentAt: '2026-06-04T09:00:00.000Z',
+      respondedAt: '2026-06-05T10:00:00.000Z',
+      mood: 'struggling',
+      note: 'Barking at night',
+    };
+
+    it('GET returns the check-ins with answers, notes and pagination', async () => {
+      mocks.listCheckIns.mockResolvedValue({ checkIns: [CHECK_IN], total: 41 });
+      const res = await app.inject({ method: 'GET', url: URL, headers: STAFF_READER });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({
+        data: [CHECK_IN],
+        pagination: { page: 1, limit: 20, total: 41, totalPages: 3 },
+      });
+      expect(mocks.listCheckIns.mock.calls[0][0]).toEqual({
+        rescueId: 'rsc-1',
+        needsAttentionOnly: false,
+        page: 1,
+        limit: 20,
+      });
+    });
+
+    it('GET shows unanswered fields as null', async () => {
+      mocks.listCheckIns.mockResolvedValue({
+        checkIns: [{ ...CHECK_IN, respondedAt: undefined, mood: undefined, note: undefined }],
+        total: 1,
+      });
+      const res = await app.inject({ method: 'GET', url: URL, headers: STAFF_READER });
+      expect(res.json().data[0]).toMatchObject({ respondedAt: null, mood: null, note: null });
+    });
+
+    it('GET forwards the needs-attention filter and paging', async () => {
+      mocks.listCheckIns.mockResolvedValue({ checkIns: [], total: 0 });
+      await app.inject({
+        method: 'GET',
+        url: `${URL}?needsAttention=true&page=2&limit=50`,
+        headers: STAFF_READER,
+      });
+      expect(mocks.listCheckIns.mock.calls[0][0]).toEqual({
+        rescueId: 'rsc-1',
+        needsAttentionOnly: true,
+        page: 2,
+        limit: 50,
+      });
+    });
+
+    it.each([
+      ['a limit over 100', '?limit=101'],
+      ['a page below 1', '?page=0'],
+    ])('GET rejects %s with 400', async (_label, query) => {
+      const res = await app.inject({ method: 'GET', url: `${URL}${query}`, headers: STAFF_READER });
+      expect(res.statusCode).toBe(400);
+      expect(mocks.listCheckIns).not.toHaveBeenCalled();
+    });
+
+    it('maps the service refusing another rescue’s staff to 403', async () => {
+      mocks.listCheckIns.mockRejectedValue({
+        code: grpcStatus.PERMISSION_DENIED,
+        details: "'applications.read' required for this rescue",
+      });
+      const res = await app.inject({ method: 'GET', url: URL, headers: STAFF_READER });
+      expect(res.statusCode).toBe(403);
     });
   });
 
