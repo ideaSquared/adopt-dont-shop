@@ -1,4 +1,9 @@
-import { parsePort, requireSecret } from '@adopt-dont-shop/config-secrets';
+import {
+  loadBillingConfig,
+  parsePort,
+  requireSecret,
+  type BillingConfig,
+} from '@adopt-dont-shop/config-secrets';
 
 export type RescueConfig = {
   // HTTP port for the boot-readiness surface (/health/simple). Distinct
@@ -28,6 +33,8 @@ export type RescueConfig = {
   // service.pets gRPC address. createFosterPlacement resolves pet → rescue
   // here to reject a petId that doesn't belong to the placement's rescue.
   petsGrpcUrl: string;
+  // Placeholder billing (#2354). Off unless BILLING_ENABLED=true.
+  billing: BillingConfig;
 };
 
 const DEFAULT_PORT = 5004;
@@ -52,5 +59,6 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): RescueConfig =
     schema: env.RESCUE_SCHEMA?.trim() || DEFAULT_SCHEMA,
     natsUrl: env.NATS_URL?.trim() || DEFAULT_NATS_URL,
     petsGrpcUrl: env.PETS_GRPC_URL?.trim() || DEFAULT_PETS_GRPC_URL,
+    billing: loadBillingConfig(env),
   };
 };

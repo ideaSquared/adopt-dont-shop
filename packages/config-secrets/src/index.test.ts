@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  loadBillingConfig,
   parsePort,
   readSecret,
   requireDistinctSecrets,
@@ -342,6 +343,57 @@ describe('parsePort', () => {
   it('throws when value is negative', () => {
     expect(() => parsePort('-1', 5002, 'AUTH_PORT')).toThrow(
       /AUTH_PORT must be a positive integer/
+    );
+  });
+});
+
+describe('loadBillingConfig', () => {
+  const SECRET = 'whsec_test_0123456789abcdef';
+
+  it('is off by default and asks for no secrets', () => {
+    expect(loadBillingConfig({})).toEqual({ enabled: false, webhookSecret: undefined });
+  });
+
+  it('stays off for BILLING_ENABLED=false and ignores a webhook secret', () => {
+    expect(loadBillingConfig({ BILLING_ENABLED: 'false', STRIPE_WEBHOOK_SECRET: SECRET })).toEqual({
+      enabled: false,
+      webhookSecret: undefined,
+    });
+  });
+
+  it('turns on with BILLING_ENABLED=true and returns the webhook secret', () => {
+    expect(loadBillingConfig({ BILLING_ENABLED: 'true', STRIPE_WEBHOOK_SECRET: SECRET })).toEqual({
+      enabled: true,
+      webhookSecret: SECRET,
+    });
+  });
+
+  it('refuses to boot with billing on and no webhook secret', () => {
+    expect(() => loadBillingConfig({ BILLING_ENABLED: 'true' })).toThrow(
+      /STRIPE_WEBHOOK_SECRET is required/
+    );
+  });
+
+  it('rejects a BILLING_ENABLED value that is not true or false', () => {
+    expect(() => loadBillingConfig({ BILLING_ENABLED: 'yes' })).toThrow(
+      /BILLING_ENABLED must be "true" or "false"/
+    );
+  });
+
+  it.each(['sk_live_abc123', 'rk_live_abc123'])(
+    'refuses a live key (%s) even with billing off',
+    key => {
+      expect(() => loadBillingConfig({ STRIPE_SECRET_KEY: key })).toThrow(/live key/);
+    }
+  );
+
+  it('accepts a test key', () => {
+    expect(() => loadBillingConfig({ STRIPE_SECRET_KEY: 'sk_test_abc123' })).not.toThrow();
+  });
+
+  it('never puts a key or secret in an error message', () => {
+    expect(() => loadBillingConfig({ STRIPE_SECRET_KEY: 'sk_live_topsecretvalue' })).toThrow(
+      expect.objectContaining({ message: expect.not.stringContaining('topsecretvalue') })
     );
   });
 });

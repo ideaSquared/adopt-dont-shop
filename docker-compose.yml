@@ -588,6 +588,10 @@ services:
         SERVICE_DIR: services/rescue
     environment:
       <<: *ms-env
+      # Placeholder billing (#2354): off unless BILLING_ENABLED=true in .env.
+      BILLING_ENABLED: ${BILLING_ENABLED:-false}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
     ports:
       - '127.0.0.1:5004:5004'
     healthcheck:

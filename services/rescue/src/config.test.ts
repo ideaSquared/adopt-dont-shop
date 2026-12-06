@@ -17,6 +17,7 @@ describe('loadConfig', () => {
     expect(config.schema).toBe('rescue');
     expect(config.natsUrl).toBe('nats://nats:4222');
     expect(config.petsGrpcUrl).toBe('service-pets:6003');
+    expect(config.billing.enabled).toBe(false);
   });
 
   it('honours all env overrides when set', () => {
@@ -39,6 +40,19 @@ describe('loadConfig', () => {
     expect(config.databaseUrl).toBe('postgres://prod:secret@db.example.com:5432/rescue');
     expect(config.natsUrl).toBe('nats://nats.internal:4222');
     expect(config.petsGrpcUrl).toBe('pets.internal:6003');
+  });
+
+  it('turns billing on only when BILLING_ENABLED=true and the webhook secret is set', () => {
+    const config = loadConfig({
+      ...REQUIRED,
+      BILLING_ENABLED: 'true',
+      STRIPE_WEBHOOK_SECRET: 'whsec_test_0123456789abcdef',
+    });
+    expect(config.billing.enabled).toBe(true);
+  });
+
+  it('refuses to boot with a live Stripe key', () => {
+    expect(() => loadConfig({ ...REQUIRED, STRIPE_SECRET_KEY: 'sk_live_abc' })).toThrow(/live key/);
   });
 
   it('rejects a non-numeric RESCUE_PORT', () => {
