@@ -65,8 +65,8 @@ export const FOSTER_UPDATE = 'foster.update' satisfies Permission;
  */
 export const RESCUE_SETTINGS_VIEW = 'rescues.read' satisfies Permission;
 export const RESCUE_SETTINGS_UPDATE = 'rescues.update' satisfies Permission;
-export const RESCUE_BILLING_VIEW = 'admin.dashboard' satisfies Permission;
-export const RESCUE_BILLING_MANAGE = 'admin.system_settings' satisfies Permission;
+export const RESCUE_BILLING_VIEW = 'rescue.billing.read' satisfies Permission;
+export const RESCUE_BILLING_MANAGE = 'rescue.billing.manage' satisfies Permission;
 // Applies a billing provider event to a rescue. Held only by the gateway's signed
 // billing system principal (webhook route); no user role carries it.
 export const RESCUE_BILLING_APPLY_EVENT = 'rescue.billing.events.apply' satisfies Permission;

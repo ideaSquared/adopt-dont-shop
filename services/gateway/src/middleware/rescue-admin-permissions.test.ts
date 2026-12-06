@@ -9,11 +9,14 @@ import {
 
 describe('RESCUE_ADMIN_PERMISSIONS', () => {
   // Pinned: the same five grants are removed from the rescue_staff role by auth migration 045,
-  // and staff.admin.manage is the permission SetStaffAdmin checks. If these drift, admins either
-  // lose a control or non-admins keep one.
-  it('is exactly the staff management and rescue settings permissions plus staff.admin.manage', () => {
+  // staff.admin.manage is the permission SetStaffAdmin checks, and the two billing permissions are
+  // the ones the billing RPCs check (#2357). If these drift, admins either lose a control or
+  // non-admins keep one.
+  it('is exactly the staff management, rescue settings and billing permissions', () => {
     expect([...RESCUE_ADMIN_PERMISSIONS].sort()).toEqual(
       [
+        'rescue.billing.manage',
+        'rescue.billing.read',
         'rescues.update',
         'staff.admin.manage',
         'staff.create',
@@ -33,6 +36,13 @@ describe('withRescueAdminPermissions', () => {
     expect(result).toEqual(expect.arrayContaining([...base, ...RESCUE_ADMIN_PERMISSIONS]));
   });
 
+  it('gives an admin the rescue-scoped billing permissions', () => {
+    const result = withRescueAdminPermissions(base, ['rescue_staff'], true);
+    expect(result).toEqual(
+      expect.arrayContaining(['rescue.billing.read', 'rescue.billing.manage'])
+    );
+  });
+
   it.each([
     ['not an admin', ['rescue_staff'], false],
     ['a volunteer flagged as admin', ['rescue_volunteer'], true],
@@ -42,6 +52,18 @@ describe('withRescueAdminPermissions', () => {
   ])('adds nothing for %s', (_name, roles, isAdmin) => {
     expect(withRescueAdminPermissions(base, roles, isAdmin)).toEqual(base);
   });
+
+  // A platform admin's own permissions no longer stand in for billing: only a rescue admin holds
+  // the billing permissions, and only for their own rescue.
+  it.each([['rescue_staff'], ['rescue_volunteer'], ['admin'], ['super_admin']])(
+    'never gives billing to a user with the %s role unless they are rescue staff and an admin',
+    role => {
+      const platformAdminPermissions = ['admin.dashboard', 'admin.system_settings'];
+      const result = withRescueAdminPermissions(platformAdminPermissions, [role], false);
+      expect(result).not.toContain('rescue.billing.read');
+      expect(result).not.toContain('rescue.billing.manage');
+    }
+  );
 
   it('does not duplicate permissions the principal already holds', () => {
     const result = withRescueAdminPermissions(['staff.create'], ['rescue_staff'], true);

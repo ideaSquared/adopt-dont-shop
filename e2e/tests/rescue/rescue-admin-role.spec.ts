@@ -49,11 +49,19 @@ test.describe('the rescue admin role', () => {
     const later = await meOf(staff);
 
     expect(owner.permissions).toEqual(
-      expect.arrayContaining(['staff.admin.manage', 'staff.create', 'rescues.update'])
+      expect.arrayContaining([
+        'staff.admin.manage',
+        'staff.create',
+        'rescues.update',
+        'rescue.billing.read',
+        'rescue.billing.manage',
+      ])
     );
     expect(later.permissions).not.toContain('staff.admin.manage');
     expect(later.permissions).not.toContain('staff.create');
     expect(later.permissions).not.toContain('rescues.update');
+    expect(later.permissions).not.toContain('rescue.billing.read');
+    expect(later.permissions).not.toContain('rescue.billing.manage');
   });
 
   test('full staff who are not admins are refused staff management and settings changes', async ({

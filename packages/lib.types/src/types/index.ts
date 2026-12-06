@@ -92,6 +92,10 @@ export type Permission =
   | 'admin.reports'
   | 'admin.audit_logs'
   | 'admin.system_settings'
+  // Rescue billing (#2357). Derived per rescue for rescue admins; no auth role grants either, and
+  // a platform-admin permission does not imply them.
+  | 'rescue.billing.read'
+  | 'rescue.billing.manage'
   // Registry-only: held by the gateway's signed billing system principal, no user role (#2354).
   | 'rescue.billing.events.apply'
   | 'admin.feature_flags'
