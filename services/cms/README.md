@@ -60,19 +60,19 @@ HTTP surface: `/health/simple`. Everything else is gRPC `CmsService`
 gateway under `/api/v1/cms/*`. Admin / `super_admin` short-circuit the
 permission check.
 
-| RPC                                                                     | Permission            |
-| ----------------------------------------------------------------------- | --------------------- |
-| `ListPublicContent` / `GetPublicContentBySlug`                          | none (public)         |
-| `ListContent` / `GetContent` / `GetContentBySlug` / `GetVersionHistory` | `cms.content.read`    |
+| RPC                                                                     | Permission                                   |
+| ----------------------------------------------------------------------- | -------------------------------------------- |
+| `ListPublicContent` / `GetPublicContentBySlug`                          | none (public)                                |
+| `ListContent` / `GetContent` / `GetContentBySlug` / `GetVersionHistory` | `cms.content.read`                           |
 | `GenerateSlug`                                                          | `cms.content.create` or `cms.content.update` |
-| `CreateContent`                                                         | `cms.content.create`  |
-| `UpdateContent` / `RestoreVersion`                                      | `cms.content.update`  |
-| `DeleteContent`                                                         | `cms.content.delete`  |
-| `PublishContent` / `UnpublishContent` / `ArchiveContent`                | `cms.content.publish` |
-| `ListMenus` / `GetMenu`                                                 | `cms.menu.read`       |
-| `CreateMenu`                                                            | `cms.menu.create`     |
-| `UpdateMenu`                                                            | `cms.menu.update`     |
-| `DeleteMenu`                                                            | `cms.menu.delete`     |
+| `CreateContent`                                                         | `cms.content.create`                         |
+| `UpdateContent` / `RestoreVersion`                                      | `cms.content.update`                         |
+| `DeleteContent`                                                         | `cms.content.delete`                         |
+| `PublishContent` / `UnpublishContent` / `ArchiveContent`                | `cms.content.publish`                        |
+| `ListMenus` / `GetMenu`                                                 | `cms.menu.read`                              |
+| `CreateMenu`                                                            | `cms.menu.create`                            |
+| `UpdateMenu`                                                            | `cms.menu.update`                            |
+| `DeleteMenu`                                                            | `cms.menu.delete`                            |
 
 Schema (`cms`): `cms_content` (pages / posts / help articles with status +
 per-edit version history) and `cms_navigation_menus` (nestable menu trees).
@@ -84,6 +84,8 @@ Migrations: `src/migrations/001`–`005`.
 `cms.menuCreated`, `cms.menuUpdated`, `cms.menuDeleted`. Consumes
 `gdpr.erasureRequested` (erases the user's CMS-authored rows, then publishes
 `gdpr.erasureCompleted`; durable `gdpr-cms`).
+
+**Staging demo purge** — consumes `auth.demoUsersPurged` (durable `cms-auth-demoUsersPurged`) and clears a purged user from `author_id` / `last_modified_by`; the content itself is kept (`src/gdpr/demo-purge.ts`).
 
 ## Environment variables consumed
 

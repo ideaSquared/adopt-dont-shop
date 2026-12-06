@@ -21,6 +21,7 @@ vi.mock('../middleware/authenticate.js', async importOriginal => ({
 type Mocks = {
   client: RescueClient;
   updatePlan: ReturnType<typeof vi.fn>;
+  clearPlanOverride: ReturnType<typeof vi.fn>;
   getStats: ReturnType<typeof vi.fn>;
   sendEmail: ReturnType<typeof vi.fn>;
   verify: ReturnType<typeof vi.fn>;
@@ -37,6 +38,7 @@ type Mocks = {
 
 function makeClient(): Mocks {
   const updatePlan = vi.fn();
+  const clearPlanOverride = vi.fn();
   const getStats = vi.fn();
   const sendEmail = vi.fn();
   const verify = vi.fn();
@@ -57,6 +59,7 @@ function makeClient(): Mocks {
     list: vi.fn(),
     update: vi.fn(),
     updateRescuePlan: updatePlan,
+    clearRescuePlanOverride: clearPlanOverride,
     getRescueStatistics: getStats,
     sendRescueEmail: sendEmail,
     verify,
@@ -84,6 +87,7 @@ function makeClient(): Mocks {
   return {
     client,
     updatePlan,
+    clearPlanOverride,
     getStats,
     sendEmail,
     verify,
@@ -124,6 +128,7 @@ function makeRescue(overrides: Partial<Rescue> = {}): Rescue {
     status: RescueV1.RescueStatus.RESCUE_STATUS_VERIFIED,
     settingsJson: '{}',
     plan: 'free',
+    planOverride: false,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-02T00:00:00.000Z',
     ...overrides,
@@ -249,6 +254,81 @@ describe('PATCH /api/v1/admin/rescues/:rescueId/plan', () => {
     });
 
     expect(res.statusCode).toBe(403);
+  });
+});
+
+describe('plan override on the rescue view', () => {
+  let app: FastifyInstance;
+  let m: Mocks;
+
+  beforeEach(async () => {
+    m = makeClient();
+    app = await makeApp(m.client);
+  });
+  afterEach(async () => {
+    await app.close();
+  });
+
+  it('reports plan_override when an admin sets the plan by hand', async () => {
+    m.updatePlan.mockResolvedValue({ rescue: makeRescue({ plan: 'growth', planOverride: true }) });
+
+    const res = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/admin/rescues/rsc-1/plan',
+      headers: ADMIN_HEADERS,
+      payload: { plan: 'growth' },
+    });
+
+    expect(res.json()).toMatchObject({ data: { plan: 'growth', plan_override: true } });
+  });
+});
+
+describe('DELETE /api/v1/admin/rescues/:rescueId/plan-override', () => {
+  let app: FastifyInstance;
+  let m: Mocks;
+
+  beforeEach(async () => {
+    m = makeClient();
+    app = await makeApp(m.client);
+  });
+  afterEach(async () => {
+    await app.close();
+  });
+
+  const call = () =>
+    app.inject({
+      method: 'DELETE',
+      url: '/api/v1/admin/rescues/rsc-1/plan-override',
+      headers: ADMIN_HEADERS,
+    });
+
+  it('removes the override and returns the rescue with the flag cleared', async () => {
+    m.clearPlanOverride.mockResolvedValue({ rescue: makeRescue({ plan: 'growth' }) });
+
+    const res = await call();
+
+    expect(res.statusCode).toBe(200);
+    expect(m.clearPlanOverride.mock.calls[0][0]).toEqual({ rescueId: 'rsc-1' });
+    expect(res.json()).toMatchObject({
+      success: true,
+      message: 'Rescue plan override removed',
+      data: { rescue_id: 'rsc-1', plan: 'growth', plan_override: false },
+    });
+  });
+
+  it('maps PERMISSION_DENIED to 403', async () => {
+    m.clearPlanOverride.mockRejectedValue({ code: grpcStatus.PERMISSION_DENIED, details: 'nope' });
+    expect((await call()).statusCode).toBe(403);
+  });
+
+  it('maps NOT_FOUND to 404', async () => {
+    m.clearPlanOverride.mockRejectedValue({ code: grpcStatus.NOT_FOUND, details: 'gone' });
+    expect((await call()).statusCode).toBe(404);
+  });
+
+  it('answers 500 when the rescue service returns no rescue', async () => {
+    m.clearPlanOverride.mockResolvedValue({});
+    expect((await call()).statusCode).toBe(500);
   });
 });
 

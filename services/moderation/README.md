@@ -95,6 +95,8 @@ the `processed_events` idempotency ledger).
 `moderation-workers-moderation-sanctionRequested`), and
 `gdpr.erasureRequested` (durable `gdpr-moderation`).
 
+**Staging demo purge** — consumes `auth.demoUsersPurged` and `rescue.demoRescuesPurged` (durables `moderation-auth-demoUsersPurged` and `moderation-rescue-demoRescuesPurged`) and hard-deletes reports filed by or about a purged user or about a purged rescue, and a purged user's sanctions, support tickets and the moderator actions against them (`src/gdpr/demo-purge.ts`).
+
 **Suspend / ban is asynchronous.** `LogModeratorAction` with `user_suspended` or
 `user_banned` inserts the `moderator_actions` row and stages
 `moderation.sanctionRequested` in one transaction; it never calls auth inside the

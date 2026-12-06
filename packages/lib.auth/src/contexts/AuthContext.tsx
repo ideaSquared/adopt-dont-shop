@@ -1,6 +1,7 @@
 import React, { createContext, ReactNode, useEffect, useRef, useState } from 'react';
 import { apiService } from '@adopt-dont-shop/lib.api';
 import { toast } from '@adopt-dont-shop/lib.components';
+import { WrongAppError } from '../errors';
 import { authService } from '../services/auth-service';
 import { LoginRequest, RegisterRequest, User, STORAGE_KEYS } from '../types';
 import { readDemoLogin, withoutDemoLogin, type DemoLogin } from '../utils/demo-login';
@@ -273,7 +274,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
             redirectApp = 'appropriate application';
         }
 
-        throw new Error(
+        throw new WrongAppError(
           `This app is for ${allowedUserTypes.join(' and ')} users only. As a ${response.user.userType}, please use the ${redirectApp}.`
         );
       }

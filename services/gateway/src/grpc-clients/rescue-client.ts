@@ -15,6 +15,8 @@ import {
   RescueV1,
   type AcceptInvitationRequest,
   type ApplyBillingEventRequest,
+  type ClearRescuePlanOverrideRequest,
+  type ClearRescuePlanOverrideResponse,
   type ApplyBillingEventResponse,
   type AcceptInvitationResponse,
   type RegisterRescueRequest,
@@ -119,6 +121,10 @@ export type RescueClient = {
     req: UpdateRescuePlanRequest,
     metadata: Metadata
   ): Promise<UpdateRescuePlanResponse>;
+  clearRescuePlanOverride(
+    req: ClearRescuePlanOverrideRequest,
+    metadata: Metadata
+  ): Promise<ClearRescuePlanOverrideResponse>;
   applyBillingEvent(
     req: ApplyBillingEventRequest,
     metadata: Metadata
@@ -333,6 +339,9 @@ export const createRescueClient = (opts: CreateRescueClientOptions): RescueClien
     registerRescue: (req, metadata) => callUnary(stub.registerRescue, req, metadata, false),
     update: (req, metadata) => callUnary(stub.update, req, metadata, false),
     updateRescuePlan: (req, metadata) => callUnary(stub.updateRescuePlan, req, metadata, false),
+    // Clearing an override that is already clear is a no-op, so a retry is safe.
+    clearRescuePlanOverride: (req, metadata) =>
+      callUnary(stub.clearRescuePlanOverride, req, metadata, true),
     // Safe to retry: the rescue service stores the event id, so a replay is a no-op.
     applyBillingEvent: (req, metadata) => callUnary(stub.applyBillingEvent, req, metadata, true),
     sendRescueEmail: (req, metadata) => callUnary(stub.sendRescueEmail, req, metadata, false),

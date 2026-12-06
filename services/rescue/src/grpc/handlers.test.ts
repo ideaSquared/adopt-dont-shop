@@ -26,6 +26,7 @@ import {
   sendRescueEmail,
   updateRescue,
   updateRescuePlan,
+  clearRescuePlanOverride,
   verifyRescue,
   type HandlerDeps,
 } from './handlers.js';
@@ -110,6 +111,7 @@ function rescueRow(overrides: Record<string, unknown> = {}) {
     settings: {},
     plan: 'free',
     plan_expires_at: null,
+    plan_override: false,
     version: 0,
     created_at: new Date('2026-06-01T00:00:00Z'),
     updated_at: new Date('2026-06-01T00:00:00Z'),
@@ -2387,5 +2389,170 @@ describe('sendRescueEmail', () => {
 
     expect(res.queued).toBe(true);
     expect(publishedSubjects).toEqual(['rescue.adminEmailRequested']);
+  });
+});
+
+describe('clearRescuePlanOverride', () => {
+  const PERIOD_END = new Date('2026-08-01T00:00:00.000Z');
+  const DAY = 24 * 60 * 60 * 1000;
+
+  type Sub = {
+    plan: string;
+    status: string;
+    current_period_end: Date | null;
+    past_due_since: Date | null;
+  };
+
+  // Routes the handler's SQL: the locked rescue read, the subscription read and the update.
+  function makeWorld(opts: { rescue?: Record<string, unknown> | null; sub?: Sub }) {
+    const mocks = makeMocks();
+    const updates: Array<{ sql: string; params: unknown[] }> = [];
+    mocks.clientMock.query.mockImplementation(async (sql: string, params: unknown[] = []) => {
+      if (/UPDATE rescue\.rescues/.test(sql)) {
+        updates.push({ sql, params });
+        return {
+          rows: [rescueRow({ plan: params[1], plan_expires_at: params[2], plan_override: false })],
+        };
+      }
+      if (/FROM rescue\.billing_subscriptions/.test(sql)) {
+        return { rows: opts.sub ? [opts.sub] : [] };
+      }
+      if (/FROM rescue\.rescues/.test(sql)) {
+        return {
+          rows: opts.rescue === null ? [] : [opts.rescue ?? rescueRow({ plan_override: true })],
+        };
+      }
+      return { rows: [], rowCount: 1 };
+    });
+    return { mocks, updates };
+  }
+
+  const req = { rescueId: 'rsc-1' };
+
+  it('rejects a missing rescue_id', async () => {
+    const { mocks } = makeWorld({});
+    await expect(
+      clearRescuePlanOverride(mocks.deps, ADMIN, { rescueId: '' })
+    ).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENT',
+    });
+  });
+
+  it('refuses anyone who is not a platform admin', async () => {
+    const { mocks } = makeWorld({});
+    await expect(clearRescuePlanOverride(mocks.deps, STAFF, req)).rejects.toMatchObject({
+      code: 'PERMISSION_DENIED',
+    });
+    expect(mocks.clientMock.query).not.toHaveBeenCalled();
+  });
+
+  it('returns NOT_FOUND for a rescue that does not exist', async () => {
+    const { mocks } = makeWorld({ rescue: null });
+    await expect(clearRescuePlanOverride(mocks.deps, ADMIN, req)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+
+  it('is a no-op when the plan is not overridden', async () => {
+    const { mocks, updates } = makeWorld({ rescue: rescueRow({ plan_override: false }) });
+    const res = await clearRescuePlanOverride(mocks.deps, ADMIN, req);
+    expect(res.rescue?.planOverride).toBe(false);
+    expect(updates).toHaveLength(0);
+    expect(mocks.natsMock.publish).not.toHaveBeenCalled();
+  });
+
+  describe('with no subscription on record', () => {
+    it('clears the flag and leaves the plan as it is', async () => {
+      const expiry = new Date('2027-01-01T00:00:00.000Z');
+      const { mocks, updates } = makeWorld({
+        rescue: rescueRow({ plan: 'professional', plan_expires_at: expiry, plan_override: true }),
+      });
+
+      const res = await clearRescuePlanOverride(mocks.deps, ADMIN, req);
+
+      expect(res.rescue?.planOverride).toBe(false);
+      expect(updates[0]?.sql).toMatch(/plan_override = false/);
+      expect(updates[0]?.params.slice(1, 3)).toEqual(['professional', expiry]);
+      expect(publishedOn(mocks, 'rescue.planUpdated')).toHaveLength(0);
+    });
+
+    it('audits the change with the actor', async () => {
+      const { mocks } = makeWorld({
+        rescue: rescueRow({ plan: 'professional', plan_override: true }),
+      });
+      await clearRescuePlanOverride(mocks.deps, ADMIN, req);
+      const [audit] = publishedOn(mocks, 'rescue.actionTaken');
+      expect(audit.payload).toMatchObject({
+        aggregateType: 'rescue',
+        aggregateId: 'rsc-1',
+        action: 'update',
+        actorUserId: ADMIN.userId,
+        payload: { setting: 'plan_override', planOverride: false, planFollowsBilling: false },
+      });
+    });
+  });
+
+  describe('with a subscription on record', () => {
+    const overridden = (plan: string) =>
+      rescueRow({ plan, plan_expires_at: null, plan_override: true });
+
+    it('puts the plan back in line with the subscription', async () => {
+      const { mocks, updates } = makeWorld({
+        rescue: overridden('free'),
+        sub: {
+          plan: 'growth',
+          status: 'active',
+          current_period_end: PERIOD_END,
+          past_due_since: null,
+        },
+      });
+
+      await clearRescuePlanOverride(mocks.deps, ADMIN, req);
+
+      expect(updates[0]?.params.slice(1, 3)).toEqual(['growth', PERIOD_END]);
+      const [planUpdated] = publishedOn(mocks, 'rescue.planUpdated');
+      expect(planUpdated.payload).toMatchObject({
+        fromPlan: 'free',
+        toPlan: 'growth',
+        source: 'billing',
+      });
+      const [audit] = publishedOn(mocks, 'rescue.actionTaken');
+      expect(audit.payload).toMatchObject({ payload: { planFollowsBilling: true } });
+    });
+
+    it('applies the grace period when the subscription is past due', async () => {
+      const pastDueSince = new Date('2026-07-01T10:00:00.000Z');
+      const { mocks, updates } = makeWorld({
+        rescue: overridden('professional'),
+        sub: {
+          plan: 'growth',
+          status: 'past_due',
+          current_period_end: new Date('2026-06-30T00:00:00.000Z'),
+          past_due_since: pastDueSince,
+        },
+      });
+
+      await clearRescuePlanOverride(mocks.deps, ADMIN, req);
+
+      expect(updates[0]?.params.slice(1, 3)).toEqual([
+        'growth',
+        new Date(pastDueSince.getTime() + 7 * DAY),
+      ]);
+    });
+
+    it('does not announce a plan change when the plan already matches the subscription', async () => {
+      const { mocks } = makeWorld({
+        rescue: rescueRow({ plan: 'growth', plan_expires_at: PERIOD_END, plan_override: true }),
+        sub: {
+          plan: 'growth',
+          status: 'active',
+          current_period_end: PERIOD_END,
+          past_due_since: null,
+        },
+      });
+      await clearRescuePlanOverride(mocks.deps, ADMIN, req);
+      expect(publishedOn(mocks, 'rescue.planUpdated')).toHaveLength(0);
+      expect(publishedOn(mocks, 'rescue.actionTaken')).toHaveLength(1);
+    });
   });
 });

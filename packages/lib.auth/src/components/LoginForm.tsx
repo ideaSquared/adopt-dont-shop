@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ApiError, AuthenticationError, AuthorizationError } from '@adopt-dont-shop/lib.api';
 import { Alert, Button, Input } from '@adopt-dont-shop/lib.components';
 import { LoginRequestSchema } from '@adopt-dont-shop/lib.validation';
+import { WrongAppError } from '../errors';
 import { useAuth } from '../hooks/useAuth';
 import {
   TWO_FACTOR_REQUIRED_MESSAGE,
@@ -22,6 +23,9 @@ const SIGN_IN_FAILED_MESSAGE = 'Sign-in failed. Please try again.';
 // email, locked account and unverified email must stay indistinguishable), so key on the
 // error class / HTTP status that lib.api builds from the response, never on the raw text.
 const getSignInErrorMessage = (err: unknown): string => {
+  if (err instanceof WrongAppError) {
+    return err.message;
+  }
   if (err instanceof AuthenticationError) {
     return "Email or password is incorrect. If you've just signed up, check your inbox for the verification link.";
   }

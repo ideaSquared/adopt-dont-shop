@@ -96,6 +96,8 @@ Migrations: `src/migrations/001`–`005`.
 `gdpr.erasureCompleted` saga. Consumes `gdpr.erasureRequested` (durable
 `gdpr-matching`).
 
+**Staging demo purge** — consumes `auth.demoUsersPurged` (durable `matching-auth-demoUsersPurged`) and hard-deletes a purged user's match profile, swipe sessions and swipes (`src/gdpr/demo-purge.ts`).
+
 ## Environment variables consumed
 
 Full reference: [`docs/env-reference.md`](../../docs/env-reference.md). This

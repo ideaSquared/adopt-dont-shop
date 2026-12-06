@@ -171,10 +171,11 @@ with console/local providers and production wires the real vendor:
 | SMS          | `SMS_PROVIDER`     | console            | Twilio (scaffold)   |
 | Push         | `PUSH_PROVIDER`    | console            | FCM/APNs (scaffold) |
 | Antivirus    | `AV_PROVIDER`      | noop               | ClamAV              |
+| Billing      | `BILLING_ENABLED`  | false              | false (placeholder) |
 
 ## Out of scope
 
-- Payment processing (no monetization model).
+- Live payment processing. A placeholder billing path exists (a stub checkout and a signed webhook; no real charges), off unless `BILLING_ENABLED=true`. Prices are not set, VAT is not charged, and no Stripe account is connected. See [ADR 0019](../adr/0019-placeholder-billing-in-service-rescue.md).
 - Third-party map services (PostGIS handles spatial queries).
 - Social-media integration.
 - Frontend analytics SDKs.

@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { AuthContext, type AuthContextType } from '../contexts/AuthContext';
 import { authService } from '../services/auth-service';
+import { WrongAppError } from '../errors';
 import { LoginForm } from './LoginForm';
 
 const buildAuthValue = (overrides: Partial<AuthContextType> = {}): AuthContextType => ({
@@ -190,6 +191,13 @@ describe('LoginForm failed sign-in messages', () => {
     ],
     ['a network failure', new NetworkError('Failed to fetch'), 'Sign-in failed. Please try again.'],
     ['an unrecognised failure', new Error('boom'), 'Sign-in failed. Please try again.'],
+    [
+      'an account that belongs to a different app',
+      new WrongAppError(
+        'This app is for admin and moderator users only. As a adopter, please use the Client App.'
+      ),
+      'This app is for admin and moderator users only. As a adopter, please use the Client App.',
+    ],
   ])('shows a plain-English message for %s', async (_case, failure, expected) => {
     const alert = await failSignInWith(failure);
 

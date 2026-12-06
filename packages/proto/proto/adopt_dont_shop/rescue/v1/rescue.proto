@@ -209,6 +209,11 @@ service RescueService {
   // Applies one billing provider event to a rescue's subscription and plan (#2354).
   // Called by the gateway's webhook route with a signed system principal.
   rpc ApplyBillingEvent(ApplyBillingEventRequest) returns (ApplyBillingEventResponse);
+  // Removes the admin override so billing events drive the plan again (#2354). The plan is
+  // put back in line with the stored subscription, if there is one. Requires
+  // `admin.security.manage`. NOT_FOUND when the rescue doesn't exist; a no-op when the plan
+  // is not overridden.
+  rpc ClearRescuePlanOverride(ClearRescuePlanOverrideRequest) returns (ClearRescuePlanOverrideResponse);
 
   // Compute a rescue's headline statistics for the admin detail panel.
   // staff_count is sourced from this vertical's staff_members table; the
@@ -384,6 +389,9 @@ message Rescue {
   // External donation page (absolute https URL). Unset = the rescue has no
   // donate link. Public: it is shown to logged-out visitors.
   optional string donation_url = 30 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+  // True when an admin set the plan by hand. While set, billing events record the
+  // subscription but never change the plan (#2354).
+  bool plan_override = 31;
 }
 
 // Invitation mirrors the rescue.invitations row — the pending-staff
@@ -1038,6 +1046,14 @@ message ApplyBillingEventResponse {
   // 'applied' | 'duplicate' | 'stale' | 'superseded' (the end of a replaced subscription) |
   // 'override' (recorded, plan left to the admin).
   string outcome = 1;
+}
+
+message ClearRescuePlanOverrideRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ClearRescuePlanOverrideResponse {
+  Rescue rescue = 1;
 }
 
 message GetRescueStatisticsRequest {

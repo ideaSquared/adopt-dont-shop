@@ -119,6 +119,8 @@ the `gdpr.erasureCompleted` saga. Consumes `gdpr.erasureRequested` (durable
 `gdpr-rescue`), with a reserved subscriber slot for `auth.userCreated` staff
 denormalisation.
 
+**Staging demo purge** — on staging only (`DEPLOY_ENV=staging`), the daily `demo-rescue-purge` job (`src/jobs/demo-purge.ts`) hard-deletes demo rescues older than 30 days, with their staff, invitations, settings and billing rows, and publishes `rescue.demoRescuesPurged` (`{ rescueIds }`). Consumes `auth.demoUsersPurged` (durable `rescue-auth-demoUsersPurged`) to delete a purged user's memberships, invitations, recruitment applications and foster placements in any rescue.
+
 ## Environment variables consumed
 
 `DATABASE_URL` is **required** (boot fails fast without it). `RESCUE_PORT`

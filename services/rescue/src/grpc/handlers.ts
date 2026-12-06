@@ -68,6 +68,8 @@ import {
   type Rescue,
   type SendRescueEmailRequest,
   type SendRescueEmailResponse,
+  type ClearRescuePlanOverrideRequest,
+  type ClearRescuePlanOverrideResponse,
   type UpdateRescuePlanRequest,
   type UpdateRescuePlanResponse,
   type UpdateRescueRequest,
@@ -85,6 +87,7 @@ import {
   type RescueVerificationSourceDb,
 } from './enum-map.js';
 import { rescueActionTaken } from './audit.js';
+import { planExpiry } from './billing-plan.js';
 import { DONATION_URL_MAX_LENGTH, isValidDonationUrl } from './donation-url.js';
 import { lockUserMembership } from './membership-lock.js';
 import { assertStaffSeatAvailable } from './plan-limit.js';
@@ -164,6 +167,7 @@ type RescueRow = {
   settings: Record<string, unknown> | null;
   plan: string;
   plan_expires_at: Date | null;
+  plan_override: boolean;
   version: number;
   created_at: Date;
   updated_at: Date;
@@ -215,6 +219,7 @@ function rowToProto(row: RescueRow): Rescue {
     updatedAt: row.updated_at.toISOString(),
     plan: row.plan,
     planExpiresAt: row.plan_expires_at?.toISOString(),
+    planOverride: row.plan_override,
     version: row.version,
   };
 }
@@ -242,6 +247,7 @@ const ZERO_RESCUE: Rescue = {
   createdAt: '',
   updatedAt: '',
   plan: '',
+  planOverride: false,
 };
 
 // Applied at the owning service's serialisation boundary (this handler
@@ -308,7 +314,7 @@ const RESCUES_SELECT = `
   website, donation_url, description, mission, companies_house_number, charity_registration_number,
   contact_person, contact_title, contact_email, contact_phone,
   status, verified_at, verified_by, verification_source, verification_failure_reason,
-  settings, plan, plan_expires_at, version, created_at, updated_at
+  settings, plan, plan_expires_at, plan_override, version, created_at, updated_at
 `;
 
 const RESCUES_CREATE: Permission = 'rescues.create';
@@ -1386,6 +1392,107 @@ export async function updateRescuePlan(
     throw new HandlerError('INTERNAL', 'plan update returned no rows');
   }
   return { rescue: rowToProto(updated) };
+}
+
+// --- ClearRescuePlanOverride (admin) ---------------------------------
+
+type SubscriptionPlanRow = {
+  plan: string;
+  status: string;
+  current_period_end: Date | null;
+  past_due_since: Date | null;
+};
+
+// Takes the admin override off a rescue so billing events drive its plan again. If a
+// subscription is on record the plan is put back in line with it straight away (otherwise the
+// rescue would keep the hand-set plan until the next billing event); with none, the plan is left
+// as it is. Clearing an override that is not set is a no-op.
+export async function clearRescuePlanOverride(
+  deps: HandlerDeps,
+  principal: Principal,
+  req: ClearRescuePlanOverrideRequest
+): Promise<ClearRescuePlanOverrideResponse> {
+  if (!req.rescueId) {
+    throw new HandlerError('INVALID_ARGUMENT', 'rescue_id is required');
+  }
+  if (!requirePermission(principal, ADMIN_SECURITY_MANAGE)) {
+    throw new HandlerError('PERMISSION_DENIED', `'${ADMIN_SECURITY_MANAGE}' required`);
+  }
+
+  const row = await withTransaction(deps, async ({ client, publish }) => {
+    const current = await client.query<RescueRow>(
+      `SELECT ${RESCUES_SELECT} FROM rescue.rescues
+       WHERE rescue_id = $1 AND deleted_at IS NULL FOR UPDATE`,
+      [req.rescueId]
+    );
+    const existing = current.rows[0];
+    if (!existing) {
+      throw new HandlerError('NOT_FOUND', `rescue ${req.rescueId} not found`);
+    }
+    if (!existing.plan_override) {
+      return existing;
+    }
+
+    const subRes = await client.query<SubscriptionPlanRow>(
+      `SELECT plan, status, current_period_end, past_due_since
+       FROM rescue.billing_subscriptions WHERE rescue_id = $1`,
+      [req.rescueId]
+    );
+    const sub = subRes.rows[0];
+    const nextPlan = sub ? sub.plan : existing.plan;
+    const nextExpiry = sub
+      ? planExpiry(sub.status, sub.current_period_end, sub.past_due_since)
+      : existing.plan_expires_at;
+
+    const updated = await client.query<RescueRow>(
+      `UPDATE rescue.rescues
+         SET plan_override = false, plan = $2, plan_expires_at = $3, updated_at = now(),
+             updated_by = $4, version = version + 1
+       WHERE rescue_id = $1
+       RETURNING ${RESCUES_SELECT}`,
+      [req.rescueId, nextPlan, nextExpiry, principal.userId]
+    );
+    const result = updated.rows[0];
+    if (!result) {
+      throw new HandlerError('INTERNAL', 'plan override clear returned no rows');
+    }
+
+    const planChanged =
+      existing.plan !== nextPlan ||
+      (existing.plan_expires_at?.getTime() ?? null) !== (nextExpiry?.getTime() ?? null);
+    if (planChanged) {
+      publish({
+        type: 'rescue.planUpdated',
+        id: `rescue.planUpdated.${req.rescueId}:${result.version}`,
+        payload: {
+          rescueId: req.rescueId,
+          fromPlan: existing.plan,
+          toPlan: nextPlan,
+          updatedBy: principal.userId,
+          source: 'billing',
+        },
+      });
+    }
+    publish(
+      rescueActionTaken(`planOverride.${result.version}`, {
+        aggregateType: 'rescue',
+        aggregateId: req.rescueId,
+        action: 'update',
+        actorUserId: principal.userId,
+        details: {
+          setting: 'plan_override',
+          planOverride: false,
+          planFollowsBilling: sub !== undefined,
+          fromPlan: existing.plan,
+          toPlan: nextPlan,
+          planExpiresAt: nextExpiry?.toISOString() ?? null,
+        },
+      })
+    );
+    return result;
+  });
+
+  return { rescue: rowToProto(row) };
 }
 
 // --- GetRescueStatistics ---------------------------------------------
