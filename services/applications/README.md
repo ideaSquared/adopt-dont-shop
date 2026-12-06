@@ -79,6 +79,7 @@ Scope is owner (adopter) or `rescue_id`; `super_admin` bypasses.
 | `UpdateHomeVisit` / `UpdateReferenceCheck`                                                                                           | `applications.review` (rescue scope)                        |
 | `CountAdoptedAdopters`                                                                                                               | `admin.reports` (service-to-service attribution read)       |
 | `ListMyPendingCheckIns` / `RespondToCheckIn`                                                                                         | `applications.read` / `.update` (caller's own only)         |
+| `ListCheckIns`                                                                                                                       | `applications.read` (members of that rescue only)           |
 
 Schema (`applications`): `application_events` (append-only event store — the
 source of truth), `applications` (read-model projection),
@@ -105,7 +106,8 @@ publishes `applications.checkInDue` once per post-adoption check-in when it fall
 `sent_at` in the same transaction); service.notifications sends the adopter the in-app
 notification and email. When the adopter answers (`RespondToCheckIn`) the service publishes
 `applications.checkInResponded`, plus `applications.checkInStruggling` for a struggling answer;
-neither carries the free-text note.
+neither carries the free-text note. Notifications fans `applications.checkInStruggling` out to
+the rescue's staff; `ListCheckIns` gives that rescue's staff the answers and notes.
 
 ## Environment variables consumed
 

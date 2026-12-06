@@ -115,6 +115,21 @@ export type ApplicationCheckInDueEvent = {
   dueAt: string; // RFC 3339
 };
 
+// applications.checkInStruggling — service.applications emits this when an
+// adopter answers a check-in "struggling" (#1908). Fanned out to the rescue's
+// staff (#1909). Ids only: the adopter's note never rides on the event.
+export type ApplicationCheckInStrugglingEvent = {
+  checkInId: string;
+  applicationId: string;
+  adopterId: UserId;
+  rescueId: string;
+  petId: string;
+  offsetDays: number;
+  mood: string;
+  hasNote: boolean;
+  respondedAt: string; // RFC 3339
+};
+
 // auth.userLoggedIn — service.auth publishes after every successful
 // login (Phase 2.3b). service.notifications surfaces a security
 // notification so the user can spot unrecognised sign-ins. Mirrors

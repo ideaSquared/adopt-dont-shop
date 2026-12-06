@@ -36,6 +36,7 @@ import {
   type Application,
   type AdopterCheckIn,
   type CheckInSettings,
+  type RescueCheckIn,
   type ApproveRequest,
   type GetApplicantProfileResponse,
   type CompleteHomeVisitRequest,
@@ -1882,6 +1883,74 @@ export const registerApplicationsRoutes = async (
           buildMetadata(req)
         );
         return reply.send({ data: res.checkIn ? adopterCheckInView(res.checkIn) : null });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  // ---------- Rescue view of check-ins (#1909) ----------
+  //
+  // The rescue's staff list the check-ins sent to their adopters, with the
+  // answers and notes. The service gates on applications.read and membership
+  // of :rescueId (only that rescue's staff). needsAttention=true narrows to
+  // struggling answers. The note is personal data: returned, never logged.
+
+  const rescueCheckInView = (c: RescueCheckIn) => ({
+    checkInId: c.checkInId,
+    applicationId: c.applicationId,
+    adopterId: c.adopterId,
+    petId: c.petId,
+    offsetDays: c.offsetDays,
+    dueAt: c.dueAt,
+    sentAt: c.sentAt,
+    respondedAt: c.respondedAt ?? null,
+    mood: c.mood ?? null,
+    note: c.note ?? null,
+  });
+
+  app.get<{
+    Params: { rescueId: string };
+    Querystring: { needsAttention?: boolean; page?: number; limit?: number };
+  }>(
+    '/api/v1/rescues/:rescueId/check-ins',
+    {
+      config: { rateLimit: RL_READ },
+      schema: {
+        tags: ['applications'],
+        summary: "List the rescue's post-adoption check-ins",
+        querystring: {
+          type: 'object',
+          properties: {
+            needsAttention: { type: 'boolean' },
+            page: { type: 'integer', minimum: 1 },
+            limit: { type: 'integer', minimum: 1, maximum: 100 },
+          },
+        },
+      },
+    },
+    async (req, reply) => {
+      const page = req.query.page ?? 1;
+      const limit = req.query.limit ?? 20;
+      try {
+        const res = await client.listCheckIns(
+          {
+            rescueId: req.params.rescueId,
+            needsAttentionOnly: req.query.needsAttention ?? false,
+            page,
+            limit,
+          },
+          buildMetadata(req)
+        );
+        return reply.send({
+          data: res.checkIns.map(rescueCheckInView),
+          pagination: {
+            page,
+            limit,
+            total: res.total,
+            totalPages: Math.ceil(res.total / limit),
+          },
+        });
       } catch (err) {
         return handleGrpcError(err, reply);
       }
