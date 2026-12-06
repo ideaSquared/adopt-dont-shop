@@ -46,6 +46,9 @@ export const STAFF_UPDATE = 'staff.update' satisfies Permission;
 export const STAFF_DELETE = 'staff.delete' satisfies Permission;
 export const STAFF_LIST = 'staff.list' satisfies Permission;
 export const STAFF_SUSPEND = 'staff.suspend' satisfies Permission;
+// Promote or demote a rescue admin. Derived per rescue for rescue admins (#2451); no auth
+// role grants it.
+export const STAFF_ADMIN_MANAGE = 'staff.admin.manage' satisfies Permission;
 
 /**
  * Foster Management Permissions
@@ -251,6 +254,7 @@ export const RescuePermissions = {
   STAFF_DELETE,
   STAFF_LIST,
   STAFF_SUSPEND,
+  STAFF_ADMIN_MANAGE,
 
   // Foster Management
   FOSTER_CREATE,

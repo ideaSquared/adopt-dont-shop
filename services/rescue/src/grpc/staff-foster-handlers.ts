@@ -13,6 +13,8 @@
 
 import { createHash, randomUUID } from 'node:crypto';
 
+import type { PoolClient } from 'pg';
+
 import { hasPermission, requirePermission, type Principal } from '@adopt-dont-shop/authz';
 import { withTransaction, type WithTransactionDeps } from '@adopt-dont-shop/events';
 // ADMIN_SECURITY_MANAGE gates the admin StaffTab (cross-rescue). Held only
@@ -23,6 +25,8 @@ import {
   FOSTER_CREATE,
   FOSTER_READ,
   FOSTER_UPDATE,
+  STAFF_ADMIN_MANAGE,
+  STAFF_CREATE,
   STAFF_DELETE,
   STAFF_UPDATE,
   STAFF_VIEW as STAFF_READ,
@@ -57,6 +61,8 @@ import {
   type ListStaffMembersResponse,
   type RemoveStaffMemberRequest,
   type RemoveStaffMemberResponse,
+  type SetStaffAdminRequest,
+  type SetStaffAdminResponse,
   type StaffMember,
   type UpdateStaffMemberRequest,
   type UpdateStaffMemberResponse,
@@ -64,7 +70,7 @@ import {
 
 import { rescueActionTaken } from './audit.js';
 import { HandlerError, type HandlerDeps } from './handlers.js';
-import { lockUserMembership } from './membership-lock.js';
+import { lockRescueAdmins, lockUserMembership } from './membership-lock.js';
 import { assertStaffSeatAvailable } from './plan-limit.js';
 import type { PetsClient } from './pets-client.js';
 import { principalToMetadata } from './principal.js';
@@ -441,6 +447,135 @@ export async function updateStaffMember(
   return { staffMember: staffRowToProto(staffMember) };
 }
 
+// --- Rescue admins (#2451) ---------------------------------------------
+
+// A rescue must always keep one admin: the last one can be neither demoted nor removed.
+// Call under lockRescueAdmins so two concurrent changes cannot both see "another admin".
+const assertAnotherAdminRemains = async (
+  client: PoolClient,
+  rescueId: string,
+  userId: string
+): Promise<void> => {
+  const res = await client.query<{ admin_count: number }>(
+    `SELECT count(*)::int AS admin_count FROM rescue.staff_members
+     WHERE rescue_id = $1 AND is_admin AND deleted_at IS NULL AND user_id <> $2`,
+    [rescueId, userId]
+  );
+  if ((res.rows[0]?.admin_count ?? 0) === 0) {
+    throw new HandlerError('FAILED_PRECONDITION', 'a rescue must keep at least one admin');
+  }
+};
+
+// Volunteers cannot be admins. The rescue service does not hold a user's role, but the
+// invitation they accepted does, so a member who joined as a volunteer is refused here. (The
+// gateway also ignores the flag for anyone who is not a full rescue_staff user.)
+const assertNotVolunteer = async (
+  client: PoolClient,
+  rescueId: string,
+  userId: string
+): Promise<void> => {
+  const res = await client.query<{ role: string }>(
+    `SELECT role FROM rescue.invitations
+     WHERE rescue_id = $1 AND user_id = $2 AND used = true
+     ORDER BY updated_at DESC LIMIT 1`,
+    [rescueId, userId]
+  );
+  if (res.rows[0]?.role === 'rescue_volunteer') {
+    throw new HandlerError('FAILED_PRECONDITION', 'a volunteer cannot be a rescue admin');
+  }
+};
+
+// --- SetStaffAdmin -----------------------------------------------------
+
+// Any admin of the rescue (staff.admin.manage, derived per rescue) or a platform admin acting
+// as recovery. Demoting the last admin is refused. Setting the value a member already has is
+// a no-op, so a retry neither republishes nor re-audits.
+export async function setStaffAdmin(
+  deps: StaffMutationDeps,
+  principal: Principal,
+  req: SetStaffAdminRequest
+): Promise<SetStaffAdminResponse> {
+  if (!req.rescueId) {
+    throw new HandlerError('INVALID_ARGUMENT', 'rescue_id is required');
+  }
+  if (!req.userId) {
+    throw new HandlerError('INVALID_ARGUMENT', 'user_id is required');
+  }
+  if (
+    !requirePermission(principal, STAFF_ADMIN_MANAGE, { rescueId: req.rescueId as RescueId }) &&
+    !hasPermission(principal, ADMIN_SECURITY_MANAGE)
+  ) {
+    throw new HandlerError('PERMISSION_DENIED', `'${STAFF_ADMIN_MANAGE}' required for this rescue`);
+  }
+
+  const staffMember = await withTransaction(deps, async ({ client, publish }) => {
+    await lockRescueAdmins(client, req.rescueId);
+
+    const existing = await client.query<StaffMemberRow>(
+      `SELECT ${STAFF_SELECT} FROM rescue.staff_members
+       WHERE rescue_id = $1 AND user_id = $2 AND deleted_at IS NULL
+       LIMIT 1`,
+      [req.rescueId, req.userId]
+    );
+    const row = existing.rows[0];
+    if (!row) {
+      throw new HandlerError(
+        'NOT_FOUND',
+        `user ${req.userId} is not a staff member of rescue ${req.rescueId}`
+      );
+    }
+    if (row.is_admin === req.isAdmin) {
+      return row;
+    }
+    if (req.isAdmin) {
+      await assertNotVolunteer(client, req.rescueId, req.userId);
+    } else {
+      await assertAnotherAdminRemains(client, req.rescueId, req.userId);
+    }
+
+    const updateRes = await client.query<StaffMemberRow & { version: number }>(
+      `
+      UPDATE rescue.staff_members
+      SET is_admin = $3, updated_by = $4, version = version + 1, updated_at = now()
+      WHERE rescue_id = $1 AND user_id = $2 AND deleted_at IS NULL
+      RETURNING ${STAFF_SELECT}, version
+      `,
+      [req.rescueId, req.userId, req.isAdmin, principal.userId]
+    );
+    const updated = updateRes.rows[0];
+    if (!updated) {
+      throw new HandlerError('INTERNAL', 'staff member update returned no rows');
+    }
+
+    publish({
+      type: 'rescue.staffMemberUpdated',
+      id: `rescue.staffMemberUpdated.${row.staff_member_id}:${updated.version}`,
+      payload: {
+        staffMemberId: row.staff_member_id,
+        rescueId: req.rescueId,
+        userId: req.userId,
+      },
+    });
+    publish(
+      rescueActionTaken(String(updated.version), {
+        aggregateType: 'staff_member',
+        aggregateId: row.staff_member_id,
+        action: 'update',
+        actorUserId: principal.userId,
+        details: {
+          rescueId: req.rescueId,
+          userId: req.userId,
+          setting: 'is_admin',
+          isAdmin: req.isAdmin,
+        },
+      })
+    );
+    return updated;
+  });
+
+  return { staffMember: staffRowToProto(staffMember) };
+}
+
 // --- RemoveStaffMember -------------------------------------------------
 
 // Soft-delete only — preserves the row for audit/history. Idempotent
@@ -468,6 +603,8 @@ export async function removeStaffMember(
   }
 
   await withTransaction(deps, async ({ client, publish }) => {
+    await lockRescueAdmins(client, req.rescueId);
+
     const existing = await client.query<StaffMemberRow>(
       `SELECT ${STAFF_SELECT} FROM rescue.staff_members
        WHERE rescue_id = $1 AND user_id = $2 AND deleted_at IS NULL
@@ -480,6 +617,9 @@ export async function removeStaffMember(
         'NOT_FOUND',
         `user ${req.userId} is not a staff member of rescue ${req.rescueId}`
       );
+    }
+    if (row.is_admin) {
+      await assertAnotherAdminRemains(client, req.rescueId, req.userId);
     }
 
     await client.query(
@@ -566,8 +706,13 @@ export async function cancelRescueInvitation(
   if (!req.invitationId) {
     throw new HandlerError('INVALID_ARGUMENT', 'invitation_id is required');
   }
-  if (!hasPermission(principal, ADMIN_SECURITY_MANAGE)) {
-    throw new HandlerError('PERMISSION_DENIED', `'${ADMIN_SECURITY_MANAGE}' required`);
+  // The rescue's own staff managers (admins, once #2451 step 3 lands) may cancel its pending
+  // invitations, as well as a platform admin acting from the admin StaffTab.
+  if (
+    !requirePermission(principal, STAFF_CREATE, { rescueId: req.rescueId as RescueId }) &&
+    !hasPermission(principal, ADMIN_SECURITY_MANAGE)
+  ) {
+    throw new HandlerError('PERMISSION_DENIED', `'${STAFF_CREATE}' required for this rescue`);
   }
 
   await withTransaction(deps, async ({ client, publish }) => {

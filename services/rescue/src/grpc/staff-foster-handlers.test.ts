@@ -22,6 +22,7 @@ import {
   listStaffMembers,
   makeCreateFosterPlacement,
   removeStaffMember,
+  setStaffAdmin,
   updateStaffMember,
 } from './staff-foster-handlers.js';
 
@@ -48,6 +49,19 @@ const STAFF_MANAGER: Principal = {
     'staff.delete' as Permission,
   ],
   rescueId: RESCUE_ID as RescueId,
+};
+
+// A rescue admin: holds the admin-only permission for its own rescue (derived by the gateway).
+const RESCUE_ADMIN: Principal = {
+  userId: 'usr-rescue-admin' as UserId,
+  roles: ['rescue_staff'],
+  permissions: ['staff.admin.manage' as Permission],
+  rescueId: RESCUE_ID as RescueId,
+};
+
+const OTHER_RESCUE_ADMIN: Principal = {
+  ...RESCUE_ADMIN,
+  rescueId: 'rsc-other' as RescueId,
 };
 
 const UNPRIVILEGED: Principal = {
@@ -516,6 +530,44 @@ describe('removeStaffMember', () => {
     expect(mocks.natsMock.publish.mock.calls[0][0]).toBe('rescue.staffMemberRemoved');
   });
 
+  describe('the last admin', () => {
+    it('cannot be removed', async () => {
+      mocks.clientScript([staffRow({ is_admin: true })]); // existing: an admin
+      mocks.clientScript([{ admin_count: 0 }]); // no other live admin
+
+      await expect(removeStaffMember(mocks.deps, STAFF_MANAGER, baseReq)).rejects.toMatchObject({
+        code: 'FAILED_PRECONDITION',
+      });
+
+      const sqls = mocks.clientMock.query.mock.calls.map(([sql]) => String(sql));
+      expect(sqls.some(sql => sql.includes('SET deleted_at'))).toBe(false);
+      expect(mocks.natsMock.publish).not.toHaveBeenCalled();
+    });
+
+    it('can be removed once another admin exists', async () => {
+      mocks.clientScript([staffRow({ is_admin: true })]);
+      mocks.clientScript([{ admin_count: 1 }]);
+      mocks.clientScript([]); // UPDATE ... SET deleted_at
+
+      const res = await removeStaffMember(mocks.deps, STAFF_MANAGER, baseReq);
+
+      expect(res.removed).toBe(true);
+    });
+
+    it('takes the per-rescue admin lock before reading the membership', async () => {
+      mocks.clientScript([staffRow()]);
+      mocks.clientScript([]);
+
+      await removeStaffMember(mocks.deps, STAFF_MANAGER, baseReq);
+
+      const calls = mocks.clientMock.query.mock.calls
+        .map(([sql, params]) => ({ sql: String(sql), params }))
+        .filter(({ sql }) => sql !== 'BEGIN' && sql !== 'COMMIT');
+      expect(calls[0].sql).toMatch(/pg_advisory_xact_lock\(hashtext\(\$1\)\)/);
+      expect(calls[0].params).toEqual([`rescue-admins:${RESCUE_ID}`]);
+    });
+  });
+
   it('audits the removal as rescue.actionTaken', async () => {
     mocks.clientScript([staffRow()]);
     mocks.clientScript([]);
@@ -641,10 +693,23 @@ describe('cancelRescueInvitation', () => {
     ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
   });
 
-  it('rejects callers without admin.security.manage', async () => {
-    await expect(cancelRescueInvitation(mocks.deps, STAFF_MANAGER, baseReq)).rejects.toMatchObject({
+  it('rejects callers with neither staff.create for the rescue nor admin.security.manage', async () => {
+    await expect(cancelRescueInvitation(mocks.deps, UNPRIVILEGED, baseReq)).rejects.toMatchObject({
       code: 'PERMISSION_DENIED',
     });
+  });
+
+  it('rejects a staff manager from a different rescue', async () => {
+    const otherRescueManager: Principal = { ...STAFF_MANAGER, rescueId: 'rsc-other' as RescueId };
+    await expect(
+      cancelRescueInvitation(mocks.deps, otherRescueManager, baseReq)
+    ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+  });
+
+  it('lets a staff manager of the rescue cancel its own pending invitation', async () => {
+    mocks.clientScript([{ invitation_id: 'inv-1', email: 'invitee@example.com' }]);
+    const res = await cancelRescueInvitation(mocks.deps, STAFF_MANAGER, baseReq);
+    expect(res.cancelled).toBe(true);
   });
 
   it('returns NOT_FOUND when no pending invitation matches the rescue', async () => {
@@ -1197,5 +1262,154 @@ describe('acceptInvitation', () => {
     await expect(
       acceptInvitation(mocks.deps, null, { token: 'tok-abc', userId: 'usr-new' })
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('setStaffAdmin', () => {
+  let mocks: ReturnType<typeof makeMocks>;
+  beforeEach(() => {
+    mocks = makeMocks();
+  });
+
+  const promote = { rescueId: RESCUE_ID, userId: 'usr-staff', isAdmin: true };
+  const demote = { ...promote, isAdmin: false };
+
+  it('rejects a missing rescue_id', async () => {
+    await expect(
+      setStaffAdmin(mocks.deps, RESCUE_ADMIN, { ...promote, rescueId: '' })
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+  });
+
+  it('rejects a missing user_id', async () => {
+    await expect(
+      setStaffAdmin(mocks.deps, RESCUE_ADMIN, { ...promote, userId: '' })
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+  });
+
+  describe('who may do it', () => {
+    it.each([
+      ['plain rescue staff', STAFF],
+      ['a staff manager who is not an admin', STAFF_MANAGER],
+      ['an unprivileged user', UNPRIVILEGED],
+      ['an admin of a different rescue', OTHER_RESCUE_ADMIN],
+    ])('refuses %s', async (_name, principal) => {
+      await expect(setStaffAdmin(mocks.deps, principal, promote)).rejects.toMatchObject({
+        code: 'PERMISSION_DENIED',
+      });
+      expect(mocks.clientMock.query).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a rescue admin of that rescue', RESCUE_ADMIN],
+      ['a platform admin (recovery)', ADMIN],
+      ['a super admin', SUPER_ADMIN],
+    ])('allows %s', async (_name, principal) => {
+      mocks.clientScript([staffRow()]); // target
+      mocks.clientScript([]); // no invitation on record: full staff
+      mocks.clientScript([staffRow({ is_admin: true })]); // UPDATE ... RETURNING
+      const res = await setStaffAdmin(mocks.deps, principal, promote);
+      expect(res.staffMember?.isAdmin).toBe(true);
+    });
+  });
+
+  it('returns NOT_FOUND when the membership does not exist', async () => {
+    mocks.clientScript([]);
+    await expect(setStaffAdmin(mocks.deps, RESCUE_ADMIN, promote)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+
+  it('takes the per-rescue admin lock before reading the membership', async () => {
+    mocks.clientScript([staffRow()]);
+    mocks.clientScript([]);
+    mocks.clientScript([staffRow({ is_admin: true })]);
+
+    await setStaffAdmin(mocks.deps, RESCUE_ADMIN, promote);
+
+    const calls = mocks.clientMock.query.mock.calls
+      .map(([sql, params]) => ({ sql: String(sql), params }))
+      .filter(({ sql }) => sql !== 'BEGIN' && sql !== 'COMMIT');
+    expect(calls[0].sql).toMatch(/pg_advisory_xact_lock\(hashtext\(\$1\)\)/);
+    expect(calls[0].params).toEqual([`rescue-admins:${RESCUE_ID}`]);
+  });
+
+  describe('promoting', () => {
+    it('sets the flag and audits the change with the actor', async () => {
+      mocks.clientScript([staffRow()]);
+      mocks.clientScript([]);
+      mocks.clientScript([staffRow({ is_admin: true })]);
+
+      await setStaffAdmin(mocks.deps, RESCUE_ADMIN, promote);
+
+      const update = mocks.clientMock.query.mock.calls
+        .map(([sql, params]) => ({ sql: String(sql), params: params as unknown[] }))
+        .find(({ sql }) => sql.includes('UPDATE rescue.staff_members'));
+      expect(update?.sql).toMatch(/is_admin = \$3/);
+      expect(update?.params).toEqual([RESCUE_ID, 'usr-staff', true, RESCUE_ADMIN.userId]);
+
+      const [event] = publishedOn(mocks, 'rescue.actionTaken');
+      expect(event.payload).toMatchObject({
+        aggregateType: 'staff_member',
+        aggregateId: 'stf-1',
+        actorUserId: RESCUE_ADMIN.userId,
+        action: 'update',
+        payload: { rescueId: RESCUE_ID, userId: 'usr-staff', setting: 'is_admin', isAdmin: true },
+      });
+      expect(publishedOn(mocks, 'rescue.staffMemberUpdated')).toHaveLength(1);
+    });
+
+    it('refuses a volunteer, who cannot be an admin', async () => {
+      mocks.clientScript([staffRow()]);
+      mocks.clientScript([{ role: 'rescue_volunteer' }]); // the invitation they accepted
+
+      await expect(setStaffAdmin(mocks.deps, RESCUE_ADMIN, promote)).rejects.toMatchObject({
+        code: 'FAILED_PRECONDITION',
+      });
+      expect(mocks.natsMock.publish).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('demoting', () => {
+    it('clears the flag when another admin remains', async () => {
+      mocks.clientScript([staffRow({ is_admin: true })]); // target
+      mocks.clientScript([{ admin_count: 1 }]); // another live admin
+      mocks.clientScript([staffRow({ is_admin: false })]); // UPDATE ... RETURNING
+
+      const res = await setStaffAdmin(mocks.deps, RESCUE_ADMIN, demote);
+
+      expect(res.staffMember?.isAdmin).toBe(false);
+    });
+
+    it('never demotes the last admin', async () => {
+      mocks.clientScript([staffRow({ is_admin: true })]);
+      mocks.clientScript([{ admin_count: 0 }]);
+
+      await expect(setStaffAdmin(mocks.deps, RESCUE_ADMIN, demote)).rejects.toMatchObject({
+        code: 'FAILED_PRECONDITION',
+      });
+
+      const sqls = mocks.clientMock.query.mock.calls.map(([sql]) => String(sql));
+      expect(sqls.some(sql => sql.includes('UPDATE rescue.staff_members'))).toBe(false);
+      expect(mocks.natsMock.publish).not.toHaveBeenCalled();
+    });
+
+    it('lets a platform admin demote too, with the same last-admin protection', async () => {
+      mocks.clientScript([staffRow({ is_admin: true })]);
+      mocks.clientScript([{ admin_count: 0 }]);
+      await expect(setStaffAdmin(mocks.deps, ADMIN, demote)).rejects.toMatchObject({
+        code: 'FAILED_PRECONDITION',
+      });
+    });
+  });
+
+  it('is a no-op when the flag already has the requested value', async () => {
+    mocks.clientScript([staffRow({ is_admin: true })]);
+
+    const res = await setStaffAdmin(mocks.deps, RESCUE_ADMIN, promote);
+
+    expect(res.staffMember?.isAdmin).toBe(true);
+    const sqls = mocks.clientMock.query.mock.calls.map(([sql]) => String(sql));
+    expect(sqls.some(sql => sql.includes('UPDATE rescue.staff_members'))).toBe(false);
+    expect(mocks.natsMock.publish).not.toHaveBeenCalled();
   });
 });

@@ -162,6 +162,9 @@ export type Permission =
   // unwanted combinations like `foster.suspend`), so these are explicit
   // literals — same pattern as the auth.privacy-prefs.*/chat.message.*
   // entries above.
+  // Promote and demote rescue admins (#2451). Derived per rescue for rescue admins; no auth role
+  // grants it, and it is not a resource.action combination, so it is an explicit literal.
+  | 'staff.admin.manage'
   | 'foster.create'
   | 'foster.read'
   | 'foster.update'

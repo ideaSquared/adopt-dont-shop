@@ -5,7 +5,10 @@
 //
 // Discipline matches handlers.ts / staff-foster-handlers.ts:
 //   - Permission gating via @adopt-dont-shop/authz, rescue-scoped so a
-//     staffer only manages their own rescue's questions.
+//     staffer only manages their own rescue's questions. Writes need
+//     rescues.update (rescue settings, held by rescue admins), not
+//     applications.update, which every staff member needs to process
+//     applications (#2451).
 //   - `core` rows (rescue_id IS NULL) are the shared baseline: visible to
 //     every rescue's list, but immutable here (only rescue_specific rows
 //     can be created/deleted).
@@ -17,8 +20,8 @@ import { requirePermission, type Principal } from '@adopt-dont-shop/authz';
 import { withTransaction } from '@adopt-dont-shop/events';
 import {
   APPLICATIONS_CREATE,
-  APPLICATIONS_UPDATE,
   APPLICATIONS_VIEW as APPLICATIONS_READ,
+  RESCUE_SETTINGS_UPDATE,
   type RescueId,
 } from '@adopt-dont-shop/lib.types';
 import {
@@ -146,10 +149,12 @@ export async function createApplicationQuestion(
   if (!req.questionType) {
     throw new HandlerError('INVALID_ARGUMENT', 'question_type is required');
   }
-  if (!requirePermission(principal, APPLICATIONS_UPDATE, { rescueId: req.rescueId as RescueId })) {
+  if (
+    !requirePermission(principal, RESCUE_SETTINGS_UPDATE, { rescueId: req.rescueId as RescueId })
+  ) {
     throw new HandlerError(
       'PERMISSION_DENIED',
-      `'${APPLICATIONS_UPDATE}' required for this rescue`
+      `'${RESCUE_SETTINGS_UPDATE}' required for this rescue`
     );
   }
 
@@ -235,10 +240,12 @@ export async function deleteApplicationQuestion(
   if (row.scope === 'core' || !row.rescue_id) {
     throw new HandlerError('INVALID_ARGUMENT', 'core questions cannot be deleted');
   }
-  if (!requirePermission(principal, APPLICATIONS_UPDATE, { rescueId: row.rescue_id as RescueId })) {
+  if (
+    !requirePermission(principal, RESCUE_SETTINGS_UPDATE, { rescueId: row.rescue_id as RescueId })
+  ) {
     throw new HandlerError(
       'PERMISSION_DENIED',
-      `'${APPLICATIONS_UPDATE}' required for this rescue`
+      `'${RESCUE_SETTINGS_UPDATE}' required for this rescue`
     );
   }
 
@@ -275,10 +282,12 @@ export async function updateApplicationQuestion(
   if (row.scope === 'core' || !row.rescue_id) {
     throw new HandlerError('FAILED_PRECONDITION', 'core questions cannot be edited');
   }
-  if (!requirePermission(principal, APPLICATIONS_UPDATE, { rescueId: row.rescue_id as RescueId })) {
+  if (
+    !requirePermission(principal, RESCUE_SETTINGS_UPDATE, { rescueId: row.rescue_id as RescueId })
+  ) {
     throw new HandlerError(
       'PERMISSION_DENIED',
-      `'${APPLICATIONS_UPDATE}' required for this rescue`
+      `'${RESCUE_SETTINGS_UPDATE}' required for this rescue`
     );
   }
 
@@ -365,10 +374,12 @@ export async function reorderApplicationQuestions(
   if (req.questionIds.length === 0) {
     throw new HandlerError('INVALID_ARGUMENT', 'question_ids must not be empty');
   }
-  if (!requirePermission(principal, APPLICATIONS_UPDATE, { rescueId: req.rescueId as RescueId })) {
+  if (
+    !requirePermission(principal, RESCUE_SETTINGS_UPDATE, { rescueId: req.rescueId as RescueId })
+  ) {
     throw new HandlerError(
       'PERMISSION_DENIED',
-      `'${APPLICATIONS_UPDATE}' required for this rescue`
+      `'${RESCUE_SETTINGS_UPDATE}' required for this rescue`
     );
   }
 

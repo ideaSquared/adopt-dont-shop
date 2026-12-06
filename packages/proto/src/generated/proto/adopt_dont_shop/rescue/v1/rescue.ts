@@ -834,6 +834,16 @@ export interface RemoveStaffMemberResponse {
   removed: boolean;
 }
 
+export interface SetStaffAdminRequest {
+  rescueId: string;
+  userId: string;
+  isAdmin: boolean;
+}
+
+export interface SetStaffAdminResponse {
+  staffMember?: StaffMember | undefined;
+}
+
 export interface FosterPlacement {
   placementId: string;
   rescueId: string;
@@ -5758,6 +5768,194 @@ export const RemoveStaffMemberResponse: MessageFns<RemoveStaffMemberResponse> = 
   fromPartial<I extends Exact<DeepPartial<RemoveStaffMemberResponse>, I>>(object: I): RemoveStaffMemberResponse {
     const message = createBaseRemoveStaffMemberResponse();
     message.removed = object.removed ?? false;
+    return message;
+  },
+};
+
+function createBaseSetStaffAdminRequest(): SetStaffAdminRequest {
+  return { rescueId: "", userId: "", isAdmin: false };
+}
+
+export const SetStaffAdminRequest: MessageFns<SetStaffAdminRequest> = {
+  encode(message: SetStaffAdminRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(18).string(message.userId);
+    }
+    if (message.isAdmin !== false) {
+      writer.uint32(24).bool(message.isAdmin);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetStaffAdminRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetStaffAdminRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.isAdmin = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetStaffAdminRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      isAdmin: isSet(object.isAdmin)
+        ? globalThis.Boolean(object.isAdmin)
+        : isSet(object.is_admin)
+        ? globalThis.Boolean(object.is_admin)
+        : false,
+    };
+  },
+
+  toJSON(message: SetStaffAdminRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.isAdmin !== false) {
+      obj.isAdmin = message.isAdmin;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SetStaffAdminRequest>, I>>(base?: I): SetStaffAdminRequest {
+    return SetStaffAdminRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SetStaffAdminRequest>, I>>(object: I): SetStaffAdminRequest {
+    const message = createBaseSetStaffAdminRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.userId = object.userId ?? "";
+    message.isAdmin = object.isAdmin ?? false;
+    return message;
+  },
+};
+
+function createBaseSetStaffAdminResponse(): SetStaffAdminResponse {
+  return { staffMember: undefined };
+}
+
+export const SetStaffAdminResponse: MessageFns<SetStaffAdminResponse> = {
+  encode(message: SetStaffAdminResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.staffMember !== undefined) {
+      StaffMember.encode(message.staffMember, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetStaffAdminResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetStaffAdminResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.staffMember = StaffMember.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetStaffAdminResponse {
+    return {
+      staffMember: isSet(object.staffMember)
+        ? StaffMember.fromJSON(object.staffMember)
+        : isSet(object.staff_member)
+        ? StaffMember.fromJSON(object.staff_member)
+        : undefined,
+    };
+  },
+
+  toJSON(message: SetStaffAdminResponse): unknown {
+    const obj: any = {};
+    if (message.staffMember !== undefined) {
+      obj.staffMember = StaffMember.toJSON(message.staffMember);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SetStaffAdminResponse>, I>>(base?: I): SetStaffAdminResponse {
+    return SetStaffAdminResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SetStaffAdminResponse>, I>>(object: I): SetStaffAdminResponse {
+    const message = createBaseSetStaffAdminResponse();
+    message.staffMember = (object.staffMember !== undefined && object.staffMember !== null)
+      ? StaffMember.fromPartial(object.staffMember)
+      : undefined;
     return message;
   },
 };
@@ -12475,6 +12673,21 @@ export const RescueServiceService = {
     responseDeserialize: (value: Buffer): RemoveStaffMemberResponse => RemoveStaffMemberResponse.decode(value),
   },
   /**
+   * Makes a staff member a rescue admin, or clears the flag (#2451). Caller MUST have
+   * `staff.admin.manage` scoped to the rescue, or be a platform admin. The last admin of a
+   * rescue cannot be demoted (FAILED_PRECONDITION). NOT_FOUND when the membership doesn't exist.
+   */
+  setStaffAdmin: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/SetStaffAdmin" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: SetStaffAdminRequest): Buffer => Buffer.from(SetStaffAdminRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SetStaffAdminRequest => SetStaffAdminRequest.decode(value),
+    responseSerialize: (value: SetStaffAdminResponse): Buffer =>
+      Buffer.from(SetStaffAdminResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SetStaffAdminResponse => SetStaffAdminResponse.decode(value),
+  },
+  /**
    * Create a foster placement. Caller MUST have `foster.create` scoped
    * to the rescue. Publishes `rescue.fosterPlacementCreated`.
    */
@@ -13052,6 +13265,12 @@ export interface RescueServiceServer extends UntypedServiceImplementation {
    */
   removeStaffMember: handleUnaryCall<RemoveStaffMemberRequest, RemoveStaffMemberResponse>;
   /**
+   * Makes a staff member a rescue admin, or clears the flag (#2451). Caller MUST have
+   * `staff.admin.manage` scoped to the rescue, or be a platform admin. The last admin of a
+   * rescue cannot be demoted (FAILED_PRECONDITION). NOT_FOUND when the membership doesn't exist.
+   */
+  setStaffAdmin: handleUnaryCall<SetStaffAdminRequest, SetStaffAdminResponse>;
+  /**
    * Create a foster placement. Caller MUST have `foster.create` scoped
    * to the rescue. Publishes `rescue.fosterPlacementCreated`.
    */
@@ -13554,6 +13773,26 @@ export interface RescueServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: RemoveStaffMemberResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Makes a staff member a rescue admin, or clears the flag (#2451). Caller MUST have
+   * `staff.admin.manage` scoped to the rescue, or be a platform admin. The last admin of a
+   * rescue cannot be demoted (FAILED_PRECONDITION). NOT_FOUND when the membership doesn't exist.
+   */
+  setStaffAdmin(
+    request: SetStaffAdminRequest,
+    callback: (error: ServiceError | null, response: SetStaffAdminResponse) => void,
+  ): ClientUnaryCall;
+  setStaffAdmin(
+    request: SetStaffAdminRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SetStaffAdminResponse) => void,
+  ): ClientUnaryCall;
+  setStaffAdmin(
+    request: SetStaffAdminRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SetStaffAdminResponse) => void,
   ): ClientUnaryCall;
   /**
    * Create a foster placement. Caller MUST have `foster.create` scoped
