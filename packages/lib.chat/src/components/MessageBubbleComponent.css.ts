@@ -323,6 +323,8 @@ export const downloadButtonOwn = style({
     },
   },
   '@media': {
+    // 44px on touch screens; the desktop size is unchanged.
+    '(pointer: coarse)': { width: vars.size.touchTarget, height: vars.size.touchTarget },
     '(hover: hover)': {
       selectors: { '&:hover': { transform: 'scale(1.05)' } },
     },
@@ -346,6 +348,8 @@ export const downloadButtonOther = style({
     },
   },
   '@media': {
+    // 44px on touch screens; the desktop size is unchanged.
+    '(pointer: coarse)': { width: vars.size.touchTarget, height: vars.size.touchTarget },
     '(hover: hover)': {
       selectors: { '&:hover': { transform: 'scale(1.05)' } },
     },

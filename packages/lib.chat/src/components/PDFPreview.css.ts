@@ -1,4 +1,5 @@
 import { keyframes, style } from '@vanilla-extract/css';
+import { vars } from '@adopt-dont-shop/lib.components/theme';
 
 const fadeIn = keyframes({
   from: { opacity: '0' },
@@ -79,6 +80,10 @@ export const pdfButtonDefault = style({
       cursor: 'not-allowed',
     },
   },
+  '@media': {
+    // 44px on touch screens; the desktop size is unchanged.
+    '(pointer: coarse)': { width: vars.size.touchTarget, height: vars.size.touchTarget },
+  },
 });
 
 export const pdfButtonPrimary = style({
@@ -101,6 +106,10 @@ export const pdfButtonPrimary = style({
       opacity: '0.5',
       cursor: 'not-allowed',
     },
+  },
+  '@media': {
+    // 44px on touch screens; the desktop size is unchanged.
+    '(pointer: coarse)': { width: vars.size.touchTarget, height: vars.size.touchTarget },
   },
 });
 

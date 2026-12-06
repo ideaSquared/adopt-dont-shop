@@ -99,6 +99,8 @@ export const emojiButton = style({
     },
   },
   '@media': {
+    // 44px on touch screens; the desktop size is unchanged.
+    '(pointer: coarse)': { width: vars.size.touchTarget, height: vars.size.touchTarget },
     // Grow only where a pointer can hover: on touch it would stick after a tap.
     '(hover: hover)': {
       selectors: { '&:hover': { transform: 'scale(1.2)' } },
