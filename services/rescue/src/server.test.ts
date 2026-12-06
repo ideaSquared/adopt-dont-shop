@@ -21,6 +21,7 @@ const baseConfig: RescueConfig = {
   schema: 'rescue',
   natsUrl: 'nats://localhost:4222',
   petsGrpcUrl: 'service-pets:6003',
+  billing: { enabled: false, webhookSecret: undefined },
 };
 
 describe('createServer — health endpoint', () => {
