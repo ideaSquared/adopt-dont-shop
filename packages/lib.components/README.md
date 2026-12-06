@@ -36,7 +36,10 @@ The canonical list lives in [`src/index.ts`](src/index.ts), grouped:
 - **Theme**: `ThemeProvider`, `useTheme`, `darkTheme`,
   `lightTheme`, `normalTheme`, `vars`, `THEME_STORAGE_KEY`, and the static `breakpoints` / `media.up()` /
   `media.down()` helpers for media queries (`vars.breakpoints` cannot be used in one).
-- **Hooks**: `useConfirm`, `useToast`, `useDebouncedValue`, `useFilterParamSetter`.
+- **Hooks**: `useConfirm`, `useToast`, `useDebouncedValue`, `useFilterParamSetter`, `useMediaQuery` (build the
+  query with `media.up()` / `media.down()`; correct on the first render, SSR-safe default), `useIsPhone`
+  (below `md`). Both are also exported from `@adopt-dont-shop/lib.components/theme`, for code whose tests
+  mock the component bundle.
 - **Foundation**: `Logo`, `Avatar`, `Badge`, `StatusBadge`, `Button`, `DateTime`, `Heading`,
   `Spinner`, `DotSpinner`, `Text`, `DropdownMenu`, `Tooltip`, `MatchReasonChips`, `Skeleton` (+
   `SkeletonCard` / `SkeletonText` / `SkeletonTableRow`).
@@ -69,6 +72,18 @@ Styles are imported via `@adopt-dont-shop/lib.components/styles`. Each component
 owns its directory (`*.tsx`, `*.css.ts`, `*.test.tsx`, and where present
 `*.stories.tsx`).
 
+### Phones
+
+Components size for touch below the `md` breakpoint (768px): `Button` and the single-line form
+controls are at least 44px tall (`vars.size.touchTarget`), form text is 16px so iOS Safari does not
+zoom on focus, and small icon buttons get a larger tap area. Phone-specific behaviour you opt into or
+should know about: `Modal` `fullScreenOnPhones` (below), `Toaster` `mobileBottomOffset` and bottom
+placement ([`Toaster/README.md`](src/components/ui/Toaster/README.md)), and `Tooltip`, which opens on
+tap ([`Tooltip/README.md`](src/components/ui/Tooltip/README.md)). Write media queries with
+`media.up()` / `media.down()`, mobile-first for new styles. The reflow, zoom, safe-area and touch-target
+rules are in [`docs/ACCESSIBILITY.md`](../../docs/ACCESSIBILITY.md#mobile-and-small-screens) and
+[`DESIGN_TOKENS.md`](../../DESIGN_TOKENS.md).
+
 ### Modal on phones
 
 `Modal` is a centred dialog by default. Pass `fullScreenOnPhones` (default
@@ -90,6 +105,9 @@ owns its directory (`*.tsx`, `*.css.ts`, `*.test.tsx`, and where present
   height while the on-screen keyboard is open) and kept inside the safe areas.
 - Put the primary actions in the existing `footer` prop. It is pinned to the
   bottom, outside the scrolling body, so it stays visible above the keyboard.
+- While it is open, the modal publishes its pinned footer's height as `--modal-pinned-footer-height` on
+  the document root (the top-most modal wins; cleared on close), so a phone `Toaster` stacks above the
+  footer instead of covering it. No setup needed.
 - At `md` and above nothing changes. Other `size` values are ignored on
   phones while the option is on.
 

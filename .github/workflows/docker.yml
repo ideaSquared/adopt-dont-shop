@@ -34,6 +34,8 @@ on:
     # `labeled` so adding the `run-smoke` label re-triggers this workflow and
     # opts the PR into the production smoke test (see prod-image-smoke).
     types: [opened, synchronize, reopened, labeled]
+  # The merge queue: runs as a pull request run does (see README.md, Merge queue).
+  merge_group:
   workflow_dispatch:
     inputs:
       base:
@@ -198,14 +200,14 @@ jobs:
               - '.github/workflows/docker.yml'
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
-        if: github.event_name != 'pull_request' || steps.app-filter.outputs.rebuild == 'true'
+        if: (github.event_name != 'pull_request' && github.event_name != 'merge_group') || steps.app-filter.outputs.rebuild == 'true'
         with:
           driver-opts: |
             image=moby/buildkit:v0.23.0
             network=host
 
       - name: Build development image
-        if: github.event_name != 'pull_request' || steps.app-filter.outputs.rebuild == 'true'
+        if: (github.event_name != 'pull_request' && github.event_name != 'merge_group') || steps.app-filter.outputs.rebuild == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
           context: .
@@ -223,7 +225,7 @@ jobs:
       # which ci.yml's test-frontend matrix already runs natively. Keep it
       # on main pushes as a final pre-deploy gate.
       - name: Build production image
-        if: github.event_name != 'pull_request'
+        if: (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
           context: .
@@ -350,7 +352,7 @@ jobs:
       # image below compiles, so the same filter decides whether a PR needs
       # it: a service whose inputs did not change skips both.
       - name: Build development image
-        if: github.event_name != 'pull_request' || steps.service-filter.outputs.rebuild == 'true'
+        if: (github.event_name != 'pull_request' && github.event_name != 'merge_group') || steps.service-filter.outputs.rebuild == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
           context: .
@@ -372,7 +374,7 @@ jobs:
       # a change that can affect THIS service's image (ADS-1357); push and
       # other non-PR triggers always build+scan every service.
       - name: Build production image
-        if: github.event_name != 'pull_request' || steps.service-filter.outputs.rebuild == 'true'
+        if: (github.event_name != 'pull_request' && github.event_name != 'merge_group') || steps.service-filter.outputs.rebuild == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
           context: .
@@ -393,7 +395,7 @@ jobs:
       # below skip mounting /var/run/docker.sock (ADS-1299 — that mount handed
       # a container root-equivalent control of the runner's Docker daemon).
       - name: Save production image for scanning
-        if: github.event_name != 'pull_request' || steps.service-filter.outputs.rebuild == 'true'
+        if: (github.event_name != 'pull_request' && github.event_name != 'merge_group') || steps.service-filter.outputs.rebuild == 'true'
         run: |
           docker save paragonjenko/adoptdontshop:service-${{ matrix.service }}-prod-${{ github.sha }} \
             -o trivy-image-${{ matrix.service }}.tar
@@ -410,7 +412,7 @@ jobs:
       # runner (public.ecr.aws answering TOOMANYREQUESTS failed every
       # rebuilt service on PRs #1535/#1536), so each mirror is listed.
       - name: Run Trivy vulnerability scanner
-        if: github.event_name != 'pull_request' || steps.service-filter.outputs.rebuild == 'true'
+        if: (github.event_name != 'pull_request' && github.event_name != 'merge_group') || steps.service-filter.outputs.rebuild == 'true'
         run: |
           docker run --rm \
             -v "$PWD:/workspace" -w /workspace \
@@ -442,7 +444,7 @@ jobs:
           category: 'trivy-service-${{ matrix.service }}'
 
       - name: Fail on fixable CRITICAL/HIGH vulnerabilities
-        if: github.event_name != 'pull_request' || steps.service-filter.outputs.rebuild == 'true'
+        if: (github.event_name != 'pull_request' && github.event_name != 'merge_group') || steps.service-filter.outputs.rebuild == 'true'
         run: |
           docker run --rm -v "$PWD:/workspace" -w /workspace \
             aquasec/trivy:0.63.0@sha256:6fb0646988fcd2fdf7bf123f7174945ebc2c9c72d1fa1567c8d7daeeb70f8037 convert --exit-code 1 \
@@ -471,8 +473,8 @@ jobs:
     if: >-
       ${{
         github.event_name == 'workflow_dispatch' ||
-        (github.event_name == 'pull_request' && needs.changes.outputs.dev-image == 'true') ||
-        (github.event_name != 'pull_request' && (needs.changes.outputs.docker == 'true' || needs.changes.outputs.dev-image == 'true'))
+        ((github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.dev-image == 'true') ||
+        ((github.event_name != 'pull_request' && github.event_name != 'merge_group') && (needs.changes.outputs.docker == 'true' || needs.changes.outputs.dev-image == 'true'))
       }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -490,7 +492,7 @@ jobs:
             network=host
 
       - name: Log in to GHCR
-        if: github.event_name != 'pull_request'
+        if: (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with:
           registry: ghcr.io
@@ -514,7 +516,7 @@ jobs:
           target: development
           build-args: |
             BUILDKIT_INLINE_CACHE=1
-          push: ${{ github.event_name != 'pull_request' }}
+          push: ${{ (github.event_name != 'pull_request' && github.event_name != 'merge_group') }}
           tags: |
             ghcr.io/ideasquared/adopt-dont-shop/dev:${{ github.sha }}
             ghcr.io/ideasquared/adopt-dont-shop/dev:deps-${{ steps.key.outputs.key }}

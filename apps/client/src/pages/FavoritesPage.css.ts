@@ -37,12 +37,14 @@ export const ctaButton = style({
   fontWeight: vars.typography.weight.medium,
   boxShadow: vars.shadows.sm,
   transition: `background-color ${vars.transitions.fast}, box-shadow ${vars.transitions.fast}, transform ${vars.transitions.fast}`,
-  ':hover': {
-    background: vars.colors.primaryHover,
-    boxShadow: vars.shadows.base,
-    transform: 'translateY(-1px)',
-  },
   '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        background: vars.colors.primaryHover,
+        boxShadow: vars.shadows.base,
+        transform: 'translateY(-1px)',
+      },
+    },
     '(prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },
   },
 });

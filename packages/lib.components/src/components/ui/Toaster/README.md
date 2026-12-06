@@ -108,3 +108,10 @@ toasts clear it:
 The value is handed to the stylesheet through the `--toaster-bottom-offset`
 custom property (set with `style.setProperty`, which the production CSP allows;
 no inline `style` attribute is rendered).
+
+**Full-screen modals.** While a `Modal` with `fullScreenOnPhones` and a pinned `footer` is open, the
+phone stack also clears that footer, whatever its height: the modal publishes the footer's height as
+`--modal-pinned-footer-height` on the document root and the toast stack adds it (counting the device
+safe area once, since the footer already pads for it). The top-most modal wins, and the offset goes
+away when it closes. A `mobileBottomOffset` is still added on top, so an app whose tab bar is hidden
+behind a full-screen modal sees the toast a little higher than strictly needed.

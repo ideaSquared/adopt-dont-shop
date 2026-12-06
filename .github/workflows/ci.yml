@@ -11,6 +11,8 @@ on:
     # `labeled` is included so adding the `run-e2e` label re-triggers CI and
     # opts the PR into the (otherwise skipped) Playwright E2E job. See test-e2e.
     types: [opened, synchronize, reopened, labeled]
+  # The merge queue: runs as a pull request run does (see README.md, Merge queue).
+  merge_group:
   workflow_dispatch:
     inputs:
       base:
@@ -88,7 +90,7 @@ jobs:
       # themselves, so a broken guard is reported as a test failure rather
       # than a confusing guard failure.
       - name: Run scripts/ test suite (guards the guard-scripts)
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: pnpm test:scripts
 
       - name: Verify workspace ↔ filesystem alignment
@@ -115,7 +117,7 @@ jobs:
       # x-dev-volumes anchor mounting node_modules for every current workspace.
       # See scripts/check-workspace-consistency.mjs.
       - name: Verify workspace consistency
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: node scripts/check-workspace-consistency.mjs
 
       # ADS-767: workflow `paths:` filters must match the canonical source
@@ -154,7 +156,7 @@ jobs:
       # files must be pinned to an immutable digest (`tag@sha256:...`), not a
       # bare tag, so a deploy can't silently pull swapped bytes.
       - name: Verify prod/staging base images are digest-pinned
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: node scripts/check-docker-pinning.mjs
 
       # VPS-12: deploy.yml runs each environment file on its own, plus the
@@ -162,7 +164,7 @@ jobs:
       # such combination must still resolve. Required variables (`${VAR:?}`) get
       # a throwaway placeholder, so this checks structure only; no real value is read.
       - name: Validate staging and production compose files
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: |
           grep -ohE '\$\{[A-Z0-9_]+:\?' docker-compose.staging.yml docker-compose.prod.yml docker-compose.observability.yml docker-compose.glitchtip.yml | sed 's/\${//;s/:?//' | sort -u | sed 's/$/=ci-placeholder/' > "$RUNNER_TEMP/compose.env"
           for env in staging prod; do
@@ -176,26 +178,26 @@ jobs:
       # set stop_grace_period >= the graceful-drain budget, or Docker's 10s
       # default SIGKILLs a container mid-drain on every deploy.
       - name: Verify prod service stop_grace_period covers the drain budget
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: pnpm check:stop-grace-period
 
       # The gateway's WORKDIR is the service dir, so a relative UPLOAD_DIR
       # writes to the read-only rootfs; it must equal the uploads volume mount.
       - name: Verify gateway UPLOAD_DIR matches the uploads volume mount
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: pnpm check:gateway-upload-dir
 
       # ENG-1459: the internet-facing edge nginx keeps a read-only rootfs and
       # certbot keeps cap_drop ALL + no-new-privileges.
       - name: Verify edge gateway containers stay hardened
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: pnpm check:gateway-hardening
 
       # ADS-847/ADS-958: no CSP in the repo's nginx configs may carry
       # 'unsafe-inline'/'unsafe-eval', and every prod SPA vhost at the edge
       # must declare its own CSP.
       - name: Verify CSP headers
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: pnpm check:csp
 
       # ADS-1340/ADS-1353: a `'literal' as Permission` cast in services/**/grpc/**
@@ -204,7 +206,7 @@ jobs:
       # non-super_admin caller (the ADS-1235/1304/1340 fallout). Was ci:local-only,
       # so this security/correctness regression had no CI guard.
       - name: Verify no permission-string casts
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: pnpm check:permission-casts
 
       # ADS-1294/ADS-1327/ADS-1347: every /uploads/... prefix location in
@@ -212,14 +214,14 @@ jobs:
       # win and misroute a `deny all` on /uploads/documents/ (PII — ID /
       # proof-of-address scans).
       - name: Verify nginx uploads prefix locations keep precedence
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: pnpm check:nginx-upload-precedence
 
       # Every staging vhost on the shared edge gateway must listen only on
       # the unpublished tunnel port (Cloudflare Access is in front of the
       # tunnel), so a new staging hostname can't go live open to the internet.
       - name: Verify staging vhosts are access-restricted
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: pnpm check:gateway-staging-access
 
       # ADS-984: these three drift guards previously only ran via `pnpm
@@ -271,27 +273,27 @@ jobs:
       # check, so a lib.components regression merged green. Dependency-free
       # script, so it runs here, inside the required aggregator's needs.
       - name: Verify Storybook stories coverage has not regressed
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: pnpm check:stories
 
       # ADS-1075: ratchet the form-primitives debt — fail if the apps add new
       # raw <input>/<select>/<textarea> or deprecated TextInput usages beyond
       # the persisted ceiling. Forms should use FormField + Input (+ Zod).
       - name: Verify apps do not add raw form controls
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: node scripts/check-form-primitives.mjs
 
       # Ratchet the design-token debt: fail if any category of hard-coded
       # style value in the apps' .css.ts files (colour, font, spacing, radius,
       # z-index) exceeds its ceiling in design-tokens-threshold.json.
       - name: Verify apps do not add hard-coded style values
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: node scripts/check-design-tokens.mjs
 
       # Ratchet mobile-CSS debt: fail if `100vh` or literal width media queries
       # in .css.ts files exceed their ceilings in mobile-css-threshold.json.
       - name: Verify styles do not add 100vh or hard-coded width queries
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: node scripts/check-mobile-css.mjs
 
       # ADS-1028: prettier formatting was enforced only by the lint-staged
@@ -328,7 +330,7 @@ jobs:
       # matches `buf generate` — otherwise any `pnpm build` silently dirties the
       # tree. The guard regenerates into a tmpdir and diffs.
       - name: Verify generated proto is in sync with .proto sources
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: pnpm check:proto-fresh
 
       # packages/lib.api/openapi/gateway.json is generated from the gateway's
@@ -338,7 +340,7 @@ jobs:
       # the gateway, so its dist-only workspace deps (lib.types, lib.validation,
       # lib.av-scan) are built first.
       - name: Verify committed OpenAPI spec is in sync with the gateway routes
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: |
           pnpm exec turbo build --filter=@adopt-dont-shop/service.gateway^...
           pnpm check:openapi-fresh
@@ -349,7 +351,7 @@ jobs:
       # change is backward compatible: fail a field/RPC removal, rename or
       # type change here and make it an expand/contract over two deploys.
       - name: Verify proto changes are backward compatible
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: |
           git fetch --no-tags --depth=1 origin "${{ github.base_ref || 'main' }}"
           PROTO_BASE_REF=FETCH_HEAD pnpm check:proto-breaking
@@ -359,7 +361,7 @@ jobs:
       # committed copy fails CI, mirroring the check:proto-fresh
       # regen-then-diff pattern above.
       - name: Verify docs/tasks.md is in sync with package.json scripts
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: |
           node scripts/generate-task-index.mjs
           git diff --exit-code docs/tasks.md
@@ -369,7 +371,7 @@ jobs:
       # not yet backfilled; a hard failure for those in the guard's
       # STRICT_PACKAGES set, so an enforced README can't regress.
       - name: Verify workspace READMEs match the template
-        if: steps.changed-code.outputs.code == 'true' || github.event_name != 'pull_request'
+        if: steps.changed-code.outputs.code == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: pnpm check:readmes
 
   # ============================================================================
@@ -428,7 +430,7 @@ jobs:
       - name: Detect affected areas
         id: affected
         env:
-          CI_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || inputs.base || github.event.before }}
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || inputs.base || github.event.before }}
         run: node scripts/ci-affected.mjs
 
   # ============================================================================
@@ -477,7 +479,7 @@ jobs:
         # this job (via checkout-and-setup) never had it in scope, and this
         # step itself can't leak a write-capable token to a PR build.
         env:
-          TURBO_TOKEN: ${{ github.event_name != 'pull_request' && secrets.TURBO_TOKEN || '' }}
+          TURBO_TOKEN: ${{ (github.event_name != 'pull_request' && github.event_name != 'merge_group') && secrets.TURBO_TOKEN || '' }}
           TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
         run: pnpm build:libs
       # ADS-909: downstream jobs restore this same actions/cache entry
@@ -511,7 +513,7 @@ jobs:
           coverage-cache-key: 'coverage-current-${{ github.run_id }}-${{ matrix.app }}'
           # ADS-1014: gated here, not inside the composite — composite
           # actions can't reference `secrets` directly.
-          turbo-token: ${{ github.event_name != 'pull_request' && secrets.TURBO_TOKEN || '' }}
+          turbo-token: ${{ (github.event_name != 'pull_request' && github.event_name != 'merge_group') && secrets.TURBO_TOKEN || '' }}
           turbo-team: ${{ secrets.TURBO_TEAM }}
 
   # ============================================================================
@@ -537,7 +539,7 @@ jobs:
 
       - name: Build apps
         env:
-          TURBO_TOKEN: ${{ github.event_name != 'pull_request' && secrets.TURBO_TOKEN || '' }}
+          TURBO_TOKEN: ${{ (github.event_name != 'pull_request' && github.event_name != 'merge_group') && secrets.TURBO_TOKEN || '' }}
           TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
           CI: true
         run: pnpm build:apps
@@ -576,7 +578,7 @@ jobs:
           filter: '@adopt-dont-shop/lib.*'
           upload-artifact-name: 'test-results-libs'
           coverage-cache-key: 'coverage-current-${{ github.run_id }}-libs'
-          turbo-token: ${{ github.event_name != 'pull_request' && secrets.TURBO_TOKEN || '' }}
+          turbo-token: ${{ (github.event_name != 'pull_request' && github.event_name != 'merge_group') && secrets.TURBO_TOKEN || '' }}
           turbo-team: ${{ secrets.TURBO_TEAM }}
 
   # ============================================================================
@@ -627,7 +629,7 @@ jobs:
           additional-filter: '!@adopt-dont-shop/lib.*'
           upload-artifact-name: 'test-results-packages'
           coverage-cache-key: 'coverage-current-${{ github.run_id }}-packages'
-          turbo-token: ${{ github.event_name != 'pull_request' && secrets.TURBO_TOKEN || '' }}
+          turbo-token: ${{ (github.event_name != 'pull_request' && github.event_name != 'merge_group') && secrets.TURBO_TOKEN || '' }}
           turbo-team: ${{ secrets.TURBO_TEAM }}
 
   # ============================================================================
@@ -688,7 +690,7 @@ jobs:
           filter: '@adopt-dont-shop/service.*'
           upload-artifact-name: 'test-results-services'
           coverage-cache-key: 'coverage-current-${{ github.run_id }}-services'
-          turbo-token: ${{ github.event_name != 'pull_request' && secrets.TURBO_TOKEN || '' }}
+          turbo-token: ${{ (github.event_name != 'pull_request' && github.event_name != 'merge_group') && secrets.TURBO_TOKEN || '' }}
           turbo-team: ${{ secrets.TURBO_TEAM }}
 
   # ============================================================================
@@ -895,7 +897,8 @@ jobs:
     needs: [changes]
     if: |
       needs.changes.outputs.e2e == 'true' &&
-      github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'run-e2e')
+      (github.event_name == 'merge_group' ||
+        (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'run-e2e')))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # packages: read lets the e2e-suite action pull the prebuilt dev image.
@@ -977,7 +980,7 @@ jobs:
       # itself doesn't glob its arguments, and the host shell can't expand a
       # path that only exists inside the bind-mounted container.
       - name: promtool check rules
-        if: steps.changed.outputs.observability == 'true' || github.event_name != 'pull_request'
+        if: steps.changed.outputs.observability == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: |
           docker run --rm --entrypoint sh \
             -v "$PWD/infra/prometheus/rules:/rules:ro" \
@@ -987,7 +990,7 @@ jobs:
       # Unit tests for alert behaviour (e.g. client gRPC codes must not fire
       # HighGrpcErrorRate). Test files reference ../rules/, so mount both.
       - name: promtool test rules
-        if: steps.changed.outputs.observability == 'true' || github.event_name != 'pull_request'
+        if: steps.changed.outputs.observability == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: |
           docker run --rm --entrypoint sh \
             -v "$PWD/infra/prometheus:/prom:ro" \
@@ -998,7 +1001,7 @@ jobs:
       # targets/), mounted where the compose files mount it, so promtool also
       # validates each file_sd file.
       - name: promtool check config
-        if: steps.changed.outputs.observability == 'true' || github.event_name != 'pull_request'
+        if: steps.changed.outputs.observability == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: |
           for targets in observability/prometheus/targets/*.yml; do
             echo "== $targets"
@@ -1011,7 +1014,7 @@ jobs:
           done
 
       - name: amtool check-config
-        if: steps.changed.outputs.observability == 'true' || github.event_name != 'pull_request'
+        if: steps.changed.outputs.observability == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')
         run: |
           docker run --rm --entrypoint amtool \
             -v "$PWD/observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro" \

@@ -30,6 +30,8 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  # The merge queue: runs as a pull request run does (see README.md, Merge queue).
+  merge_group:
   workflow_dispatch:
 
 concurrency:
@@ -122,7 +124,7 @@ jobs:
 
       # VPS-23: a migration already on main is never edited, deleted or renamed.
       - name: Shipped migrations are unchanged
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         run: node scripts/check-migration-immutable.mjs
 
       - name: Build shared libraries

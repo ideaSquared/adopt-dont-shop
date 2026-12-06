@@ -154,9 +154,30 @@ vi.mock('../../hooks/useStaff', () => ({
   useStaff: () => ({ staff: [], loading: false, error: null }),
 }));
 
-vi.mock('./StageTransitionModal', () => ({
-  default: () => null,
-}));
+vi.mock('./StageTransitionPanel.css', () => {
+  const out: Record<string, unknown> = {};
+  for (const name of [
+    'subtitle',
+    'stageDisplay',
+    'stageBox',
+    'arrow',
+    'formField',
+    'label',
+    'actionList',
+    'actionLabel',
+    'actionDescription',
+    'buttonGroup',
+    'noActionsMessage',
+    'panel',
+    'title',
+  ]) {
+    out[name] = name;
+  }
+  out.actionOption = Object.assign((..._args: unknown[]) => 'actionOption', {
+    toString: () => 'actionOption',
+  });
+  return out;
+});
 
 // Every permission granted unless a test narrows it.
 const mockedUseHasPermission = vi.fn();
@@ -275,17 +296,20 @@ beforeEach(() => {
 
 type RenderProps = {
   onStatusUpdate?: ReturnType<typeof vi.fn>;
+  onStageTransition?: ReturnType<typeof vi.fn>;
+  stage?: 'PENDING' | 'REVIEWING' | 'VISITING' | 'DECIDING' | 'RESOLVED';
+  status?: string;
 };
 
 const renderReview = (props: RenderProps = {}) => {
   const onStatusUpdate = props.onStatusUpdate ?? vi.fn().mockResolvedValue(undefined);
   const baseApplication = {
     id: 'app-1',
-    status: 'submitted',
+    status: props.status ?? 'submitted',
     petName: 'Buddy',
     applicantName: 'John Doe',
     submittedDaysAgo: 2,
-    stage: 'PENDING' as const,
+    stage: props.stage ?? ('PENDING' as const),
   };
   render(
     <MemoryRouter>
@@ -298,7 +322,7 @@ const renderReview = (props: RenderProps = {}) => {
         error={null}
         onClose={vi.fn()}
         onStatusUpdate={onStatusUpdate}
-        onStageTransition={vi.fn().mockResolvedValue(undefined)}
+        onStageTransition={props.onStageTransition ?? vi.fn().mockResolvedValue(undefined)}
         onReferenceUpdate={vi.fn()}
         onScheduleVisit={vi.fn()}
         onUpdateVisit={vi.fn()}
@@ -828,6 +852,119 @@ describe('ApplicationReview - Move stage', () => {
     renderReview();
     expect(screen.queryByRole('button', { name: 'Move stage' })).toBeNull();
   });
+
+  it('shows the stage choices inside the review instead of opening a second dialog', () => {
+    renderReview();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move stage' }));
+
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /start review/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
+  });
+
+  it('moves the application with the chosen stage action and notes', async () => {
+    const onStageTransition = vi.fn().mockResolvedValue(undefined);
+    renderReview({ onStageTransition });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move stage' }));
+    fireEvent.click(screen.getByRole('button', { name: /start review/i }));
+    fireEvent.change(screen.getByLabelText('Notes (optional)'), {
+      target: { value: 'Looks good' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() =>
+      expect(onStageTransition).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'START_REVIEW' }),
+        'Looks good'
+      )
+    );
+  });
+
+  it('hides the stage panel again after Cancel', () => {
+    renderReview();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move stage' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull();
+  });
+});
+
+describe('ApplicationReview - next step', () => {
+  it('names the next stage on a primary button and moves the application on tap', async () => {
+    const onStageTransition = vi.fn().mockResolvedValue(undefined);
+    renderReview({ onStageTransition });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move to Reviewing' }));
+
+    await waitFor(() =>
+      expect(onStageTransition).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'START_REVIEW', nextStage: 'REVIEWING' }),
+        undefined
+      )
+    );
+    expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull();
+  });
+
+  it('opens the stage panel with the step chosen when the next stage needs input', () => {
+    const onStageTransition = vi.fn().mockResolvedValue(undefined);
+    renderReview({ stage: 'REVIEWING', onStageTransition });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move to Visiting' }));
+
+    expect(onStageTransition).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/visit date and time/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
+  });
+
+  it('keeps Move stage available for anything else', () => {
+    renderReview();
+
+    expect(screen.getByRole('button', { name: 'Move stage' })).toBeInTheDocument();
+  });
+
+  it('offers no next step once the application is resolved', () => {
+    renderReview({ stage: 'RESOLVED' });
+
+    expect(screen.queryByRole('button', { name: /^Move to / })).toBeNull();
+  });
+
+  it.each(['rejected', 'withdrawn'])('offers no next step for a %s application', status => {
+    renderReview({ status, stage: 'REVIEWING' });
+
+    expect(screen.queryByRole('button', { name: /^Move to / })).toBeNull();
+  });
+
+  it.each([
+    ['approve or reject', () => false],
+    ['reject only', (permission: string) => permission === 'applications.reject'],
+    ['approve only', (permission: string) => permission === 'applications.approve'],
+  ])('final decision step with %s permission', (name, canDecide) => {
+    mockedUseHasPermission.mockImplementation((permission: string) => ({
+      allowed: permission === 'applications.review' || canDecide(permission),
+      isLoading: false,
+      error: null,
+    }));
+    renderReview({ stage: 'DECIDING' });
+
+    const hasDecisionPermission = name !== 'approve or reject';
+    expect(Boolean(screen.queryByRole('button', { name: 'Move to Resolved' }))).toBe(
+      hasDecisionPermission
+    );
+  });
+
+  it('hides the next step from someone without applications.review', () => {
+    mockedUseHasPermission.mockImplementation((permission: string) => ({
+      allowed: permission !== 'applications.review',
+      isLoading: false,
+      error: null,
+    }));
+    renderReview();
+
+    expect(screen.queryByRole('button', { name: /^Move to / })).toBeNull();
+  });
 });
 
 describe('ApplicationReview - on a phone', () => {
@@ -881,6 +1018,25 @@ describe('ApplicationReview - on a phone', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
 
     expect(scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('brings the stage panel into view when it is opened from the pinned button', () => {
+    pretendToBeAPhone();
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderReview();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move stage' }));
+
+    expect(scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('pins the next step button below the tabs too', () => {
+    pretendToBeAPhone();
+    renderReview();
+
+    const panel = screen.getByRole('tabpanel');
+    expect(comesAfter(screen.getByRole('button', { name: 'Move to Reviewing' }), panel)).toBe(true);
   });
 
   it('keeps the actions in the header on a wide screen', () => {

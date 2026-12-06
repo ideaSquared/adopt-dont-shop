@@ -122,6 +122,12 @@ shows no "CI Required" check, close and reopen it to trigger CI.
 Re-check after every push: a new commit starts a new run. "CI Required" is an
 aggregate — find the underlying failed job.
 
+Merging goes through the merge queue: "Merge when ready" (or `gh pr merge <n>
+--squash --auto`) queues the PR, the required checks run again on `main` plus
+the PRs ahead of it, and GitHub merges it when they pass. A direct merge is
+refused. A PR that fails in the queue is removed from it: read the failed run on
+the `gh-readonly-queue/main/...` branch, fix, push and queue it again.
+
 ## Triage a failure
 
 Read the failed log before changing anything:

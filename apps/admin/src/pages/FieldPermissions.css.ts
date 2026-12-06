@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const roleSelector = style({
   display: 'flex',
@@ -23,6 +23,11 @@ const accessSelect = style({
   fontSize: vars.typography.size.sm,
   fontWeight: vars.typography.weight.medium,
   cursor: 'pointer',
+  '@media': {
+    [media.down('sm')]: {
+      minHeight: vars.size.touchTarget,
+    },
+  },
 });
 
 export const accessSelectWrite = style([

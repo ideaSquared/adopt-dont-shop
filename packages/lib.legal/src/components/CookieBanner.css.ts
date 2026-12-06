@@ -6,11 +6,16 @@ export const banner = style({
   left: 0,
   right: 0,
   bottom: 0,
-  zIndex: 1000,
+  zIndex: vars.zIndex.overlay,
   background: vars.background.body,
   borderTop: `1px solid ${vars.border.color.default}`,
   boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.08)',
-  padding: '0.75rem 1rem',
+  paddingTop: '0.75rem',
+  // The bar sits against the bottom, left and right screen edges, so keep its content clear of
+  // the home indicator, the notch and rounded corners. Longhands, not the padding shorthand, so
+  // the `sm` rule below does not reset them.
+  paddingLeft: 'max(1rem, env(safe-area-inset-left))',
+  paddingRight: 'max(1rem, env(safe-area-inset-right))',
   paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
   display: 'flex',
   flexDirection: 'column',
@@ -19,7 +24,10 @@ export const banner = style({
   overflowY: 'auto',
   '@media': {
     [media.up('sm')]: {
-      padding: '1rem 1.25rem',
+      paddingTop: '1rem',
+      paddingLeft: 'max(1.25rem, env(safe-area-inset-left))',
+      paddingRight: 'max(1.25rem, env(safe-area-inset-right))',
+      paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
       gap: '0.75rem',
     },
   },

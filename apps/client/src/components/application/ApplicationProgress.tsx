@@ -1,53 +1,46 @@
 import React from 'react';
-import { Stepper, type StepperStep } from '@adopt-dont-shop/lib.components';
 import * as styles from './ApplicationProgress.css';
 
-interface Step {
+type Step = {
   id: number;
   title: string;
   description: string;
-}
+};
 
-interface ApplicationProgressProps {
+type ApplicationProgressProps = {
   steps: Step[];
   currentStep: number;
-  onStepClick: (step: number) => void;
-}
+};
 
 /**
- * ADS-C1: adopts the shared `Stepper` for the guided application flow so the
- * onboarding and application wizards share one progress/step UI. The 1-based
- * `currentStep`/`onStepClick` contract is preserved for `ApplicationPage`;
- * only steps the user has already completed are interactive.
+ * One compact line ("Step 3 of 7 — Your lifestyle") and a progress bar, instead of the full step
+ * list: the list pushed the first question about 700px down a phone. The line is a polite live
+ * region so a screen reader hears each new step; the bar carries the same information as a
+ * progressbar. Going back is the form's Back button.
  */
-export const ApplicationProgress: React.FC<ApplicationProgressProps> = ({
-  steps,
-  currentStep,
-  onStepClick,
-}) => {
-  const stepperSteps: StepperStep[] = steps.map(step => ({
-    id: String(step.id),
-    title: step.title,
-    description: step.description,
-  }));
-
-  const activeTitle = steps[currentStep - 1]?.title;
+export const ApplicationProgress: React.FC<ApplicationProgressProps> = ({ steps, currentStep }) => {
+  const total = steps.length;
+  const title = steps[currentStep - 1]?.title;
+  const label = `Step ${currentStep} of ${total}`;
+  const percent = total > 0 ? Math.min(100, Math.round((currentStep / total) * 100)) : 0;
 
   return (
-    <>
-      {/* Phones: one compact line instead of the full vertical step list. */}
-      <p className={styles.compactProgress}>
-        Step {currentStep} of {steps.length}
-        {activeTitle ? ` — ${activeTitle}` : ''}
+    <div className={styles.container}>
+      <p className={styles.stepLabel} role='status' aria-live='polite' aria-atomic='true'>
+        {title ? `${label} — ${title}` : label}
       </p>
-      <Stepper
-        steps={stepperSteps}
-        activeStep={currentStep - 1}
-        onStepClick={index => onStepClick(index + 1)}
-        isStepDisabled={index => index + 1 >= currentStep}
-        className={styles.progressContainer}
-        data-testid='application-stepper'
-      />
-    </>
+      <div
+        className={styles.track}
+        role='progressbar'
+        aria-label='Application progress'
+        aria-valuemin={1}
+        aria-valuemax={total}
+        aria-valuenow={currentStep}
+        aria-valuetext={title ? `${label}: ${title}` : label}
+        data-testid='application-progress-bar'
+      >
+        <div className={styles.fill} style={{ width: `${percent}%` }} />
+      </div>
+    </div>
   );
 };

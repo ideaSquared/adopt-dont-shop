@@ -11,7 +11,7 @@ version. It owns the notification preferences form (and the TanStack Query
 hooks and Zod-validated service behind it), the account details, change
 email, change password and delete account forms, and the confirm-email-change
 screen, and composes them with the existing
-`TwoFactorSettings` (lib.auth) and a Light / Cosy / Dark theme choice into one
+`TwoFactorSettings` (lib.auth) and a Light / Warm / Dark theme choice into one
 `AccountSettings` list. It is built for people who are not confident with
 computers: each row shows the setting's current value, and a Change button
 opens that one form. App-specific settings, such as the adopter's privacy and
@@ -77,7 +77,7 @@ const [openSection, setOpenSection] = useState('');
 ```
 
 - **Components**: `AccountSettings` (a controlled summary list: Your details,
-  Email, Password, Two-factor sign-in, Notifications, Theme, then any
+  Email, Password, Extra sign-in security, Notifications, Theme, then any
   `extraSections`, each showing its current value; `value` is the id of the one
   open section (`details`, `email`, `password`, `two-factor`, `notifications`,
   `theme`, or an extra section's id) and `''` or an unknown id opens none, so

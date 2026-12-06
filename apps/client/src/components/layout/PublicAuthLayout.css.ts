@@ -29,6 +29,13 @@ export const logo = style({
 });
 
 export const switchLink = style({
+  '@media': {
+    '(hover: hover)': {
+      ':hover': {
+        textDecoration: 'underline',
+      },
+    },
+  },
   display: 'inline-flex',
   alignItems: 'center',
   minHeight: vars.size.touchTarget,
@@ -40,9 +47,6 @@ export const switchLink = style({
   textDecoration: 'none',
   fontWeight: vars.typography.weight.medium,
   fontSize: vars.typography.size.sm,
-  ':hover': {
-    textDecoration: 'underline',
-  },
   ':focus-visible': {
     outline: `${vars.border.width.base} solid ${vars.border.color.focus}`,
     outlineOffset: vars.border.focusOffset,
