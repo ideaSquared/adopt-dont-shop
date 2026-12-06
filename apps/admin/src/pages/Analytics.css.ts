@@ -62,7 +62,7 @@ export const barChart = style({
   '@media': {
     // Room under the bars for a two-line label ("08" over "Jan").
     [media.down('sm')]: {
-      paddingBottom: '3rem',
+      paddingBottom: vars.spacing['6'],
     },
   },
 });
