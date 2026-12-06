@@ -39,8 +39,9 @@ const css = readFileSync(path.resolve(__dirname, './Toaster.css.ts'), 'utf8');
 const viewportBase = css.match(/const viewportBase = style\(\{[\s\S]*?\n\}\);/)?.[0] ?? '';
 
 describe('Toaster bottom placement on phones', () => {
-  it('moves every position to the bottom, full width, below md', () => {
-    expect(viewportBase).toMatch(/media\.down\('md'\)/);
+  it('moves every position to the bottom, full width, on phones (narrow or landscape)', () => {
+    expect(viewportBase).toMatch(/media\.phone/);
+    expect(viewportBase).not.toMatch(/media\.down\('md'\)/);
     expect(viewportBase).toMatch(/top: 'auto'/);
     expect(viewportBase).toMatch(/transform: 'none'/);
     expect(viewportBase).toMatch(/width: 'auto'/);
@@ -63,12 +64,12 @@ describe('Toaster bottom placement on phones', () => {
 
   it('slides up into place on phones instead of down from the top', () => {
     expect(css).toMatch(/const enterUp = keyframes/);
-    expect(css).toMatch(/media\.down\('md'\)[\s\S]*animation: `\$\{enterUp\}/);
+    expect(css).toMatch(/media\.phone[\s\S]*animation: `\$\{enterUp\}/);
   });
 
   it('leaves the reduced-motion rule last so it still wins', () => {
     const toastBase = css.match(/export const toast = recipe\(\{[\s\S]*?variants:/)?.[0] ?? '';
-    expect(toastBase.indexOf("media.down('md')")).toBeLessThan(
+    expect(toastBase.indexOf('media.phone')).toBeLessThan(
       toastBase.indexOf('prefers-reduced-motion')
     );
   });

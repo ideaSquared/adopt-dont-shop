@@ -32,13 +32,13 @@ const viewportBase = style({
   // Let clicks through the empty parts of the stack; toasts opt back in.
   pointerEvents: 'none',
   '@media': {
-    // On phones every position becomes a full-width stack at the bottom, above
+    // On phones (narrow, or a landscape phone) every position becomes a full-width stack at the bottom, above
     // the safe area plus --toaster-bottom-offset (the `mobileBottomOffset` prop,
     // for a bottom tab bar). Emitted after the position variants, so it wins.
     // While a full-screen Modal with a pinned footer is open, Modal publishes the
     // footer's height as --modal-pinned-footer-height so toasts clear it; that
     // height already includes the footer's own safe-area padding, hence max().
-    [media.down('md')]: {
+    [media.phone]: {
       top: 'auto',
       left: inset('left'),
       right: inset('right'),
@@ -109,7 +109,7 @@ export const toast = recipe({
     lineHeight: vars.typography.lineHeight.normal,
     animation: `${enter} ${vars.animations.duration.normal} ${vars.animations.easing.easeOut}`,
     '@media': {
-      [media.down('md')]: {
+      [media.phone]: {
         animation: `${enterUp} ${vars.animations.duration.normal} ${vars.animations.easing.easeOut}`,
       },
       '(prefers-reduced-motion: reduce)': { animation: 'none' },
