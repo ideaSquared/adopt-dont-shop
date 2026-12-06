@@ -120,7 +120,7 @@ async function resolveRescueMembership(
   }
 
   const generation = invalidationGeneration.get(userId) ?? 0;
-  let membership: RescueMembership = NO_MEMBERSHIP;
+  let membership: RescueMembership;
   try {
     const meta = new Metadata();
     meta.set('x-user-id', userId);
