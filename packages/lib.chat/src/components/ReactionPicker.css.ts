@@ -93,10 +93,15 @@ export const emojiButton = style({
   selectors: {
     '&:hover': {
       background: vars.background.surface,
-      transform: 'scale(1.2)',
     },
     '&:active': {
       transform: 'scale(0.9)',
+    },
+  },
+  '@media': {
+    // Grow only where a pointer can hover: on touch it would stick after a tap.
+    '(hover: hover)': {
+      selectors: { '&:hover': { transform: 'scale(1.2)' } },
     },
   },
 });

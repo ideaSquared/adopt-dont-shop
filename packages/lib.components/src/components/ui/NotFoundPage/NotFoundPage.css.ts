@@ -122,7 +122,12 @@ export const homeLink = style({
   ':hover': {
     backgroundColor: vars.colors.primaryHover,
     boxShadow: vars.shadows.lg,
-    transform: 'translateY(-1px)',
+  },
+  '@media': {
+    // Lift only where a pointer can hover: on touch it would stick after a tap.
+    '(hover: hover)': {
+      selectors: { '&:hover': { transform: 'translateY(-1px)' } },
+    },
   },
   ':active': {
     transform: 'translateY(0)',
