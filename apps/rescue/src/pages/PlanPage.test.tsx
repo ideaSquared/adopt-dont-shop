@@ -19,6 +19,7 @@ const { getMyRescueIdMock, getRescueStaffMock, apiGetMock, getPetStatisticsMock 
 
 vi.mock('@adopt-dont-shop/lib.auth', () => ({
   useAuth: () => ({ user: { userId: 'user-1' } }),
+  useHasPermission: () => ({ allowed: false, isLoading: false, error: null }),
 }));
 vi.mock('../services/staffService', () => ({
   staffService: { getMyRescueId: getMyRescueIdMock, getRescueStaff: getRescueStaffMock },

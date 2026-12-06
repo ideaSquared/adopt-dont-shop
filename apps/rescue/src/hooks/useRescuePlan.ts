@@ -8,6 +8,7 @@ import { staffService } from '../services/staffService';
 type RescuePlanView = { plan?: string; plan_expires_at?: string | null };
 
 export type RescuePlanState = {
+  rescueId: string;
   plan: RescuePlan;
   /** When a paid plan ends, as an ISO timestamp. null = no end date. */
   expiresAt: string | null;
@@ -27,6 +28,7 @@ const fetchRescuePlan = async (): Promise<RescuePlanState | null> => {
   ]);
   const plan = resolveEffectivePlan(rescue.data.plan, rescue.data.plan_expires_at, new Date());
   return {
+    rescueId,
     plan,
     expiresAt: plan === 'free' ? null : (rescue.data.plan_expires_at ?? null),
     // Matches the backend's count: adopted, deceased and not-available pets

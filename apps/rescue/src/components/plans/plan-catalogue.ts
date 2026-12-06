@@ -51,6 +51,19 @@ export const planPriceLabel = (entry: PlanCatalogueEntry): string => {
   return PRICING_TO_BE_CONFIRMED;
 };
 
+/** A plan can be bought only when it is published and has a price. The free plan cannot. */
+export const isPurchasable = (entry: PlanCatalogueEntry): boolean =>
+  entry.planKey !== 'free' && entry.status === 'published' && entry.pricing !== null;
+
+/** The plans above the current one that can be bought, lowest first. */
+export const purchasablePlansAbove = (
+  current: RescuePlan,
+  catalogue: ReadonlyArray<PlanCatalogueEntry>
+): PlanCatalogueEntry[] =>
+  PLAN_HIERARCHY.slice(PLAN_HIERARCHY.indexOf(current) + 1)
+    .map(plan => catalogue.find(entry => entry.planKey === plan))
+    .filter((entry): entry is PlanCatalogueEntry => entry !== undefined && isPurchasable(entry));
+
 /**
  * The plans to show, in catalogue order. A draft is offered to nobody, so it
  * stays hidden unless the preview is on; a retired plan is never shown.
