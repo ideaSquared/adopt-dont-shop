@@ -9,6 +9,7 @@ export interface StaffMember {
   email: string;
   title: string;
   isVerified: boolean;
+  isAdmin: boolean;
   addedAt: string;
 }
 
@@ -28,6 +29,8 @@ type RawStaffMember = {
   title?: string;
   isVerified?: boolean;
   is_verified?: boolean;
+  isAdmin?: boolean;
+  is_admin?: boolean;
   addedAt?: string;
   added_at?: string;
   createdAt?: string;
@@ -100,9 +103,18 @@ export class RescueStaffService {
       email: staff.email || staff.user?.email || '',
       title: staff.title || 'Staff Member',
       isVerified: staff.isVerified || staff.is_verified || false,
+      isAdmin: staff.isAdmin ?? staff.is_admin ?? false,
       addedAt: staff.addedAt || staff.added_at || staff.createdAt || staff.created_at || '',
     };
   };
+
+  /**
+   * Make a member a rescue admin, or take their admin rights away. The server refuses
+   * volunteers and the last admin.
+   */
+  async setStaffAdmin(userId: string, rescueId: string, isAdmin: boolean): Promise<void> {
+    await this.apiService.patch(`/api/v1/rescues/${rescueId}/staff/${userId}/admin`, { isAdmin });
+  }
 
   /**
    * Remove a staff member from the rescue

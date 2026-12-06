@@ -36,6 +36,19 @@ export const useStaff = () => {
     onSuccess: invalidate,
   });
 
+  const adminMutation = useMutation({
+    mutationFn: ({
+      memberUserId,
+      isAdmin,
+      rescueId,
+    }: {
+      memberUserId: string;
+      isAdmin: boolean;
+      rescueId: string;
+    }) => staffService.setStaffAdmin(memberUserId, rescueId, isAdmin),
+    onSuccess: invalidate,
+  });
+
   const errorMessage = (() => {
     if (!query.isError) {
       return null;
@@ -56,5 +69,7 @@ export const useStaff = () => {
       removeMutation.mutateAsync({ memberUserId, rescueId }),
     updateStaffMember: (memberUserId: string, staffData: { title?: string }, rescueId: string) =>
       updateMutation.mutateAsync({ memberUserId, staffData, rescueId }),
+    setStaffAdmin: (memberUserId: string, isAdmin: boolean, rescueId: string) =>
+      adminMutation.mutateAsync({ memberUserId, isAdmin, rescueId }),
   };
 };

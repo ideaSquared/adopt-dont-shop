@@ -9,8 +9,10 @@ interface StaffListProps {
   loading?: boolean;
   onEdit?: (staffMember: StaffMember) => void;
   onRemove?: (staffMember: StaffMember) => void;
+  onToggleAdmin?: (staffMember: StaffMember) => void;
   canEdit?: boolean;
   canRemove?: boolean;
+  canManageAdmin?: boolean;
   currentUserId?: string; // Prevents self-edit and self-removal
 }
 
@@ -19,10 +21,14 @@ const StaffList: React.FC<StaffListProps> = ({
   loading = false,
   onEdit,
   onRemove,
+  onToggleAdmin,
   canEdit = false,
   canRemove = false,
+  canManageAdmin = false,
   currentUserId,
 }) => {
+  const adminCount = staff.filter(member => member.isAdmin).length;
+
   if (loading) {
     return (
       <div className={styles.loadingContainer}>
@@ -51,8 +57,11 @@ const StaffList: React.FC<StaffListProps> = ({
           staffMember={staffMember}
           onEdit={onEdit}
           onRemove={onRemove}
+          onToggleAdmin={onToggleAdmin}
           canEdit={canEdit && staffMember.userId !== currentUserId}
           canRemove={canRemove && staffMember.userId !== currentUserId}
+          canManageAdmin={canManageAdmin}
+          isLastAdmin={staffMember.isAdmin && adminCount === 1}
         />
       ))}
     </ul>

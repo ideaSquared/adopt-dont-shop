@@ -16,6 +16,7 @@ const member = (overrides: Partial<StaffMember> = {}): StaffMember => ({
   email: 'sarah@rescue.org',
   title: 'Manager',
   isVerified: true,
+  isAdmin: false,
   addedAt: '2024-01-01',
   ...overrides,
 });
@@ -111,5 +112,75 @@ describe('StaffList', () => {
     render(<StaffList staff={[member({ userId: 'me' })]} canEdit currentUserId="me" />);
 
     expect(screen.queryByRole('button', { name: /^edit/i })).not.toBeInTheDocument();
+  });
+
+  describe('rescue admins', () => {
+    it('marks the admins so everyone can see who to ask', () => {
+      render(
+        <StaffList
+          staff={[member({ isAdmin: true }), member({ id: 's2', userId: 'su2', firstName: 'Bob' })]}
+        />
+      );
+
+      expect(screen.getAllByText('Admin')).toHaveLength(1);
+    });
+
+    it('offers no admin controls without the permission', () => {
+      render(<StaffList staff={[member()]} />);
+
+      expect(screen.queryByRole('button', { name: /admin/i })).not.toBeInTheDocument();
+    });
+
+    it('lets an admin make another member an admin', () => {
+      const onToggleAdmin = vi.fn();
+      render(<StaffList staff={[member()]} canManageAdmin onToggleAdmin={onToggleAdmin} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Make Sarah Johnson an admin' }));
+
+      expect(onToggleAdmin).toHaveBeenCalledWith(expect.objectContaining({ userId: 'su1' }));
+    });
+
+    it('lets an admin remove admin rights while another admin remains', () => {
+      const onToggleAdmin = vi.fn();
+      render(
+        <StaffList
+          staff={[member({ isAdmin: true }), member({ id: 's2', userId: 'su2', isAdmin: true })]}
+          canManageAdmin
+          onToggleAdmin={onToggleAdmin}
+        />
+      );
+
+      const buttons = screen.getAllByRole('button', {
+        name: 'Remove admin rights from Sarah Johnson',
+      });
+      fireEvent.click(buttons[0]);
+
+      expect(onToggleAdmin).toHaveBeenCalledWith(expect.objectContaining({ userId: 'su1' }));
+    });
+
+    it('explains why the only admin cannot be demoted', () => {
+      render(
+        <StaffList staff={[member({ isAdmin: true })]} canManageAdmin onToggleAdmin={vi.fn()} />
+      );
+
+      const button = screen.getByRole('button', {
+        name: 'Remove admin rights from Sarah Johnson',
+      });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAccessibleDescription(/every rescue needs at least one admin/i);
+    });
+
+    it('lets people change their own admin rights, unlike edit and remove', () => {
+      render(
+        <StaffList
+          staff={[member({ userId: 'me' }), member({ id: 's2', userId: 'su2', isAdmin: true })]}
+          canManageAdmin
+          onToggleAdmin={vi.fn()}
+          currentUserId="me"
+        />
+      );
+
+      expect(screen.getByRole('button', { name: 'Make Sarah Johnson an admin' })).toBeEnabled();
+    });
   });
 });

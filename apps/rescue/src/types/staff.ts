@@ -7,6 +7,8 @@ export interface StaffMember {
   email: string;
   title: string;
   isVerified: boolean;
+  // Rescue admins manage billing, staff and settings (#2451).
+  isAdmin: boolean;
   addedAt: string;
 }
 
