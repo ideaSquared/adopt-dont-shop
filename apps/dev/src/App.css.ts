@@ -57,7 +57,7 @@ export const sidebar = style({
     [media.up('lg')]: {
       position: 'sticky',
       top: vars.spacing['4'],
-      maxHeight: `calc(100vh - ${vars.spacing['4']})`,
+      maxHeight: `calc(100dvh - ${vars.spacing['4']})`,
       overflowY: 'auto',
     },
   },
