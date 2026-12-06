@@ -378,7 +378,7 @@ jobs:
         if: steps.keys.outputs.all_reused != 'true'
         with:
           driver-opts: |
-            image=moby/buildkit:v0.23.0
+            image=moby/buildkit:v0.35.1
             network=host
           # Bound concurrent build steps so parallel `pnpm install`s don't
           # exhaust the runner's memory.
