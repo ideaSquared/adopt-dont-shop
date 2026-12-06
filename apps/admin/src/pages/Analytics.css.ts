@@ -59,6 +59,12 @@ export const barChart = style({
   height: '100%',
   gap: vars.spacing['2'],
   padding: `${vars.spacing['3']} 0`,
+  '@media': {
+    // Room under the bars for a two-line label ("08" over "Jan").
+    [media.down('sm')]: {
+      paddingBottom: vars.spacing['6'],
+    },
+  },
 });
 
 export const bar = style({
@@ -74,12 +80,16 @@ export const bar = style({
     '(prefers-reduced-motion: reduce)': {
       transition: 'none',
     },
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          opacity: 0.8,
+          transform: 'translateY(-4px)',
+        },
+      },
+    },
   },
   cursor: 'pointer',
-  ':hover': {
-    opacity: 0.8,
-    transform: 'translateY(-4px)',
-  },
 });
 
 export const barSuccess = style({
@@ -93,6 +103,17 @@ export const barLabel = style({
   color: vars.text.tertiary,
   fontWeight: vars.typography.weight.medium,
   whiteSpace: 'nowrap',
+  '@media': {
+    // A dozen bars are about 20px wide on a phone, so a one-line "08 Jan" label
+    // runs into its neighbours. Wrap it inside its bar ("08" over "Jan").
+    [media.down('sm')]: {
+      whiteSpace: 'normal',
+      width: '100%',
+      textAlign: 'center',
+      lineHeight: 1.2,
+      bottom: '-44px',
+    },
+  },
 });
 
 export const barValue = style({
@@ -166,10 +187,14 @@ export const topItem = style({
     '(prefers-reduced-motion: reduce)': {
       transition: 'none',
     },
-  },
-  ':hover': {
-    background: vars.background.body,
-    borderColor: vars.border.color.muted,
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          background: vars.background.body,
+          borderColor: vars.border.color.muted,
+        },
+      },
+    },
   },
 });
 

@@ -126,6 +126,10 @@ const PetManagement: React.FC = () => {
     successCount: number;
     failedCount: number;
   } | null>(null);
+  // On a phone the per-card checkboxes stay out of the way until the person turns selecting on
+  // from the More actions menu. Wide screens show them all the time, as before.
+  const [selecting, setSelecting] = useState(false);
+  const showSelection = !isPhone || selecting;
 
   const listFilters: Parameters<typeof petManagementService.getMyRescuePets>[0] = {
     page: currentPage,
@@ -278,6 +282,13 @@ const PetManagement: React.FC = () => {
   const handleClearSelection = () => {
     setSelectedPetIds(new Set());
     setBulkResult(null);
+  };
+
+  const handleToggleSelecting = () => {
+    if (selecting) {
+      handleClearSelection();
+    }
+    setSelecting(!selecting);
   };
 
   const handleBulkAction = async (action: PetBulkAction) => {
@@ -438,6 +449,11 @@ const PetManagement: React.FC = () => {
                   align="end"
                   items={[
                     {
+                      label: selecting ? 'Done selecting' : 'Select pets',
+                      onClick: handleToggleSelecting,
+                      disabled: !selecting && pets.length === 0,
+                    },
+                    {
                       label: 'Import CSV',
                       onClick: () => setShowCsvImport(true),
                       disabled: !rescueId,
@@ -526,7 +542,7 @@ const PetManagement: React.FC = () => {
             onEditPet={handleEditPet}
             onDeletePet={handleDeletePet}
             selectedPetIds={selectedPetIds}
-            onToggleSelectPet={handleToggleSelectPet}
+            onToggleSelectPet={showSelection ? handleToggleSelectPet : undefined}
             onOpenCsvImport={rescueId ? () => setShowCsvImport(true) : undefined}
             onAddPet={() => setShowAddModal(true)}
             filtersActive={Boolean(

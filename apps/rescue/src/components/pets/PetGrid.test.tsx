@@ -51,7 +51,7 @@ describe('PetGrid empty state (ADS-646)', () => {
     expect(screen.queryByRole('button', { name: /import from csv/i })).toBeNull();
   });
 
-  it('exposes a link to the CSV import guide alongside the import button', () => {
+  it('lists the columns a CSV needs as plain text next to the import button', () => {
     renderWithProviders(
       <PetGrid
         pets={[]}
@@ -62,11 +62,23 @@ describe('PetGrid empty state (ADS-646)', () => {
       />
     );
 
-    const link = screen.getByRole('link', { name: /csv import guide/i });
-    expect(link).toHaveAttribute(
-      'href',
-      'https://github.com/ideaSquared/adopt-dont-shop/blob/main/docs/operations/pet-csv-import.md'
+    expect(
+      screen.getByText('Your file needs these columns: Name, Type, Breed, Gender, Size, Color.')
+    ).toBeInTheDocument();
+  });
+
+  it('does not send people away from the app to read the CSV format', () => {
+    renderWithProviders(
+      <PetGrid
+        pets={[]}
+        onStatusChange={vi.fn()}
+        onEditPet={vi.fn()}
+        onDeletePet={() => Promise.resolve()}
+        onOpenCsvImport={vi.fn()}
+      />
     );
+
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('invokes onOpenCsvImport when the empty-state CSV button is clicked', async () => {

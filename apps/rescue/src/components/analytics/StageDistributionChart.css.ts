@@ -29,11 +29,16 @@ export const donutSegment = style({
   cursor: 'pointer',
   transition: `opacity ${vars.transitions.base}, filter ${vars.transitions.base}`,
   transformOrigin: 'center',
-  ':hover': {
-    opacity: 0.8,
-    filter: 'brightness(1.1)',
-  },
   '@media': {
+    // Only where the device can hover: on a touch screen the fade would stick after a tap.
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          opacity: 0.8,
+          filter: 'brightness(1.1)',
+        },
+      },
+    },
     '(prefers-reduced-motion: reduce)': {
       transition: 'none',
     },

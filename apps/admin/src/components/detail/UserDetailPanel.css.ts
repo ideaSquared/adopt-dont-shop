@@ -44,6 +44,13 @@ export const headerBadges = style({
   display: 'flex',
   gap: vars.spacing['1'],
   flexShrink: 0,
+  '@media': {
+    // Side by side, the two badges leave the name a sliver of the header.
+    [media.down('sm')]: {
+      flexDirection: 'column',
+      alignItems: 'flex-start',
+    },
+  },
 });
 
 // ── Overview tab ──────────────────────────────────────────────────
@@ -58,6 +65,8 @@ export const detailItem = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.spacing['1'],
+  // Let a grid item shrink below its content so long values wrap.
+  minWidth: 0,
 });
 
 export const detailLabel = style({
@@ -75,6 +84,7 @@ export const detailValue = style({
   fontSize: vars.typography.size.sm,
   color: vars.text.primary,
   fontWeight: vars.typography.weight.medium,
+  overflowWrap: 'anywhere',
 });
 
 export const emptyValue = style({

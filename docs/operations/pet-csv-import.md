@@ -22,10 +22,12 @@ publish.
 
 ## Where to find it
 
-- **Header action**: Pet Management → "Import CSV" (top right)
+- **Header action**: Pet Management → "Import CSV" (top right; on a phone
+  it is in the "More actions" menu)
 - **Empty state**: when a rescue has no pets, the Pet Management empty
-  state shows a secondary "Import from CSV" button plus a link to this
-  guide
+  state shows a secondary "Import from CSV" button plus a one-line
+  reminder of the required columns (read from the importer's own field
+  list, so it matches the [Required columns](#required-columns) below)
 
 Both entry points open the same `PetCsvImportModal` (defined in
 `app.rescue/src/components/pets/PetCsvImportModal.tsx`).
@@ -121,4 +123,4 @@ skips any row whose `externalId` is already known.
 - `lib.pets/src/csv-import.ts` — column catalogue, parser, validator
 - `app.rescue/src/components/pets/PetCsvImportModal.tsx` — the import UI
 - ADS-133 — original CSV import feature
-- ADS-646 — empty-state link and reduced single-pet entry friction
+- ADS-646 — empty-state entry point and reduced single-pet entry friction

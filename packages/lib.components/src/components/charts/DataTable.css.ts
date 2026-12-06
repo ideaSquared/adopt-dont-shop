@@ -81,6 +81,26 @@ export const cardsTable = style({});
 
 const MOBILE = media.down('sm');
 
+// A <table> stays `display: table` and sizes to its widest unbreakable value (a long email), so
+// without these the cards stretch past the screen and clip their values. Making the table and
+// body block-level pins them to the container width.
+globalStyle(`${cardsTable}`, {
+  '@media': {
+    [MOBILE]: {
+      display: 'block',
+      width: '100%',
+    },
+  },
+});
+
+globalStyle(`${cardsTable} tbody`, {
+  '@media': {
+    [MOBILE]: {
+      display: 'block',
+    },
+  },
+});
+
 globalStyle(`${cardsTable} thead`, {
   '@media': {
     [MOBILE]: {
@@ -119,6 +139,9 @@ globalStyle(`${cardsTable} td`, {
       borderBottom: 'none',
       padding: '6px 4px',
       textAlign: 'right',
+      // Let a long unbroken value shrink and wrap inside the card instead of forcing it wider.
+      minWidth: 0,
+      overflowWrap: 'anywhere',
     },
   },
 });
@@ -130,6 +153,8 @@ globalStyle(`${cardsTable} td::before`, {
       fontWeight: 600,
       color: vars.text.tertiary,
       textAlign: 'left',
+      // Keep the row label on one line; the value is the part that wraps.
+      flexShrink: 0,
     },
   },
 });

@@ -234,6 +234,14 @@ service ApplicationService {
   // check-in is not theirs (or does not exist); FAILED_PRECONDITION when it
   // is already answered or not sent yet.
   rpc RespondToCheckIn(RespondToCheckInRequest) returns (RespondToCheckInResponse);
+
+  // --- Rescue view of check-ins (#1909) ----------------------------------
+  //
+  // The rescue's staff read the check-ins sent to their adopters, with the
+  // answers and notes. Requires applications.read AND membership of
+  // request.rescue_id: only that rescue's staff, never another rescue's and
+  // not super_admin. needs_attention_only narrows to struggling answers.
+  rpc ListCheckIns(ListCheckInsRequest) returns (ListCheckInsResponse);
   // --- Landlord consent (#1935, step 1 of #1754) -----------------------
   //
   // Advisory record of an adopter's landlord pet consent for one
@@ -921,6 +929,40 @@ message RespondToCheckInRequest {
 
 message RespondToCheckInResponse {
   AdopterCheckIn check_in = 1;
+}
+
+// One sent check-in as the rescue's staff see it, including the note.
+message RescueCheckIn {
+  string check_in_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string application_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string adopter_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string pet_id = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  int32 offset_days = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string due_at = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string sent_at = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Unset until answered.
+  optional string responded_at = 8 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // going_well, some_challenges or struggling; unset until answered.
+  optional string mood = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The adopter's optional free text; unset when they left none.
+  optional string note = 10 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+}
+
+message ListCheckInsRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Only check-ins answered "struggling".
+  bool needs_attention_only = 2;
+  // 1-based; defaults to 1.
+  uint32 page = 3;
+  // Defaults to 20, max 100.
+  uint32 limit = 4;
+}
+
+message ListCheckInsResponse {
+  // Most recent activity first (answered, else sent).
+  repeated RescueCheckIn check_ins = 1;
+  // Matching check-ins across all pages.
+  uint32 total = 2;
 }
 
 // --- Landlord consent (#1935) --------------------------------------------

@@ -102,9 +102,9 @@ vi.mock('@adopt-dont-shop/lib.auth', () => ({
 }));
 
 vi.mock('@adopt-dont-shop/lib.pets', async () => {
-  const { formatAge } = await vi.importActual<typeof import('@adopt-dont-shop/lib.pets')>(
-    '@adopt-dont-shop/lib.pets'
-  );
+  const { formatAge, IMPORTABLE_FIELDS } = await vi.importActual<
+    typeof import('@adopt-dont-shop/lib.pets')
+  >('@adopt-dont-shop/lib.pets');
   return {
     PetsService: vi.fn(),
     petManagementService: {
@@ -115,6 +115,7 @@ vi.mock('@adopt-dont-shop/lib.pets', async () => {
       deletePet: vi.fn(),
     },
     formatAge,
+    IMPORTABLE_FIELDS,
   };
 });
 

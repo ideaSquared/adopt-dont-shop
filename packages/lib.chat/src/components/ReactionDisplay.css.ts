@@ -23,6 +23,10 @@ const reactionBadgeBase = style({
       transform: 'scale(0.95)',
     },
   },
+  '@media': {
+    // Taller on touch screens so the chip is easier to hit; the desktop size is unchanged.
+    '(pointer: coarse)': { minHeight: '1.75rem' },
+  },
 });
 
 export const reactionBadge = styleVariants({
@@ -34,7 +38,11 @@ export const reactionBadge = styleVariants({
       selectors: {
         '&:hover': {
           background: vars.colors.primaryBgSubtle,
-          transform: 'scale(1.05)',
+        },
+      },
+      '@media': {
+        '(hover: hover)': {
+          selectors: { '&:hover': { transform: 'scale(1.05)' } },
         },
       },
     },
@@ -47,7 +55,11 @@ export const reactionBadge = styleVariants({
       selectors: {
         '&:hover': {
           background: vars.background.surface,
-          transform: 'scale(1.05)',
+        },
+      },
+      '@media': {
+        '(hover: hover)': {
+          selectors: { '&:hover': { transform: 'scale(1.05)' } },
         },
       },
     },

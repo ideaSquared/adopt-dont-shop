@@ -195,6 +195,11 @@ const StubModal = ({
 
 vi.mock('@adopt-dont-shop/lib.components', () => ({
   getScrollBehavior: () => 'smooth',
+  // The real hooks read `window.matchMedia`, so tests drive them by stubbing it. This stub reads
+  // it the same way without subscribing to changes.
+  useMediaQuery: (query: string, options: { defaultValue?: boolean } = {}) =>
+    window.matchMedia?.(query)?.matches ?? options.defaultValue ?? false,
+  useIsPhone: () => window.matchMedia?.('screen and (max-width: 768px)')?.matches ?? false,
   // Shared primitives added for the app migrations. Each stub mirrors the real
   // component's accessible output (roles, names, text) and drops styling props.
   PageHeader: ({

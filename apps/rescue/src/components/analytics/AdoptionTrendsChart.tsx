@@ -66,16 +66,18 @@ const AdoptionTrendsChart: React.FC<AdoptionTrendsChartProps> = ({
   const innerWidth = chartWidth - padding.left - padding.right;
   const innerHeight = chartHeight - padding.top - padding.bottom;
 
-  const maxValue = Math.max(...data.map(d => d.count));
-  const minValue = 0;
-  const yRange = maxValue - minValue;
-  const yTicks = 5;
-  const yStep = Math.ceil(yRange / yTicks);
+  // At least 1, so a stretch with no adoptions still has an axis to draw against.
+  const maxValue = Math.max(1, ...data.map(d => d.count));
+  const maxYTicks = 5;
+  const yStep = Math.ceil(maxValue / maxYTicks);
+  // The axis stops at the first tick that covers the data. Always drawing six ticks pushed the
+  // top ones above the plot, over the card heading.
+  const yTicks = Math.ceil(maxValue / yStep);
+  const axisMax = yTicks * yStep;
 
   // Calculate scales
   const xScale = (index: number) => padding.left + (index / (data.length - 1)) * innerWidth;
-  const yScale = (value: number) =>
-    padding.top + innerHeight - ((value - minValue) / yRange) * innerHeight;
+  const yScale = (value: number) => padding.top + innerHeight - (value / axisMax) * innerHeight;
 
   // Generate line path
   const linePath = data
@@ -134,7 +136,7 @@ const AdoptionTrendsChart: React.FC<AdoptionTrendsChartProps> = ({
 
           {/* Y-axis grid lines */}
           {Array.from({ length: yTicks + 1 }).map((_, i) => {
-            const value = minValue + i * yStep;
+            const value = i * yStep;
             const y = yScale(value);
             return (
               <g key={i}>

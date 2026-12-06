@@ -20,6 +20,32 @@ describe('LegalDocumentView', () => {
     window.scrollTo = vi.fn();
   });
 
+  describe('the "On this page" index', () => {
+    const setScreen = (isDesktop: boolean) => {
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        matches: isDesktop && query.includes('min-width: 1024px'),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+    };
+    const index = () => screen.getByRole('navigation', { name: 'On this page' });
+
+    it('starts open on a desktop screen', () => {
+      setScreen(true);
+      renderWithProviders(<LegalDocumentView slug='privacy' document={document} />);
+
+      expect(index().querySelector('details')).toHaveAttribute('open');
+    });
+
+    it('starts closed on a phone so the text comes first', () => {
+      setScreen(false);
+      renderWithProviders(<LegalDocumentView slug='privacy' document={document} />);
+
+      expect(index().querySelector('details')).not.toHaveAttribute('open');
+    });
+  });
+
   it('shows the title with when it was last updated and its version', () => {
     renderWithProviders(<LegalDocumentView slug='privacy' document={document} />);
 

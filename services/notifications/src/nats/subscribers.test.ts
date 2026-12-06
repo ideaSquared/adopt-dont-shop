@@ -10,6 +10,7 @@ import {
   buildApplicationAdoptedCreate,
   buildApplicationApprovedCreate,
   buildApplicationCheckInDueCreate,
+  buildApplicationCheckInStrugglingCreate,
   buildApplicationHomeVisitCompletedCreate,
   buildApplicationHomeVisitScheduledCreate,
   buildApplicationRejectedCreate,
@@ -254,6 +255,40 @@ describe('event → CreateNotificationRequest translation', () => {
       const req = buildApplicationCheckInDueCreate(event, null, 'http://localhost:3000');
 
       expect(req.title).toBe('How is your new pet settling in?');
+    });
+  });
+
+  describe('buildApplicationCheckInStrugglingCreate', () => {
+    it('alerts the given staff recipient with a HIGH-priority reminder and no adopter note', () => {
+      const req = buildApplicationCheckInStrugglingCreate(
+        {
+          checkInId: 'ci-1',
+          applicationId: 'app-1',
+          adopterId: 'usr-a' as UserId,
+          rescueId: 'res-1',
+          petId: 'pet-1',
+          offsetDays: 21,
+          mood: 'struggling',
+          hasNote: true,
+          respondedAt: '2026-06-05T10:00:00Z',
+        },
+        'usr-staff-1'
+      );
+
+      expect(req.userId).toBe('usr-staff-1');
+      expect(req.type).toBe(NotificationsV1.NotificationType.NOTIFICATION_TYPE_REMINDER);
+      expect(req.priority).toBe(NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_HIGH);
+      expect(req.message).toContain('21-day check-in');
+      expect(req.relatedEntityType).toBe(
+        NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_APPLICATION
+      );
+      expect(req.relatedEntityId).toBe('app-1');
+      expect(JSON.parse(req.dataJson)).toEqual({
+        checkInId: 'ci-1',
+        applicationId: 'app-1',
+        petId: 'pet-1',
+        rescueId: 'res-1',
+      });
     });
   });
 
@@ -651,7 +686,7 @@ describe('registerSubscribers', () => {
     const subs = registerSubscribers({ nats, deps, logger });
     await flush();
 
-    expect(subs).toHaveLength(22);
+    expect(subs).toHaveLength(23);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toEqual([
       'applications.submitted',
@@ -672,6 +707,7 @@ describe('registerSubscribers', () => {
       'applications.staffNudgeDue',
       'applications.waitlistInvited',
       'applications.checkInDue',
+      'applications.checkInStruggling',
       'rescue.recruitmentApplicationSubmitted',
       'rescue.recruitmentApplicationDecided',
       'rescue.staffInvitationCancelled',
@@ -696,7 +732,7 @@ describe('registerSubscribers', () => {
     });
     await flush();
 
-    expect(subs).toHaveLength(27);
+    expect(subs).toHaveLength(28);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toContain('auth.userRegistered');
     expect(subjects).toContain('auth.passwordResetRequested');
@@ -1040,6 +1076,72 @@ describe('registerSubscribers idempotency wiring', () => {
     await flush();
 
     expect(mockedCreate).not.toHaveBeenCalled();
+  });
+
+  describe('applications.checkInStruggling fan-out', () => {
+    const STRUGGLING = {
+      'applications.checkInStruggling': [
+        {
+          id: 'evt-c',
+          payload: {
+            checkInId: 'ci-1',
+            applicationId: 'app-1',
+            adopterId: 'usr-a',
+            rescueId: 'res-1',
+            petId: 'pet-1',
+            offsetDays: 21,
+            mood: 'struggling',
+            hasNote: false,
+            respondedAt: '2026-06-05T10:00:00Z',
+          },
+        },
+      ],
+    };
+    const staffOf = () => ({
+      listStaffMembers: vi.fn(async () => ['usr-s1', 'usr-s2']),
+      getRescueName: vi.fn(async () => 'Happy Tails'),
+      close: vi.fn(),
+    });
+
+    it("notifies every staff member of the adopter's rescue with a per-recipient dedup key", async () => {
+      const rescueClient = staffOf();
+
+      registerSubscribers({ nats: makeYieldingNats(STRUGGLING), deps, logger, rescueClient });
+      await flush();
+
+      expect(rescueClient.listStaffMembers).toHaveBeenCalledWith('res-1');
+      expect(mockedCreate.mock.calls.map(c => [c[2].userId, c[3]?.dedup])).toEqual([
+        ['usr-s1', { consumer: 'applications.checkInStruggling', eventId: 'evt-c:usr-s1' }],
+        ['usr-s2', { consumer: 'applications.checkInStruggling', eventId: 'evt-c:usr-s2' }],
+      ]);
+    });
+
+    it('tries every staff member, then fails the event for redelivery when any create fails', async () => {
+      mockedCreate.mockRejectedValueOnce(new Error('db unavailable'));
+      const error = vi.fn();
+
+      registerSubscribers({
+        nats: makeYieldingNats(STRUGGLING),
+        deps,
+        logger: { ...logger, error } as typeof logger,
+        rescueClient: staffOf(),
+      });
+      await flush();
+
+      expect(mockedCreate.mock.calls.map(c => c[2].userId)).toEqual(['usr-s1', 'usr-s2']);
+      expect(error).toHaveBeenCalledWith(
+        'subscriber handler failed',
+        { subject: 'applications.checkInStruggling' },
+        expect.any(Error)
+      );
+    });
+
+    it('no-ops when no rescue client is configured', async () => {
+      registerSubscribers({ nats: makeYieldingNats(STRUGGLING), deps, logger });
+      await flush();
+
+      expect(mockedCreate).not.toHaveBeenCalled();
+    });
   });
 
   it('fans rescue.recruitmentApplicationSubmitted out to every staff member with a per-recipient dedup key', async () => {

@@ -93,7 +93,8 @@ safe: the toast shows once it does.
 
 ## On phones
 
-Below the `md` breakpoint (768px) every `position` becomes a full-width stack at
+Below the `md` breakpoint (768px), or on a landscape phone (`media.phone`: also `(max-height: 500px)` in
+landscape), every `position` becomes a full-width stack at
 the bottom of the screen, above the device safe area (home indicator), and
 toasts slide up into place. At `md` and above `position` applies as before.
 

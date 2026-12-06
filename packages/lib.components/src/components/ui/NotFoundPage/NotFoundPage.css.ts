@@ -31,7 +31,7 @@ export const container = style({
   flexDirection: 'column',
   alignItems: 'center',
   justifyContent: 'center',
-  minHeight: '70vh',
+  minHeight: ['70vh', '70dvh'],
   padding: vars.spacing['6'],
   textAlign: 'center',
   overflow: 'hidden',
@@ -122,7 +122,12 @@ export const homeLink = style({
   ':hover': {
     backgroundColor: vars.colors.primaryHover,
     boxShadow: vars.shadows.lg,
-    transform: 'translateY(-1px)',
+  },
+  '@media': {
+    // Lift only where a pointer can hover: on touch it would stick after a tap.
+    '(hover: hover)': {
+      selectors: { '&:hover': { transform: 'translateY(-1px)' } },
+    },
   },
   ':active': {
     transform: 'translateY(0)',

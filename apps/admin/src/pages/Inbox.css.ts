@@ -59,8 +59,14 @@ export const relatedUserEmailLink = style({
   display: 'inline-flex',
   alignItems: 'center',
   minHeight: vars.size.touchTarget,
-  ':hover': {
-    textDecoration: 'underline',
+  '@media': {
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          textDecoration: 'underline',
+        },
+      },
+    },
   },
 });
 

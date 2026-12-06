@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { media, vars } from '@adopt-dont-shop/lib.components/theme';
+import { phoneLayout } from '../navigation/phone-layout';
 
 export const chatContainer = style({
   display: 'flex',
@@ -10,7 +11,7 @@ export const chatContainer = style({
   background: vars.background.body,
   overflow: 'hidden',
   '@media': {
-    [media.down('md')]: {
+    [phoneLayout]: {
       // Subtract the sticky navbar (size.topNav) and the space (size.bottomNav) the shell reserves
       // for the fixed BottomTabBar so the message composer stays on-screen and
       // isn't hidden behind the bottom nav.

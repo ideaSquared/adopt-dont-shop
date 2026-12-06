@@ -12,10 +12,15 @@ export const funnelStage = recipe({
     marginBottom: vars.spacing['2'],
     cursor: 'pointer',
     transition: `transform ${vars.transitions.fast}`,
-    ':hover': {
-      transform: 'translateX(4px)',
-    },
     '@media': {
+      // Only where the device can hover: on a touch screen the nudge would stick after a tap.
+      '(hover: hover)': {
+        selectors: {
+          '&:hover': {
+            transform: 'translateX(4px)',
+          },
+        },
+      },
       '(prefers-reduced-motion: reduce)': {
         transition: 'none',
       },
@@ -102,6 +107,18 @@ export const barLabel = style({
   fontWeight: vars.typography.weight.semibold,
   whiteSpace: 'nowrap',
   textShadow: `0 1px 2px ${vars.background.overlay}`,
+  selectors: {
+    // A bar narrower than its count: the count sits just past the bar's end, in the normal text colour.
+    '&[data-placement="outside"]': {
+      position: 'absolute',
+      left: '100%',
+      top: '50%',
+      transform: 'translateY(-50%)',
+      marginLeft: vars.spacing['2'],
+      color: vars.text.primary,
+      textShadow: 'none',
+    },
+  },
 });
 
 export const dropOffIndicator = style({

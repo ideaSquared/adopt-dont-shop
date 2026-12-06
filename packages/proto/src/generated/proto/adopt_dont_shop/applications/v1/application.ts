@@ -885,6 +885,44 @@ export interface RespondToCheckInResponse {
   checkIn?: AdopterCheckIn | undefined;
 }
 
+/** One sent check-in as the rescue's staff see it, including the note. */
+export interface RescueCheckIn {
+  checkInId: string;
+  applicationId: string;
+  adopterId: string;
+  petId: string;
+  offsetDays: number;
+  dueAt: string;
+  sentAt: string;
+  /** Unset until answered. */
+  respondedAt?:
+    | string
+    | undefined;
+  /** going_well, some_challenges or struggling; unset until answered. */
+  mood?:
+    | string
+    | undefined;
+  /** The adopter's optional free text; unset when they left none. */
+  note?: string | undefined;
+}
+
+export interface ListCheckInsRequest {
+  rescueId: string;
+  /** Only check-ins answered "struggling". */
+  needsAttentionOnly: boolean;
+  /** 1-based; defaults to 1. */
+  page: number;
+  /** Defaults to 20, max 100. */
+  limit: number;
+}
+
+export interface ListCheckInsResponse {
+  /** Most recent activity first (answered, else sent). */
+  checkIns: RescueCheckIn[];
+  /** Matching check-ins across all pages. */
+  total: number;
+}
+
 export interface LandlordConsent {
   applicationId: string;
   /** not_requested | letter_generated | consent_uploaded | verified. */
@@ -9430,6 +9468,476 @@ export const RespondToCheckInResponse: MessageFns<RespondToCheckInResponse> = {
   },
 };
 
+function createBaseRescueCheckIn(): RescueCheckIn {
+  return {
+    checkInId: "",
+    applicationId: "",
+    adopterId: "",
+    petId: "",
+    offsetDays: 0,
+    dueAt: "",
+    sentAt: "",
+    respondedAt: undefined,
+    mood: undefined,
+    note: undefined,
+  };
+}
+
+export const RescueCheckIn: MessageFns<RescueCheckIn> = {
+  encode(message: RescueCheckIn, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.checkInId !== "") {
+      writer.uint32(10).string(message.checkInId);
+    }
+    if (message.applicationId !== "") {
+      writer.uint32(18).string(message.applicationId);
+    }
+    if (message.adopterId !== "") {
+      writer.uint32(26).string(message.adopterId);
+    }
+    if (message.petId !== "") {
+      writer.uint32(34).string(message.petId);
+    }
+    if (message.offsetDays !== 0) {
+      writer.uint32(40).int32(message.offsetDays);
+    }
+    if (message.dueAt !== "") {
+      writer.uint32(50).string(message.dueAt);
+    }
+    if (message.sentAt !== "") {
+      writer.uint32(58).string(message.sentAt);
+    }
+    if (message.respondedAt !== undefined) {
+      writer.uint32(66).string(message.respondedAt);
+    }
+    if (message.mood !== undefined) {
+      writer.uint32(74).string(message.mood);
+    }
+    if (message.note !== undefined) {
+      writer.uint32(82).string(message.note);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RescueCheckIn {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRescueCheckIn();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.checkInId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.adopterId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.petId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.offsetDays = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.dueAt = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.sentAt = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.respondedAt = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.mood = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.note = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RescueCheckIn {
+    return {
+      checkInId: isSet(object.checkInId)
+        ? globalThis.String(object.checkInId)
+        : isSet(object.check_in_id)
+        ? globalThis.String(object.check_in_id)
+        : "",
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      adopterId: isSet(object.adopterId)
+        ? globalThis.String(object.adopterId)
+        : isSet(object.adopter_id)
+        ? globalThis.String(object.adopter_id)
+        : "",
+      petId: isSet(object.petId)
+        ? globalThis.String(object.petId)
+        : isSet(object.pet_id)
+        ? globalThis.String(object.pet_id)
+        : "",
+      offsetDays: isSet(object.offsetDays)
+        ? globalThis.Number(object.offsetDays)
+        : isSet(object.offset_days)
+        ? globalThis.Number(object.offset_days)
+        : 0,
+      dueAt: isSet(object.dueAt)
+        ? globalThis.String(object.dueAt)
+        : isSet(object.due_at)
+        ? globalThis.String(object.due_at)
+        : "",
+      sentAt: isSet(object.sentAt)
+        ? globalThis.String(object.sentAt)
+        : isSet(object.sent_at)
+        ? globalThis.String(object.sent_at)
+        : "",
+      respondedAt: isSet(object.respondedAt)
+        ? globalThis.String(object.respondedAt)
+        : isSet(object.responded_at)
+        ? globalThis.String(object.responded_at)
+        : undefined,
+      mood: isSet(object.mood) ? globalThis.String(object.mood) : undefined,
+      note: isSet(object.note) ? globalThis.String(object.note) : undefined,
+    };
+  },
+
+  toJSON(message: RescueCheckIn): unknown {
+    const obj: any = {};
+    if (message.checkInId !== "") {
+      obj.checkInId = message.checkInId;
+    }
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.adopterId !== "") {
+      obj.adopterId = message.adopterId;
+    }
+    if (message.petId !== "") {
+      obj.petId = message.petId;
+    }
+    if (message.offsetDays !== 0) {
+      obj.offsetDays = Math.round(message.offsetDays);
+    }
+    if (message.dueAt !== "") {
+      obj.dueAt = message.dueAt;
+    }
+    if (message.sentAt !== "") {
+      obj.sentAt = message.sentAt;
+    }
+    if (message.respondedAt !== undefined) {
+      obj.respondedAt = message.respondedAt;
+    }
+    if (message.mood !== undefined) {
+      obj.mood = message.mood;
+    }
+    if (message.note !== undefined) {
+      obj.note = message.note;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RescueCheckIn>, I>>(base?: I): RescueCheckIn {
+    return RescueCheckIn.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RescueCheckIn>, I>>(object: I): RescueCheckIn {
+    const message = createBaseRescueCheckIn();
+    message.checkInId = object.checkInId ?? "";
+    message.applicationId = object.applicationId ?? "";
+    message.adopterId = object.adopterId ?? "";
+    message.petId = object.petId ?? "";
+    message.offsetDays = object.offsetDays ?? 0;
+    message.dueAt = object.dueAt ?? "";
+    message.sentAt = object.sentAt ?? "";
+    message.respondedAt = object.respondedAt ?? undefined;
+    message.mood = object.mood ?? undefined;
+    message.note = object.note ?? undefined;
+    return message;
+  },
+};
+
+function createBaseListCheckInsRequest(): ListCheckInsRequest {
+  return { rescueId: "", needsAttentionOnly: false, page: 0, limit: 0 };
+}
+
+export const ListCheckInsRequest: MessageFns<ListCheckInsRequest> = {
+  encode(message: ListCheckInsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.needsAttentionOnly !== false) {
+      writer.uint32(16).bool(message.needsAttentionOnly);
+    }
+    if (message.page !== 0) {
+      writer.uint32(24).uint32(message.page);
+    }
+    if (message.limit !== 0) {
+      writer.uint32(32).uint32(message.limit);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListCheckInsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListCheckInsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.needsAttentionOnly = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.page = reader.uint32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.limit = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListCheckInsRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      needsAttentionOnly: isSet(object.needsAttentionOnly)
+        ? globalThis.Boolean(object.needsAttentionOnly)
+        : isSet(object.needs_attention_only)
+        ? globalThis.Boolean(object.needs_attention_only)
+        : false,
+      page: isSet(object.page) ? globalThis.Number(object.page) : 0,
+      limit: isSet(object.limit) ? globalThis.Number(object.limit) : 0,
+    };
+  },
+
+  toJSON(message: ListCheckInsRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.needsAttentionOnly !== false) {
+      obj.needsAttentionOnly = message.needsAttentionOnly;
+    }
+    if (message.page !== 0) {
+      obj.page = Math.round(message.page);
+    }
+    if (message.limit !== 0) {
+      obj.limit = Math.round(message.limit);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListCheckInsRequest>, I>>(base?: I): ListCheckInsRequest {
+    return ListCheckInsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListCheckInsRequest>, I>>(object: I): ListCheckInsRequest {
+    const message = createBaseListCheckInsRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.needsAttentionOnly = object.needsAttentionOnly ?? false;
+    message.page = object.page ?? 0;
+    message.limit = object.limit ?? 0;
+    return message;
+  },
+};
+
+function createBaseListCheckInsResponse(): ListCheckInsResponse {
+  return { checkIns: [], total: 0 };
+}
+
+export const ListCheckInsResponse: MessageFns<ListCheckInsResponse> = {
+  encode(message: ListCheckInsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.checkIns) {
+      RescueCheckIn.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.total !== 0) {
+      writer.uint32(16).uint32(message.total);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListCheckInsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListCheckInsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.checkIns.push(RescueCheckIn.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.total = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListCheckInsResponse {
+    return {
+      checkIns: globalThis.Array.isArray(object?.checkIns)
+        ? object.checkIns.map((e: any) => RescueCheckIn.fromJSON(e))
+        : globalThis.Array.isArray(object?.check_ins)
+        ? object.check_ins.map((e: any) => RescueCheckIn.fromJSON(e))
+        : [],
+      total: isSet(object.total) ? globalThis.Number(object.total) : 0,
+    };
+  },
+
+  toJSON(message: ListCheckInsResponse): unknown {
+    const obj: any = {};
+    if (message.checkIns?.length) {
+      obj.checkIns = message.checkIns.map((e) => RescueCheckIn.toJSON(e));
+    }
+    if (message.total !== 0) {
+      obj.total = Math.round(message.total);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListCheckInsResponse>, I>>(base?: I): ListCheckInsResponse {
+    return ListCheckInsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListCheckInsResponse>, I>>(object: I): ListCheckInsResponse {
+    const message = createBaseListCheckInsResponse();
+    message.checkIns = object.checkIns?.map((e) => RescueCheckIn.fromPartial(e)) || [];
+    message.total = object.total ?? 0;
+    return message;
+  },
+};
+
 function createBaseLandlordConsent(): LandlordConsent {
   return {
     applicationId: "",
@@ -12713,6 +13221,24 @@ export const ApplicationServiceService = {
       Buffer.from(RespondToCheckInResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): RespondToCheckInResponse => RespondToCheckInResponse.decode(value),
   },
+  /**
+   * --- Rescue view of check-ins (#1909) ----------------------------------
+   *
+   * The rescue's staff read the check-ins sent to their adopters, with the
+   * answers and notes. Requires applications.read AND membership of
+   * request.rescue_id: only that rescue's staff, never another rescue's and
+   * not super_admin. needs_attention_only narrows to struggling answers.
+   */
+  listCheckIns: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/ListCheckIns" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListCheckInsRequest): Buffer => Buffer.from(ListCheckInsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListCheckInsRequest => ListCheckInsRequest.decode(value),
+    responseSerialize: (value: ListCheckInsResponse): Buffer =>
+      Buffer.from(ListCheckInsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListCheckInsResponse => ListCheckInsResponse.decode(value),
+  },
   getLandlordConsent: {
     path: "/adopt_dont_shop.applications.v1.ApplicationService/GetLandlordConsent" as const,
     requestStream: false as const,
@@ -13050,6 +13576,15 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
    * is already answered or not sent yet.
    */
   respondToCheckIn: handleUnaryCall<RespondToCheckInRequest, RespondToCheckInResponse>;
+  /**
+   * --- Rescue view of check-ins (#1909) ----------------------------------
+   *
+   * The rescue's staff read the check-ins sent to their adopters, with the
+   * answers and notes. Requires applications.read AND membership of
+   * request.rescue_id: only that rescue's staff, never another rescue's and
+   * not super_admin. needs_attention_only narrows to struggling answers.
+   */
+  listCheckIns: handleUnaryCall<ListCheckInsRequest, ListCheckInsResponse>;
   getLandlordConsent: handleUnaryCall<GetLandlordConsentRequest, GetLandlordConsentResponse>;
   updateLandlordConsent: handleUnaryCall<UpdateLandlordConsentRequest, UpdateLandlordConsentResponse>;
   saveAgreementTemplateVersion: handleUnaryCall<
@@ -13725,6 +14260,29 @@ export interface ApplicationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: RespondToCheckInResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * --- Rescue view of check-ins (#1909) ----------------------------------
+   *
+   * The rescue's staff read the check-ins sent to their adopters, with the
+   * answers and notes. Requires applications.read AND membership of
+   * request.rescue_id: only that rescue's staff, never another rescue's and
+   * not super_admin. needs_attention_only narrows to struggling answers.
+   */
+  listCheckIns(
+    request: ListCheckInsRequest,
+    callback: (error: ServiceError | null, response: ListCheckInsResponse) => void,
+  ): ClientUnaryCall;
+  listCheckIns(
+    request: ListCheckInsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListCheckInsResponse) => void,
+  ): ClientUnaryCall;
+  listCheckIns(
+    request: ListCheckInsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListCheckInsResponse) => void,
   ): ClientUnaryCall;
   getLandlordConsent(
     request: GetLandlordConsentRequest,

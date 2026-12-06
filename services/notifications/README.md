@@ -103,7 +103,8 @@ into notifications, plus `gdpr.erasureRequested` (durable
 `gdpr-notifications`). `applications.checkInDue` becomes the adopter's in-app `follow_up`
 notification linking to `${FRONTEND_URL}/check-ins/:checkInId`, mailed with the check-in
 email template when their preferences allow; it is skipped when service.auth reports the
-account erased or not active.
+account erased or not active. `applications.checkInStruggling` becomes a high-priority
+`reminder` for every staff member of the adopter's rescue (no note on it).
 
 ## Environment variables consumed
 

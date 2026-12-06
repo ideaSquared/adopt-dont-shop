@@ -89,10 +89,14 @@ export const userButton = style({
     '(prefers-reduced-motion: reduce)': {
       transition: 'none',
     },
-  },
-  ':hover': {
-    background: vars.background.muted,
-    borderColor: vars.colors.primary,
+    '(hover: hover)': {
+      selectors: {
+        '&:hover': {
+          background: vars.background.muted,
+          borderColor: vars.colors.primary,
+        },
+      },
+    },
   },
 });
 

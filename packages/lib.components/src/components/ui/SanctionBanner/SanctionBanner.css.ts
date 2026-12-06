@@ -11,6 +11,10 @@ export const region = style({
   flexDirection: 'column',
   gap: vars.spacing['2'],
   padding: vars.spacing['2'],
+  // Stuck to the top of the screen, so clear the status bar and notch in a standalone app.
+  paddingTop: `max(${vars.spacing['2']}, env(safe-area-inset-top, 0px))`,
+  paddingLeft: `max(${vars.spacing['2']}, env(safe-area-inset-left, 0px))`,
+  paddingRight: `max(${vars.spacing['2']}, env(safe-area-inset-right, 0px))`,
 });
 
 const bannerBase = style({

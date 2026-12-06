@@ -28,6 +28,16 @@ describe('media', () => {
     expect(media.down('lg')).toBe('screen and (max-width: 1024px)');
   });
 
+  it('describes a landscape phone as short and wide: height-limited, in landscape', () => {
+    expect(media.landscapePhone).toBe(
+      'screen and (max-height: 500px) and (orientation: landscape)'
+    );
+  });
+
+  it('describes the phone layout as a narrow screen OR a landscape phone', () => {
+    expect(media.phone).toBe(`${media.down('md')}, ${media.landscapePhone}`);
+  });
+
   it('produces a valid media condition for every breakpoint (no var() inside)', () => {
     (Object.keys(breakpoints) as (keyof typeof breakpoints)[]).forEach(name => {
       expect(media.up(name)).toMatch(/^screen and \(min-width: \d+px\)$/);

@@ -363,3 +363,89 @@ describe('PetManagement header actions', () => {
     expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
   });
 });
+
+describe('PetManagement selecting pets for bulk actions', () => {
+  const originalMatchMedia = window.matchMedia;
+
+  const pretendToBeAPhone = () => {
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })) as typeof window.matchMedia;
+  };
+
+  const listOnePet = () =>
+    vi.mocked(petManagementService.getMyRescuePets).mockResolvedValue({
+      pets: [
+        {
+          pet_id: 'pet-1',
+          name: 'Buddy',
+          type: 'dog',
+          status: 'available',
+          size: 'medium',
+          adoption_fee: 0,
+          images: [],
+        } as unknown as Pet,
+      ],
+      pagination: { page: 1, limit: 12, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
+    });
+
+  const selectBox = () => screen.queryByRole('checkbox', { name: /select buddy for bulk action/i });
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it('shows no selection checkboxes on the pet cards on a phone until selecting is turned on', async () => {
+    pretendToBeAPhone();
+    listOnePet();
+    renderAt('/pets');
+
+    expect(await screen.findByText('Buddy')).toBeInTheDocument();
+    expect(selectBox()).not.toBeInTheDocument();
+  });
+
+  it('turns selecting on from the More actions menu, and picking a pet shows the bulk actions', async () => {
+    pretendToBeAPhone();
+    listOnePet();
+    renderAt('/pets');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Select pets' }));
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: /select buddy for bulk action/i }));
+
+    expect(await screen.findByRole('region', { name: 'Bulk pet actions' })).toBeInTheDocument();
+  });
+
+  it('turns selecting off again from the menu, hiding the checkboxes and dropping the picks', async () => {
+    pretendToBeAPhone();
+    listOnePet();
+    renderAt('/pets');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Select pets' }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: /select buddy for bulk action/i }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Done selecting' }));
+
+    await waitFor(() => expect(selectBox()).not.toBeInTheDocument());
+    expect(screen.queryByRole('region', { name: 'Bulk pet actions' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the selection checkboxes on every pet card on a wide screen, with no menu step', async () => {
+    listOnePet();
+    renderAt('/pets');
+
+    expect(await screen.findByText('Buddy')).toBeInTheDocument();
+    expect(selectBox()).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
+  });
+});
