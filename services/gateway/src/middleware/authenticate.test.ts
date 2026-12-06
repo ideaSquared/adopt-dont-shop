@@ -843,3 +843,187 @@ describe('registerAuthenticate — log redaction (ADS-1295)', () => {
     }
   });
 });
+
+describe('registerAuthenticate — rescue admin permissions (#2451)', () => {
+  const KEY = 'k'.repeat(40);
+  const ADMIN_ONLY = [
+    'staff.create',
+    'staff.update',
+    'staff.delete',
+    'staff.suspend',
+    'rescues.update',
+    'staff.admin.manage',
+  ];
+
+  const principalOf = (
+    userId: string,
+    role: AuthV1.UserRole = AuthV1.UserRole.USER_ROLE_RESCUE_STAFF,
+    rescueId = ''
+  ): ValidateTokenResponse => ({
+    principal: { userId, roles: [role], permissions: ['pets.create', 'staff.read'], rescueId },
+    expiresAt: '2026-06-05T18:30:00Z',
+  });
+
+  const run = async (opts: {
+    userId: string;
+    role?: AuthV1.UserRole;
+    rescueId?: string;
+    membership: () => Promise<unknown>;
+  }) => {
+    const { client, validateMock } = makeAuthClient();
+    validateMock.mockResolvedValue(principalOf(opts.userId, opts.role, opts.rescueId));
+    const { client: rescueClient } = makeRescueClient(opts.membership);
+    const app = await makeApp(client, KEY, rescueClient);
+    const get = async () => {
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/echo',
+        headers: { authorization: 'Bearer good.token' },
+      });
+      const body = res.json() as {
+        permissions: string | null;
+        rescueId: string | null;
+        principalToken: string | null;
+      };
+      return {
+        permissions: (body.permissions ?? '').split(',').filter(Boolean),
+        rescueId: body.rescueId,
+        tokenPermissions: verifyPrincipalToken(String(body.principalToken), KEY).permissions,
+      };
+    };
+    return { app, get };
+  };
+
+  it('adds the admin-only permissions for an admin of the rescue, on the header and the signed token', async () => {
+    const { app, get } = await run({
+      userId: 'usr-admin-a',
+      membership: async () => ({ staffMember: { rescueId: 'rsc-1', isAdmin: true } }),
+    });
+    try {
+      const result = await get();
+      expect(result.permissions).toEqual(expect.arrayContaining(['pets.create', ...ADMIN_ONLY]));
+      expect(result.tokenPermissions).toEqual(expect.arrayContaining(ADMIN_ONLY));
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('adds nothing for staff who are not admins', async () => {
+    const { app, get } = await run({
+      userId: 'usr-plain-a',
+      membership: async () => ({ staffMember: { rescueId: 'rsc-1', isAdmin: false } }),
+    });
+    try {
+      const result = await get();
+      expect(result.permissions).toEqual(['pets.create', 'staff.read']);
+      expect(result.tokenPermissions).toEqual(['pets.create', 'staff.read']);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('ignores the admin flag for a volunteer', async () => {
+    const { app, get } = await run({
+      userId: 'usr-volunteer-admin',
+      role: AuthV1.UserRole.USER_ROLE_RESCUE_VOLUNTEER,
+      membership: async () => ({ staffMember: { rescueId: 'rsc-1', isAdmin: true } }),
+    });
+    try {
+      const result = await get();
+      for (const permission of ADMIN_ONLY) {
+        expect(result.permissions).not.toContain(permission);
+      }
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('still grants admin permissions when the principal already carries a rescue id', async () => {
+    const { app, get } = await run({
+      userId: 'usr-admin-with-rescue',
+      rescueId: 'rsc-from-auth',
+      membership: async () => ({ staffMember: { rescueId: 'rsc-1', isAdmin: true } }),
+    });
+    try {
+      const result = await get();
+      expect(result.rescueId).toBe('rsc-from-auth');
+      expect(result.permissions).toEqual(expect.arrayContaining(ADMIN_ONLY));
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('adds nothing when the membership lookup fails (privileges fail closed)', async () => {
+    const { app, get } = await run({
+      userId: 'usr-admin-lookup-fails',
+      membership: async () => {
+        throw Object.assign(new Error('rescue service down'), { code: 14 });
+      },
+    });
+    try {
+      const result = await get();
+      expect(result.permissions).toEqual(['pets.create', 'staff.read']);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('adds nothing for a user with no membership', async () => {
+    const { app, get } = await run({
+      userId: 'usr-no-membership',
+      membership: async () => {
+        throw Object.assign(new Error('no membership'), { code: 5 });
+      },
+    });
+    try {
+      expect((await get()).permissions).toEqual(['pets.create', 'staff.read']);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('drops the admin permissions on the next request once the cached membership is invalidated', async () => {
+    let isAdmin = true;
+    const { app, get } = await run({
+      userId: 'usr-demoted',
+      membership: async () => ({ staffMember: { rescueId: 'rsc-1', isAdmin } }),
+    });
+    try {
+      expect((await get()).permissions).toEqual(expect.arrayContaining(ADMIN_ONLY));
+      isAdmin = false;
+      expect((await get()).permissions).toEqual(expect.arrayContaining(ADMIN_ONLY)); // still cached
+      invalidateRescueIdCache('usr-demoted');
+      expect((await get()).permissions).toEqual(['pets.create', 'staff.read']);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('does not duplicate a permission the principal already holds', async () => {
+    const { client, validateMock } = makeAuthClient();
+    validateMock.mockResolvedValue({
+      principal: {
+        userId: 'usr-admin-dup',
+        roles: [AuthV1.UserRole.USER_ROLE_RESCUE_STAFF],
+        permissions: ['staff.create', 'pets.create'],
+        rescueId: '',
+      },
+      expiresAt: '2026-06-05T18:30:00Z',
+    });
+    const { client: rescueClient } = makeRescueClient(async () => ({
+      staffMember: { rescueId: 'rsc-1', isAdmin: true },
+    }));
+    const app = await makeApp(client, KEY, rescueClient);
+    try {
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/echo',
+        headers: { authorization: 'Bearer good.token' },
+      });
+      const permissions = (res.json() as { permissions: string }).permissions.split(',');
+      expect(permissions.filter(p => p === 'staff.create')).toHaveLength(1);
+    } finally {
+      await app.close();
+    }
+  });
+});

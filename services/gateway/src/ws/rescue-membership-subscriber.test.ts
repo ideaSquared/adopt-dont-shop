@@ -89,14 +89,18 @@ describe('registerRescueMembershipSubscribers (ENG-1508)', () => {
     registerRescueMembershipSubscribers({ nats, logger: makeTestLogger().logger });
     await settle();
 
-    expect(consumersAdded).toHaveLength(1);
-    expect(consumersAdded[0]?.filter_subject).toBe('rescue.staffMemberRemoved');
-    expect(consumersAdded[0]?.deliver_policy).toBe('new');
-    // Per-boot durable names are reaped by the broker once the replica is gone.
-    expect(consumersAdded[0]?.inactive_threshold).toBeGreaterThan(0);
-    expect(consumersAdded[0]?.durable_name).toMatch(
-      /^gw-rescue-membership-rescue-staffMemberRemoved-[0-9a-f-]{36}$/
-    );
+    expect(consumersAdded.map(c => c.filter_subject).sort()).toEqual([
+      'rescue.staffMemberRemoved',
+      'rescue.staffMemberUpdated',
+    ]);
+    for (const consumer of consumersAdded) {
+      expect(consumer.deliver_policy).toBe('new');
+      // Per-boot durable names are reaped by the broker once the replica is gone.
+      expect(consumer.inactive_threshold).toBeGreaterThan(0);
+    }
+    expect(
+      consumersAdded.find(c => c.filter_subject === 'rescue.staffMemberRemoved')?.durable_name
+    ).toMatch(/^gw-rescue-membership-rescue-staffMemberRemoved-[0-9a-f-]{36}$/);
   });
 
   it('drops the removed user cached membership so their next request carries no rescue scope', async () => {
@@ -111,5 +115,19 @@ describe('registerRescueMembershipSubscribers (ENG-1508)', () => {
     });
 
     expect(invalidateRescueIdCache).toHaveBeenCalledWith('usr-removed');
+  });
+
+  it('drops a promoted or demoted member cached membership so the admin permissions follow at once (#2451)', async () => {
+    const { nats, push } = makeNats();
+    registerRescueMembershipSubscribers({ nats, logger: makeTestLogger().logger });
+    await settle();
+
+    await push('rescue.staffMemberUpdated', {
+      staffMemberId: 'stf-1',
+      rescueId: 'rsc-1',
+      userId: 'usr-demoted',
+    });
+
+    expect(invalidateRescueIdCache).toHaveBeenCalledWith('usr-demoted');
   });
 });

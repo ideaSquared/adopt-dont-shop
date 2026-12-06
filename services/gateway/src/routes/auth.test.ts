@@ -462,6 +462,36 @@ describe('GET /api/v1/auth/me', () => {
     }
   });
 
+  it('adds the permissions the gateway derived for a rescue admin (#2451), without duplicates', async () => {
+    const { client, getMeMock } = makeClient();
+    const app = await makeApp(client);
+    try {
+      getMeMock.mockResolvedValueOnce({
+        user: LOGIN_RES.user!,
+        roles: [AuthV1.UserRole.USER_ROLE_RESCUE_STAFF],
+        permissions: ['pets.read', 'staff.read'],
+      });
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/auth/me',
+        // What the authenticate middleware stamps: auth's permissions plus the derived ones.
+        headers: {
+          'x-user-id': 'usr-1',
+          'x-user-roles': 'rescue_staff',
+          'x-user-permissions': 'pets.read,staff.read,staff.create,staff.admin.manage',
+        },
+      });
+
+      const body = res.json() as { permissions: string[] };
+      expect([...body.permissions].sort()).toEqual(
+        ['pets.read', 'staff.admin.manage', 'staff.create', 'staff.read'].sort()
+      );
+    } finally {
+      await app.close();
+    }
+  });
+
   it('tells the SPA when the user has 2FA on, so settings can offer to disable it', async () => {
     // Regression: the response schema stripped twoFactorEnabled, so every app
     // thought 2FA was off: no "Disable 2FA" button, and the change-email and

@@ -35,6 +35,7 @@ import type { AuthClient } from '../grpc-clients/auth-client.js';
 import type { NotificationsClient } from '../grpc-clients/notifications-client.js';
 import { buildMetadata } from '../middleware/metadata.js';
 import { handleGrpcError } from '../middleware/grpc-error.js';
+import { mergePermissions, stampedPermissions } from '../middleware/rescue-admin-permissions.js';
 import { buildPaginationEnvelope, parsePagination } from '../middleware/pagination.js';
 import { BODY_BOUNDS } from './body-bounds.js';
 import { userToApiJson } from './auth-user-json.js';
@@ -1344,7 +1345,13 @@ export const registerUsersRoutes = async (
       const metadata = buildMetadata(req);
       try {
         const res = await authClient.getUserPermissions({ userId: req.params.userId }, metadata);
-        return reply.send({ success: true, data: { permissions: res.permissions } });
+        // The caller's own list also carries the rescue admin permissions the gateway derived
+        // for this request (#2451); someone else's list never does.
+        const isOwnList = req.headers['x-user-id'] === req.params.userId;
+        const permissions = isOwnList
+          ? mergePermissions(res.permissions, stampedPermissions(req.headers))
+          : res.permissions;
+        return reply.send({ success: true, data: { permissions } });
       } catch (err) {
         return handleGrpcError(err, reply);
       }

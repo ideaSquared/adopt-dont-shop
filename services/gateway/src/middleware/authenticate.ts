@@ -38,6 +38,7 @@ import { signPrincipalToken } from '@adopt-dont-shop/service-bootstrap';
 
 import type { AuthClient } from '../grpc-clients/auth-client.js';
 import type { RescueClient } from '../grpc-clients/rescue-client.js';
+import { withRescueAdminPermissions } from './rescue-admin-permissions.js';
 import { constantTimeEquals } from '../utils/constant-time.js';
 
 import { extractAccessTokenFromCookie } from './auth-cookies.js';
@@ -81,11 +82,15 @@ export type AuthMiddlewareOptions = {
   metricsBearerToken?: string;
 };
 
-// Cache of userId → resolved rescueId (or null when the user has no
-// membership). Staff memberships change rarely, so a short TTL keeps the
-// rescue lookup off the per-request hot path while staying fresh.
+// Cache of userId → resolved membership: the rescue id (null when the user has no
+// membership) and whether they are a rescue admin. Staff memberships change rarely,
+// so a short TTL keeps the rescue lookup off the per-request hot path while staying
+// fresh. A promotion, demotion or removal drops the entry (see
+// invalidateRescueIdCache), so those take effect on the next request.
 const RESCUE_ID_TTL_MS = 5 * 60_000;
-const rescueIdCache = new Map<string, { rescueId: string | null; expiresAt: number }>();
+type RescueMembership = { rescueId: string | null; isAdmin: boolean };
+const NO_MEMBERSHIP: RescueMembership = { rescueId: null, isAdmin: false };
+const rescueIdCache = new Map<string, RescueMembership & { expiresAt: number }>();
 // Bumped on every invalidation so a lookup that was already in flight when the
 // membership changed can tell its result is stale and must not be cached.
 const invalidationGeneration = new Map<string, number>();
@@ -97,25 +102,25 @@ export function invalidateRescueIdCache(userId: string): void {
   invalidationGeneration.set(userId, (invalidationGeneration.get(userId) ?? 0) + 1);
 }
 
-// Resolve a rescue-staff user's home rescue via the rescue service,
-// memoised. Fail-open: a missing membership (NOT_FOUND) or any upstream
-// error yields `null`, so the request proceeds without a rescue scope —
-// exactly as it did before this enrichment existed.
-async function resolveRescueId(
+// Resolve a rescue member's home rescue and admin flag via the rescue service,
+// memoised. A missing membership (NOT_FOUND) or any upstream error yields no
+// membership: the request proceeds without a rescue scope (as it did before this
+// enrichment existed) and without admin permissions (privileges fail closed).
+async function resolveRescueMembership(
   userId: string,
   roleStrings: string[],
   permissions: string[],
   rescueClient: RescueClient,
   principalSigningKey: string | undefined,
   logger: ServiceLogger
-): Promise<string | null> {
+): Promise<RescueMembership> {
   const cached = rescueIdCache.get(userId);
   if (cached && cached.expiresAt > Date.now()) {
-    return cached.rescueId;
+    return cached;
   }
 
   const generation = invalidationGeneration.get(userId) ?? 0;
-  let rescueId: string | null = null;
+  let membership: RescueMembership = NO_MEMBERSHIP;
   try {
     const meta = new Metadata();
     meta.set('x-user-id', userId);
@@ -128,19 +133,22 @@ async function resolveRescueId(
       );
     }
     const res = await rescueClient.getMyStaffMembership({}, meta);
-    rescueId = res.staffMember?.rescueId ?? null;
+    membership = {
+      rescueId: res.staffMember?.rescueId ?? null,
+      isAdmin: res.staffMember?.isAdmin ?? false,
+    };
   } catch (err) {
     const code = (err as { code?: number }).code;
     if (code !== grpcStatus.NOT_FOUND) {
       logger.warn('rescueId enrichment failed', { userId }, err);
     }
-    rescueId = null;
+    membership = NO_MEMBERSHIP;
   }
 
   if ((invalidationGeneration.get(userId) ?? 0) === generation) {
-    rescueIdCache.set(userId, { rescueId, expiresAt: Date.now() + RESCUE_ID_TTL_MS });
+    rescueIdCache.set(userId, { ...membership, expiresAt: Date.now() + RESCUE_ID_TTL_MS });
   }
-  return rescueId;
+  return membership;
 }
 
 // Headers we strip on every request — anything else the client sends
@@ -248,24 +256,29 @@ export const registerAuthenticate = async (
       const roles = principal.roles.map(stringifyRole);
       headers['x-user-id'] = principal.userId;
       headers['x-user-roles'] = roles.join(',');
-      headers['x-user-permissions'] = principal.permissions.join(',');
       // ADS-863: resolve the rescue tenant key. The auth principal never
       // carries it (rescue membership lives in the rescue service), so for
       // rescue members (staff and volunteers) we look it up (cached,
       // fail-open). Gated on the role so non-rescue users never trigger the
-      // lookup.
+      // lookup. The same lookup says whether the member is a rescue admin (#2451),
+      // which adds the admin-only permissions below; it runs even when the
+      // principal already carries a rescue id, because the flag is not in auth.
       let rescueId = principal.rescueId || undefined;
-      if (!rescueId && rescueClient && roles.some(role => RESCUE_MEMBER_ROLES.has(role))) {
-        rescueId =
-          (await resolveRescueId(
-            principal.userId,
-            roles,
-            [...principal.permissions],
-            rescueClient,
-            principalSigningKey,
-            logger
-          )) ?? undefined;
+      let isRescueAdmin = false;
+      if (rescueClient && roles.some(role => RESCUE_MEMBER_ROLES.has(role))) {
+        const membership = await resolveRescueMembership(
+          principal.userId,
+          roles,
+          [...principal.permissions],
+          rescueClient,
+          principalSigningKey,
+          logger
+        );
+        rescueId = rescueId ?? membership.rescueId ?? undefined;
+        isRescueAdmin = membership.isAdmin;
       }
+      const permissions = withRescueAdminPermissions(principal.permissions, roles, isRescueAdmin);
+      headers['x-user-permissions'] = permissions.join(',');
       if (rescueId) {
         headers['x-rescue-id'] = rescueId;
       }
@@ -277,7 +290,7 @@ export const registerAuthenticate = async (
           {
             userId: principal.userId,
             roles,
-            permissions: [...principal.permissions],
+            permissions,
             ...(rescueId ? { rescueId } : {}),
           },
           principalSigningKey

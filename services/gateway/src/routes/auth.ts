@@ -41,6 +41,7 @@ import {
 import type { AuthClient } from '../grpc-clients/auth-client.js';
 import { buildMetadata } from '../middleware/metadata.js';
 import { handleGrpcError } from '../middleware/grpc-error.js';
+import { mergePermissions, stampedPermissions } from '../middleware/rescue-admin-permissions.js';
 import {
   clearAuthCookies,
   extractRefreshTokenFromCookie,
@@ -497,7 +498,17 @@ export const registerAuthRoutes = async (
       try {
         const res = await client.getMe({}, buildMetadata(req));
         const json = AuthV1.GetMeResponse.toJSON(res) as Record<string, unknown>;
-        return reply.send({ ...withApiUser(json, res.user), roles: rolesToApi(res.roles ?? []) });
+        // Auth does not know the rescue admin permissions the gateway derived for this request
+        // (#2451), so add them: the apps gate their admin-only controls on this list.
+        const permissions = mergePermissions(
+          Array.isArray(json.permissions) ? (json.permissions as string[]) : [],
+          stampedPermissions(req.headers)
+        );
+        return reply.send({
+          ...withApiUser(json, res.user),
+          roles: rolesToApi(res.roles ?? []),
+          permissions,
+        });
       } catch (err) {
         return handleGrpcError(err, reply);
       }
