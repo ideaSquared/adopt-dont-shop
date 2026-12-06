@@ -2,7 +2,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const page = style({
-  maxWidth: '76rem',
+  maxWidth: '90rem',
   margin: '0 auto',
   padding: `${vars.spacing['6']} ${vars.spacing['4']}`,
   display: 'flex',
@@ -40,14 +40,95 @@ export const lead = style({
   margin: 0,
 });
 
-// Main column and the created-list sidebar, side by side from lg up.
+// Section nav, the chosen section and the created list, side by side from lg up. Below lg they
+// stack, with the nav as a row of buttons above the section.
 export const layout = style({
   display: 'grid',
   gridTemplateColumns: 'minmax(0, 1fr)',
   gap: vars.spacing['5'],
   alignItems: 'start',
   '@media': {
-    [media.up('lg')]: { gridTemplateColumns: 'minmax(0, 1fr) 22rem' },
+    [media.up('lg')]: { gridTemplateColumns: '14rem minmax(0, 1fr) 22rem' },
+  },
+});
+
+export const sidebar = style({
+  '@media': {
+    [media.up('lg')]: {
+      position: 'sticky',
+      top: vars.spacing['4'],
+      maxHeight: `calc(100vh - ${vars.spacing['4']})`,
+      overflowY: 'auto',
+    },
+  },
+});
+
+export const nav = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['3'],
+});
+
+export const navGroup = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.spacing['1'],
+});
+
+export const navGroupTitle = style({
+  margin: 0,
+  fontSize: vars.typography.size.xs,
+  fontWeight: vars.typography.weight.semibold,
+  letterSpacing: vars.typography.letterSpacing.wide,
+  textTransform: 'uppercase',
+  color: vars.text.secondary,
+});
+
+export const navList = style({
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: vars.spacing['1'],
+  '@media': {
+    [media.up('lg')]: { flexDirection: 'column', flexWrap: 'nowrap' },
+  },
+});
+
+export const navItem = style({
+  display: 'flex',
+  alignItems: 'center',
+  width: '100%',
+  minHeight: vars.size.touchTarget,
+  padding: `${vars.spacing['1']} ${vars.spacing['3']}`,
+  border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,
+  borderRadius: vars.border.radius.base,
+  backgroundColor: vars.background.surface,
+  color: vars.text.primary,
+  fontFamily: vars.typography.family.sans,
+  fontSize: vars.typography.size.sm,
+  fontWeight: vars.typography.weight.medium,
+  textAlign: 'left',
+  cursor: 'pointer',
+  transition: `background-color ${vars.transitions.fast}`,
+  selectors: {
+    '&:hover': { backgroundColor: vars.background.muted },
+    '&:focus-visible': {
+      outline: `${vars.border.width.thick} solid ${vars.border.color.focus}`,
+      outlineOffset: vars.border.focusOffset,
+    },
+    // Weight and a bar mark the current section as well as the colour.
+    '&[aria-current="true"]': {
+      backgroundColor: vars.colors.primaryBgSubtle,
+      borderColor: vars.colors.primaryBorderSubtle,
+      boxShadow: `inset ${vars.border.width.thick} 0 0 ${vars.colors.primary}`,
+      fontWeight: vars.typography.weight.semibold,
+    },
+  },
+  '@media': {
+    [media.up('lg')]: { borderColor: 'transparent', backgroundColor: 'transparent' },
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
   },
 });
 
@@ -132,15 +213,6 @@ export const result = style({
 });
 
 // Recipe cards.
-export const list = style({
-  listStyle: 'none',
-  margin: 0,
-  padding: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: vars.spacing['3'],
-});
-
 export const card = style({
   backgroundColor: vars.background.surface,
   border: `${vars.border.width.thin} solid ${vars.border.color.muted}`,

@@ -1,5 +1,6 @@
 import { Alert, Badge, Spinner } from '@adopt-dont-shop/lib.components';
 import type { Catalog } from '@ideasquared/ops';
+import { useState } from 'react';
 
 import * as styles from './App.css';
 import { CreatedList } from './components/CreatedList';
@@ -7,10 +8,15 @@ import { LATEST_EMAIL_COMMAND } from './components/LatestEmail';
 import { QuickStart } from './components/QuickStart';
 import { RecipeCard } from './components/RecipeCard';
 import { Scenarios } from './components/Scenarios';
+import { SectionNav, type NavGroup } from './components/SectionNav';
 import { useCreatedRecords } from './hooks/useCreatedRecords';
 import { useCatalog } from './hooks/useOps';
 import { STAGING_INBOX_URL } from './utils/labels';
-import { knownRescues } from './utils/recipe-guide';
+import { guideFor, knownRescues, QUICK_ACTIONS } from './utils/recipe-guide';
+import { availableScenarios } from './utils/scenarios';
+
+const QUICK_START = 'quick-start';
+const SCENARIOS = 'scenarios';
 
 const Recipes = ({ catalog }: { catalog: Catalog }) => {
   const created = useCreatedRecords(catalog.environment);
@@ -30,6 +36,27 @@ const Recipes = ({ catalog }: { catalog: Catalog }) => {
         command.fields.some(field => field.name === 'rescueIdFilter')
     ) ?? null;
   const defaults = latestRescue === null ? {} : { rescueId: latestRescue.rescueId };
+  const offered = new Set(recipes.map(command => command.id));
+  const presets: NavGroup = {
+    title: null,
+    items: [
+      ...(QUICK_ACTIONS.some(action => offered.has(action.command))
+        ? [{ id: QUICK_START, label: 'Quick start' }]
+        : []),
+      ...(availableScenarios({ commands: recipes }).length > 0
+        ? [{ id: SCENARIOS, label: 'Scenarios' }]
+        : []),
+    ],
+  };
+  const groups: NavGroup[] = [
+    ...(presets.items.length > 0 ? [presets] : []),
+    {
+      title: 'Recipes',
+      items: recipes.map(command => ({ id: command.id, label: guideFor(command).title })),
+    },
+  ];
+  const [chosen, setChosen] = useState<string | null>(null);
+  const view = chosen ?? groups[0]?.items[0]?.id ?? '';
 
   if (recipes.length === 0) {
     return (
@@ -42,43 +69,39 @@ const Recipes = ({ catalog }: { catalog: Catalog }) => {
 
   return (
     <div className={styles.layout}>
+      <div className={styles.sidebar}>
+        <SectionNav groups={groups} current={view} onSelect={setChosen} />
+      </div>
+      {/* Every section stays mounted, so a result's passwords survive switching away. */}
       <div className={styles.main}>
         {created.records.length > 0 && (
           <a href='#created' className={styles.jumpLink}>
             Jump to what you created ({created.records.length})
           </a>
         )}
-        <QuickStart
-          commands={recipes}
-          latestRescue={latestRescue}
-          onCreated={created.add}
-          canReadEmail={canReadEmail}
-        />
-        <Scenarios commands={recipes} onCreated={created.add} canReadEmail={canReadEmail} />
-        <section aria-labelledby='recipes-title' className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <h2 id='recipes-title' className={styles.sectionTitle}>
-              Recipes
-            </h2>
-            <p className={styles.muted}>
-              Choose settings, preview what will be created, then create it.
-            </p>
+        <div hidden={view !== QUICK_START}>
+          <QuickStart
+            commands={recipes}
+            latestRescue={latestRescue}
+            onCreated={created.add}
+            canReadEmail={canReadEmail}
+          />
+        </div>
+        <div hidden={view !== SCENARIOS}>
+          <Scenarios commands={recipes} onCreated={created.add} canReadEmail={canReadEmail} />
+        </div>
+        {recipes.map(command => (
+          <div key={command.id} hidden={view !== command.id}>
+            <RecipeCard
+              command={command}
+              defaults={defaults}
+              rescues={rescues}
+              petList={petList}
+              onCreated={created.add}
+              canReadEmail={canReadEmail}
+            />
           </div>
-          <ul className={styles.list}>
-            {recipes.map(command => (
-              <li key={command.id}>
-                <RecipeCard
-                  command={command}
-                  defaults={defaults}
-                  rescues={rescues}
-                  petList={petList}
-                  onCreated={created.add}
-                  canReadEmail={canReadEmail}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
+        ))}
       </div>
       <aside id='created' className={styles.aside}>
         <CreatedList
