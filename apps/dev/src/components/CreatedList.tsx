@@ -4,7 +4,9 @@ import { useState } from 'react';
 
 import * as styles from '../App.css';
 import { useInvoke } from '../hooks/useOps';
+import { useSignInTo } from '../hooks/useSignInTo';
 import type { CreatedRecord } from '../utils/created-store';
+import { APP_LABEL, humanise } from '../utils/labels';
 import { LatestEmail } from './LatestEmail';
 
 type CreatedListProps = {
@@ -22,6 +24,7 @@ export const CreatedList = ({
   canReadEmail,
 }: CreatedListProps) => {
   const invoke = useInvoke();
+  const { signInTo, pendingEmail } = useSignInTo();
   const [removing, setRemoving] = useState<string | null>(null);
   const [removingAll, setRemovingAll] = useState(false);
   const { confirm, confirmProps } = useConfirm();
@@ -97,7 +100,10 @@ export const CreatedList = ({
         <h2 id='created-title' className={styles.panelTitle}>
           Created from this browser on {environment}
         </h2>
-        <p className={styles.mutedSmall}>Passwords are not kept: copy them when shown.</p>
+        <p className={styles.mutedSmall}>
+          Logins and their passwords are kept in this browser, so you can sign in again with one
+          click.
+        </p>
         {records.length >= 2 && (
           <div>
             <Button
@@ -133,7 +139,32 @@ export const CreatedList = ({
                 </Button>
               </div>
               <p className={styles.mutedSmall}>{formatDateTime(record.createdAt)}</p>
-              {record.emails.length > 0 && (
+              {record.logins.length > 0 && (
+                <ul aria-label={`${record.label} logins`} className={styles.emails}>
+                  {record.logins.map(login => (
+                    <li key={login.email} className={styles.createdLogin}>
+                      <span className={styles.mutedSmall}>{humanise(login.role)}</span>
+                      <span className={styles.code}>{login.email}</span>
+                      <div className={styles.actions}>
+                        {login.app !== null && (
+                          <Button
+                            size='sm'
+                            className={styles.touchButton}
+                            isLoading={pendingEmail === login.email}
+                            aria-label={`Sign in as ${login.email} to ${APP_LABEL[login.app]}`}
+                            onClick={() => login.app !== null && signInTo(login, login.app)}
+                          >
+                            Sign in
+                          </Button>
+                        )}
+                        {canReadEmail && <LatestEmail email={login.email} />}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {/* Saved before logins were kept: no password to sign in with. */}
+              {record.logins.length === 0 && record.emails.length > 0 && (
                 <ul aria-label={`${record.label} logins`} className={styles.emails}>
                   {record.emails.map(email => (
                     <li key={email}>

@@ -16,8 +16,11 @@ The hosted copy sits behind the same Cloudflare Access sign-in as the rest of st
 `/ops/v1` to `service-ops` with the visitor's Access token as the bearer, which `service-ops`
 verifies (`OPS_ACCESS_AUD`, [ADR 0017](../../docs/adr/0017-ops-contract-over-https.md)), so the
 browser never holds a GitHub token. Its session cookies belong to its own hostname, so it cannot
-sign the browser in to the other staging apps: the button copies the password and opens that
-app's sign-in page instead (`isHostedSimulator` in `src/utils/labels.ts`).
+sign the browser in to the other staging apps itself. Instead **Sign in** opens that app's sign-in
+page with the login after the `#` (`stagingSignInUrl` in `src/utils/labels.ts`), and the app signs
+itself in and removes it from the address (`packages/lib.auth/src/utils/demo-login.ts`). The
+fragment never reaches a server, and the apps accept it only on the staging hostnames and only for
+a generated `demo-…@example.com` account.
 
 ## Location in the architecture
 
@@ -80,9 +83,10 @@ column from `lg` up, and after the section below it.
 - **Latest email**: a button on each login and on each email in the created list, shown when the
   catalog offers `demo.latest-email`. It lists the links of the latest email queued for that
   address (staging sends none), or says none is queued.
-- **Created from this browser**: the list of what this browser created. That
-  list is kept in `localStorage` per environment, without passwords, which are shown once in a
-  recipe's result. With two or more records, **Remove everything** asks for confirmation, then
+- **Created from this browser**: the list of what this browser created, kept in `localStorage`
+  per environment with each login's password, so every login has a one-click **Sign in** button
+  long after its recipe ran (`useSignInTo` in `src/hooks/useSignInTo.ts`). Records saved before
+  passwords were kept list their emails only. With two or more records, **Remove everything** asks for confirmation, then
   runs each delete command one at a time, newest first, dropping each record as it succeeds and
   ending with one "Removed N, M failed" toast. Records with no delete command are just forgotten.
 - **Copy all logins**: when a result has two or more logins, one button copies them all as plain
