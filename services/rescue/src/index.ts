@@ -1,7 +1,7 @@
 import type { NatsConnection } from 'nats';
 
 import { createDbClient } from '@adopt-dont-shop/db';
-import { BASE_LOG_FIELDS, createLogger } from '@adopt-dont-shop/observability';
+import { BASE_LOG_FIELDS, createLogger, deployEnvironment } from '@adopt-dont-shop/observability';
 import {
   connectNats,
   installProcessErrorHandlers,
@@ -64,6 +64,18 @@ const main = async (): Promise<void> => {
       onError: (err, subject) => logger.error('gdpr erasure subscriber error', { subject }, err),
     });
 
+    // Staging demo purge: drop a purged demo user's rows in any rescue.
+    const { registerDemoPurgeSubscribers } = await import('@adopt-dont-shop/events');
+    const { purgeDemoUsers, purgeExpiredDemoRescues, DEMO_PURGE_INTERVAL_MS } =
+      await import('./jobs/demo-purge.js');
+    registerDemoPurgeSubscribers({
+      nats,
+      pool,
+      service: 'rescue',
+      purgeUsers: purgeDemoUsers,
+      onError: (err, subject) => logger.error('demo purge subscriber error', { subject }, err),
+    });
+
     // Declined foster / volunteer applications are deleted 12 months after the
     // decision (see jobs/recruitment-retention.ts). No claimRun: the delete is
     // idempotent, so replicas running it together are harmless, and it needs no
@@ -82,6 +94,21 @@ const main = async (): Promise<void> => {
             logger.info('recruitment-declined-retention-purge complete', { deletedCount });
           },
         },
+        // Staging only: hard-delete demo rescues older than 30 days. Idempotent,
+        // so no claimRun is needed here either.
+        ...(deployEnvironment() === 'staging'
+          ? [
+              {
+                name: 'demo-rescue-purge',
+                intervalMs: DEMO_PURGE_INTERVAL_MS,
+                runOnStart: true,
+                run: async () => {
+                  const deletedCount = await purgeExpiredDemoRescues(purgeDeps);
+                  logger.info('demo rescue purge complete', { deletedCount });
+                },
+              },
+            ]
+          : []),
       ],
       { logger }
     );

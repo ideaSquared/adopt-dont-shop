@@ -77,6 +77,54 @@ export const CONSUMER_REGISTRY: RegistryEntry[] = [
         description:
           "Subscribes to auth.userProfileChanged to keep each application's denormalised applicant name / email (list search) current.",
       },
+      {
+        service: 'service.rescue',
+        file: 'services/rescue/src/index.ts',
+        description:
+          'Subscribes to auth.demoUsersPurged (staging demo purge) via registerDemoPurgeSubscribers and deletes the rows of the purged demo users in its schema.',
+      },
+      {
+        service: 'service.pets',
+        file: 'services/pets/src/index.ts',
+        description:
+          'Subscribes to auth.demoUsersPurged (staging demo purge) via registerDemoPurgeSubscribers and deletes the rows of the purged demo users in its schema.',
+      },
+      {
+        service: 'service.applications',
+        file: 'services/applications/src/index.ts',
+        description:
+          'Subscribes to auth.demoUsersPurged (staging demo purge) via registerDemoPurgeSubscribers and deletes the rows of the purged demo users in its schema.',
+      },
+      {
+        service: 'service.chat',
+        file: 'services/chat/src/index.ts',
+        description:
+          'Subscribes to auth.demoUsersPurged (staging demo purge) via registerDemoPurgeSubscribers and deletes the rows of the purged demo users in its schema.',
+      },
+      {
+        service: 'service.notifications',
+        file: 'services/notifications/src/index.ts',
+        description:
+          'Subscribes to auth.demoUsersPurged (staging demo purge) via registerDemoPurgeSubscribers and deletes the rows of the purged demo users in its schema.',
+      },
+      {
+        service: 'service.moderation',
+        file: 'services/moderation/src/index.ts',
+        description:
+          'Subscribes to auth.demoUsersPurged (staging demo purge) via registerDemoPurgeSubscribers and deletes the rows of the purged demo users in its schema.',
+      },
+      {
+        service: 'service.matching',
+        file: 'services/matching/src/index.ts',
+        description:
+          'Subscribes to auth.demoUsersPurged (staging demo purge) via registerDemoPurgeSubscribers and deletes the rows of the purged demo users in its schema.',
+      },
+      {
+        service: 'service.cms',
+        file: 'services/cms/src/index.ts',
+        description:
+          'Subscribes to auth.demoUsersPurged (staging demo purge) via registerDemoPurgeSubscribers and deletes the rows of the purged demo users in its schema.',
+      },
     ],
   },
   {
@@ -126,6 +174,30 @@ export const CONSUMER_REGISTRY: RegistryEntry[] = [
         file: 'services/gateway/src/ws/rescue-membership-subscriber.ts',
         description:
           "Subscribes to rescue.staffMemberRemoved to drop the removed user's cached rescue membership so their next request carries no rescue scope.",
+      },
+      {
+        service: 'service.pets',
+        file: 'services/pets/src/index.ts',
+        description:
+          'Subscribes to rescue.demoRescuesPurged (staging demo purge) via registerDemoPurgeSubscribers and deletes the rows of the purged demo rescues in its schema.',
+      },
+      {
+        service: 'service.applications',
+        file: 'services/applications/src/index.ts',
+        description:
+          'Subscribes to rescue.demoRescuesPurged (staging demo purge) via registerDemoPurgeSubscribers and deletes the rows of the purged demo rescues in its schema.',
+      },
+      {
+        service: 'service.chat',
+        file: 'services/chat/src/index.ts',
+        description:
+          'Subscribes to rescue.demoRescuesPurged (staging demo purge) via registerDemoPurgeSubscribers and deletes the rows of the purged demo rescues in its schema.',
+      },
+      {
+        service: 'service.moderation',
+        file: 'services/moderation/src/index.ts',
+        description:
+          'Subscribes to rescue.demoRescuesPurged (staging demo purge) via registerDemoPurgeSubscribers and deletes the rows of the purged demo rescues in its schema.',
       },
     ],
   },

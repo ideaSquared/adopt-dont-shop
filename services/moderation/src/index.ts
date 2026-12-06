@@ -62,6 +62,18 @@ const main = async (): Promise<void> => {
       onError: (err, subject) => logger.error('gdpr erasure subscriber error', { subject }, err),
     });
 
+    // Staging demo purge: delete what purged demo users and rescues own here.
+    const { registerDemoPurgeSubscribers } = await import('@adopt-dont-shop/events');
+    const { purgeDemoUsers, purgeDemoRescues } = await import('./gdpr/demo-purge.js');
+    registerDemoPurgeSubscribers({
+      nats,
+      pool,
+      service: 'moderation',
+      purgeUsers: purgeDemoUsers,
+      purgeRescues: purgeDemoRescues,
+      onError: (err, subject) => logger.error('demo purge subscriber error', { subject }, err),
+    });
+
     // Phase 8.4: content-scan + auto-report subscribers on
     // chat.messageCreated, pets.created, applications.submitted. Returned
     // subscriptions are drained transitively when we drain the NATS

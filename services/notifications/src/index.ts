@@ -144,6 +144,18 @@ const main = async (): Promise<void> => {
       erase: eraseNotifications,
       onError: (err, subject) => logger.error('gdpr erasure subscriber error', { subject }, err),
     });
+
+    // Staging demo purge: delete what purged demo users own here.
+    const { registerDemoPurgeSubscribers } = await import('@adopt-dont-shop/events');
+    const { purgeDemoUsers } = await import('./gdpr/demo-purge.js');
+    registerDemoPurgeSubscribers({
+      nats,
+      pool,
+      service: 'notifications',
+      purgeUsers: purgeDemoUsers,
+      onError: (err, subject) => logger.error('demo purge subscriber error', { subject }, err),
+    });
+
     // Email worker drains the email_queue table. Enabled by default;
     // tests + the migrations-only smoke set EMAIL_WORKER_ENABLED=false
     // to keep the loop quiet. Provider factory enforces ADS-549 (no

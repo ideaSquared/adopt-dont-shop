@@ -55,6 +55,18 @@ const main = async (): Promise<void> => {
       onError: (err, subject) => logger.error('gdpr erasure subscriber error', { subject }, err),
     });
 
+    // Staging demo purge: delete what purged demo users and rescues own here.
+    const { registerDemoPurgeSubscribers } = await import('@adopt-dont-shop/events');
+    const { purgeDemoUsers, purgeDemoRescues } = await import('./gdpr/demo-purge.js');
+    registerDemoPurgeSubscribers({
+      nats,
+      pool,
+      service: 'chat',
+      purgeUsers: purgeDemoUsers,
+      purgeRescues: purgeDemoRescues,
+      onError: (err, subject) => logger.error('demo purge subscriber error', { subject }, err),
+    });
+
     const httpServer = createServer({
       config,
       logger,

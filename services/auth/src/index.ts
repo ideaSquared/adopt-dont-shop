@@ -1,7 +1,7 @@
 import type { NatsConnection } from 'nats';
 
 import { createDbClient } from '@adopt-dont-shop/db';
-import { BASE_LOG_FIELDS, createLogger } from '@adopt-dont-shop/observability';
+import { BASE_LOG_FIELDS, createLogger, deployEnvironment } from '@adopt-dont-shop/observability';
 import {
   connectNats,
   installProcessErrorHandlers,
@@ -13,6 +13,7 @@ import { createBcryptPasswordHasher } from './grpc/password-hasher.js';
 import { startGrpcServer, type RunningGrpcServer } from './grpc/server.js';
 import { createJwtTokenIssuer } from './grpc/token-issuer.js';
 import { createServer } from './server.js';
+import { startDemoPurgeScheduler } from './demo-purge-job.js';
 import { startSuspensionExpiryScheduler, stopSchedulerWithin } from './suspension-expiry-job.js';
 
 // Longest an in-flight suspension sweep may delay the rest of shutdown.
@@ -83,6 +84,12 @@ const main = async (): Promise<void> => {
       logger,
     });
 
+    // Staging only: hard-delete demo accounts older than 30 days.
+    const demoPurgeScheduler =
+      deployEnvironment() === 'staging'
+        ? startDemoPurgeScheduler({ deps: { pool, nats }, logger })
+        : null;
+
     const httpServer = createServer({
       config,
       logger,
@@ -105,6 +112,7 @@ const main = async (): Promise<void> => {
         timeoutMs: SCHEDULER_STOP_TIMEOUT_MS,
         logger,
       });
+      await demoPurgeScheduler?.stop();
       return runServiceShutdown({ httpServer, grpc, nats, pool, logger });
     };
 
