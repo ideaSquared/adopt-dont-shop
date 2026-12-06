@@ -23389,6 +23389,76 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.rescue.v1.GetBillingStatusRequest': {
+      fullName: 'adopt_dont_shop.rescue.v1.GetBillingStatusRequest',
+      fields: [
+        {
+          name: 'rescue_id',
+          jsonName: 'rescueId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.rescue.v1.GetBillingStatusResponse': {
+      fullName: 'adopt_dont_shop.rescue.v1.GetBillingStatusResponse',
+      fields: [
+        {
+          name: 'status',
+          jsonName: 'status',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment: "'none' (no subscription on record) | 'active' | 'past_due' | 'canceled'.",
+        },
+        {
+          name: 'current_period_end',
+          jsonName: 'currentPeriodEnd',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: null,
+          comment: 'ISO-8601 end of the paid period.',
+        },
+        {
+          name: 'cancel_at_period_end',
+          jsonName: 'cancelAtPeriodEnd',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment: 'True when the subscription ends at the end of the paid period.',
+        },
+        {
+          name: 'pending_plan',
+          jsonName: 'pendingPlan',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: null,
+          comment: 'A lower plan the subscription moves to at the end of the paid period.',
+        },
+        {
+          name: 'plan_ends_at',
+          jsonName: 'planEndsAt',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: null,
+          comment:
+            "ISO-8601 time the paid plan stops applying. Set while a payment is overdue (the end of the\n7-day grace period, or the paid period's end if that is later), once canceled, and while a\ncancel is waiting for the end of the period. Unset otherwise.",
+        },
+      ],
+    },
     'adopt_dont_shop.rescue.v1.GetDonationClickCountsRequest': {
       fullName: 'adopt_dont_shop.rescue.v1.GetDonationClickCountsRequest',
       fields: [
@@ -28501,6 +28571,13 @@ export const PROTO_SCHEMA: ProtoSchema = {
           outputType: 'adopt_dont_shop.rescue.v1.CreateCheckoutSessionResponse',
           comment:
             "Starts a checkout for a paid plan (#2361). A STUB: no payment provider is called. It checks\nthe caller holds `rescue.billing.manage` for this rescue, that billing is on, and that the\nplan can be bought (published, with a price), then returns a stub session and records the\nrequest, including any promotion code, in the audit trail. INVALID_ARGUMENT for an unknown\nplan or a malformed promotion code or URL; FAILED_PRECONDITION when billing is off or the\nplan cannot be bought yet; NOT_FOUND when the rescue doesn't exist.",
+        },
+        {
+          name: 'GetBillingStatus',
+          inputType: 'adopt_dont_shop.rescue.v1.GetBillingStatusRequest',
+          outputType: 'adopt_dont_shop.rescue.v1.GetBillingStatusResponse',
+          comment:
+            "Reads where a rescue's paid subscription stands, for the Plan page (#2364). Read-only. The\ncaller MUST hold `rescue.billing.read` for this rescue. Returns no provider ids, prices or\npromotion codes. INVALID_ARGUMENT without a rescue_id; FAILED_PRECONDITION when billing is\noff; NOT_FOUND when the rescue doesn't exist.",
         },
         {
           name: 'GetRescueStatistics',

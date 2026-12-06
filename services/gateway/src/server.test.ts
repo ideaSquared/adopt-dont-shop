@@ -1390,6 +1390,18 @@ describe('createServer — billing webhook registration (#2354)', () => {
     expect(res.statusCode).toBe(400);
   });
 
+  it('404s the billing status when billing is off, and serves it when on', async () => {
+    server = await createServer({ config: baseConfig, logger: quietLogger, rescueClient });
+    const off = await server.inject({ method: 'GET', url: '/api/v1/rescues/rsc-1/billing' });
+    expect(off.statusCode).toBe(404);
+    await server.close();
+
+    server = await createServer({ config: billingOn, logger: quietLogger, rescueClient });
+    const on = await server.inject({ method: 'GET', url: '/api/v1/rescues/rsc-1/billing' });
+    // Registered: reaches the (unmocked) service client rather than the 404 handler.
+    expect(on.statusCode).not.toBe(404);
+  });
+
   it('keeps the dev fake-webhook route off unless the dev flag is set', async () => {
     server = await createServer({ config: billingOn, logger: quietLogger, rescueClient });
     const res = await server.inject({
