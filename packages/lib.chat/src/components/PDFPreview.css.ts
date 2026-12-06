@@ -24,7 +24,7 @@ export const pdfOverlay = style({
 export const pdfContainer = style({
   position: 'relative',
   width: '90vw',
-  height: '90vh',
+  height: ['90vh', '90dvh'],
   maxWidth: '1000px',
   background: 'white',
   borderRadius: '12px',
