@@ -1,4 +1,4 @@
-import { readSecret } from '@adopt-dont-shop/config-secrets';
+import { loadBillingConfig, readSecret, type BillingConfig } from '@adopt-dont-shop/config-secrets';
 import { DISTINCT_SECRET_PAIRS, envCorsOriginField } from '@adopt-dont-shop/lib.validation';
 
 export type GatewayConfig = {
@@ -122,6 +122,13 @@ export type GatewayConfig = {
     // seam queries directly. Undefined unless DATABASE_URL is set.
     databaseUrl: string | undefined;
   };
+  // Placeholder billing (#2354). `enabled` (BILLING_ENABLED, default false) is the
+  // backend half of the double gate: off, the Stripe webhook route is not
+  // registered and 404s like any unknown /api/* path. `devWebhookEnabled` also
+  // turns on the dev-only route that fires a signed fake webhook. It needs
+  // BILLING_DEV_WEBHOOK=true and NODE_ENV of exactly development or test; set
+  // anywhere else, loadConfig throws.
+  billing: BillingConfig & { devWebhookEnabled: boolean };
   // CORS — explicit allowed-origin list for the @fastify/cors plugin.
   // Loaded from CORS_ORIGIN (comma-separated). The list must include the
   // origins of every SPA that calls the gateway directly. nginx also
@@ -240,6 +247,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): GatewayConfig 
     principalSigningKey: readOptionalSecret('PRINCIPAL_SIGNING_KEY', env, 32),
     metricsBearerToken: readOptionalSecret('METRICS_BEARER_TOKEN', env, 16),
     testTokenPeek: buildTestTokenPeekConfig(env),
+    billing: buildBillingConfig(env),
     cors: buildCorsConfig(env, environment),
     trustProxy: buildTrustProxy(env, environment),
     rateLimit: buildRateLimitConfig(env),
@@ -420,6 +428,24 @@ function buildTestTokenPeekConfig(env: NodeJS.ProcessEnv): GatewayConfig['testTo
     enabled,
     databaseUrl: readSecret('DATABASE_URL', env)?.trim() || undefined,
   };
+}
+
+// The dev fake-webhook route signs fake billing events with the REAL webhook secret, on a public
+// route, so anyone who can reach it can set any rescue's plan. It therefore needs an explicit
+// BILLING_DEV_WEBHOOK=true AND a NODE_ENV that is exactly "development" or "test" (an allow-list:
+// "prod", "Production", "preprod" or an unset NODE_ENV do not qualify). Switched on anywhere else,
+// boot fails, as for E2E_TOKEN_PEEK below.
+const DEV_WEBHOOK_ENVIRONMENTS: ReadonlySet<string> = new Set(['development', 'test']);
+
+function buildBillingConfig(env: NodeJS.ProcessEnv): GatewayConfig['billing'] {
+  const billing = loadBillingConfig(env);
+  const devRequested = isEnabled(env.BILLING_DEV_WEBHOOK);
+  if (devRequested && !DEV_WEBHOOK_ENVIRONMENTS.has(env.NODE_ENV?.trim() ?? '')) {
+    throw new Error(
+      'BILLING_DEV_WEBHOOK may only be enabled when NODE_ENV is "development" or "test" — it signs fake billing events with the real webhook secret'
+    );
+  }
+  return { ...billing, devWebhookEnabled: billing.enabled && devRequested };
 }
 
 // A boolean env flag is on only for the exact string "true" (case-insensitive).

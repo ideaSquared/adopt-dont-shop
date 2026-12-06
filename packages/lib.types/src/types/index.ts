@@ -92,6 +92,8 @@ export type Permission =
   | 'admin.reports'
   | 'admin.audit_logs'
   | 'admin.system_settings'
+  // Registry-only: held by the gateway's signed billing system principal, no user role (#2354).
+  | 'rescue.billing.events.apply'
   | 'admin.feature_flags'
   | 'admin.config.read'
   | 'admin.config.update'

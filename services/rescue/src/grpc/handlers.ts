@@ -1345,8 +1345,8 @@ export async function updateRescuePlan(
   await withTransaction(deps, async ({ client, publish }) => {
     const result = await client.query<RescueRow>(
       `UPDATE rescue.rescues
-         SET plan = $1, plan_expires_at = $2, updated_at = now(), updated_by = $3,
-             version = version + 1
+         SET plan = $1, plan_expires_at = $2, plan_override = true, updated_at = now(),
+             updated_by = $3, version = version + 1
        WHERE rescue_id = $4
        RETURNING ${RESCUES_SELECT}`,
       [req.plan, planExpiresAt, principal.userId, req.rescueId]

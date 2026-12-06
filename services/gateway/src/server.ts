@@ -96,6 +96,7 @@ import { registerDonationClickRoutes } from './routes/donation-clicks.js';
 import { registerRescuesPublicRoutes } from './routes/rescues-public.js';
 import { registerRescueAdminRoutes } from './routes/rescue-admin.js';
 import { registerRescueEmbedRoutes } from './routes/rescue-embed.js';
+import { registerBillingWebhookRoutes } from './routes/billing-webhook.js';
 import { registerSearchRoutes } from './routes/search.js';
 import { registerSecurityRoutes } from './routes/security.js';
 import { registerSessionsRoutes } from './routes/sessions.js';
@@ -729,6 +730,17 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
     });
     // Per-rescue website-embed settings (off by default, verified rescues only).
     await registerRescueEmbedRoutes(server, { client: opts.rescueClient });
+    // Placeholder billing webhook (#2354). Only when BILLING_ENABLED=true; off, the
+    // path 404s like any unknown /api/* path.
+    if (config.billing.enabled && config.billing.webhookSecret) {
+      await registerBillingWebhookRoutes(server, {
+        client: opts.rescueClient,
+        logger,
+        webhookSecret: config.billing.webhookSecret,
+        principalSigningKey: config.principalSigningKey,
+        devWebhookEnabled: config.billing.devWebhookEnabled,
+      });
+    }
   }
   // POST /api/v1/rescues/register — public rescue sign-up. Orchestrates auth
   // (owner account) + rescue (pending rescue + owner membership).

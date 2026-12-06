@@ -260,6 +260,12 @@ Off by default. The stub phase makes no Stripe network calls.
 | `STRIPE_WEBHOOK_SECRET` | unset   | Required when `BILLING_ENABLED=true` (min 16 bytes). Signs and verifies billing webhooks. Also accepted as `STRIPE_WEBHOOK_SECRET_FILE`. Never logged.                |
 | `STRIPE_SECRET_KEY`     | unset   | Not used in the stub phase. If set, a live key (`sk_live_` or `rk_live_`) refuses boot in every environment. Also accepted as `STRIPE_SECRET_KEY_FILE`. Never logged. |
 
+The gateway reads the same three variables. With `BILLING_ENABLED=true` it serves `POST /api/v1/webhooks/stripe` (public and CSRF-exempt for that path only; the signature on the raw body is the credential, using Stripe's `t=...,v1=...` HMAC-SHA256 scheme with a five-minute tolerance). Off, the path 404s.
+
+| Variable              | Default | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BILLING_DEV_WEBHOOK` | unset   | Gateway only. `true` also mounts `POST /api/v1/dev/billing/fake-webhook`, which fires a signed fake subscription event at the webhook route for local and CI runs. It signs with the real webhook secret on a public route, so the gateway refuses to boot with it on unless `NODE_ENV` is exactly `development` or `test` (`prod`, `Production`, `preprod` and an unset `NODE_ENV` all fail). It also needs `BILLING_ENABLED=true`. Only the dev compose file passes it through. |
+
 ## Feature flags (Statsig)
 
 - `VITE_STATSIG_CLIENT_KEY` — see the `VITE_*` table above.

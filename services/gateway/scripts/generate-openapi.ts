@@ -43,6 +43,7 @@ const SPEC_CONFIG: GatewayConfig = {
   principalSigningKey: undefined,
   metricsBearerToken: undefined,
   testTokenPeek: { enabled: false, databaseUrl: undefined },
+  billing: { enabled: false, webhookSecret: undefined, devWebhookEnabled: false },
   trustProxy: false,
   storage: {
     provider: 'local',

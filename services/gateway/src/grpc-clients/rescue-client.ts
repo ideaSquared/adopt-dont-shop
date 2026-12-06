@@ -14,6 +14,8 @@ import { credentials, Metadata, type CallOptions } from '@grpc/grpc-js';
 import {
   RescueV1,
   type AcceptInvitationRequest,
+  type ApplyBillingEventRequest,
+  type ApplyBillingEventResponse,
   type AcceptInvitationResponse,
   type RegisterRescueRequest,
   type RegisterRescueResponse,
@@ -115,6 +117,10 @@ export type RescueClient = {
     req: UpdateRescuePlanRequest,
     metadata: Metadata
   ): Promise<UpdateRescuePlanResponse>;
+  applyBillingEvent(
+    req: ApplyBillingEventRequest,
+    metadata: Metadata
+  ): Promise<ApplyBillingEventResponse>;
   getRescueStatistics(
     req: GetRescueStatisticsRequest,
     metadata: Metadata
@@ -324,6 +330,8 @@ export const createRescueClient = (opts: CreateRescueClientOptions): RescueClien
     registerRescue: (req, metadata) => callUnary(stub.registerRescue, req, metadata, false),
     update: (req, metadata) => callUnary(stub.update, req, metadata, false),
     updateRescuePlan: (req, metadata) => callUnary(stub.updateRescuePlan, req, metadata, false),
+    // Safe to retry: the rescue service stores the event id, so a replay is a no-op.
+    applyBillingEvent: (req, metadata) => callUnary(stub.applyBillingEvent, req, metadata, true),
     sendRescueEmail: (req, metadata) => callUnary(stub.sendRescueEmail, req, metadata, false),
     verify: (req, metadata) => callUnary(stub.verify, req, metadata, false),
     delete: (req, metadata) => callUnary(stub.delete, req, metadata, false),

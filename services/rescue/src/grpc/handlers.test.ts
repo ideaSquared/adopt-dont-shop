@@ -2036,6 +2036,18 @@ describe('updateRescuePlan', () => {
     }
   });
 
+  it('marks the plan as an admin override so billing events leave it alone', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [rescueRow({ plan: 'free' })] });
+    mocks.clientMock.query.mockResolvedValue({ rows: [rescueRow({ plan: 'growth' })] });
+
+    await updateRescuePlan(mocks.deps, ADMIN, { rescueId: 'rsc-1', plan: 'growth' } as never);
+
+    const update = mocks.clientMock.query.mock.calls
+      .map(([sql]) => String(sql))
+      .find(sql => sql.includes('UPDATE rescue.rescues'));
+    expect(update?.replace(/\s+/g, ' ')).toMatch(/plan_override = true/);
+  });
+
   it('PERMISSION_DENIED for a non-admin', async () => {
     await expect(
       updateRescuePlan(mocks.deps, STAFF, { rescueId: 'rsc-1', plan: 'growth' } as never)
