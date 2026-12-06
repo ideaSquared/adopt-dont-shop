@@ -262,4 +262,44 @@ describe('RescueProfileForm save bar', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(bar).toHaveAttribute('data-unsaved', 'false'));
   });
+
+  describe('toast clearance', () => {
+    const OFFSET_VAR = '--toaster-bottom-offset';
+    const readOffset = () => document.documentElement.style.getPropertyValue(OFFSET_VAR);
+
+    it('lifts toasts above the pinned bar only while it is showing', async () => {
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const { unmount } = renderWithProviders(
+        <RescueProfileForm rescue={buildRescue()} onSave={onSave} />
+      );
+      expect(readOffset()).toBe('');
+
+      fireEvent.change(screen.getByLabelText(/rescue name/i), {
+        target: { value: 'Changed Name' },
+      });
+      expect(readOffset()).not.toBe('');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() => expect(readOffset()).toBe(''));
+
+      fireEvent.change(screen.getByLabelText(/rescue name/i), { target: { value: 'Again' } });
+      expect(readOffset()).not.toBe('');
+      unmount();
+      expect(readOffset()).toBe('');
+    });
+
+    it('keeps the offset when a save fails, since the bar stays up', async () => {
+      const onSave = vi.fn().mockRejectedValue(new Error('Server error'));
+      renderWithProviders(<RescueProfileForm rescue={buildRescue()} onSave={onSave} />);
+      fireEvent.change(screen.getByLabelText(/rescue name/i), {
+        target: { value: 'Changed Name' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled()
+      );
+      expect(readOffset()).not.toBe('');
+    });
+  });
 });
