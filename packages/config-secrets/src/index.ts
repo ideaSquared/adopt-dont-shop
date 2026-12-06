@@ -198,3 +198,52 @@ export const requireDistinctSecrets = (
     seenByValue.set(value, name);
   }
 };
+
+export type BillingConfig = {
+  /** Master switch. `BILLING_ENABLED` unset or `false` leaves billing off. */
+  enabled: boolean;
+  /**
+   * Signs and verifies billing webhooks. Present only when billing is on.
+   * Never log it.
+   */
+  webhookSecret: string | undefined;
+};
+
+/**
+ * Load the billing switch and secrets (#2354). Shared by every service that
+ * handles billing so they apply the same guards.
+ *
+ *   - `BILLING_ENABLED` is `true` or `false` (unset means `false`); anything
+ *     else throws, so a typo cannot silently switch billing on or off.
+ *   - A live Stripe key (`sk_live_` / `rk_live_`) is refused in every
+ *     environment and whether or not billing is on: only test keys are allowed
+ *     until a real-money launch is decided. The key itself is not returned;
+ *     the stub phase makes no Stripe calls.
+ *   - With billing on, `STRIPE_WEBHOOK_SECRET` is required.
+ */
+export const loadBillingConfig = (env: NodeJS.ProcessEnv = process.env): BillingConfig => {
+  const rawSwitch = env.BILLING_ENABLED?.trim().toLowerCase();
+  if (
+    rawSwitch !== undefined &&
+    rawSwitch !== '' &&
+    rawSwitch !== 'true' &&
+    rawSwitch !== 'false'
+  ) {
+    throw new Error('BILLING_ENABLED must be "true" or "false"');
+  }
+
+  const stripeKey = readSecret('STRIPE_SECRET_KEY', env)?.trim();
+  if (stripeKey !== undefined && /^(sk|rk)_live_/.test(stripeKey)) {
+    throw new Error('STRIPE_SECRET_KEY is a live key — only test keys are allowed');
+  }
+
+  const enabled = rawSwitch === 'true';
+  return {
+    enabled,
+    webhookSecret: enabled
+      ? requireSecret('STRIPE_WEBHOOK_SECRET', env, 'required when BILLING_ENABLED=true', {
+          minBytes: 16,
+        })
+      : undefined,
+  };
+};

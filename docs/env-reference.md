@@ -250,6 +250,16 @@ CLAMAV_PORT=3310
 CLAMAV_FAIL_OPEN=false
 ```
 
+## Billing (placeholder, #2354; `packages/config-secrets` `loadBillingConfig`, read by `services/rescue`)
+
+Off by default. The stub phase makes no Stripe network calls.
+
+| Variable                | Default | Notes                                                                                                                                                                 |
+| ----------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BILLING_ENABLED`       | `false` | `true` or `false`; any other value fails boot. The backend half of the double gate; the frontend half is the Statsig gate `rescue_billing_enabled`.                   |
+| `STRIPE_WEBHOOK_SECRET` | unset   | Required when `BILLING_ENABLED=true` (min 16 bytes). Signs and verifies billing webhooks. Also accepted as `STRIPE_WEBHOOK_SECRET_FILE`. Never logged.                |
+| `STRIPE_SECRET_KEY`     | unset   | Not used in the stub phase. If set, a live key (`sk_live_` or `rk_live_`) refuses boot in every environment. Also accepted as `STRIPE_SECRET_KEY_FILE`. Never logged. |
+
 ## Feature flags (Statsig)
 
 - `VITE_STATSIG_CLIENT_KEY` — see the `VITE_*` table above.
