@@ -69,7 +69,8 @@ test.describe('rescue application review in the UI', () => {
       button: 'Approve application',
     });
 
-    await expect(row.getByRole('cell', { name: 'Approved', exact: true })).toBeVisible({
+    // On a phone each cell carries its column label, so the name reads "Status Approved".
+    await expect(row.getByRole('cell', { name: /^(Status )?Approved$/ })).toBeVisible({
       timeout: 15_000,
     });
 
