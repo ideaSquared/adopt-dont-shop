@@ -27,9 +27,6 @@ const run = async (purge: (client: import('pg').PoolClient) => Promise<void>): P
   }
 };
 
-const ids = async (sql: string): Promise<string[]> =>
-  (await db.pool.query<{ id: string }>(sql)).rows.map(r => r.id).sort();
-
 describe.skipIf(!process.env.DATABASE_URL)('cms demo purge', () => {
   beforeAll(async () => {
     db = await createTestDatabase({
