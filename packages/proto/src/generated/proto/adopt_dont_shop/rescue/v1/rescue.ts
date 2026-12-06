@@ -1112,6 +1112,41 @@ export interface UpdateRescuePlanResponse {
   rescue?: Rescue | undefined;
 }
 
+/**
+ * One normalised billing event. The gateway maps the provider's payload onto
+ * this; the handler works from the state it carries, not the provider's event
+ * names.
+ */
+export interface ApplyBillingEventRequest {
+  /** The provider's event id. Unique: a replay is a no-op. */
+  eventId: string;
+  /** Provider event type, kept for the audit trail only. */
+  eventType: string;
+  rescueId: string;
+  /** ISO-8601 time the event happened at the provider; orders late events. */
+  occurredAt: string;
+  providerSubscriptionId: string;
+  /** The paid plan the subscription is for: 'growth' | 'professional'. */
+  plan: string;
+  /** 'active' | 'past_due' | 'canceled'. */
+  status: string;
+  /** ISO-8601 end of the paid period. Required unless status is 'past_due'. */
+  currentPeriodEnd?: string | undefined;
+  cancelAtPeriodEnd: boolean;
+  /** A lower plan the subscription moves to at period end. */
+  pendingPlan?:
+    | string
+    | undefined;
+  /** Plain pence, GBP. No VAT. */
+  pricePence?: number | undefined;
+  promotionCode?: string | undefined;
+}
+
+export interface ApplyBillingEventResponse {
+  /** 'applied' | 'duplicate' | 'stale' | 'override' (recorded, plan left to the admin). */
+  outcome: string;
+}
+
 export interface GetRescueStatisticsRequest {
   rescueId: string;
 }
@@ -10296,6 +10331,371 @@ export const UpdateRescuePlanResponse: MessageFns<UpdateRescuePlanResponse> = {
   },
 };
 
+function createBaseApplyBillingEventRequest(): ApplyBillingEventRequest {
+  return {
+    eventId: "",
+    eventType: "",
+    rescueId: "",
+    occurredAt: "",
+    providerSubscriptionId: "",
+    plan: "",
+    status: "",
+    currentPeriodEnd: undefined,
+    cancelAtPeriodEnd: false,
+    pendingPlan: undefined,
+    pricePence: undefined,
+    promotionCode: undefined,
+  };
+}
+
+export const ApplyBillingEventRequest: MessageFns<ApplyBillingEventRequest> = {
+  encode(message: ApplyBillingEventRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.eventId !== "") {
+      writer.uint32(10).string(message.eventId);
+    }
+    if (message.eventType !== "") {
+      writer.uint32(18).string(message.eventType);
+    }
+    if (message.rescueId !== "") {
+      writer.uint32(26).string(message.rescueId);
+    }
+    if (message.occurredAt !== "") {
+      writer.uint32(34).string(message.occurredAt);
+    }
+    if (message.providerSubscriptionId !== "") {
+      writer.uint32(42).string(message.providerSubscriptionId);
+    }
+    if (message.plan !== "") {
+      writer.uint32(50).string(message.plan);
+    }
+    if (message.status !== "") {
+      writer.uint32(58).string(message.status);
+    }
+    if (message.currentPeriodEnd !== undefined) {
+      writer.uint32(66).string(message.currentPeriodEnd);
+    }
+    if (message.cancelAtPeriodEnd !== false) {
+      writer.uint32(72).bool(message.cancelAtPeriodEnd);
+    }
+    if (message.pendingPlan !== undefined) {
+      writer.uint32(82).string(message.pendingPlan);
+    }
+    if (message.pricePence !== undefined) {
+      writer.uint32(88).int32(message.pricePence);
+    }
+    if (message.promotionCode !== undefined) {
+      writer.uint32(98).string(message.promotionCode);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ApplyBillingEventRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseApplyBillingEventRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.eventId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.eventType = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.occurredAt = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.providerSubscriptionId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.plan = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.status = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.currentPeriodEnd = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.cancelAtPeriodEnd = reader.bool();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.pendingPlan = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.pricePence = reader.int32();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.promotionCode = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ApplyBillingEventRequest {
+    return {
+      eventId: isSet(object.eventId)
+        ? globalThis.String(object.eventId)
+        : isSet(object.event_id)
+        ? globalThis.String(object.event_id)
+        : "",
+      eventType: isSet(object.eventType)
+        ? globalThis.String(object.eventType)
+        : isSet(object.event_type)
+        ? globalThis.String(object.event_type)
+        : "",
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      occurredAt: isSet(object.occurredAt)
+        ? globalThis.String(object.occurredAt)
+        : isSet(object.occurred_at)
+        ? globalThis.String(object.occurred_at)
+        : "",
+      providerSubscriptionId: isSet(object.providerSubscriptionId)
+        ? globalThis.String(object.providerSubscriptionId)
+        : isSet(object.provider_subscription_id)
+        ? globalThis.String(object.provider_subscription_id)
+        : "",
+      plan: isSet(object.plan) ? globalThis.String(object.plan) : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      currentPeriodEnd: isSet(object.currentPeriodEnd)
+        ? globalThis.String(object.currentPeriodEnd)
+        : isSet(object.current_period_end)
+        ? globalThis.String(object.current_period_end)
+        : undefined,
+      cancelAtPeriodEnd: isSet(object.cancelAtPeriodEnd)
+        ? globalThis.Boolean(object.cancelAtPeriodEnd)
+        : isSet(object.cancel_at_period_end)
+        ? globalThis.Boolean(object.cancel_at_period_end)
+        : false,
+      pendingPlan: isSet(object.pendingPlan)
+        ? globalThis.String(object.pendingPlan)
+        : isSet(object.pending_plan)
+        ? globalThis.String(object.pending_plan)
+        : undefined,
+      pricePence: isSet(object.pricePence)
+        ? globalThis.Number(object.pricePence)
+        : isSet(object.price_pence)
+        ? globalThis.Number(object.price_pence)
+        : undefined,
+      promotionCode: isSet(object.promotionCode)
+        ? globalThis.String(object.promotionCode)
+        : isSet(object.promotion_code)
+        ? globalThis.String(object.promotion_code)
+        : undefined,
+    };
+  },
+
+  toJSON(message: ApplyBillingEventRequest): unknown {
+    const obj: any = {};
+    if (message.eventId !== "") {
+      obj.eventId = message.eventId;
+    }
+    if (message.eventType !== "") {
+      obj.eventType = message.eventType;
+    }
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.occurredAt !== "") {
+      obj.occurredAt = message.occurredAt;
+    }
+    if (message.providerSubscriptionId !== "") {
+      obj.providerSubscriptionId = message.providerSubscriptionId;
+    }
+    if (message.plan !== "") {
+      obj.plan = message.plan;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.currentPeriodEnd !== undefined) {
+      obj.currentPeriodEnd = message.currentPeriodEnd;
+    }
+    if (message.cancelAtPeriodEnd !== false) {
+      obj.cancelAtPeriodEnd = message.cancelAtPeriodEnd;
+    }
+    if (message.pendingPlan !== undefined) {
+      obj.pendingPlan = message.pendingPlan;
+    }
+    if (message.pricePence !== undefined) {
+      obj.pricePence = Math.round(message.pricePence);
+    }
+    if (message.promotionCode !== undefined) {
+      obj.promotionCode = message.promotionCode;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ApplyBillingEventRequest>, I>>(base?: I): ApplyBillingEventRequest {
+    return ApplyBillingEventRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ApplyBillingEventRequest>, I>>(object: I): ApplyBillingEventRequest {
+    const message = createBaseApplyBillingEventRequest();
+    message.eventId = object.eventId ?? "";
+    message.eventType = object.eventType ?? "";
+    message.rescueId = object.rescueId ?? "";
+    message.occurredAt = object.occurredAt ?? "";
+    message.providerSubscriptionId = object.providerSubscriptionId ?? "";
+    message.plan = object.plan ?? "";
+    message.status = object.status ?? "";
+    message.currentPeriodEnd = object.currentPeriodEnd ?? undefined;
+    message.cancelAtPeriodEnd = object.cancelAtPeriodEnd ?? false;
+    message.pendingPlan = object.pendingPlan ?? undefined;
+    message.pricePence = object.pricePence ?? undefined;
+    message.promotionCode = object.promotionCode ?? undefined;
+    return message;
+  },
+};
+
+function createBaseApplyBillingEventResponse(): ApplyBillingEventResponse {
+  return { outcome: "" };
+}
+
+export const ApplyBillingEventResponse: MessageFns<ApplyBillingEventResponse> = {
+  encode(message: ApplyBillingEventResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.outcome !== "") {
+      writer.uint32(10).string(message.outcome);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ApplyBillingEventResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseApplyBillingEventResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.outcome = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ApplyBillingEventResponse {
+    return { outcome: isSet(object.outcome) ? globalThis.String(object.outcome) : "" };
+  },
+
+  toJSON(message: ApplyBillingEventResponse): unknown {
+    const obj: any = {};
+    if (message.outcome !== "") {
+      obj.outcome = message.outcome;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ApplyBillingEventResponse>, I>>(base?: I): ApplyBillingEventResponse {
+    return ApplyBillingEventResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ApplyBillingEventResponse>, I>>(object: I): ApplyBillingEventResponse {
+    const message = createBaseApplyBillingEventResponse();
+    message.outcome = object.outcome ?? "";
+    return message;
+  },
+};
+
 function createBaseGetRescueStatisticsRequest(): GetRescueStatisticsRequest {
   return { rescueId: "" };
 }
@@ -12675,6 +13075,21 @@ export const RescueServiceService = {
     responseDeserialize: (value: Buffer): UpdateRescuePlanResponse => UpdateRescuePlanResponse.decode(value),
   },
   /**
+   * Applies one billing provider event to a rescue's subscription and plan (#2354).
+   * Called by the gateway's webhook route with a signed system principal.
+   */
+  applyBillingEvent: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/ApplyBillingEvent" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ApplyBillingEventRequest): Buffer =>
+      Buffer.from(ApplyBillingEventRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ApplyBillingEventRequest => ApplyBillingEventRequest.decode(value),
+    responseSerialize: (value: ApplyBillingEventResponse): Buffer =>
+      Buffer.from(ApplyBillingEventResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ApplyBillingEventResponse => ApplyBillingEventResponse.decode(value),
+  },
+  /**
    * Compute a rescue's headline statistics for the admin detail panel.
    * staff_count is sourced from this vertical's staff_members table; the
    * pet- and application-derived counts (which live in other verticals)
@@ -13111,6 +13526,11 @@ export interface RescueServiceServer extends UntypedServiceImplementation {
    * `admin.security.manage`. Publishes `rescue.planUpdated` after commit.
    */
   updateRescuePlan: handleUnaryCall<UpdateRescuePlanRequest, UpdateRescuePlanResponse>;
+  /**
+   * Applies one billing provider event to a rescue's subscription and plan (#2354).
+   * Called by the gateway's webhook route with a signed system principal.
+   */
+  applyBillingEvent: handleUnaryCall<ApplyBillingEventRequest, ApplyBillingEventResponse>;
   /**
    * Compute a rescue's headline statistics for the admin detail panel.
    * staff_count is sourced from this vertical's staff_members table; the
@@ -13796,6 +14216,25 @@ export interface RescueServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: UpdateRescuePlanResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Applies one billing provider event to a rescue's subscription and plan (#2354).
+   * Called by the gateway's webhook route with a signed system principal.
+   */
+  applyBillingEvent(
+    request: ApplyBillingEventRequest,
+    callback: (error: ServiceError | null, response: ApplyBillingEventResponse) => void,
+  ): ClientUnaryCall;
+  applyBillingEvent(
+    request: ApplyBillingEventRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ApplyBillingEventResponse) => void,
+  ): ClientUnaryCall;
+  applyBillingEvent(
+    request: ApplyBillingEventRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ApplyBillingEventResponse) => void,
   ): ClientUnaryCall;
   /**
    * Compute a rescue's headline statistics for the admin detail panel.

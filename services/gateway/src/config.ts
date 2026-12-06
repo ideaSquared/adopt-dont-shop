@@ -1,4 +1,4 @@
-import { readSecret } from '@adopt-dont-shop/config-secrets';
+import { loadBillingConfig, readSecret, type BillingConfig } from '@adopt-dont-shop/config-secrets';
 import { DISTINCT_SECRET_PAIRS, envCorsOriginField } from '@adopt-dont-shop/lib.validation';
 
 export type GatewayConfig = {
@@ -122,6 +122,12 @@ export type GatewayConfig = {
     // seam queries directly. Undefined unless DATABASE_URL is set.
     databaseUrl: string | undefined;
   };
+  // Placeholder billing (#2354). `enabled` (BILLING_ENABLED, default false) is the
+  // backend half of the double gate: off, the Stripe webhook route is not
+  // registered and 404s like any unknown /api/* path. `devWebhookEnabled` also
+  // turns on the dev-only route that fires a signed fake webhook; it can never be
+  // true in production or staging, whatever the env says.
+  billing: BillingConfig & { devWebhookEnabled: boolean };
   // CORS — explicit allowed-origin list for the @fastify/cors plugin.
   // Loaded from CORS_ORIGIN (comma-separated). The list must include the
   // origins of every SPA that calls the gateway directly. nginx also
@@ -240,6 +246,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): GatewayConfig 
     principalSigningKey: readOptionalSecret('PRINCIPAL_SIGNING_KEY', env, 32),
     metricsBearerToken: readOptionalSecret('METRICS_BEARER_TOKEN', env, 16),
     testTokenPeek: buildTestTokenPeekConfig(env),
+    billing: buildBillingConfig(env, environment),
     cors: buildCorsConfig(env, environment),
     trustProxy: buildTrustProxy(env, environment),
     rateLimit: buildRateLimitConfig(env),
@@ -419,6 +426,16 @@ function buildTestTokenPeekConfig(env: NodeJS.ProcessEnv): GatewayConfig['testTo
   return {
     enabled,
     databaseUrl: readSecret('DATABASE_URL', env)?.trim() || undefined,
+  };
+}
+
+// Billing switch and secrets (#2354). The dev webhook route is a convenience for
+// local and CI runs only, so it is forced off in a deployed environment.
+function buildBillingConfig(env: NodeJS.ProcessEnv, environment: string): GatewayConfig['billing'] {
+  const billing = loadBillingConfig(env);
+  return {
+    ...billing,
+    devWebhookEnabled: billing.enabled && environment !== 'production' && environment !== 'staging',
   };
 }
 

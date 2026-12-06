@@ -18,6 +18,7 @@ import type { RescueConfig } from '../config.js';
 import { createPostcodesIoGeocoder, type Geocoder } from '../geocode.js';
 
 import { adapt, adaptUnauth } from './adapter.js';
+import { applyBillingEvent } from './billing-handlers.js';
 import {
   countRescues,
   createRescue,
@@ -123,6 +124,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     deleteApplicationQuestion: adapt(deleteApplicationQuestion, { deps, logger }),
     reorderApplicationQuestions: adapt(reorderApplicationQuestions, { deps, logger }),
     updateRescuePlan: adapt(updateRescuePlan, { deps, logger }),
+    applyBillingEvent: adapt(applyBillingEvent, { deps, logger }),
     getRescueStatistics: adapt(getRescueStatistics, { deps, logger }),
     countRescues: adapt(countRescues, { deps, logger }),
     // Public like `get` — visibility is decided in the handler.

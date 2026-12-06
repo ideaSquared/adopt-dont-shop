@@ -200,6 +200,9 @@ service RescueService {
   // and optional expiry. Admin-only — caller MUST have
   // `admin.security.manage`. Publishes `rescue.planUpdated` after commit.
   rpc UpdateRescuePlan(UpdateRescuePlanRequest) returns (UpdateRescuePlanResponse);
+  // Applies one billing provider event to a rescue's subscription and plan (#2354).
+  // Called by the gateway's webhook route with a signed system principal.
+  rpc ApplyBillingEvent(ApplyBillingEventRequest) returns (ApplyBillingEventResponse);
 
   // Compute a rescue's headline statistics for the admin detail panel.
   // staff_count is sourced from this vertical's staff_members table; the
@@ -982,6 +985,37 @@ message UpdateRescuePlanRequest {
 
 message UpdateRescuePlanResponse {
   Rescue rescue = 1;
+}
+
+// One normalised billing event. The gateway maps the provider's payload onto
+// this; the handler works from the state it carries, not the provider's event
+// names.
+message ApplyBillingEventRequest {
+  // The provider's event id. Unique: a replay is a no-op.
+  string event_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Provider event type, kept for the audit trail only.
+  string event_type = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // ISO-8601 time the event happened at the provider; orders late events.
+  string occurred_at = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string provider_subscription_id = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The paid plan the subscription is for: 'growth' | 'professional'.
+  string plan = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // 'active' | 'past_due' | 'canceled'.
+  string status = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // ISO-8601 end of the paid period. Required unless status is 'past_due'.
+  optional string current_period_end = 8 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  bool cancel_at_period_end = 9;
+  // A lower plan the subscription moves to at period end.
+  optional string pending_plan = 10 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Plain pence, GBP. No VAT.
+  optional int32 price_pence = 11;
+  optional string promotion_code = 12 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ApplyBillingEventResponse {
+  // 'applied' | 'duplicate' | 'stale' | 'override' (recorded, plan left to the admin).
+  string outcome = 1;
 }
 
 message GetRescueStatisticsRequest {

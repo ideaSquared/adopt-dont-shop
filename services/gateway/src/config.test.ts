@@ -653,3 +653,46 @@ describe('loadConfig — Sentry tunnel DSN', () => {
     ).toBe('http://k@glitchtip-web:8080/1');
   });
 });
+
+describe('loadConfig — billing (#2354)', () => {
+  const SECRET = 'whsec_test_0123456789abcdef';
+
+  it('is off by default, with no dev webhook', () => {
+    const { billing } = loadConfig({});
+    expect(billing).toMatchObject({ enabled: false, devWebhookEnabled: false });
+    expect(billing.webhookSecret).toBeUndefined();
+  });
+
+  it('turns on with BILLING_ENABLED=true and a webhook secret', () => {
+    const { billing } = loadConfig({ BILLING_ENABLED: 'true', STRIPE_WEBHOOK_SECRET: SECRET });
+    expect(billing).toMatchObject({ enabled: true, webhookSecret: SECRET });
+  });
+
+  it('refuses to boot with billing on and no webhook secret', () => {
+    expect(() => loadConfig({ BILLING_ENABLED: 'true' })).toThrow(/STRIPE_WEBHOOK_SECRET/);
+  });
+
+  it('refuses to boot with a live Stripe key', () => {
+    expect(() => loadConfig({ STRIPE_SECRET_KEY: 'sk_live_abc123' })).toThrow(/live key/);
+  });
+
+  it('allows the dev webhook in development', () => {
+    const { billing } = loadConfig({
+      BILLING_ENABLED: 'true',
+      STRIPE_WEBHOOK_SECRET: SECRET,
+      NODE_ENV: 'development',
+    });
+    expect(billing.devWebhookEnabled).toBe(true);
+  });
+
+  it.each(['production', 'staging'])('never allows the dev webhook in %s', environment => {
+    const { billing } = loadConfig({
+      BILLING_ENABLED: 'true',
+      STRIPE_WEBHOOK_SECRET: SECRET,
+      NODE_ENV: environment,
+      CORS_ORIGIN: 'https://adoptdontshop.example',
+    });
+    expect(billing.enabled).toBe(true);
+    expect(billing.devWebhookEnabled).toBe(false);
+  });
+});

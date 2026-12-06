@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { captureError, createLogger, memorySink } from '@adopt-dont-shop/observability';
 
 import type { GatewayConfig } from './config.js';
+import { signStripePayload } from './billing/stripe-signature.js';
 import { LOG_FIELDS } from './logger.js';
 import { createServer } from './server.js';
 
@@ -43,6 +44,7 @@ const baseConfig: GatewayConfig = {
   principalSigningKey: undefined,
   metricsBearerToken: undefined,
   testTokenPeek: { enabled: false, databaseUrl: undefined },
+  billing: { enabled: false, webhookSecret: undefined, devWebhookEnabled: false },
   trustProxy: false,
   storage: {
     provider: 'local',
@@ -1308,6 +1310,74 @@ describe('createServer — domain route registration', () => {
     const res = await server.inject({ method: 'GET', url: '/api/v1/nonexistent' });
     expect(res.statusCode).toBe(404);
     expect(res.json()).toEqual({ error: 'not_found' });
+  });
+});
+
+describe('createServer — billing webhook registration (#2354)', () => {
+  let server: FastifyInstance;
+  const SECRET = 'whsec_test_0123456789abcdef';
+  const applyBillingEvent = vi.fn().mockResolvedValue({ outcome: 'applied' });
+  const rescueClient = { applyBillingEvent } as unknown as Parameters<
+    typeof createServer
+  >[0]['rescueClient'];
+  const billingOn = {
+    ...baseConfig,
+    billing: { enabled: true, webhookSecret: SECRET, devWebhookEnabled: false },
+  };
+
+  afterEach(async () => {
+    await server?.close();
+    applyBillingEvent.mockClear();
+  });
+
+  it('404s the webhook when billing is off, even with the rescue client wired', async () => {
+    server = await createServer({ config: baseConfig, logger: quietLogger, rescueClient });
+    const res = await server.inject({
+      method: 'POST',
+      url: '/api/v1/webhooks/stripe',
+      headers: { 'content-type': 'application/json' },
+      payload: '{}',
+    });
+    expect(res.statusCode).toBe(404);
+  });
+
+  it('serves the webhook when billing is on: unsigned is 400, signed is accepted', async () => {
+    server = await createServer({ config: billingOn, logger: quietLogger, rescueClient });
+    const body = JSON.stringify({
+      id: 'evt_1',
+      type: 'charge.succeeded',
+      created: 1,
+      data: { object: {} },
+    });
+    const unsigned = await server.inject({
+      method: 'POST',
+      url: '/api/v1/webhooks/stripe',
+      headers: { 'content-type': 'application/json' },
+      payload: body,
+    });
+    expect(unsigned.statusCode).toBe(400);
+
+    const t = Math.floor(Date.now() / 1000);
+    const signed = await server.inject({
+      method: 'POST',
+      url: '/api/v1/webhooks/stripe',
+      headers: {
+        'content-type': 'application/json',
+        'stripe-signature': signStripePayload(body, SECRET, t),
+      },
+      payload: body,
+    });
+    expect(signed.statusCode).toBe(200);
+  });
+
+  it('keeps the dev fake-webhook route off unless the dev flag is set', async () => {
+    server = await createServer({ config: billingOn, logger: quietLogger, rescueClient });
+    const res = await server.inject({
+      method: 'POST',
+      url: '/api/v1/dev/billing/fake-webhook',
+      payload: {},
+    });
+    expect(res.statusCode).toBe(404);
   });
 });
 
