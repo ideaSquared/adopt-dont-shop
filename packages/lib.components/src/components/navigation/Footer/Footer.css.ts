@@ -1,6 +1,10 @@
 import { style } from '@vanilla-extract/css';
 
+import { media } from '../../../styles/breakpoints';
 import { darkThemeClass, vars } from '../../../styles/theme.css';
+
+// Phone-width screens with a finger, not a mouse: only there do the links grow to a 44px target.
+const PHONE_TOUCH = `${media.down('md')} and (pointer: coarse)`;
 
 export const footer = style({
   background: vars.background.surface,
@@ -36,6 +40,10 @@ export const footerLinks = style({
   columnGap: vars.spacing['4'],
   rowGap: vars.spacing['2'],
   marginBottom: vars.spacing['3'],
+  '@media': {
+    // The links are 44px tall here, so they already keep each other apart.
+    [PHONE_TOUCH]: { rowGap: 0 },
+  },
 });
 
 export const footerLink = style({
@@ -49,6 +57,15 @@ export const footerLink = style({
     '&:focus-visible': {
       outline: `2px solid ${vars.border.color.focus}`,
       outlineOffset: '2px',
+    },
+  },
+  '@media': {
+    [PHONE_TOUCH]: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: vars.size.touchTarget,
+      minWidth: vars.size.touchTarget,
     },
   },
 });
