@@ -77,6 +77,7 @@ export interface StaffMember {
   email: string;
   title?: string;
   isVerified: boolean;
+  isAdmin?: boolean;
   addedAt: string;
   addedBy?: string;
 }

@@ -8,6 +8,7 @@ vi.mock('@/services/rescueService', () => ({
     getInvitations: vi.fn(),
     inviteStaff: vi.fn(),
     removeStaff: vi.fn(),
+    setStaffAdmin: vi.fn(),
     cancelInvitation: vi.fn(),
   },
 }));
@@ -26,6 +27,7 @@ const buildStaffMember = (overrides = {}) => ({
   email: 'alice@example.com',
   title: 'Coordinator',
   isVerified: true,
+  isAdmin: false,
   addedAt: new Date().toISOString(),
   ...overrides,
 });
@@ -154,5 +156,65 @@ describe('StaffTab', () => {
     render(<StaffTab rescueId='rescue-1' />);
 
     expect(await screen.findByText('Staff unavailable')).toBeInTheDocument();
+  });
+  describe('rescue admin recovery', () => {
+    const mockSetStaffAdmin = vi.mocked(rescueService.setStaffAdmin);
+    const listOf = (...members: ReturnType<typeof buildStaffMember>[]) =>
+      mockGetStaff.mockResolvedValue({
+        data: members,
+        pagination: { page: 1, pages: 1, total: members.length },
+      });
+
+    it('marks the members who are rescue admins', async () => {
+      listOf(
+        buildStaffMember({ userId: 'u-admin', firstName: 'Ada', isAdmin: true }),
+        buildStaffMember({ userId: 'u-staff', staffMemberId: 'sm-2', firstName: 'Sam' })
+      );
+
+      render(<StaffTab rescueId='rescue-1' />);
+
+      expect(await screen.findByText('Rescue admin')).toBeInTheDocument();
+      expect(screen.getAllByText('Rescue admin')).toHaveLength(1);
+    });
+
+    it('makes a staff member a rescue admin', async () => {
+      mockSetStaffAdmin.mockResolvedValue(undefined);
+      listOf(buildStaffMember());
+
+      render(<StaffTab rescueId='rescue-1' />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Make rescue admin' }));
+
+      await waitFor(() =>
+        expect(mockSetStaffAdmin).toHaveBeenCalledWith('rescue-1', 'user-1', true)
+      );
+    });
+
+    it('removes the rescue admin role from an admin', async () => {
+      mockSetStaffAdmin.mockResolvedValue(undefined);
+      listOf(buildStaffMember({ isAdmin: true }));
+
+      render(<StaffTab rescueId='rescue-1' />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Remove rescue admin role' }));
+
+      await waitFor(() =>
+        expect(mockSetStaffAdmin).toHaveBeenCalledWith('rescue-1', 'user-1', false)
+      );
+    });
+
+    it('shows the server message when the last admin cannot be removed', async () => {
+      mockSetStaffAdmin.mockRejectedValue(
+        new Error('a rescue must keep at least one admin; make someone else an admin first')
+      );
+      listOf(buildStaffMember({ isAdmin: true }));
+
+      render(<StaffTab rescueId='rescue-1' />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Remove rescue admin role' }));
+
+      expect(
+        await screen.findByText(
+          'a rescue must keep at least one admin; make someone else an admin first'
+        )
+      ).toBeInTheDocument();
+    });
   });
 });

@@ -12,7 +12,7 @@ import {
   useConfirm,
   Skeleton,
 } from '@adopt-dont-shop/lib.components';
-import { Check, Clock, UserMinus, UserPlus, X } from 'lucide-react';
+import { Check, Clock, ShieldCheck, ShieldOff, UserMinus, UserPlus, X } from 'lucide-react';
 import type { InviteStaffPayload } from '@/types/rescue';
 import { rescueService } from '@/services/rescueService';
 
@@ -70,6 +70,13 @@ export const StaffTab: React.FC<StaffTabProps> = ({ rescueId }) => {
     onError: err => setActionError(errorMessage(err, 'Failed to remove staff member')),
   });
 
+  const adminMutation = useMutation({
+    mutationFn: ({ userId, isAdmin }: { userId: string; isAdmin: boolean }) =>
+      rescueService.setStaffAdmin(rescueId, userId, isAdmin),
+    onSuccess: refreshStaff,
+    onError: err => setActionError(errorMessage(err, 'Failed to update the rescue admin role')),
+  });
+
   const cancelMutation = useMutation({
     mutationFn: (invitationId: number) => rescueService.cancelInvitation(rescueId, invitationId),
     onSuccess: refreshStaff,
@@ -77,7 +84,11 @@ export const StaffTab: React.FC<StaffTabProps> = ({ rescueId }) => {
   });
 
   const loadingStaff =
-    loadingList || inviteMutation.isPending || removeMutation.isPending || cancelMutation.isPending;
+    loadingList ||
+    inviteMutation.isPending ||
+    removeMutation.isPending ||
+    cancelMutation.isPending ||
+    adminMutation.isPending;
   const staffError =
     actionError ?? (loadError ? errorMessage(loadError, 'Failed to load staff') : null);
 
@@ -109,6 +120,11 @@ export const StaffTab: React.FC<StaffTabProps> = ({ rescueId }) => {
 
     setActionError(null);
     removeMutation.mutate(userId);
+  };
+
+  const handleSetAdmin = (userId: string, isAdmin: boolean) => {
+    setActionError(null);
+    adminMutation.mutate({ userId, isAdmin });
   };
 
   const handleCancelInvitation = (invitationId: number) => {
@@ -212,6 +228,7 @@ export const StaffTab: React.FC<StaffTabProps> = ({ rescueId }) => {
                   <div className={styles.staffName}>
                     {member.firstName} {member.lastName}
                     {member.isVerified && <Check className={styles.acceptedBadge} size={16} />}
+                    {member.isAdmin && <Badge variant='info'>Rescue admin</Badge>}
                   </div>
                   <div className={styles.staffEmail}>{member.email}</div>
                   <div className={styles.staffMeta}>
@@ -220,6 +237,16 @@ export const StaffTab: React.FC<StaffTabProps> = ({ rescueId }) => {
                   </div>
                 </div>
                 <div className={styles.staffActions}>
+                  <Button
+                    variant='ghost'
+                    size='sm'
+                    title={member.isAdmin ? 'Remove rescue admin role' : 'Make rescue admin'}
+                    aria-label={member.isAdmin ? 'Remove rescue admin role' : 'Make rescue admin'}
+                    onClick={() => handleSetAdmin(member.userId, !member.isAdmin)}
+                    disabled={loadingStaff}
+                  >
+                    {member.isAdmin ? <ShieldOff size='1em' /> : <ShieldCheck size='1em' />}
+                  </Button>
                   <Button
                     variant='ghost'
                     size='sm'
