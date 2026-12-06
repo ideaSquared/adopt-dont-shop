@@ -106,6 +106,8 @@ email template when their preferences allow; it is skipped when service.auth rep
 account erased or not active. `applications.checkInStruggling` becomes a high-priority
 `reminder` for every staff member of the adopter's rescue (no note on it).
 
+**Staging demo purge** — consumes `auth.demoUsersPurged` (durable `notifications-auth-demoUsersPurged`) and hard-deletes a purged user's notifications, device tokens, preferences and queued emails (`src/gdpr/demo-purge.ts`).
+
 ## Environment variables consumed
 
 `DATABASE_URL` is **required** (boot fails fast without it). `NOTIFICATIONS_PORT`

@@ -92,6 +92,8 @@ transactional publish-after-commit outbox — see
 `gdpr.erasureCompleted` saga. Consumes `gdpr.erasureRequested` (durable
 `gdpr-pets`; erases the user's favourites/ratings in a transaction).
 
+**Staging demo purge** — consumes `auth.demoUsersPurged` and `rescue.demoRescuesPurged` (durables `pets-auth-demoUsersPurged` and `pets-rescue-demoRescuesPurged`) and hard-deletes a purged rescue's pets and a purged user's favourites, ratings and views (`src/gdpr/demo-purge.ts`).
+
 ## Environment variables consumed
 
 `DATABASE_URL` is **required** (boot fails fast without it). `PETS_PORT`
