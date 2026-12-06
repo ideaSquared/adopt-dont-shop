@@ -230,6 +230,8 @@ const UNPARKED: Record<'client' | 'rescue' | 'admin', string[]> = {
     '**/foster-coordination.spec.ts',
     '**/add-pet-validation.spec.ts',
     '**/cross-tenant-and-role-isolation.spec.ts',
+    // #2451: only a rescue admin manages staff and changes the rescue's settings.
+    '**/rescue-admin-role.spec.ts',
     '**/gap-*.spec.ts',
     // Shared account settings (lib.account): notification preferences
     // round-trip, change password / email / delete on throwaway accounts, the
