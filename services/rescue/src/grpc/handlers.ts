@@ -516,9 +516,9 @@ async function insertPendingRescue(
         INSERT INTO rescue.staff_members (
           staff_member_id, rescue_id, user_id, title,
           is_verified, verified_by, verified_at,
-          added_by, added_at, created_by, version, created_at, updated_at
+          added_by, added_at, created_by, version, created_at, updated_at, is_admin
         )
-        VALUES ($1, $2, $3, 'Owner', true, $3, now(), $3, now(), $3, 0, now(), now())
+        VALUES ($1, $2, $3, 'Owner', true, $3, now(), $3, now(), $3, 0, now(), now(), true)
         `,
         [randomUUID(), rescueId, ownerUserId]
       );

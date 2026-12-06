@@ -56,6 +56,7 @@ describe('rescue migrations', () => {
     '020_create_recruitment_applications.ts',
     '021_add_invitation_role.ts',
     '022_create_billing.ts',
+    '023_add_staff_admin_flag.ts',
   ])('%s exports `up` and `down` functions', async filename => {
     const mod = (await import(`./${filename}`)) as {
       up: unknown;

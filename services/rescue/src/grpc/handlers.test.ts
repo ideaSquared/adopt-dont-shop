@@ -303,6 +303,21 @@ describe('registerRescue', () => {
     expect(staffParams).toContain('owner-1');
   });
 
+  it('makes the registering owner a rescue admin', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [] });
+    mocks.clientMock.query.mockResolvedValue({ rows: [rescueRow()] });
+
+    await registerRescue(mocks.deps, null, REGISTER);
+
+    const staffInsert = String(
+      mocks.clientMock.query.mock.calls.find(([sql]) =>
+        String(sql).includes('INSERT INTO rescue.staff_members')
+      )?.[0]
+    );
+    expect(staffInsert).toMatch(/is_admin/);
+    expect(staffInsert.replace(/\s+/g, ' ')).toMatch(/now\(\), now\(\), true\)/);
+  });
+
   it('takes the per-user staff lock before inserting the rescue and its owner', async () => {
     mocks.poolMock.query.mockResolvedValueOnce({ rows: [] });
     mocks.clientMock.query.mockResolvedValue({ rows: [rescueRow()] });

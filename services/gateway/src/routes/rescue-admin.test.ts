@@ -575,6 +575,7 @@ const staffMember = (overrides: Partial<RescueV1.StaffMember> = {}): RescueV1.St
   addedAt: '2026-06-01T00:00:00.000Z',
   createdAt: '2026-06-01T00:00:00.000Z',
   updatedAt: '2026-06-01T00:00:00.000Z',
+  isAdmin: false,
   ...overrides,
 });
 

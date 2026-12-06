@@ -24797,6 +24797,16 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: false,
           sensitivity: 'INTERNAL',
         },
+        {
+          name: 'is_admin',
+          jsonName: 'isAdmin',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment: 'Rescue admin (#2451). Several per rescue; never a volunteer.',
+        },
       ],
     },
     'adopt_dont_shop.rescue.v1.SubmitRecruitmentApplicationRequest': {

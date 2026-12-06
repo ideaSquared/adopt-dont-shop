@@ -128,6 +128,7 @@ const staffRow = (overrides: Record<string, unknown> = {}) => ({
   added_at: new Date('2026-06-01T00:00:00Z'),
   created_at: new Date('2026-06-01T00:00:00Z'),
   updated_at: new Date('2026-06-01T00:00:00Z'),
+  is_admin: false,
   ...overrides,
 });
 
@@ -160,6 +161,22 @@ const fosterRow = (overrides: Record<string, unknown> = {}) => ({
 });
 
 // --- GetMyStaffMembership -------------------------------------------
+
+describe('getMyStaffMembership (admin flag)', () => {
+  it('reports whether the member is a rescue admin', async () => {
+    const mocks = makeMocks();
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [staffRow({ is_admin: true })] });
+    const res = await getMyStaffMembership(mocks.deps, STAFF, {});
+    expect(res.staffMember?.isAdmin).toBe(true);
+  });
+
+  it('reports a non-admin member as not admin', async () => {
+    const mocks = makeMocks();
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [staffRow()] });
+    const res = await getMyStaffMembership(mocks.deps, STAFF, {});
+    expect(res.staffMember?.isAdmin).toBe(false);
+  });
+});
 
 describe('getMyStaffMembership', () => {
   let mocks: ReturnType<typeof makeMocks>;
@@ -1091,6 +1108,37 @@ describe('acceptInvitation', () => {
     expect(sqls).toContain('INSERT');
     expect(sqls).toContain('UPDATE');
     expect(mocks.natsMock.publish).toHaveBeenCalled();
+  });
+
+  const scriptAccept = (role: string) => {
+    mocks.clientScript([invRow({ role })]);
+    mocks.clientScript([]);
+    mocks.clientScript([{ plan: 'free', plan_expires_at: null }]);
+    mocks.clientScript([{ staff_count: 1 }]);
+    mocks.clientScript([staffRow({ user_id: 'usr-new', is_admin: true })]);
+    mocks.clientScript([]);
+  };
+  const insertCall = () =>
+    mocks.clientMock.query.mock.calls
+      .map(([sql, params]) => ({ sql: String(sql), params: params as unknown[] }))
+      .find(({ sql }) => sql.includes('INSERT INTO rescue.staff_members'));
+
+  it('makes a full-staff invitee the admin only when the rescue has no live admin', async () => {
+    scriptAccept('rescue_staff');
+    await acceptInvitation(mocks.deps, null, { token: 'tok-abc', userId: 'usr-new' });
+    const call = insertCall();
+    expect(call?.sql).toMatch(/is_admin/);
+    expect(call?.sql).toMatch(
+      /NOT EXISTS \(\s*SELECT 1 FROM rescue\.staff_members[\s\S]*is_admin[\s\S]*deleted_at IS NULL/
+    );
+    expect(call?.params).toContain('rescue_staff');
+  });
+
+  it('passes the volunteer role through so a volunteer is never made admin', async () => {
+    scriptAccept('rescue_volunteer');
+    await acceptInvitation(mocks.deps, null, { token: 'tok-abc', userId: 'usr-new' });
+    expect(insertCall()?.params).toContain('rescue_volunteer');
+    expect(insertCall()?.sql).toMatch(/\$\d+\s*=\s*'rescue_staff'/);
   });
 
   it('takes the per-user staff lock before checking or inserting the membership', async () => {

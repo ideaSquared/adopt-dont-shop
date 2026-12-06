@@ -73,6 +73,7 @@ describe('createRescueClient — staff + rescue lookups', () => {
               addedAt: '2026-01-01T00:00:00Z',
               createdAt: '2026-01-01T00:00:00Z',
               updatedAt: '2026-01-01T00:00:00Z',
+              isAdmin: false,
             },
             {
               staffMemberId: 'sm-2',
@@ -83,6 +84,7 @@ describe('createRescueClient — staff + rescue lookups', () => {
               addedAt: '2026-01-02T00:00:00Z',
               createdAt: '2026-01-02T00:00:00Z',
               updatedAt: '2026-01-02T00:00:00Z',
+              isAdmin: false,
             },
           ],
         });

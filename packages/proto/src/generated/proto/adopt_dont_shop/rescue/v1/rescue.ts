@@ -763,6 +763,8 @@ export interface StaffMember {
   addedAt: string;
   createdAt: string;
   updatedAt: string;
+  /** Rescue admin (#2451). Several per rescue; never a volunteer. */
+  isAdmin: boolean;
 }
 
 export interface GetMyStaffMembershipRequest {
@@ -4529,6 +4531,7 @@ function createBaseStaffMember(): StaffMember {
     addedAt: "",
     createdAt: "",
     updatedAt: "",
+    isAdmin: false,
   };
 }
 
@@ -4566,6 +4569,9 @@ export const StaffMember: MessageFns<StaffMember> = {
     }
     if (message.updatedAt !== "") {
       writer.uint32(90).string(message.updatedAt);
+    }
+    if (message.isAdmin !== false) {
+      writer.uint32(96).bool(message.isAdmin);
     }
     return writer;
   },
@@ -4671,6 +4677,14 @@ export const StaffMember: MessageFns<StaffMember> = {
             message.updatedAt = reader.string();
             continue;
           }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.isAdmin = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4736,6 +4750,11 @@ export const StaffMember: MessageFns<StaffMember> = {
         : isSet(object.updated_at)
         ? globalThis.String(object.updated_at)
         : "",
+      isAdmin: isSet(object.isAdmin)
+        ? globalThis.Boolean(object.isAdmin)
+        : isSet(object.is_admin)
+        ? globalThis.Boolean(object.is_admin)
+        : false,
     };
   },
 
@@ -4774,6 +4793,9 @@ export const StaffMember: MessageFns<StaffMember> = {
     if (message.updatedAt !== "") {
       obj.updatedAt = message.updatedAt;
     }
+    if (message.isAdmin !== false) {
+      obj.isAdmin = message.isAdmin;
+    }
     return obj;
   },
 
@@ -4793,6 +4815,7 @@ export const StaffMember: MessageFns<StaffMember> = {
     message.addedAt = object.addedAt ?? "";
     message.createdAt = object.createdAt ?? "";
     message.updatedAt = object.updatedAt ?? "";
+    message.isAdmin = object.isAdmin ?? false;
     return message;
   },
 };

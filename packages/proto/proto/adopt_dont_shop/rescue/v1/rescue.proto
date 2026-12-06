@@ -602,6 +602,8 @@ message StaffMember {
   string added_at = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string created_at = 10 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string updated_at = 11 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Rescue admin (#2451). Several per rescue; never a volunteer.
+  bool is_admin = 12;
 }
 
 message GetMyStaffMembershipRequest {}
