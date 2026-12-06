@@ -41,11 +41,6 @@ export const emptyStateCsvHint = style({
   color: vars.text.secondary,
 });
 
-export const emptyStateCsvLink = style({
-  color: vars.text.link,
-  textDecoration: 'underline',
-});
-
 globalStyle(`${emptyState} .empty-icon`, {
   fontSize: vars.typography.size['5xl'],
   marginBottom: vars.spacing['3'],
