@@ -1,5 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import {
+  ApiError,
+  AuthenticationError,
+  AuthorizationError,
+  NetworkError,
+} from '@adopt-dont-shop/lib.api';
 import { describe, expect, it, vi } from 'vitest';
 
 import { AuthContext, type AuthContextType } from '../contexts/AuthContext';
@@ -125,7 +131,7 @@ describe('LoginForm email-verification prompt [ADS-871]', () => {
 describe('LoginForm async error announcement [C2-7]', () => {
   it('exposes the form-level error in a role="alert" live region', async () => {
     const user = userEvent.setup();
-    const login = vi.fn().mockRejectedValue(new Error('Invalid email or password.'));
+    const login = vi.fn().mockRejectedValue(new AuthenticationError('unauthenticated'));
 
     renderLoginForm(buildAuthValue({ login }));
 
@@ -134,8 +140,63 @@ describe('LoginForm async error announcement [C2-7]', () => {
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     const alert = await waitFor(() => screen.getByRole('alert'));
-    expect(alert).toHaveTextContent(/invalid email or password/i);
+    expect(alert).toHaveTextContent(/email or password is incorrect/i);
     expect(alert).toHaveAttribute('aria-live', 'assertive');
+  });
+});
+
+describe('LoginForm failed sign-in messages', () => {
+  const failSignInWith = async (failure: Error) => {
+    const user = userEvent.setup();
+    const login = vi.fn().mockRejectedValue(failure);
+
+    renderLoginForm(buildAuthValue({ login }));
+
+    await user.type(screen.getByPlaceholderText(/enter your email/i), 'a@b.com');
+    await user.type(screen.getByPlaceholderText(/enter your password/i), 'wrong');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    return waitFor(() => screen.getByRole('alert'));
+  };
+
+  const RAW_GATEWAY_CODES = [
+    'unauthenticated',
+    'forbidden',
+    'rate_limited',
+    'internal_error',
+    'request_failed',
+  ];
+
+  it.each([
+    [
+      'wrong credentials (401)',
+      new AuthenticationError('unauthenticated'),
+      "Email or password is incorrect. If you've just signed up, check your inbox for the verification link.",
+    ],
+    [
+      'too many attempts (429)',
+      new ApiError('rate_limited', 429),
+      'Too many sign-in attempts. Wait a few minutes and try again.',
+    ],
+    [
+      'a blocked account (403)',
+      new AuthorizationError('forbidden'),
+      "This account can't sign in right now. Contact support if you think this is wrong.",
+    ],
+    [
+      'a server error (500)',
+      new ApiError('internal_error', 500),
+      'Sign-in failed. Please try again.',
+    ],
+    ['a network failure', new NetworkError('Failed to fetch'), 'Sign-in failed. Please try again.'],
+    ['an unrecognised failure', new Error('boom'), 'Sign-in failed. Please try again.'],
+  ])('shows a plain-English message for %s', async (_case, failure, expected) => {
+    const alert = await failSignInWith(failure);
+
+    expect(alert).toHaveTextContent(expected);
+    RAW_GATEWAY_CODES.forEach((code) => {
+      expect(alert).not.toHaveTextContent(code);
+    });
   });
 });
 
