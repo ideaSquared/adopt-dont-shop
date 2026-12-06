@@ -24,7 +24,7 @@ export const lightboxOverlay = style({
 export const lightboxContainer = style({
   position: 'relative',
   maxWidth: '90vw',
-  maxHeight: '90vh',
+  maxHeight: ['90vh', '90dvh'],
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
@@ -32,7 +32,7 @@ export const lightboxContainer = style({
 
 export const lightboxImage = style({
   maxWidth: '100%',
-  maxHeight: '85vh',
+  maxHeight: ['85vh', '85dvh'],
   objectFit: 'contain',
   borderRadius: '8px',
   transition: 'transform 0.2s ease',

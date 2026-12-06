@@ -31,7 +31,7 @@ export const container = style({
   flexDirection: 'column',
   alignItems: 'center',
   justifyContent: 'center',
-  minHeight: '70vh',
+  minHeight: ['70vh', '70dvh'],
   padding: vars.spacing['6'],
   textAlign: 'center',
   overflow: 'hidden',
