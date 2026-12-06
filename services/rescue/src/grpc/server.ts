@@ -33,6 +33,7 @@ import {
   sendRescueEmail,
   updateRescue,
   updateRescuePlan,
+  clearRescuePlanOverride,
   verifyRescue,
 } from './handlers.js';
 import {
@@ -124,6 +125,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     deleteApplicationQuestion: adapt(deleteApplicationQuestion, { deps, logger }),
     reorderApplicationQuestions: adapt(reorderApplicationQuestions, { deps, logger }),
     updateRescuePlan: adapt(updateRescuePlan, { deps, logger }),
+    clearRescuePlanOverride: adapt(clearRescuePlanOverride, { deps, logger }),
     applyBillingEvent: adapt(applyBillingEvent, { deps, logger }),
     getRescueStatistics: adapt(getRescueStatistics, { deps, logger }),
     countRescues: adapt(countRescues, { deps, logger }),

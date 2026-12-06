@@ -61,6 +61,7 @@ const RESCUE_VIEW_SCHEMA = {
     // them the serializer drops both and every rescue reads as free.
     plan: { type: 'string' },
     plan_expires_at: { type: 'string', nullable: true },
+    plan_override: { type: 'boolean' },
     created_at: { type: 'string' },
     updated_at: { type: 'string' },
   },

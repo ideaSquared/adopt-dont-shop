@@ -7777,6 +7777,7 @@ export interface paths {
                                 settings?: Record<string, never>;
                                 plan?: string;
                                 plan_expires_at?: string | null;
+                                plan_override?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             }[];
@@ -7862,6 +7863,7 @@ export interface paths {
                                 settings?: Record<string, never>;
                                 plan?: string;
                                 plan_expires_at?: string | null;
+                                plan_override?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             };
@@ -7937,6 +7939,7 @@ export interface paths {
                                 settings?: Record<string, never>;
                                 plan?: string;
                                 plan_expires_at?: string | null;
+                                plan_override?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             }[];
@@ -8022,6 +8025,7 @@ export interface paths {
                                 settings?: Record<string, never>;
                                 plan?: string;
                                 plan_expires_at?: string | null;
+                                plan_override?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             }[];
@@ -8106,6 +8110,7 @@ export interface paths {
                                 settings?: Record<string, never>;
                                 plan?: string;
                                 plan_expires_at?: string | null;
+                                plan_override?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             }[];
@@ -8185,6 +8190,7 @@ export interface paths {
                                 settings?: Record<string, never>;
                                 plan?: string;
                                 plan_expires_at?: string | null;
+                                plan_override?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             }[];
@@ -8266,6 +8272,7 @@ export interface paths {
                                 settings?: Record<string, never>;
                                 plan?: string;
                                 plan_expires_at?: string | null;
+                                plan_override?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             };
@@ -8354,6 +8361,7 @@ export interface paths {
                                 settings?: Record<string, never>;
                                 plan?: string;
                                 plan_expires_at?: string | null;
+                                plan_override?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             };
@@ -9181,6 +9189,62 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/v1/admin/rescues/{rescueId}/plan-override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a rescue's plan override so billing drives the plan again */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    rescueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success?: boolean;
+                            message?: string;
+                            data?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success?: boolean;
+                            error?: string;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/rescues/{rescueId}/analytics": {
