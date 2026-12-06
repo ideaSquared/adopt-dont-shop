@@ -21,7 +21,11 @@ globalStyle(`${loginPrompt} a`, {
 });
 
 globalStyle(`${loginPrompt} a:hover`, {
-  textDecoration: 'underline',
+  '@media': {
+    '(hover: hover)': {
+      textDecoration: 'underline',
+    },
+  },
 });
 
 export const helperText = style({
