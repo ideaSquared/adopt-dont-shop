@@ -4,11 +4,13 @@ import * as styles from '../RescueDetailModal.css';
 import {
   Alert,
   Button,
+  ConfirmDialog,
   FormField,
   Input,
   SelectInput,
   StatusBadge,
   toast,
+  useConfirm,
 } from '@adopt-dont-shop/lib.components';
 import type { AdminRescue, RescuePlan } from '@/types/rescue';
 import { rescueService } from '@/services/rescueService';
@@ -18,6 +20,14 @@ const PLAN_OPTIONS: ReadonlyArray<{ value: RescuePlan; label: string }> = [
   { value: 'growth', label: 'Growth' },
   { value: 'professional', label: 'Professional' },
 ];
+
+// Where the plan comes from: set by hand (billing events leave it alone), or billing.
+const planSource = (rescue: AdminRescue): string => {
+  if (rescue.planOverride) {
+    return 'Set by an admin';
+  }
+  return (rescue.plan ?? 'free') === 'free' ? 'Default (free)' : 'Billing';
+};
 
 const toRescuePlan = (value: string | string[], fallback: RescuePlan): RescuePlan =>
   PLAN_OPTIONS.find(option => option.value === value)?.value ?? fallback;
@@ -51,12 +61,38 @@ export const PlanTab: React.FC<PlanTabProps> = ({
     },
   });
 
+  const { confirm, confirmProps } = useConfirm();
+  const clearOverride = useMutation({
+    mutationFn: () => rescueService.clearPlanOverride(rescueId),
+    onSuccess: updated => {
+      onRescueUpdated(updated);
+      toast.success('Override removed. Billing now drives this plan.');
+      onUpdate?.();
+    },
+  });
+
   const savingPlan = updatePlan.isPending;
-  const planError = updatePlan.error
-    ? updatePlan.error instanceof Error
-      ? updatePlan.error.message
+  const removingOverride = clearOverride.isPending;
+  const failure = updatePlan.error ?? clearOverride.error;
+  const planError = failure
+    ? failure instanceof Error
+      ? failure.message
       : 'Failed to update plan'
     : null;
+
+  const handleRemoveOverride = async () => {
+    const confirmed = await confirm({
+      title: 'Remove the plan override?',
+      message:
+        'Billing events will drive this rescue’s plan again. If a subscription is on record, the plan changes to match it straight away.',
+      confirmText: 'Remove override',
+      cancelText: 'Keep override',
+    });
+    if (confirmed) {
+      updatePlan.reset();
+      clearOverride.mutate();
+    }
+  };
 
   const handleUpdatePlan = () => updatePlan.mutate();
 
@@ -79,6 +115,27 @@ export const PlanTab: React.FC<PlanTabProps> = ({
               label={rescue.plan ?? 'free'}
             />
           </div>
+        </div>
+        <div className={styles.infoItem}>
+          <div className={styles.infoLabel}>Plan source</div>
+          <div className={styles.infoValue}>{planSource(rescue)}</div>
+          {rescue.planOverride && (
+            <>
+              <p className={styles.planHint}>
+                Billing does not change it until the override is removed.
+              </p>
+              <div>
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={handleRemoveOverride}
+                  disabled={removingOverride || savingPlan}
+                >
+                  {removingOverride ? 'Removing...' : 'Remove override'}
+                </Button>
+              </div>
+            </>
+          )}
         </div>
         {rescue.planLimits && (
           <>
@@ -110,6 +167,10 @@ export const PlanTab: React.FC<PlanTabProps> = ({
 
       <div className={`${styles.inviteForm} ${styles.inviteFormSpacing}`}>
         <h4 className={styles.planSectionTitle}>Change Plan</h4>
+        <p className={styles.planHint}>
+          Saving a plan sets it by hand and billing will not change it until you remove the
+          override.
+        </p>
 
         {planError && <Alert variant='error'>{planError}</Alert>}
 
@@ -151,6 +212,7 @@ export const PlanTab: React.FC<PlanTabProps> = ({
           </Button>
         </div>
       </div>
+      <ConfirmDialog {...confirmProps} />
     </div>
   );
 };

@@ -18,6 +18,8 @@ export interface AdminRescue extends Rescue {
   statistics?: RescueStatistics;
   plan?: RescuePlan;
   planExpiresAt?: string | null;
+  // True when an admin set the plan by hand: billing events leave it alone until it is removed.
+  planOverride?: boolean;
   planLimits?: PlanLimits;
 }
 

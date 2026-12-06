@@ -45,6 +45,8 @@ type RescueApiView = RescueAPIResponse & {
   plan?: RescuePlan;
   plan_expires_at?: string | null;
   planExpiresAt?: string | null;
+  plan_override?: boolean;
+  planOverride?: boolean;
   active_listings?: number;
   activeListings?: number;
   staff_count?: number;
@@ -121,6 +123,7 @@ const transformRescueFromAPI = (rescue: RescueApiView): AdminRescue => {
     staffCount: rescue.staff_count ?? rescue.staffCount ?? 0,
     plan: rescue.plan,
     planExpiresAt: rescue.plan_expires_at ?? rescue.planExpiresAt ?? null,
+    planOverride: rescue.plan_override ?? rescue.planOverride ?? false,
     statistics: rescue.statistics,
   };
 };
@@ -438,14 +441,32 @@ class AdminRescueService {
     const response = await apiService.patch<{
       success: boolean;
       message: string;
-      data: AdminRescue;
+      data: RescueApiView;
     }>(`/api/v1/admin/rescues/${rescueId}/plan`, payload);
 
     if (!response.success) {
       throw new Error(response.message || 'Failed to update rescue plan');
     }
 
-    return response.data;
+    return transformRescueFromAPI(response.data);
+  }
+
+  /**
+   * Take the admin override off a rescue's plan so billing events drive it again. The plan
+   * is put back in line with the stored subscription, if there is one.
+   */
+  async clearPlanOverride(rescueId: string): Promise<AdminRescue> {
+    const response = await apiService.delete<{
+      success: boolean;
+      message: string;
+      data: RescueApiView;
+    }>(`/api/v1/admin/rescues/${rescueId}/plan-override`);
+
+    if (!response.success) {
+      throw new Error(response.message || 'Failed to remove the plan override');
+    }
+
+    return transformRescueFromAPI(response.data);
   }
 
   async bulkUpdate(
