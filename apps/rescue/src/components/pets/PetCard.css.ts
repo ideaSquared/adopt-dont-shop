@@ -1,4 +1,4 @@
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 import { globalStyle, style } from '@vanilla-extract/css';
 
 export const styledCard = style({
@@ -57,6 +57,35 @@ export const selectCheckboxLabel = style({
   borderRadius: vars.border.radius.sm,
   border: `${vars.border.width.thin} solid ${vars.border.color.strong}`,
   cursor: 'pointer',
+  '@media': {
+    // A thumb needs a full 44px target, not the 28px box. content-box so the border does not
+    // eat into it.
+    [media.down('md')]: {
+      boxSizing: 'content-box',
+      width: vars.size.touchTarget,
+      height: vars.size.touchTarget,
+    },
+  },
+});
+
+// On phones the shared checkbox is only as wide as its tick; stretch its rows to the full 44px box
+// so a tap anywhere in the box toggles the pet.
+globalStyle(`${selectCheckboxLabel} > div`, {
+  '@media': {
+    [media.down('md')]: {
+      width: '100%',
+      height: '100%',
+    },
+  },
+});
+
+globalStyle(`${selectCheckboxLabel} > div > div`, {
+  '@media': {
+    [media.down('md')]: {
+      flex: 1,
+      justifyContent: 'center',
+    },
+  },
 });
 
 // ADS-646: inline status dropdown styled to match the outline-sm buttons it
