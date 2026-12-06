@@ -29,6 +29,7 @@ export const navContent = style({
 export const logo = style({
   display: 'inline-flex',
   alignItems: 'center',
+  minHeight: vars.size.touchTarget,
   gap: vars.spacing['2'],
   fontSize: vars.typography.size.lg,
   fontWeight: vars.typography.weight.bold,

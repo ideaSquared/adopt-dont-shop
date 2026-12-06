@@ -27,13 +27,15 @@ export const header = style({
 // meter is a single line and Discover's swipe actions stay on the first screen.
 export const compactLink = style({
   display: 'none',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
   marginLeft: 'auto',
   marginRight: vars.spacing['2'],
   color: vars.colors.primaryTextEmphasis,
   fontWeight: vars.typography.weight.medium,
   textDecoration: 'underline',
   '@media': {
-    [media.down('md')]: { display: 'inline' },
+    [media.down('md')]: { display: 'inline-flex' },
   },
 });
 
@@ -50,6 +52,8 @@ export const dismissButton = style({
   color: vars.text.secondary,
   cursor: 'pointer',
   padding: `0 ${vars.spacing['1']}`,
+  minWidth: vars.size.touchTarget,
+  minHeight: vars.size.touchTarget,
   lineHeight: vars.typography.lineHeight.none,
 });
 

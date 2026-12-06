@@ -54,6 +54,7 @@ export const headerActions = style({
 
 export const filterButton = recipe({
   base: {
+    minHeight: vars.size.touchTarget,
     padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
     borderRadius: vars.border.radius.base,
     border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
@@ -85,6 +86,9 @@ export const filterButton = recipe({
 });
 
 export const actionLinkPrimary = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
   padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   borderRadius: vars.border.radius.base,
   textDecoration: 'none',
