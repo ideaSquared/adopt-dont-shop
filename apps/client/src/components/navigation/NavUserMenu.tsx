@@ -1,9 +1,8 @@
 import React from 'react';
 import { BookOpen, CircleHelp, FileText, Info, LogOut, Mail, Settings, User } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import { Avatar, DropdownMenu, toast } from '@adopt-dont-shop/lib.components';
+import { Avatar, DropdownMenu, toast, useIsPhone } from '@adopt-dont-shop/lib.components';
 import { useAuth } from '@adopt-dont-shop/lib.auth';
-import { useIsPhone } from '@/hooks/useIsPhone';
 import * as styles from './NavUserMenu.css';
 
 export type NavUserMenuProps = {
