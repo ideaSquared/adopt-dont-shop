@@ -984,7 +984,7 @@ jobs:
         run: |
           docker run --rm --entrypoint sh \
             -v "$PWD/infra/prometheus/rules:/rules:ro" \
-            prom/prometheus:v3.1.0@sha256:6559acbd5d770b15bb3c954629ce190ac3cbbdb2b7f1c30f0385c4e05104e218 \
+            prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 \
             -c 'promtool check rules /rules/*.yml'
 
       # Unit tests for alert behaviour (e.g. client gRPC codes must not fire
@@ -994,7 +994,7 @@ jobs:
         run: |
           docker run --rm --entrypoint sh \
             -v "$PWD/infra/prometheus:/prom:ro" \
-            prom/prometheus:v3.1.0@sha256:6559acbd5d770b15bb3c954629ce190ac3cbbdb2b7f1c30f0385c4e05104e218 \
+            prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 \
             -c 'promtool test rules /prom/tests/*.test.yml'
 
       # Once per environment's probe target file (observability/prometheus/
@@ -1009,7 +1009,7 @@ jobs:
               -v "$PWD/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
               -v "$PWD/infra/prometheus/rules:/etc/prometheus/rules:ro" \
               -v "$PWD/$targets:/etc/prometheus/targets/public-endpoints.yml:ro" \
-              prom/prometheus:v3.1.0@sha256:6559acbd5d770b15bb3c954629ce190ac3cbbdb2b7f1c30f0385c4e05104e218 \
+              prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 \
               check config /etc/prometheus/prometheus.yml
           done
 
@@ -1018,7 +1018,7 @@ jobs:
         run: |
           docker run --rm --entrypoint amtool \
             -v "$PWD/observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro" \
-            prom/alertmanager:v0.28.0@sha256:d5155cfac40a6d9250ffc97c19db2c5e190c7bc57c6b67125c94903358f8c7d8 \
+            prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36 \
             check-config /etc/alertmanager/alertmanager.yml
 
   # ============================================================================
