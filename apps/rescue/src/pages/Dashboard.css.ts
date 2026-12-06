@@ -36,6 +36,9 @@ export const onboardingActions = style({
 });
 
 export const onboardingLink = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
   padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
   background: vars.colors.info,
   color: vars.text.inverse,
@@ -61,6 +64,8 @@ export const onboardingDismiss = style({
   color: vars.text.tertiary,
   cursor: 'pointer',
   padding: vars.spacing['1'],
+  minWidth: vars.size.touchTarget,
+  minHeight: vars.size.touchTarget,
   lineHeight: vars.typography.lineHeight.none,
   borderRadius: vars.border.radius.sm,
   transition: `color ${vars.transitions.fast}`,
