@@ -141,7 +141,7 @@ type StubDropdownMenuProps = {
   disabled?: boolean;
 };
 
-// Test double for the shared DropdownMenu / DropdownButton: a trigger button
+// Test double for the shared DropdownMenu: a trigger button
 // that toggles a role="menu" list of role="menuitem" entries, closing on select.
 const StubDropdownMenu = ({ triggerLabel, items, header, disabled }: StubDropdownMenuProps) => {
   const [open, setOpen] = React.useState(false);
@@ -229,8 +229,6 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     ),
   DropdownMenu: ({ triggerLabel, items, trigger, header, disabled }: StubDropdownMenuProps) =>
     React.createElement(StubDropdownMenu, { triggerLabel, items, trigger, header, disabled }),
-  DropdownButton: ({ triggerLabel, items, header, disabled }: StubDropdownMenuProps) =>
-    React.createElement(StubDropdownMenu, { triggerLabel, items, header, disabled }),
   Tooltip: ({ content, children }: { content: React.ReactNode; children: React.ReactElement }) =>
     React.createElement(
       React.Fragment,
@@ -418,8 +416,6 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     ),
   Badge: ({ children, ...props }: any) => React.createElement('span', props, children),
   Stack: ({ children, ...props }: any) => React.createElement('div', props, children),
-  TextInput: ({ children, ...props }: any) =>
-    React.createElement('input', { type: 'text', ...props }),
   // Bare input control (label/error come from the wrapping FormField). Strip the
   // presentational-only props so they don't land on the DOM node as attributes.
   Input: ({

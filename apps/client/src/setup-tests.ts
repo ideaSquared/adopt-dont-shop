@@ -79,7 +79,7 @@ type StubDropdownMenuProps = {
   disabled?: boolean;
 };
 
-// Test double for the shared DropdownMenu / DropdownButton: a trigger button
+// Test double for the shared DropdownMenu: a trigger button
 // that toggles a role="menu" list of role="menuitem" entries, closing on select.
 const StubDropdownMenu = ({
   triggerLabel,
@@ -271,8 +271,6 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     ),
   DropdownMenu: ({ triggerLabel, items, trigger, header, disabled }: StubDropdownMenuProps) =>
     React.createElement(StubDropdownMenu, { triggerLabel, items, trigger, header, disabled }),
-  DropdownButton: ({ triggerLabel, items, header, disabled }: StubDropdownMenuProps) =>
-    React.createElement(StubDropdownMenu, { triggerLabel, items, header, disabled }),
   Tooltip: ({ content, children }: { content: React.ReactNode; children: React.ReactElement }) =>
     React.createElement(
       React.Fragment,
@@ -643,19 +641,6 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
     href?: string;
     children?: React.ReactNode;
   }) => React.createElement('a', { href }, children),
-  TextInput: ({
-    label,
-    id,
-    ...props
-  }: React.ComponentPropsWithoutRef<'input'> & { label?: string }) => {
-    const inputId = id ?? (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
-    return React.createElement(
-      'div',
-      null,
-      label && React.createElement('label', { htmlFor: inputId }, label),
-      React.createElement('input', { id: inputId, type: 'text', ...props })
-    );
-  },
   SelectInput: ({
     label,
     id,

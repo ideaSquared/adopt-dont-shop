@@ -22,7 +22,7 @@ export default [
   },
   {
     // ADS-1075: prefer the shared FormField + Input/SelectInput/TextArea + Zod
-    // pattern over raw form elements and the deprecated TextInput. `warn`
+    // pattern over raw form elements. `warn`
     // (not `error`) since existing raw-input usage predates this rule and is
     // migrated incrementally by separate tickets — this only flags new debt.
     rules: {
@@ -44,19 +44,6 @@ export default [
               element: 'textarea',
               message:
                 'Use TextArea from @adopt-dont-shop/lib.components (via FormField) instead of a raw <textarea> — see ADS-1075.',
-            },
-          ],
-        },
-      ],
-      'no-restricted-imports': [
-        'warn',
-        {
-          paths: [
-            {
-              name: '@adopt-dont-shop/lib.components',
-              importNames: ['TextInput'],
-              message:
-                'TextInput is deprecated — use Input (via FormField) instead — see ADS-1075.',
             },
           ],
         },
