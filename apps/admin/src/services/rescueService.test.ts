@@ -378,7 +378,11 @@ describe('AdminRescueService', () => {
 
   describe('updatePlan', () => {
     it('patches the admin plan endpoint', async () => {
-      mockPatch.mockResolvedValueOnce({ success: true, message: '', data: { rescueId: 'r1' } });
+      mockPatch.mockResolvedValueOnce({
+        success: true,
+        message: '',
+        data: { rescue_id: 'r1', plan: 'professional', plan_override: true },
+      });
 
       const result = await rescueService.updatePlan('r1', {
         plan: 'professional',
@@ -389,7 +393,8 @@ describe('AdminRescueService', () => {
         plan: 'professional',
         planExpiresAt: '2025-01-01',
       });
-      expect(result).toEqual({ rescueId: 'r1' });
+      // The gateway's snake_case view is mapped, so the override flag survives the update.
+      expect(result).toMatchObject({ rescueId: 'r1', plan: 'professional', planOverride: true });
     });
 
     it('throws on failure', async () => {
@@ -398,6 +403,46 @@ describe('AdminRescueService', () => {
       await expect(rescueService.updatePlan('r1', { plan: 'professional' })).rejects.toThrow(
         'plan error'
       );
+    });
+  });
+
+  describe('clearPlanOverride', () => {
+    it('deletes the override and returns the rescue as the app reads it', async () => {
+      mockDelete.mockResolvedValueOnce({
+        success: true,
+        message: '',
+        data: { rescue_id: 'r1', plan: 'free', plan_override: false },
+      });
+
+      const result = await rescueService.clearPlanOverride('r1');
+
+      expect(mockDelete).toHaveBeenCalledWith('/api/v1/admin/rescues/r1/plan-override');
+      expect(result).toMatchObject({ rescueId: 'r1', plan: 'free', planOverride: false });
+    });
+
+    it('throws when the gateway refuses', async () => {
+      mockDelete.mockResolvedValueOnce({ success: false, message: 'no such rescue', data: null });
+
+      await expect(rescueService.clearPlanOverride('r1')).rejects.toThrow('no such rescue');
+    });
+  });
+
+  describe('plan override on a rescue', () => {
+    it('reads plan_override from the rescue view, defaulting to not overridden', async () => {
+      mockGet.mockResolvedValueOnce({
+        success: true,
+        data: { rescue_id: 'r1', name: 'A', plan: 'growth', plan_override: true },
+      });
+      mockGet.mockResolvedValueOnce({
+        success: true,
+        data: { rescue_id: 'r2', name: 'B', plan: 'free' },
+      });
+
+      const overridden = await rescueService.getById('r1');
+      const plain = await rescueService.getById('r2');
+
+      expect(overridden.planOverride).toBe(true);
+      expect(plain.planOverride).toBe(false);
     });
   });
 

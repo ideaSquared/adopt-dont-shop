@@ -230,6 +230,13 @@ export const staffSectionSubtitle = style({
   color: vars.text.primary,
 });
 
+// Small explanatory text under a value or a form.
+export const planHint = style({
+  margin: 0,
+  fontSize: vars.typography.size.sm,
+  color: vars.text.tertiary,
+});
+
 export const skeletonStaffList = style({
   display: 'flex',
   flexDirection: 'column',
