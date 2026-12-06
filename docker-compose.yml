@@ -495,6 +495,14 @@ services:
       # reads of the one-time reset/verify/invitation tokens.
       E2E_TOKEN_PEEK: ${E2E_TOKEN_PEEK:-}
       DATABASE_URL: postgresql://${POSTGRES_USER:-adopt_user}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB:-adopt_dont_shop_dev}
+      # Placeholder billing (#2354): off unless BILLING_ENABLED=true in .env.
+      # BILLING_DEV_WEBHOOK additionally mounts the dev-only fake-webhook route and
+      # only boots with NODE_ENV=development or test. The prod and staging compose
+      # files do not pass any of these, so billing stays off there.
+      BILLING_ENABLED: ${BILLING_ENABLED:-false}
+      BILLING_DEV_WEBHOOK: ${BILLING_DEV_WEBHOOK:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
     ports:
       - '127.0.0.1:4000:4000'
     depends_on:

@@ -131,6 +131,16 @@ describe('mapStripeEvent', () => {
       expect(result).toEqual({ kind: 'ignored' });
     });
 
+    it.each([['active'], ['canceled']])(
+      'ignores a %s subscription that carries no period end (nothing to apply, and a retry cannot fix it)',
+      status => {
+        const result = mapStripeEvent(
+          subscriptionEvent({ object: { status, current_period_end: undefined } })
+        );
+        expect(result).toEqual({ kind: 'ignored' });
+      }
+    );
+
     it('ignores a provider status with no meaning here (for example incomplete)', () => {
       expect(mapStripeEvent(subscriptionEvent({ object: { status: 'incomplete' } }))).toEqual({
         kind: 'ignored',

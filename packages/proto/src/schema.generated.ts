@@ -22365,7 +22365,7 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: false,
           sensitivity: null,
           comment:
-            "'applied' | 'duplicate' | 'stale' | 'override' (recorded, plan left to the admin).",
+            "'applied' | 'duplicate' | 'stale' | 'superseded' (the end of a replaced subscription) |\n'override' (recorded, plan left to the admin).",
         },
       ],
     },

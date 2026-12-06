@@ -25,6 +25,8 @@ const PERIOD_END = '2026-08-01T00:00:00.000Z';
 
 type RescueFixture = { plan: string; plan_expires_at: Date | null; plan_override: boolean };
 type SubFixture = {
+  provider_subscription_id: string;
+  status: string;
   past_due_since: Date | null;
   updated_at: Date;
   promotion_code: string | null;
@@ -251,6 +253,8 @@ describe('applyBillingEvent', () => {
 
   describe('late and out-of-order events', () => {
     const existing: SubFixture = {
+      provider_subscription_id: 'sub_1',
+      status: 'active',
       past_due_since: null,
       updated_at: new Date('2026-07-02T00:00:00.000Z'),
       promotion_code: null,
@@ -274,6 +278,68 @@ describe('applyBillingEvent', () => {
         event({ occurredAt: existing.updated_at.toISOString() })
       );
       expect(res.outcome).toBe('applied');
+    });
+  });
+
+  describe('a replaced subscription', () => {
+    const stored = (overrides: Partial<SubFixture> = {}): SubFixture => ({
+      provider_subscription_id: 'sub_B',
+      status: 'active',
+      past_due_since: null,
+      updated_at: new Date(T0),
+      promotion_code: null,
+      current_period_end: new Date(PERIOD_END),
+      ...overrides,
+    });
+    const LATER = '2026-07-20T00:00:00.000Z';
+
+    it('ignores the end of an old subscription once a newer one is stored', async () => {
+      w = makeWorld({
+        rescue: { plan: 'growth', plan_expires_at: new Date(PERIOD_END), plan_override: false },
+        sub: stored(),
+      });
+      const res = await applyBillingEvent(
+        w.deps,
+        BILLING_SYSTEM,
+        event({
+          eventId: 'evt_old_ends',
+          eventType: 'customer.subscription.deleted',
+          providerSubscriptionId: 'sub_A',
+          status: 'canceled',
+          occurredAt: LATER,
+        })
+      );
+      expect(res.outcome).toBe('superseded');
+      expect(w.sqlCalls(/UPDATE rescue\.rescues/)).toHaveLength(0);
+      expect(w.sqlCalls(/INSERT INTO rescue\.billing_subscriptions/)).toHaveLength(0);
+      expect(w.published).toHaveLength(0);
+    });
+
+    it('switches to a new subscription that starts while the old one is still stored', async () => {
+      w = makeWorld({ sub: stored({ provider_subscription_id: 'sub_A' }) });
+      const res = await applyBillingEvent(
+        w.deps,
+        BILLING_SYSTEM,
+        event({ eventId: 'evt_new_starts', providerSubscriptionId: 'sub_B', occurredAt: LATER })
+      );
+      expect(res.outcome).toBe('applied');
+      expect(subscriptionUpsert(w).providerSubscriptionId).toBe('sub_B');
+    });
+
+    it('still applies the end of the stored subscription itself', async () => {
+      w = makeWorld({ sub: stored({ provider_subscription_id: 'sub_A' }) });
+      const res = await applyBillingEvent(
+        w.deps,
+        BILLING_SYSTEM,
+        event({
+          eventId: 'evt_ends',
+          providerSubscriptionId: 'sub_A',
+          status: 'canceled',
+          occurredAt: LATER,
+        })
+      );
+      expect(res.outcome).toBe('applied');
+      expect(subscriptionUpsert(w).status).toBe('canceled');
     });
   });
 
@@ -313,6 +379,8 @@ describe('applyBillingEvent', () => {
       const firstFailure = new Date('2026-07-01T10:00:00.000Z');
       w = makeWorld({
         sub: {
+          provider_subscription_id: 'sub_1',
+          status: 'past_due',
           past_due_since: firstFailure,
           updated_at: firstFailure,
           promotion_code: null,
@@ -335,6 +403,8 @@ describe('applyBillingEvent', () => {
     it('clears the grace period and extends the plan when payment recovers', async () => {
       w = makeWorld({
         sub: {
+          provider_subscription_id: 'sub_1',
+          status: 'past_due',
           past_due_since: new Date(T0),
           updated_at: new Date(T0),
           promotion_code: null,

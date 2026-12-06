@@ -1014,7 +1014,8 @@ message ApplyBillingEventRequest {
 }
 
 message ApplyBillingEventResponse {
-  // 'applied' | 'duplicate' | 'stale' | 'override' (recorded, plan left to the admin).
+  // 'applied' | 'duplicate' | 'stale' | 'superseded' (the end of a replaced subscription) |
+  // 'override' (recorded, plan left to the admin).
   string outcome = 1;
 }
 

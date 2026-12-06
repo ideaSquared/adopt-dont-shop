@@ -80,6 +80,10 @@ export const mapStripeEvent = (payload: unknown): MappedStripeEvent => {
   if (status === undefined) {
     return { kind: 'ignored' };
   }
+  // Every status except past_due needs the end of the paid period, and a retry cannot supply it.
+  if (status !== 'past_due' && sub.current_period_end === undefined) {
+    return { kind: 'ignored' };
+  }
   const price = sub.items?.data[0]?.price.unit_amount;
 
   return {

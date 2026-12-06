@@ -1143,7 +1143,10 @@ export interface ApplyBillingEventRequest {
 }
 
 export interface ApplyBillingEventResponse {
-  /** 'applied' | 'duplicate' | 'stale' | 'override' (recorded, plan left to the admin). */
+  /**
+   * 'applied' | 'duplicate' | 'stale' | 'superseded' (the end of a replaced subscription) |
+   * 'override' (recorded, plan left to the admin).
+   */
   outcome: string;
 }
 

@@ -14,7 +14,7 @@
 // service as a signed billing system principal, never as a user. The rescue
 // service stores the event id, so a replay is harmless. Status codes are chosen
 // for the provider's retry behaviour: 200 for anything it should not resend
-// (applied, duplicate, ignored, unknown rescue), 400 for a bad signature or
+// (applied, duplicate, ignored, unknown rescue, rejected), 400 for a bad signature or
 // payload, 500 when the rescue service fails so the event is retried.
 //
 // Nothing from the body, the signature or the secret is logged: only the event
@@ -51,8 +51,8 @@ export type BillingWebhookOptions = {
   logger: ServiceLogger;
   webhookSecret: string;
   principalSigningKey?: string | undefined;
-  // Mounts the dev-only fake-webhook route. The config forces this off in
-  // production and staging.
+  // Mounts the dev-only fake-webhook route. The config only allows this with an
+  // explicit BILLING_DEV_WEBHOOK=true and NODE_ENV of development or test.
   devWebhookEnabled: boolean;
   now?: () => Date;
 };
@@ -79,10 +79,8 @@ const systemMetadata = (req: FastifyRequest, signingKey: string | undefined): Me
   return m;
 };
 
-const isNotFound = (err: unknown): boolean =>
-  err !== null &&
-  typeof err === 'object' &&
-  (err as { code?: unknown }).code === grpcStatus.NOT_FOUND;
+const hasGrpcCode = (err: unknown, code: grpcStatus): boolean =>
+  err !== null && typeof err === 'object' && (err as { code?: unknown }).code === code;
 
 const paidPlan = z.enum(['growth', 'professional']);
 
@@ -170,11 +168,17 @@ export const registerBillingWebhookRoutes = async (
           });
           return reply.send({ received: true, outcome: res.outcome });
         } catch (err) {
-          if (isNotFound(err)) {
+          if (hasGrpcCode(err, grpcStatus.NOT_FOUND)) {
             logger.warn('billing webhook event for unknown rescue', {
               eventType: mapped.request.eventType,
             });
             return reply.send({ received: true, outcome: 'unknown_rescue' });
+          }
+          // The rescue service refused the event itself. Resending the same bytes cannot
+          // change that, so answer 200 rather than have the provider retry for days.
+          if (hasGrpcCode(err, grpcStatus.INVALID_ARGUMENT)) {
+            logger.warn('billing webhook event rejected', { eventType: mapped.request.eventType });
+            return reply.send({ received: true, outcome: 'rejected' });
           }
           logger.error(
             'billing webhook apply failed',

@@ -12,8 +12,9 @@
 // only on commit).
 //
 // Owner rules:
-//   - an admin override wins: while rescues.plan_override is set the
-//     subscription is still recorded but the plan is left alone;
+//   - an admin override wins: while rescues.plan_override is set (updateRescuePlan
+//     sets it on every manual change) the subscription is still recorded but the
+//     plan is left alone;
 //   - cancelling or downgrading takes effect at period end: the paid plan stays
 //     until plan_expires_at, after which the existing lazy expiry reads it as
 //     free. Nothing is deleted;
@@ -22,6 +23,8 @@
 // Late events: an event older than the last one applied is ignored. The
 // subscription row's updated_at holds the provider time of the last applied
 // event. An event at the same instant applies (providers stamp whole seconds).
+// The cancellation of a subscription other than the stored one is ignored too
+// ('superseded'): an old subscription ending must not end the current one.
 
 import { requirePermission, type Principal } from '@adopt-dont-shop/authz';
 import { withTransaction } from '@adopt-dont-shop/events';
@@ -42,6 +45,7 @@ type RescueBillingRow = {
 };
 
 type SubscriptionRow = {
+  provider_subscription_id: string;
   past_due_since: Date | null;
   updated_at: Date;
   promotion_code: string | null;
@@ -138,13 +142,25 @@ export async function applyBillingEvent(
     }
 
     const subRes = await client.query<SubscriptionRow>(
-      `SELECT past_due_since, updated_at, promotion_code, current_period_end
+      `SELECT provider_subscription_id, past_due_since, updated_at, promotion_code,
+              current_period_end
        FROM rescue.billing_subscriptions WHERE rescue_id = $1 FOR UPDATE`,
       [req.rescueId]
     );
     const existing = subRes.rows[0];
     if (existing && occurredAt < existing.updated_at) {
       return { outcome: 'stale' };
+    }
+    // The end of a subscription that is not the stored one cannot end the current one:
+    // cancel A at period end, resubscribe B early, and A's cancellation arrives after B
+    // started. A NEW subscription (any other status) replaces the stored one, because it
+    // can legitimately start before the old one's end event arrives.
+    if (
+      existing &&
+      existing.provider_subscription_id !== req.providerSubscriptionId &&
+      req.status === 'canceled'
+    ) {
+      return { outcome: 'superseded' };
     }
 
     const periodEnd = currentPeriodEnd ?? existing?.current_period_end ?? null;

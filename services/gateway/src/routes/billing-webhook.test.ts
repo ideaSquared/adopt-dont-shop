@@ -173,6 +173,17 @@ describe('billing webhook routes', () => {
       expect(res.json()).toEqual({ received: true, outcome: 'unknown_rescue' });
     });
 
+    it('answers 200 when the rescue service rejects the event as invalid, so it is not retried forever', async () => {
+      applyBillingEvent.mockRejectedValue(
+        Object.assign(new Error('bad'), { code: grpcStatus.INVALID_ARGUMENT })
+      );
+      await build();
+      const body = JSON.stringify(subscriptionEvent());
+      const res = await post(body, signedHeaders(body));
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ received: true, outcome: 'rejected' });
+    });
+
     it('answers 500 when the rescue service fails, so the provider retries', async () => {
       applyBillingEvent.mockRejectedValue(
         Object.assign(new Error('down'), { code: grpcStatus.UNAVAILABLE })

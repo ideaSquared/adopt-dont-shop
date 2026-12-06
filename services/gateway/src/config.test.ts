@@ -676,23 +676,51 @@ describe('loadConfig — billing (#2354)', () => {
     expect(() => loadConfig({ STRIPE_SECRET_KEY: 'sk_live_abc123' })).toThrow(/live key/);
   });
 
-  it('allows the dev webhook in development', () => {
-    const { billing } = loadConfig({
-      BILLING_ENABLED: 'true',
-      STRIPE_WEBHOOK_SECRET: SECRET,
-      NODE_ENV: 'development',
-    });
-    expect(billing.devWebhookEnabled).toBe(true);
-  });
+  describe('the dev fake-webhook route', () => {
+    const on = { BILLING_ENABLED: 'true', STRIPE_WEBHOOK_SECRET: SECRET };
 
-  it.each(['production', 'staging'])('never allows the dev webhook in %s', environment => {
-    const { billing } = loadConfig({
-      BILLING_ENABLED: 'true',
-      STRIPE_WEBHOOK_SECRET: SECRET,
-      NODE_ENV: environment,
-      CORS_ORIGIN: 'https://adoptdontshop.example',
+    it('stays off unless BILLING_DEV_WEBHOOK=true, even with billing on in development', () => {
+      const { billing } = loadConfig({ ...on, NODE_ENV: 'development' });
+      expect(billing.devWebhookEnabled).toBe(false);
     });
-    expect(billing.enabled).toBe(true);
-    expect(billing.devWebhookEnabled).toBe(false);
+
+    it.each(['development', 'test'])('can be switched on in %s', environment => {
+      const { billing } = loadConfig({ ...on, BILLING_DEV_WEBHOOK: 'true', NODE_ENV: environment });
+      expect(billing.devWebhookEnabled).toBe(true);
+    });
+
+    it('needs billing itself to be on', () => {
+      const { billing } = loadConfig({ BILLING_DEV_WEBHOOK: 'true', NODE_ENV: 'development' });
+      expect(billing.devWebhookEnabled).toBe(false);
+    });
+
+    it.each(['production', 'staging', 'prod', 'Production', 'preprod', 'qa', ''])(
+      'refuses to boot when switched on with NODE_ENV=%j',
+      environment => {
+        expect(() =>
+          loadConfig({
+            ...on,
+            BILLING_DEV_WEBHOOK: 'true',
+            NODE_ENV: environment,
+            CORS_ORIGIN: 'https://adoptdontshop.example',
+          })
+        ).toThrow(/BILLING_DEV_WEBHOOK/);
+      }
+    );
+
+    it('refuses to boot when switched on with NODE_ENV unset (it must be named, not defaulted)', () => {
+      expect(() => loadConfig({ ...on, BILLING_DEV_WEBHOOK: 'true' })).toThrow(
+        /BILLING_DEV_WEBHOOK/
+      );
+    });
+
+    it('does not matter in a deployed environment while it is left off', () => {
+      const { billing } = loadConfig({
+        ...on,
+        NODE_ENV: 'production',
+        CORS_ORIGIN: 'https://adoptdontshop.example',
+      });
+      expect(billing).toMatchObject({ enabled: true, devWebhookEnabled: false });
+    });
   });
 });
