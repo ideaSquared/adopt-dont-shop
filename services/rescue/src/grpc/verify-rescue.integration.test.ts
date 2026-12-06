@@ -11,8 +11,9 @@
 // unique violation, so only a real database proves the constraint names
 // Postgres gives migration 001's UNIQUE columns map to ALREADY_EXISTS naming
 // the field. And it covers the staff-seat plan limit, whose counting SQL a
-// mocked pool cannot check. Kept in this one file because every suite here shares one exact
-// `rescue` schema, so two files would collide when Vitest runs them in parallel.
+// mocked pool cannot check. Every integration suite here shares one exact
+// `rescue` schema, so two files collide when Vitest runs them in parallel: a file that finds the
+// schema taken waits for the other to drop it (see test-support/exclusive-test-database.ts).
 // Each test starts with no rescues (nor anything that references one) and an
 // empty outbox.
 //
@@ -26,12 +27,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import type { Permission, UserId } from '@adopt-dont-shop/lib.types';
 import { RescueV1, type CreateRescueRequest } from '@adopt-dont-shop/proto';
-import {
-  createTestDatabase,
-  makeNatsDouble,
-  testPrincipal,
-  type TestDatabase,
-} from '@adopt-dont-shop/test-utils';
+import { makeNatsDouble, testPrincipal, type TestDatabase } from '@adopt-dont-shop/test-utils';
+
+import { createExclusiveTestDatabase } from '../test-support/exclusive-test-database.js';
 
 import { createRescue, inviteStaff, verifyRescue, type HandlerDeps } from './handlers.js';
 import { acceptInvitation } from './staff-foster-handlers.js';
@@ -54,7 +52,7 @@ const SETUP_TIMEOUT_MS = 120_000;
 let db: TestDatabase;
 
 beforeAll(async () => {
-  db = await createTestDatabase(DB_OPTIONS);
+  db = await createExclusiveTestDatabase(DB_OPTIONS);
 }, SETUP_TIMEOUT_MS);
 
 afterAll(async () => {

@@ -10,7 +10,9 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { DEMO_RESCUES_PURGED } from '@adopt-dont-shop/events';
-import { createTestDatabase, makeNatsDouble, type TestDatabase } from '@adopt-dont-shop/test-utils';
+import { makeNatsDouble, type TestDatabase } from '@adopt-dont-shop/test-utils';
+
+import { createExclusiveTestDatabase } from '../test-support/exclusive-test-database.js';
 
 import { purgeDemoUsers, purgeExpiredDemoRescues } from './demo-purge.js';
 
@@ -51,7 +53,7 @@ const decode = (data: Uint8Array | undefined): { payload: unknown } =>
 
 describe.skipIf(!process.env.DATABASE_URL)('rescue demo purge', () => {
   beforeAll(async () => {
-    db = await createTestDatabase({
+    db = await createExclusiveTestDatabase({
       schemaPrefix: 'rescue',
       exactSchemaName: true,
       migrationsDir: MIGRATIONS_DIR,
