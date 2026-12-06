@@ -28,10 +28,11 @@ export const mainColumn = style({
 export const mainContent = style({
   flex: 1,
   overflow: 'auto',
-  padding: vars.spacing['5'],
+  // In landscape the notch sits at the left or right edge, so the content clears it too.
+  padding: `${vars.spacing['5']} calc(${vars.spacing['5']} + env(safe-area-inset-right, 0px)) ${vars.spacing['5']} calc(${vars.spacing['5']} + env(safe-area-inset-left, 0px))`,
   '@media': {
     [MOBILE]: {
-      padding: vars.spacing['3'],
+      padding: `${vars.spacing['3']} calc(${vars.spacing['3']} + env(safe-area-inset-right, 0px)) ${vars.spacing['3']} calc(${vars.spacing['3']} + env(safe-area-inset-left, 0px))`,
     },
   },
 });
@@ -42,8 +43,7 @@ export const mainContent = style({
 // withdrawal control.
 export const layoutFooter = style({
   borderTop: `${vars.border.width.thin} solid ${vars.border.color.default}`,
-  padding: `${vars.spacing['2']} ${vars.spacing['5']}`,
-  paddingBottom: `calc(${vars.spacing['2']} + env(safe-area-inset-bottom, 0px))`,
+  padding: `${vars.spacing['2']} calc(${vars.spacing['5']} + env(safe-area-inset-right, 0px)) calc(${vars.spacing['2']} + env(safe-area-inset-bottom, 0px)) calc(${vars.spacing['5']} + env(safe-area-inset-left, 0px))`,
   display: 'flex',
   justifyContent: 'flex-end',
   gap: vars.spacing['3'],

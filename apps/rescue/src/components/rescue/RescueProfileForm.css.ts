@@ -62,7 +62,7 @@ export const buttonGroup = style({
       right: 0,
       bottom: 0,
       marginTop: 0,
-      padding: `${vars.spacing['3']} ${vars.spacing['3']} calc(${vars.spacing['3']} + env(safe-area-inset-bottom, 0px))`,
+      padding: `${vars.spacing['3']} calc(${vars.spacing['3']} + env(safe-area-inset-right, 0px)) calc(${vars.spacing['3']} + env(safe-area-inset-bottom, 0px)) calc(${vars.spacing['3']} + env(safe-area-inset-left, 0px))`,
       background: vars.background.surface,
       zIndex: vars.zIndex.sticky,
       boxShadow: vars.shadows.base,
