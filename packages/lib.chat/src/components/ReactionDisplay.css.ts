@@ -23,6 +23,10 @@ const reactionBadgeBase = style({
       transform: 'scale(0.95)',
     },
   },
+  '@media': {
+    // Taller on touch screens so the chip is easier to hit; the desktop size is unchanged.
+    '(pointer: coarse)': { minHeight: '1.75rem' },
+  },
 });
 
 export const reactionBadge = styleVariants({
