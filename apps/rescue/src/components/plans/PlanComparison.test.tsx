@@ -1,7 +1,15 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PlanCatalogueEntry } from '@adopt-dont-shop/lib.types';
 import { within } from '@testing-library/react';
 import { renderWithProviders, screen } from '../../test-utils';
 import PlanComparison from './PlanComparison';
+
+const { useFeatureGateMock } = vi.hoisted(() => ({ useFeatureGateMock: vi.fn() }));
+vi.mock('@adopt-dont-shop/lib.feature-flags', () => ({ useFeatureGate: useFeatureGateMock }));
+
+beforeEach(() => {
+  useFeatureGateMock.mockReturnValue({ value: false });
+});
 
 const originalMatchMedia = window.matchMedia;
 
@@ -73,5 +81,60 @@ describe('PlanComparison on a wide screen', () => {
 
     expect(screen.getByRole('table', { name: 'What each plan includes' })).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'What each plan includes' })).not.toBeInTheDocument();
+  });
+});
+
+// Obviously fake prices: the real catalogue has none yet.
+const CATALOGUE: ReadonlyArray<PlanCatalogueEntry> = [
+  { planKey: 'free', status: 'published', pricing: null },
+  { planKey: 'growth', status: 'published', pricing: { amountPence: 1234, interval: 'month' } },
+  { planKey: 'professional', status: 'draft', pricing: { amountPence: 4321, interval: 'month' } },
+];
+
+describe('PlanComparison prices', () => {
+  it('says pricing is to be confirmed for every paid plan while none has a price', () => {
+    renderWithProviders(<PlanComparison />);
+
+    const table = screen.getByRole('table', { name: 'What each plan includes' });
+    const priceRow = within(table).getByRole('row', { name: /^Price/ });
+    expect(
+      within(priceRow)
+        .getAllByRole('cell')
+        .map(cell => cell.textContent)
+    ).toEqual(['Free', 'Pricing to be confirmed', 'Pricing to be confirmed']);
+    expect(table).not.toHaveTextContent(/VAT/i);
+  });
+
+  it('shows the price of a published plan that has one', () => {
+    renderWithProviders(<PlanComparison catalogue={CATALOGUE} />);
+
+    expect(screen.getByRole('cell', { name: '£12.34 / month' })).toBeInTheDocument();
+  });
+
+  it('shows the price on each plan card on a phone', () => {
+    pretendToBeAPhone();
+    renderWithProviders(<PlanComparison catalogue={CATALOGUE} />);
+
+    const cards = screen.getAllByRole('listitem');
+    expect(cards[1]).toHaveTextContent(/Price\s*£12\.34 \/ month/);
+  });
+});
+
+describe('PlanComparison draft plans', () => {
+  it('hides a draft plan', () => {
+    renderWithProviders(<PlanComparison catalogue={CATALOGUE} />);
+
+    expect(screen.queryByRole('columnheader', { name: /Professional/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Growth/ })).toBeInTheDocument();
+  });
+
+  it('shows a draft plan, with pricing to be confirmed, when the preview is on', () => {
+    useFeatureGateMock.mockImplementation((gate: string) => ({
+      value: gate === 'rescue_plans_draft_preview',
+    }));
+    renderWithProviders(<PlanComparison catalogue={CATALOGUE} />);
+
+    expect(screen.getByRole('columnheader', { name: /Professional/ })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Pricing to be confirmed' })).toBeInTheDocument();
   });
 });

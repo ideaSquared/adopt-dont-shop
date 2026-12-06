@@ -55,3 +55,24 @@ export const upgradeActions = style({
   gap: vars.spacing['3'],
   marginTop: vars.spacing['4'],
 });
+
+export const planChangeText = style({
+  margin: `${vars.spacing['4']} 0 0`,
+  color: vars.text.secondary,
+});
+
+// A link that reads as a button, with a full touch target on phones.
+export const contactLink = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.touchTarget,
+  padding: `0 ${vars.spacing['4']}`,
+  borderRadius: vars.border.radius.base,
+  border: `${vars.border.width.thin} solid ${vars.border.color.default}`,
+  color: vars.text.link,
+  fontWeight: vars.typography.weight.medium,
+  textDecoration: 'none',
+  ':hover': {
+    textDecoration: 'underline',
+  },
+});

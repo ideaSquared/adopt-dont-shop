@@ -1,5 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { within } from '@testing-library/react';
 import { renderWithProviders, screen } from '../test-utils';
 import PlanPage from './PlanPage';
@@ -105,21 +104,43 @@ describe('PlanPage', () => {
     expect(pets).toHaveTextContent('Unlimited');
   });
 
-  it('tells the user that online upgrades are not available yet', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<PlanPage />);
+  describe('changing plan', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
 
-    await user.click(await screen.findByRole('button', { name: 'Upgrade to Growth' }));
+    it('offers a Contact us link when the deployment has a support address', async () => {
+      vi.stubEnv('VITE_SUPPORT_EMAIL', 'help@rescues.example.test');
+      renderWithProviders(<PlanPage />);
 
-    expect(await screen.findByText(/cannot change your plan here yet/i)).toBeInTheDocument();
-  });
+      const link = await screen.findByRole('link', { name: 'Contact us' });
+      expect(link).toHaveAttribute(
+        'href',
+        expect.stringMatching(/^mailto:help@rescues\.example\.test\?subject=/)
+      );
+      expect(screen.getByText(/to change your plan, contact us/i)).toBeInTheDocument();
+    });
 
-  it('offers no upgrade on the top plan', async () => {
-    rescueOn('professional');
-    renderWithProviders(<PlanPage />);
+    it('says the team manages plans when there is no support address, with no dead-end button', async () => {
+      vi.stubEnv('VITE_SUPPORT_EMAIL', '');
+      renderWithProviders(<PlanPage />);
 
-    await screen.findByRole('region', { name: 'Your plan' });
-    expect(screen.queryByRole('button', { name: /Upgrade to/ })).not.toBeInTheDocument();
+      expect(
+        await screen.findByText("Plans are managed by the Adopt Don't Shop team.")
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Contact us' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Upgrade to/ })).not.toBeInTheDocument();
+      expect(screen.queryByText(/coming soon/i)).not.toBeInTheDocument();
+    });
+
+    it('says so on the top plan instead of offering a change', async () => {
+      vi.stubEnv('VITE_SUPPORT_EMAIL', 'help@rescues.example.test');
+      rescueOn('professional');
+      renderWithProviders(<PlanPage />);
+
+      expect(await screen.findByText('You are on our top plan.')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Contact us' })).not.toBeInTheDocument();
+    });
   });
 
   it('says so when the plan cannot be loaded', async () => {

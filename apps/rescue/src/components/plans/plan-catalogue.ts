@@ -1,11 +1,14 @@
 import {
+  PLAN_CATALOGUE,
   PLAN_HIERARCHY,
   PLAN_LIMIT_REACHED,
   PLAN_LIMITS,
   planHasFeature,
+  type PlanCatalogueEntry,
   type PlanLimitKey,
   type RescuePlan,
 } from '@adopt-dont-shop/lib.types';
+import { formatCurrency } from '@adopt-dont-shop/lib.utils';
 
 export const PLAN_NAMES: Record<RescuePlan, string> = {
   free: 'Free',
@@ -30,11 +33,51 @@ const rowFor = (label: string, valueOf: (plan: RescuePlan) => string): PlanCompa
   },
 });
 
+export const PRICING_TO_BE_CONFIRMED = 'Pricing to be confirmed';
+
 /**
- * What each plan includes. Built from PLAN_LIMITS so the table cannot drift
- * from what the backend enforces. Only lists what is actually limited today.
+ * What a plan costs, as the page shows it. A published plan with a price reads
+ * "£X / month" (plain pence in GBP, no VAT shown while the rescue charity is not
+ * VAT-registered). The free plan is free. Anything else (a draft, or a plan with
+ * no price yet) says pricing is to be confirmed: no price is ever guessed.
  */
-export const PLAN_COMPARISON_ROWS: ReadonlyArray<PlanComparisonRow> = [
+export const planPriceLabel = (entry: PlanCatalogueEntry): string => {
+  if (entry.planKey === 'free') {
+    return 'Free';
+  }
+  if (entry.status === 'published' && entry.pricing !== null) {
+    return `${formatCurrency(entry.pricing.amountPence / 100)} / ${entry.pricing.interval}`;
+  }
+  return PRICING_TO_BE_CONFIRMED;
+};
+
+/**
+ * The plans to show, in catalogue order. A draft is offered to nobody, so it
+ * stays hidden unless the preview is on; a retired plan is never shown.
+ */
+export const visiblePlans = (
+  catalogue: ReadonlyArray<PlanCatalogueEntry>,
+  showDrafts: boolean
+): RescuePlan[] =>
+  catalogue
+    .filter(entry => entry.status === 'published' || (showDrafts && entry.status === 'draft'))
+    .map(entry => entry.planKey);
+
+const entryFor = (catalogue: ReadonlyArray<PlanCatalogueEntry>, plan: RescuePlan) =>
+  catalogue.find(entry => entry.planKey === plan);
+
+/**
+ * What each plan costs and includes. The limits come from PLAN_LIMITS so the
+ * table cannot drift from what the backend enforces, and only what is actually
+ * limited today is listed. The price comes from the catalogue.
+ */
+export const planComparisonRows = (
+  catalogue: ReadonlyArray<PlanCatalogueEntry> = PLAN_CATALOGUE
+): ReadonlyArray<PlanComparisonRow> => [
+  rowFor('Price', plan => {
+    const entry = entryFor(catalogue, plan);
+    return entry ? planPriceLabel(entry) : PRICING_TO_BE_CONFIRMED;
+  }),
   rowFor('Pets you can list at once', plan => formatLimit(PLAN_LIMITS[plan].maxActivePets)),
   rowFor('Team members', plan => formatLimit(PLAN_LIMITS[plan].maxStaffSeats)),
   rowFor('Analytics', plan => (planHasFeature(plan, 'analytics') ? 'Included' : 'Not included')),
