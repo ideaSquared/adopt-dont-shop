@@ -8,6 +8,7 @@ import {
   parseMemUsageMiB,
   planRestarts,
   RESTART_SETTLE_MS,
+  startInfra,
   startWithSupervision,
   superviseServices,
   UNHEALTHY_GRACE_MS,
@@ -350,5 +351,51 @@ describe('startWithSupervision', () => {
     });
 
     await expect(h.run()).rejects.toThrow(/docker compose up failed/);
+  });
+});
+
+describe('startInfra', () => {
+  it('starts the infra only after the pull has finished', async () => {
+    const events = [];
+    let finishPull;
+    const pull = new Promise(resolve => {
+      finishPull = resolve;
+    }).then(status => {
+      events.push('pull done');
+      return status;
+    });
+    const run = startInfra({
+      pull,
+      up: async () => {
+        events.push('up');
+        return 0;
+      },
+      log: vi.fn(),
+    });
+    await Promise.resolve();
+    expect(events).toEqual([]);
+    finishPull(0);
+    await run;
+    expect(events).toEqual(['pull done', 'up']);
+  });
+
+  it('logs a failed pull and still starts the infra', async () => {
+    const log = vi.fn();
+    const up = vi.fn(async () => 0);
+    await expect(startInfra({ pull: Promise.resolve(1), up, log })).resolves.toBeUndefined();
+    expect(log).toHaveBeenCalledOnce();
+    expect(up).toHaveBeenCalledOnce();
+  });
+
+  it('does not log when the pull succeeds', async () => {
+    const log = vi.fn();
+    await startInfra({ pull: Promise.resolve(0), up: async () => 0, log });
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('throws when the infra up fails', async () => {
+    await expect(
+      startInfra({ pull: Promise.resolve(0), up: async () => 1, log: vi.fn() })
+    ).rejects.toThrow('docker compose up failed');
   });
 });
