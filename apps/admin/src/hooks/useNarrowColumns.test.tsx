@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { DataTableColumn } from '@adopt-dont-shop/lib.components';
 import { useNarrowColumns } from './useNarrowColumns';
 
@@ -33,5 +33,33 @@ describe('useNarrowColumns', () => {
     const { result } = renderHook(() => useNarrowColumns(columns));
     expect(result.current.map(column => column.width)).toEqual([undefined, undefined]);
     expect(result.current.map(column => column.key)).toEqual(['name', 'status']);
+  });
+
+  it('follows the screen when it changes width', () => {
+    let narrow = false;
+    let notify: () => void = () => undefined;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      get matches() {
+        return narrow;
+      },
+      media: query,
+      addEventListener: (_event: string, listener: () => void) => {
+        notify = listener;
+      },
+      removeEventListener: vi.fn(),
+    }));
+    const { result } = renderHook(() => useNarrowColumns(columns));
+    expect(result.current[0].width).toBe('300px');
+
+    narrow = true;
+    act(() => notify());
+
+    expect(result.current[0].width).toBeUndefined();
+  });
+
+  it('asks about the same width DataTable switches to cards at', () => {
+    stubViewport(false);
+    renderHook(() => useNarrowColumns(columns));
+    expect(window.matchMedia).toHaveBeenCalledWith('screen and (max-width: 640px)');
   });
 });
