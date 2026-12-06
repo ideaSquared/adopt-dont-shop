@@ -310,6 +310,58 @@ export const registerRescueAdminRoutes = async (
     }
   );
 
+  // DELETE /api/v1/admin/rescues/:rescueId/plan-override
+  // Removes the admin override so billing events drive the plan again.
+  app.delete<{ Params: { rescueId: string } }>(
+    '/api/v1/admin/rescues/:rescueId/plan-override',
+    {
+      config: { rateLimit: RL_WRITE },
+      schema: {
+        tags: ['rescues'],
+        summary: "Remove a rescue's plan override so billing drives the plan again",
+        params: {
+          type: 'object',
+          properties: { rescueId: { type: 'string' } },
+          required: ['rescueId'],
+        },
+        response: {
+          200: {
+            type: 'object',
+            properties: {
+              success: { type: 'boolean' },
+              message: { type: 'string' },
+              data: { type: 'object', additionalProperties: true },
+            },
+          },
+          500: {
+            type: 'object',
+            properties: { success: { type: 'boolean' }, error: { type: 'string' } },
+          },
+        },
+      },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.clearRescuePlanOverride(
+          { rescueId: req.params.rescueId },
+          buildMetadata(req)
+        );
+        if (res.rescue === undefined) {
+          return reply
+            .code(500)
+            .send({ success: false, error: 'plan override clear returned no rescue' });
+        }
+        return reply.send({
+          success: true,
+          message: 'Rescue plan override removed',
+          data: rescueToView(res.rescue),
+        });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
   // GET /api/v1/rescues/:rescueId/analytics
   app.get<{ Params: { rescueId: string } }>(
     '/api/v1/rescues/:rescueId/analytics',

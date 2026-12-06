@@ -11960,6 +11960,9 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "plan_override": {
+                            "type": "boolean"
+                          },
                           "created_at": {
                             "type": "string"
                           },
@@ -12160,6 +12163,9 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "plan_override": {
+                          "type": "boolean"
+                        },
                         "created_at": {
                           "type": "string"
                         },
@@ -12298,6 +12304,9 @@
                           "plan_expires_at": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "plan_override": {
+                            "type": "boolean"
                           },
                           "created_at": {
                             "type": "string"
@@ -12482,6 +12491,9 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "plan_override": {
+                            "type": "boolean"
+                          },
                           "created_at": {
                             "type": "string"
                           },
@@ -12657,6 +12669,9 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "plan_override": {
+                            "type": "boolean"
+                          },
                           "created_at": {
                             "type": "string"
                           },
@@ -12797,6 +12812,9 @@
                           "plan_expires_at": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "plan_override": {
+                            "type": "boolean"
                           },
                           "created_at": {
                             "type": "string"
@@ -12946,6 +12964,9 @@
                         "plan_expires_at": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "plan_override": {
+                          "type": "boolean"
                         },
                         "created_at": {
                           "type": "string"
@@ -13156,6 +13177,9 @@
                         "plan_expires_at": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "plan_override": {
+                          "type": "boolean"
                         },
                         "created_at": {
                           "type": "string"
@@ -14121,6 +14145,66 @@
                     },
                     "error": {
                       "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/rescues/{rescueId}/plan-override": {
+      "delete": {
+        "summary": "Remove a rescue's plan override so billing drives the plan again",
+        "tags": [
+          "rescues"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "rescueId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
                     }
                   }
                 }

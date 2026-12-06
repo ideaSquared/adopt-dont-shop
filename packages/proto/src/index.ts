@@ -387,6 +387,8 @@ export type {
   ReorderApplicationQuestionsResponse,
   UpdateRescuePlanRequest,
   UpdateRescuePlanResponse,
+  ClearRescuePlanOverrideRequest,
+  ClearRescuePlanOverrideResponse,
   ApplyBillingEventRequest,
   ApplyBillingEventResponse,
   EmbedTheme,

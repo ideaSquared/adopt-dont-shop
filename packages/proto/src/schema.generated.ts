@@ -22447,6 +22447,34 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.rescue.v1.ClearRescuePlanOverrideRequest': {
+      fullName: 'adopt_dont_shop.rescue.v1.ClearRescuePlanOverrideRequest',
+      fields: [
+        {
+          name: 'rescue_id',
+          jsonName: 'rescueId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.rescue.v1.ClearRescuePlanOverrideResponse': {
+      fullName: 'adopt_dont_shop.rescue.v1.ClearRescuePlanOverrideResponse',
+      fields: [
+        {
+          name: 'rescue',
+          jsonName: 'rescue',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.rescue.v1.Rescue',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+      ],
+    },
     'adopt_dont_shop.rescue.v1.CountFosterPlacementsRequest': {
       fullName: 'adopt_dont_shop.rescue.v1.CountFosterPlacementsRequest',
       fields: [
@@ -24588,6 +24616,17 @@ export const PROTO_SCHEMA: ProtoSchema = {
           sensitivity: 'PUBLIC',
           comment:
             'External donation page (absolute https URL). Unset = the rescue has no\ndonate link. Public: it is shown to logged-out visitors.',
+        },
+        {
+          name: 'plan_override',
+          jsonName: 'planOverride',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment:
+            'True when an admin set the plan by hand. While set, billing events record the\nsubscription but never change the plan (#2354).',
         },
       ],
     },
@@ -28368,6 +28407,13 @@ export const PROTO_SCHEMA: ProtoSchema = {
           outputType: 'adopt_dont_shop.rescue.v1.ApplyBillingEventResponse',
           comment:
             "Applies one billing provider event to a rescue's subscription and plan (#2354).\nCalled by the gateway's webhook route with a signed system principal.",
+        },
+        {
+          name: 'ClearRescuePlanOverride',
+          inputType: 'adopt_dont_shop.rescue.v1.ClearRescuePlanOverrideRequest',
+          outputType: 'adopt_dont_shop.rescue.v1.ClearRescuePlanOverrideResponse',
+          comment:
+            "Removes the admin override so billing events drive the plan again (#2354). The plan is\nput back in line with the stored subscription, if there is one. Requires\n`admin.security.manage`. NOT_FOUND when the rescue doesn't exist; a no-op when the plan\nis not overridden.",
         },
         {
           name: 'GetRescueStatistics',

@@ -99,6 +99,7 @@ const RESCUE_FIXTURE: Rescue = {
   status: RescueV1.RescueStatus.RESCUE_STATUS_VERIFIED,
   settingsJson: '{}',
   plan: 'free',
+  planOverride: false,
   createdAt: '2026-06-01T00:00:00Z',
   updatedAt: '2026-06-01T00:00:00Z',
 };

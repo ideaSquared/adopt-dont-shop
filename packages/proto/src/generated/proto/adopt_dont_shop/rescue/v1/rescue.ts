@@ -506,7 +506,14 @@ export interface Rescue {
    * External donation page (absolute https URL). Unset = the rescue has no
    * donate link. Public: it is shown to logged-out visitors.
    */
-  donationUrl?: string | undefined;
+  donationUrl?:
+    | string
+    | undefined;
+  /**
+   * True when an admin set the plan by hand. While set, billing events record the
+   * subscription but never change the plan (#2354).
+   */
+  planOverride: boolean;
 }
 
 export interface Invitation {
@@ -1169,6 +1176,14 @@ export interface ApplyBillingEventResponse {
   outcome: string;
 }
 
+export interface ClearRescuePlanOverrideRequest {
+  rescueId: string;
+}
+
+export interface ClearRescuePlanOverrideResponse {
+  rescue?: Rescue | undefined;
+}
+
 export interface GetRescueStatisticsRequest {
   rescueId: string;
 }
@@ -1335,6 +1350,7 @@ function createBaseRescue(): Rescue {
     planExpiresAt: undefined,
     version: undefined,
     donationUrl: undefined,
+    planOverride: false,
   };
 }
 
@@ -1429,6 +1445,9 @@ export const Rescue: MessageFns<Rescue> = {
     }
     if (message.donationUrl !== undefined) {
       writer.uint32(242).string(message.donationUrl);
+    }
+    if (message.planOverride !== false) {
+      writer.uint32(248).bool(message.planOverride);
     }
     return writer;
   },
@@ -1686,6 +1705,14 @@ export const Rescue: MessageFns<Rescue> = {
             message.donationUrl = reader.string();
             continue;
           }
+          case 31: {
+            if (tag !== 248) {
+              break;
+            }
+
+            message.planOverride = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1794,6 +1821,11 @@ export const Rescue: MessageFns<Rescue> = {
         : isSet(object.donation_url)
         ? globalThis.String(object.donation_url)
         : undefined,
+      planOverride: isSet(object.planOverride)
+        ? globalThis.Boolean(object.planOverride)
+        : isSet(object.plan_override)
+        ? globalThis.Boolean(object.plan_override)
+        : false,
     };
   },
 
@@ -1889,6 +1921,9 @@ export const Rescue: MessageFns<Rescue> = {
     if (message.donationUrl !== undefined) {
       obj.donationUrl = message.donationUrl;
     }
+    if (message.planOverride !== false) {
+      obj.planOverride = message.planOverride;
+    }
     return obj;
   },
 
@@ -1927,6 +1962,7 @@ export const Rescue: MessageFns<Rescue> = {
     message.planExpiresAt = object.planExpiresAt ?? undefined;
     message.version = object.version ?? undefined;
     message.donationUrl = object.donationUrl ?? undefined;
+    message.planOverride = object.planOverride ?? false;
     return message;
   },
 };
@@ -10948,6 +10984,152 @@ export const ApplyBillingEventResponse: MessageFns<ApplyBillingEventResponse> = 
   },
 };
 
+function createBaseClearRescuePlanOverrideRequest(): ClearRescuePlanOverrideRequest {
+  return { rescueId: "" };
+}
+
+export const ClearRescuePlanOverrideRequest: MessageFns<ClearRescuePlanOverrideRequest> = {
+  encode(message: ClearRescuePlanOverrideRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ClearRescuePlanOverrideRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseClearRescuePlanOverrideRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ClearRescuePlanOverrideRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ClearRescuePlanOverrideRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ClearRescuePlanOverrideRequest>, I>>(base?: I): ClearRescuePlanOverrideRequest {
+    return ClearRescuePlanOverrideRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ClearRescuePlanOverrideRequest>, I>>(
+    object: I,
+  ): ClearRescuePlanOverrideRequest {
+    const message = createBaseClearRescuePlanOverrideRequest();
+    message.rescueId = object.rescueId ?? "";
+    return message;
+  },
+};
+
+function createBaseClearRescuePlanOverrideResponse(): ClearRescuePlanOverrideResponse {
+  return { rescue: undefined };
+}
+
+export const ClearRescuePlanOverrideResponse: MessageFns<ClearRescuePlanOverrideResponse> = {
+  encode(message: ClearRescuePlanOverrideResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescue !== undefined) {
+      Rescue.encode(message.rescue, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ClearRescuePlanOverrideResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseClearRescuePlanOverrideResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescue = Rescue.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ClearRescuePlanOverrideResponse {
+    return { rescue: isSet(object.rescue) ? Rescue.fromJSON(object.rescue) : undefined };
+  },
+
+  toJSON(message: ClearRescuePlanOverrideResponse): unknown {
+    const obj: any = {};
+    if (message.rescue !== undefined) {
+      obj.rescue = Rescue.toJSON(message.rescue);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ClearRescuePlanOverrideResponse>, I>>(base?: I): ClearRescuePlanOverrideResponse {
+    return ClearRescuePlanOverrideResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ClearRescuePlanOverrideResponse>, I>>(
+    object: I,
+  ): ClearRescuePlanOverrideResponse {
+    const message = createBaseClearRescuePlanOverrideResponse();
+    message.rescue = (object.rescue !== undefined && object.rescue !== null)
+      ? Rescue.fromPartial(object.rescue)
+      : undefined;
+    return message;
+  },
+};
+
 function createBaseGetRescueStatisticsRequest(): GetRescueStatisticsRequest {
   return { rescueId: "" };
 }
@@ -13357,6 +13539,24 @@ export const RescueServiceService = {
     responseDeserialize: (value: Buffer): ApplyBillingEventResponse => ApplyBillingEventResponse.decode(value),
   },
   /**
+   * Removes the admin override so billing events drive the plan again (#2354). The plan is
+   * put back in line with the stored subscription, if there is one. Requires
+   * `admin.security.manage`. NOT_FOUND when the rescue doesn't exist; a no-op when the plan
+   * is not overridden.
+   */
+  clearRescuePlanOverride: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/ClearRescuePlanOverride" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ClearRescuePlanOverrideRequest): Buffer =>
+      Buffer.from(ClearRescuePlanOverrideRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ClearRescuePlanOverrideRequest => ClearRescuePlanOverrideRequest.decode(value),
+    responseSerialize: (value: ClearRescuePlanOverrideResponse): Buffer =>
+      Buffer.from(ClearRescuePlanOverrideResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ClearRescuePlanOverrideResponse =>
+      ClearRescuePlanOverrideResponse.decode(value),
+  },
+  /**
    * Compute a rescue's headline statistics for the admin detail panel.
    * staff_count is sourced from this vertical's staff_members table; the
    * pet- and application-derived counts (which live in other verticals)
@@ -13804,6 +14004,13 @@ export interface RescueServiceServer extends UntypedServiceImplementation {
    * Called by the gateway's webhook route with a signed system principal.
    */
   applyBillingEvent: handleUnaryCall<ApplyBillingEventRequest, ApplyBillingEventResponse>;
+  /**
+   * Removes the admin override so billing events drive the plan again (#2354). The plan is
+   * put back in line with the stored subscription, if there is one. Requires
+   * `admin.security.manage`. NOT_FOUND when the rescue doesn't exist; a no-op when the plan
+   * is not overridden.
+   */
+  clearRescuePlanOverride: handleUnaryCall<ClearRescuePlanOverrideRequest, ClearRescuePlanOverrideResponse>;
   /**
    * Compute a rescue's headline statistics for the admin detail panel.
    * staff_count is sourced from this vertical's staff_members table; the
@@ -14528,6 +14735,27 @@ export interface RescueServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: ApplyBillingEventResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Removes the admin override so billing events drive the plan again (#2354). The plan is
+   * put back in line with the stored subscription, if there is one. Requires
+   * `admin.security.manage`. NOT_FOUND when the rescue doesn't exist; a no-op when the plan
+   * is not overridden.
+   */
+  clearRescuePlanOverride(
+    request: ClearRescuePlanOverrideRequest,
+    callback: (error: ServiceError | null, response: ClearRescuePlanOverrideResponse) => void,
+  ): ClientUnaryCall;
+  clearRescuePlanOverride(
+    request: ClearRescuePlanOverrideRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ClearRescuePlanOverrideResponse) => void,
+  ): ClientUnaryCall;
+  clearRescuePlanOverride(
+    request: ClearRescuePlanOverrideRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ClearRescuePlanOverrideResponse) => void,
   ): ClientUnaryCall;
   /**
    * Compute a rescue's headline statistics for the admin detail panel.

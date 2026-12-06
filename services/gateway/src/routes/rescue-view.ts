@@ -59,6 +59,7 @@ export type RescueView = {
   settings: Record<string, unknown>;
   plan: string;
   plan_expires_at: string | null;
+  plan_override: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -98,6 +99,7 @@ export function rescueToView(r: Rescue): RescueView {
     settings: parseSettings(r.settingsJson),
     plan: r.plan === '' ? 'free' : r.plan,
     plan_expires_at: r.planExpiresAt ?? null,
+    plan_override: r.planOverride,
     created_at: r.createdAt,
     updated_at: r.updatedAt,
   };
