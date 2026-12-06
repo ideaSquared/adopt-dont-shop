@@ -69,4 +69,45 @@ describe('AdoptionTrendsChart', () => {
     render(<AdoptionTrendsChart data={[]} />);
     expect(screen.getByText('No trend data available')).toBeInTheDocument();
   });
+
+  describe('y axis', () => {
+    // padding.top is 20 and the plot is 240 tall at the default 300px height
+    const PLOT_TOP = 20;
+    const PLOT_BOTTOM = 260;
+    const COUNTS = [1, 3, 0, 2, 5, 4, 2, 6];
+    const week = (counts: number[]) =>
+      counts.map((count, i) => ({ date: `2026-06-${String(i + 1).padStart(2, '0')}`, count }));
+
+    const gridLineYs = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('line')).map(line => Number(line.getAttribute('y1')));
+
+    it('draws every grid line inside the plot, so no label spills over the card heading', () => {
+      const { container } = render(<AdoptionTrendsChart data={week(COUNTS)} />);
+
+      gridLineYs(container).forEach(y => {
+        expect(y).toBeGreaterThanOrEqual(PLOT_TOP);
+        expect(y).toBeLessThanOrEqual(PLOT_BOTTOM);
+      });
+    });
+
+    it('puts the highest axis label at the top of the plot and no label above the data', () => {
+      const { container } = render(<AdoptionTrendsChart data={week(COUNTS)} />);
+
+      const values = Array.from(container.querySelectorAll('text'))
+        .map(node => node.textContent ?? '')
+        .filter(text => /^\d+$/.test(text))
+        .map(Number);
+      expect(values).toEqual([0, 2, 4, 6]);
+      expect(Math.min(...gridLineYs(container))).toBe(PLOT_TOP);
+    });
+
+    it('still draws a finite chart when every day has no adoptions', () => {
+      const { container } = render(<AdoptionTrendsChart data={week([0, 0, 0, 0])} />);
+
+      container.querySelectorAll('path').forEach(path => {
+        expect(path.getAttribute('d')).not.toContain('NaN');
+      });
+      gridLineYs(container).forEach(y => expect(Number.isFinite(y)).toBe(true));
+    });
+  });
 });
