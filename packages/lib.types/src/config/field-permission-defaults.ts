@@ -1010,6 +1010,7 @@ const rescueFieldPermissions: HandWrittenFieldPermissions = {
     updatedAt: READ,
     plan: READ,
     planExpiresAt: READ,
+    planOverride: READ,
     version: READ,
   },
   moderator: {
@@ -1043,6 +1044,7 @@ const rescueFieldPermissions: HandWrittenFieldPermissions = {
     updatedAt: READ,
     plan: READ,
     planExpiresAt: READ,
+    planOverride: READ,
     version: READ,
   },
   support_agent: {
@@ -1076,6 +1078,7 @@ const rescueFieldPermissions: HandWrittenFieldPermissions = {
     updatedAt: READ,
     plan: READ,
     planExpiresAt: READ,
+    planOverride: READ,
     version: READ,
   },
   rescue_staff: {
@@ -1109,6 +1112,7 @@ const rescueFieldPermissions: HandWrittenFieldPermissions = {
     updatedAt: READ,
     plan: READ,
     planExpiresAt: READ,
+    planOverride: READ,
     version: READ,
   },
   adopter: {
@@ -1142,6 +1146,7 @@ const rescueFieldPermissions: HandWrittenFieldPermissions = {
     updatedAt: NONE,
     plan: NONE,
     planExpiresAt: NONE,
+    planOverride: NONE,
     version: NONE,
   },
   super_admin: {
@@ -1175,6 +1180,7 @@ const rescueFieldPermissions: HandWrittenFieldPermissions = {
     updatedAt: READ,
     plan: READ,
     planExpiresAt: READ,
+    planOverride: READ,
     version: READ,
   },
 };

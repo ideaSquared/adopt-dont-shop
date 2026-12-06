@@ -33,11 +33,11 @@ import { RESCUE_BILLING_APPLY_EVENT } from '@adopt-dont-shop/lib.types';
 import type { ApplyBillingEventRequest, ApplyBillingEventResponse } from '@adopt-dont-shop/proto';
 
 import { rescueActionTaken } from './audit.js';
+import { planExpiry } from './billing-plan.js';
 import { HandlerError, type HandlerDeps } from './handlers.js';
 
 const PAID_PLANS = new Set(['growth', 'professional']);
 const STATUSES = new Set(['active', 'past_due', 'canceled']);
-const GRACE_PERIOD_MS = 7 * 24 * 60 * 60 * 1000;
 
 type RescueBillingRow = {
   plan: string;
@@ -93,20 +93,6 @@ const validate = (req: ApplyBillingEventRequest) => {
       ? null
       : parseDate(req.currentPeriodEnd, 'current_period_end');
   return { occurredAt, currentPeriodEnd };
-};
-
-// When the paid plan stops applying. A failed payment gets the grace period
-// from the first failure (or the paid period's end if that is later).
-const planExpiry = (
-  status: string,
-  currentPeriodEnd: Date | null,
-  pastDueSince: Date | null
-): Date | null => {
-  if (status !== 'past_due' || pastDueSince === null) {
-    return currentPeriodEnd;
-  }
-  const graceEnd = new Date(pastDueSince.getTime() + GRACE_PERIOD_MS);
-  return currentPeriodEnd !== null && currentPeriodEnd > graceEnd ? currentPeriodEnd : graceEnd;
 };
 
 const sameInstant = (a: Date | null, b: Date | null): boolean => a?.getTime() === b?.getTime();
