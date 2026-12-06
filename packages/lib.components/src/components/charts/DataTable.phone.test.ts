@@ -28,3 +28,26 @@ describe('DataTable phone sizing', () => {
     expect(block('pagination')).toMatch(/flexWrap: 'wrap'/);
   });
 });
+
+describe('DataTable card mode with long unbroken values', () => {
+  const rule = (selector: string): string =>
+    css.match(
+      new RegExp(`globalStyle\\(\`\\$\\{cardsTable\\}${selector}\`, \\{[\\s\\S]*?\\n\\}\\);`)
+    )?.[0] ?? '';
+
+  it('stops the table stretching wider than the card on phones', () => {
+    expect(css).toMatch(
+      /globalStyle\(`\$\{cardsTable\}`, \{[\s\S]*?\[MOBILE\]: \{[^}]*display: 'block'[^}]*width: '100%'/
+    );
+    expect(rule(' tbody')).toMatch(/\[MOBILE\]: \{[^}]*display: 'block'/);
+  });
+
+  it('lets a long value shrink and wrap inside its cell', () => {
+    expect(rule(' td')).toMatch(/minWidth: 0/);
+    expect(rule(' td')).toMatch(/overflowWrap: 'anywhere'/);
+  });
+
+  it('keeps the row label on one line', () => {
+    expect(rule(' td::before')).toMatch(/flexShrink: 0/);
+  });
+});
