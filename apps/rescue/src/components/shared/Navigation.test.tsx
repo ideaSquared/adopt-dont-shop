@@ -222,6 +222,22 @@ describe('rescue Navigation [ADS-645 / A7 ADS-1077]', () => {
     expect(screen.getByRole('link', { name: /Applications/ })).toBeInTheDocument();
   });
 
+  it('shows Check-ins under Operations to anyone who can read applications', () => {
+    renderNav({ permissions: RESCUE_VOLUNTEER_PERMS });
+
+    const ops = screen.getByRole('group', { name: 'Operations' });
+    expect(within(ops).getByRole('link', { name: /Check-ins/ })).toHaveAttribute(
+      'href',
+      '/check-ins'
+    );
+  });
+
+  it('hides Check-ins from users who cannot read applications', () => {
+    renderNav({ permissions: ['pets.read'] as Permission[] });
+
+    expect(screen.queryByRole('link', { name: /Check-ins/ })).not.toBeInTheDocument();
+  });
+
   it('shows Analytics to rescue admins', () => {
     renderNav({ permissions: RESCUE_ADMIN_PERMS });
 

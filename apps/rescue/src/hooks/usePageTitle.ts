@@ -9,6 +9,7 @@ const PAGE_TITLES: ReadonlyArray<readonly [string, string]> = [
   ['/user-settings', 'My Settings'],
   ['/applications', 'Applications'],
   ['/communication', 'Messages'],
+  ['/check-ins', 'Check-ins'],
   ['/analytics', 'Analytics'],
   ['/settings', 'Settings'],
   ['/foster', 'Foster'],
