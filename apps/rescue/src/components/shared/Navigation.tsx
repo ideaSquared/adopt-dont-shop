@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth, usePermissions } from '@adopt-dont-shop/lib.auth';
 import type { Permission } from '@adopt-dont-shop/lib.permissions';
+import { APPLICATIONS_VIEW } from '@adopt-dont-shop/lib.types';
 import {
   Avatar,
   Button,
@@ -10,6 +11,7 @@ import {
 } from '@adopt-dont-shop/lib.components';
 import {
   ChartColumnIncreasing,
+  ClipboardCheck,
   ClipboardList,
   CreditCard,
   House,
@@ -60,6 +62,13 @@ const Navigation: React.FC = () => {
         { path: '/pets', label: 'Pets', icon: <PawPrint size="1em" /> },
         { path: '/applications', label: 'Applications', icon: <ClipboardList size="1em" /> },
         { path: '/foster', label: 'Foster', icon: <House size="1em" /> },
+        {
+          path: '/check-ins',
+          label: 'Check-ins',
+          icon: <ClipboardCheck size="1em" />,
+          // The list is gated on applications.read for this rescue.
+          requiresAnyOf: [APPLICATIONS_VIEW],
+        },
       ],
     },
     {
