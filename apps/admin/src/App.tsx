@@ -15,6 +15,7 @@ import { permissionsService } from './services/libraryServices';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminLayout } from './components/layout/AdminLayout';
 import { ScrollToTop } from './components/layout/ScrollToTop';
+import { usePageTitle } from './hooks/usePageTitle';
 import DevLoginPanel from './components/dev/DevLoginPanel';
 import * as styles from './App.css';
 
@@ -68,6 +69,7 @@ const RouteBoundary = ({ name, children }: { name: string; children: ReactNode }
 const AdminApp: React.FC = () => {
   const { isAuthenticated, isInitializing } = useAuth();
   const location = useLocation();
+  usePageTitle();
 
   if (isInitializing) {
     return <PageLoader />;

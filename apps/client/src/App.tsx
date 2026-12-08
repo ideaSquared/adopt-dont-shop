@@ -9,6 +9,7 @@ import { NotificationsProvider } from '@/contexts/NotificationsContext';
 import { ChatProvider } from '@/contexts/ChatContext';
 import { FavoritesProvider } from '@/contexts/FavoritesContext';
 import { MatchAcknowledgementProvider } from '@/contexts/MatchAcknowledgementContext';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { DevLoginPanel } from './components/dev/DevLoginPanel';
 import { AppShell } from './components/layout/AppShell';
 import { PublicAuthLayout } from './components/layout/PublicAuthLayout';
@@ -138,6 +139,7 @@ function App() {
   // for both fresh logins and rehydrated sessions. The provider's useEffect
   // re-runs whenever userId changes, so no event subscription is needed.
   const { user } = useAuth();
+  usePageTitle();
   return (
     <PermissionsProvider service={permissionsService}>
       <NotificationsProvider userId={user?.userId}>
