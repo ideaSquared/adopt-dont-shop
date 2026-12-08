@@ -136,8 +136,9 @@ Contain first, assess in parallel. Least disruptive first. Do not delete anythin
      for it: rotate the credentials in the bucket provider and the repo's backup
      secrets, then tell whoever made the decision in the Preconditions TODO.
    - A leaking feature: roll back the release
-     ([`deploy-rollback.md`](./deploy-rollback.md)). There are no feature
-     switches to turn off; no app reads a Statsig gate.
+     ([`deploy-rollback.md`](./deploy-rollback.md)). The only feature
+     switch is the Statsig gate `adopter_check_in_page` (the adopter check-in
+     page); turn it off in Statsig if that page is the leak.
    - Still being exposed and nothing narrower works: maintenance mode
      ([`maintenance-mode.md`](./maintenance-mode.md)). It answers every `/api/*`
      call with 503, so use it only when the exposure outweighs the outage.

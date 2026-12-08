@@ -9,10 +9,10 @@
  *        service-auth  — the super_admin (POST /admin/users needs an admin)
  *        service-pets  — the breed reference list (there is no breed API)
  *   2. API generation — everything else (admins, rescues, staff, adopters,
- *      pets, favourites, an application, a chat) is created through the
- *      gateway as real users would, so the seed can never drift from what the
- *      API accepts: scripts/lib/seed-generate.mjs, data in
- *      scripts/lib/seed-personas.mjs.
+ *      pets, favourites, an application, a chat, the behaviour support help
+ *      articles) is created through the gateway as real users would, so the
+ *      seed can never drift from what the API accepts:
+ *      scripts/lib/seed-generate.mjs, data in scripts/lib/seed-personas.mjs.
  *
  * Phase 2 completes sign-ups with the gateway's test-only token-peek routes,
  * so the gateway must run with E2E_TOKEN_PEEK=true (docker-compose.dev.yml

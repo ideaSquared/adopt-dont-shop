@@ -477,8 +477,10 @@ it to the public URL first (§2).
 ### 6d. Statsig (product analytics)
 
 Statsig receives `logEvent` events and, after analytics consent, autocapture and
-session replay. No app reads a Statsig gate or dynamic config (settings live in
-code; see the `feature-flags` skill), so a Statsig project needs no gates.
+session replay. One gate is read: `adopter_check_in_page` (app.client), which
+shows the adopter check-in page; create it in each project and turn it on when
+that page should roll out. No app reads a dynamic config (settings live in code;
+see the `feature-flags` skill).
 
 1. Use a separate Statsig project per environment (staging: "AdoptDontShop
    Staging"). The SDK sets no environment tier, so one shared project would

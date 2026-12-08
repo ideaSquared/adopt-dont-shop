@@ -84,6 +84,15 @@ const fullySeededRoutes = () => ({
   ],
   'POST /api/v1/chats/enquiries': () => [200, { chat: { chatId: 'chat-1' } }],
   'GET /api/v1/chats/chat-1/messages': () => [200, { data: [{ messageId: 'm-1' }] }],
+  ...Object.fromEntries(
+    personas.HELP_ARTICLES.map(article => [
+      `GET /api/v1/cms/content/slug/${article.slug}`,
+      () => [
+        200,
+        { success: true, content: { contentId: `cms-${article.slug}`, status: 'published' } },
+      ],
+    ])
+  ),
 });
 
 describe('remainingStatusHops', () => {
@@ -386,6 +395,53 @@ describe('createGenerator', () => {
     expect(submit.body).toEqual({ petId: 'pet-Luna' });
     const review = calls.find(c => c.path === '/api/v1/applications/app-9/review');
     expect(review.body).toEqual({ expectedVersion: 2 });
+  });
+});
+
+describe('help articles', () => {
+  it('creates each missing behaviour support article as a help article and publishes it', async () => {
+    const routes = {
+      ...fullySeededRoutes(),
+      ...Object.fromEntries(
+        personas.HELP_ARTICLES.map(article => [
+          `GET /api/v1/cms/content/slug/${article.slug}`,
+          () => [404, { success: false, error: 'not found' }],
+        ])
+      ),
+      'POST /api/v1/cms/content': ({ body }) => [
+        201,
+        { success: true, content: { contentId: `cms-${body.slug}`, status: 'draft' } },
+      ],
+      ...Object.fromEntries(
+        personas.HELP_ARTICLES.map(article => [
+          `POST /api/v1/cms/content/cms-${article.slug}/publish`,
+          () => [200, { success: true, content: { contentId: `cms-${article.slug}` } }],
+        ])
+      ),
+    };
+    const { fetchImpl, calls } = fakeGateway(routes);
+    const generator = createGenerator({ baseUrl: BASE, password: 'pw', fetchImpl });
+
+    await generator.run(personas);
+
+    const created = calls.filter(c => c.method === 'POST' && c.path === '/api/v1/cms/content');
+    expect(created.map(c => c.body.slug)).toEqual(personas.HELP_ARTICLES.map(a => a.slug));
+    created.forEach(c => {
+      expect(c.body.contentType).toBe('help_article');
+      expect(c.body.metaKeywords).toEqual(['behaviour-support']);
+    });
+    const published = calls.filter(c => c.path.endsWith('/publish')).map(c => c.path);
+    expect(published).toEqual(
+      personas.HELP_ARTICLES.map(a => `/api/v1/cms/content/cms-${a.slug}/publish`)
+    );
+  });
+
+  it('uses the slugs the client check-in page links to', () => {
+    expect(personas.HELP_ARTICLES.map(a => a.slug)).toEqual([
+      'behaviour-support-settling-in',
+      'behaviour-support-home-alone',
+      'behaviour-support-house-training',
+    ]);
   });
 });
 

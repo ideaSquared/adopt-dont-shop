@@ -1,8 +1,9 @@
 /**
  * @adopt-dont-shop/lib.feature-flags
  *
- * The shared Statsig provider and a hook for checking feature gates. No gate is
- * read by the apps today; add one with useFeatureGate('<gate_name>') when a
+ * The shared Statsig provider and a hook for checking feature gates. The only
+ * gate read today is app.client's `adopter_check_in_page` rollout; add one with
+ * useFeatureGate('<gate_name>') when a
  * feature needs it.
  */
 

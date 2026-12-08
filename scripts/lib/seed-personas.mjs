@@ -225,3 +225,38 @@ export const ENQUIRIES = [
     ],
   },
 ];
+
+// The "behaviour support" help articles the adopter check-in page links to
+// (apps/client CheckInPage `BEHAVIOUR_HELP_ARTICLES`, same slugs). Created and
+// published through the CMS API as the super admin. The copy is placeholder:
+// the owner supplies the real text, and the seed never overwrites an article
+// that already exists.
+export const HELP_ARTICLES = [
+  {
+    slug: 'behaviour-support-settling-in',
+    title: 'Settling in: the first few weeks',
+    excerpt: 'What to expect while your new pet gets used to their home.',
+    content:
+      '<p>Placeholder: advice on the first few weeks at home will go here.</p>' +
+      '<p>If you are worried, answer your check-in or message the rescue.</p>',
+  },
+  {
+    slug: 'behaviour-support-home-alone',
+    title: 'Helping your pet cope when left alone',
+    excerpt: 'Small steps that help a pet who finds being alone hard.',
+    content:
+      '<p>Placeholder: advice on time alone and separation will go here.</p>' +
+      '<p>If you are worried, answer your check-in or message the rescue.</p>',
+  },
+  {
+    slug: 'behaviour-support-house-training',
+    title: 'House training setbacks',
+    excerpt: 'Why accidents happen after a move, and what helps.',
+    content:
+      '<p>Placeholder: advice on house training after adoption will go here.</p>' +
+      '<p>If you are worried, answer your check-in or message the rescue.</p>',
+  },
+];
+
+// The CMS keyword that groups the articles above into one category.
+export const BEHAVIOUR_SUPPORT_KEYWORD = 'behaviour-support';

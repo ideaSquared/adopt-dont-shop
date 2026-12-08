@@ -284,6 +284,32 @@ export const createGenerator = ({ baseUrl, password, fetchImpl, log = () => {} }
     log(`  + chat ${enquiry.adopter} → ${enquiry.pet} (${enquiry.messages.length} messages)`);
   };
 
+  // --- CMS help content ------------------------------------------------
+
+  // Creates and publishes a help article that does not exist yet. One that
+  // exists in any state (published, or a draft or archive someone has edited)
+  // is left alone, so the seed never overwrites the owner's copy.
+  const ensureHelpArticle = async (article, keyword, superAdmin) => {
+    const existing = await superAdmin.get(
+      `/api/v1/cms/content/slug/${encodeURIComponent(article.slug)}`,
+      { allow: [404] }
+    );
+    if (existing.status === 200) {
+      log(`  = help article ${article.slug}`);
+      return;
+    }
+    const created = await superAdmin.post('/api/v1/cms/content', {
+      ...article,
+      contentType: 'help_article',
+      metaKeywords: [keyword],
+    });
+    await superAdmin.post(
+      `/api/v1/cms/content/${encodeURIComponent(created.body.content.contentId)}/publish`,
+      {}
+    );
+    log(`  + help article ${article.slug}`);
+  };
+
   // --- the whole dataset, in dependency order ------------------------------
 
   const run = async data => {
@@ -340,6 +366,11 @@ export const createGenerator = ({ baseUrl, password, fetchImpl, log = () => {} }
     log('chats');
     for (const enquiry of data.ENQUIRIES) {
       await ensureEnquiry(enquiry, petIds);
+    }
+
+    log('help articles');
+    for (const article of data.HELP_ARTICLES) {
+      await ensureHelpArticle(article, data.BEHAVIOUR_SUPPORT_KEYWORD, superAdmin);
     }
 
     return { rescueIds, petIds };

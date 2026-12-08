@@ -64,6 +64,9 @@ const TopPicksPage = lazy(() =>
 const OnboardingWizardPage = lazy(() =>
   import('@/pages/OnboardingWizardPage').then(m => ({ default: m.OnboardingWizardPage }))
 );
+const CheckInPage = lazy(() =>
+  import('@/pages/CheckInPage').then(m => ({ default: m.CheckInPage }))
+);
 const NotificationsPage = lazy(() =>
   import('@/pages/NotificationsPage').then(m => ({ default: m.NotificationsPage }))
 );
@@ -200,6 +203,7 @@ function App() {
                       element={<Navigate to='/onboarding' replace />}
                     />
                     <Route path='/notifications' element={<NotificationsPage />} />
+                    <Route path='/check-ins/:checkInId' element={<CheckInPage />} />
                     <Route
                       path='/chat'
                       element={
