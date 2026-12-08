@@ -172,7 +172,7 @@ which only wrote log lines) has been removed; every event it sent is now a Stats
 exists, but only as the saved-report data layer behind the admin reports (see
 [`ANALYTICS-REPORTS.md`](../ANALYTICS-REPORTS.md)).
 
-No app reads a Statsig gate or dynamic config any more (removed in #1856); settings belong in code.
+No app reads a Statsig dynamic config any more (removed in #1856); settings belong in code. The one gate read is `adopter_check_in_page` (app.client), the rollout of the adopter check-in page.
 
 ## Setup checklist (staging)
 

@@ -88,6 +88,7 @@
     "typescript-eslint": "catalog:",
     "vite": "^8.3.8",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "vitest-axe": "0.1.0"
   }
 }
