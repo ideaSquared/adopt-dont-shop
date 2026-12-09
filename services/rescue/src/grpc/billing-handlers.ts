@@ -156,8 +156,14 @@ export async function applyBillingEvent(
     }
 
     const periodEnd = currentPeriodEnd ?? existing?.current_period_end ?? null;
+    const sameSubscription = existing?.provider_subscription_id === req.providerSubscriptionId;
+    // Kept through a cancellation of the same subscription, so the grace period still bounds it.
     const pastDueSince =
-      req.status === 'past_due' ? (existing?.past_due_since ?? occurredAt) : null;
+      req.status === 'past_due'
+        ? (existing?.past_due_since ?? occurredAt)
+        : req.status === 'canceled' && sameSubscription
+          ? (existing?.past_due_since ?? null)
+          : null;
 
     await client.query(
       `INSERT INTO rescue.billing_subscriptions (

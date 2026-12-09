@@ -173,7 +173,7 @@ describe('getBillingStatus', () => {
       expect(res.planEndsAt).toBe(new Date(FAILED_AT.getTime() + 7 * DAY_MS).toISOString());
     });
 
-    it('keeps a failed-payment plan until the paid period ends when that is later', async () => {
+    it('ends a failed-payment plan at the grace period even when the unpaid period ends later', async () => {
       const laterEnd = new Date(FAILED_AT.getTime() + 20 * DAY_MS);
       const overdue = makeWorld([
         row({ status: 'past_due', past_due_since: FAILED_AT, current_period_end: laterEnd }),
@@ -181,7 +181,7 @@ describe('getBillingStatus', () => {
 
       const res = await getBillingStatus(overdue.deps, admin(), request());
 
-      expect(res.planEndsAt).toBe(laterEnd.toISOString());
+      expect(res.planEndsAt).toBe(new Date(FAILED_AT.getTime() + 7 * DAY_MS).toISOString());
     });
 
     it('keeps a canceled plan until the end of the paid period', async () => {
