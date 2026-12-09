@@ -1,5 +1,6 @@
 import React from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useHasPermission } from '@adopt-dont-shop/lib.auth';
 import {
   Button,
   DataTable,
@@ -8,11 +9,14 @@ import {
   SelectInput,
   SkeletonCard,
   StatusBadge,
+  toast,
   type DataTableColumn,
 } from '@adopt-dont-shop/lib.components';
+import { CHAT_CREATE } from '@adopt-dont-shop/lib.permissions';
 import type { StatusBadgeVariant } from '@adopt-dont-shop/lib.types';
 import { formatDate } from '@adopt-dont-shop/lib.utils';
-import { useCheckIns } from '../hooks/useCheckIns';
+import { useChat } from '../contexts/ChatContext';
+import { useCheckIns, useOpenAdopterChat } from '../hooks/useCheckIns';
 import { useMyRescueId } from '../hooks/useMyRescueId';
 import type { CheckInMood, RescueCheckIn } from '../services/checkInsService';
 import { pageHeaderCard, pageStack } from '../components/shared/page.css';
@@ -44,14 +48,23 @@ const renderAnswer = (mood: CheckInMood | null | undefined) =>
     <span className={styles.muted}>Awaiting answer</span>
   );
 
-const buildColumns = (moodById: ReadonlyMap<string, CheckInMood | null>): DataTableColumn[] => [
+type MessageAdopter = {
+  canMessage: boolean;
+  onMessage: (checkIn: RescueCheckIn) => void;
+  pendingCheckInId: string | null;
+};
+
+const buildColumns = (
+  checkInById: ReadonlyMap<string, RescueCheckIn>,
+  { canMessage, onMessage, pendingCheckInId }: MessageAdopter
+): DataTableColumn[] => [
   { key: 'checkIn', label: 'Check-in' },
   { key: 'sent', label: 'Sent' },
   {
     key: 'answer',
     label: 'Answer',
     sortable: false,
-    render: (_value, row) => renderAnswer(moodById.get(String(row.checkInId))),
+    render: (_value, row) => renderAnswer(checkInById.get(String(row.checkInId))?.mood),
   },
   { key: 'answered', label: 'Answered' },
   {
@@ -69,17 +82,33 @@ const buildColumns = (moodById: ReadonlyMap<string, CheckInMood | null>): DataTa
     key: 'links',
     label: 'Links',
     sortable: false,
-    render: (_value, row) => (
-      <>
-        <Link className={styles.rowLink} to={`/applications/${String(row.applicationId)}`}>
-          View application
-        </Link>
-        {' · '}
-        <Link className={styles.rowLink} to={`/pets/${String(row.petId)}`}>
-          View pet
-        </Link>
-      </>
-    ),
+    render: (_value, row) => {
+      const checkIn = checkInById.get(String(row.checkInId));
+      return (
+        <>
+          <Link className={styles.rowLink} to={`/applications/${String(row.applicationId)}`}>
+            View application
+          </Link>
+          {' · '}
+          <Link className={styles.rowLink} to={`/pets/${String(row.petId)}`}>
+            View pet
+          </Link>
+          {canMessage && checkIn?.mood === 'struggling' && (
+            <div className={styles.rowAction}>
+              <Button
+                variant="outline"
+                size="sm"
+                isLoading={pendingCheckInId === checkIn.checkInId}
+                disabled={pendingCheckInId !== null}
+                onClick={() => onMessage(checkIn)}
+              >
+                Message adopter
+              </Button>
+            </div>
+          )}
+        </>
+      );
+    },
   },
 ];
 
@@ -101,6 +130,25 @@ const CheckIns: React.FC = () => {
   const page = parsePage(searchParams.get('page'));
 
   const query = useCheckIns(rescueId, { needsAttention, page });
+  const navigate = useNavigate();
+  const { loadConversations } = useChat();
+  const openChat = useOpenAdopterChat();
+  // OpenChat needs chats.create; without it the button would only fail.
+  const { allowed: canMessage } = useHasPermission(CHAT_CREATE);
+
+  // Staff follow up a struggling answer in a chat attached to the adoption's
+  // application. Reload the chat list first so Communication can select the
+  // chat from its ?conversation= deep link.
+  const messageAdopter = (checkIn: RescueCheckIn) =>
+    openChat.mutate(checkIn, {
+      onSuccess: async chatId => {
+        await loadConversations();
+        navigate(`/communication?conversation=${encodeURIComponent(chatId)}`);
+      },
+      onError: () => {
+        toast.error('Could not open a chat with this adopter. Please try again.');
+      },
+    });
 
   const updateParams = (next: { needsAttention: boolean; page: number }) =>
     setSearchParams(
@@ -150,7 +198,11 @@ const CheckIns: React.FC = () => {
           frameless
           title={needsAttention ? 'Check-ins that need attention' : 'Check-ins'}
           responsive="cards"
-          columns={buildColumns(new Map(checkIns.map(c => [c.checkInId, c.mood])))}
+          columns={buildColumns(new Map(checkIns.map(c => [c.checkInId, c])), {
+            canMessage,
+            onMessage: messageAdopter,
+            pendingCheckInId: openChat.isPending ? (openChat.variables?.checkInId ?? null) : null,
+          })}
           rows={checkIns.map(toRow)}
           emptyMessage={
             needsAttention

@@ -5,10 +5,12 @@
  * "struggling").
  *
  * Requests go through the real apiService and MSW, which stands in for the
- * gateway's GET /api/v1/rescues/:rescueId/check-ins route.
+ * gateway's GET /api/v1/rescues/:rescueId/check-ins and POST /api/v1/chats
+ * routes. Staff can message an adopter who is struggling (#1911).
  */
 
 import { apiService } from '@adopt-dont-shop/lib.api';
+import { toast } from '@adopt-dont-shop/lib.components';
 import { within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -23,6 +25,21 @@ const CHECK_INS_URL = `${API}/api/v1/rescues/${RESCUE_ID}/check-ins`;
 
 vi.mock('../hooks/useMyRescueId', () => ({
   useMyRescueId: () => RESCUE_ID,
+}));
+
+// The chat list lives in lib.chat's provider, which needs a socket; the page
+// only asks it to reload so Communication can find the new chat.
+const loadConversations = vi.fn(async () => undefined);
+let canCreateChats: boolean;
+vi.mock('@adopt-dont-shop/lib.auth', () => ({
+  useHasPermission: (permission: string) => ({
+    allowed: permission === 'chats.create' && canCreateChats,
+    isLoading: false,
+    error: null,
+  }),
+}));
+vi.mock('../contexts/ChatContext', () => ({
+  useChat: () => ({ loadConversations }),
 }));
 
 const struggling: RescueCheckIn = {
@@ -67,6 +84,7 @@ const unanswered: RescueCheckIn = {
 let stored: RescueCheckIn[];
 let totalOverride: number | null;
 let requests: URLSearchParams[];
+let chatRequests: unknown[];
 
 const server = setupServer(
   http.get(CHECK_INS_URL, ({ request }) => {
@@ -83,7 +101,15 @@ const server = setupServer(
       data: matching,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
-  })
+  }),
+  http.post(`${API}/api/v1/chats`, async ({ request }) => {
+    chatRequests = [...chatRequests, await request.json()];
+    return HttpResponse.json(
+      { chat: { chatId: 'chat-9', applicationId: 'app-1', participantUserIds: [] }, created: true },
+      { status: 201 }
+    );
+  }),
+  http.get(`${API}/api/v1/csrf-token`, () => HttpResponse.json({ csrfToken: 'test-csrf' }))
 );
 
 beforeAll(() => {
@@ -94,6 +120,9 @@ beforeEach(() => {
   stored = [struggling, goingWell, unanswered];
   totalOverride = null;
   requests = [];
+  chatRequests = [];
+  canCreateChats = true;
+  loadConversations.mockClear();
   window.history.pushState({}, '', '/check-ins');
 });
 afterEach(() => server.resetHandlers());
@@ -204,5 +233,59 @@ describe('Check-ins page', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await rows()).toHaveLength(3);
+  });
+
+  it('offers a chat only on struggling answers', async () => {
+    renderWithProviders(<CheckIns />);
+
+    const [first, second, third] = await rows();
+    expect(within(first).getByRole('button', { name: 'Message adopter' })).toBeInTheDocument();
+    expect(within(second).queryByRole('button', { name: 'Message adopter' })).toBeNull();
+    expect(within(third).queryByRole('button', { name: 'Message adopter' })).toBeNull();
+  });
+
+  it('hides the chat button from staff who cannot start chats', async () => {
+    canCreateChats = false;
+    renderWithProviders(<CheckIns />);
+
+    const [first] = await rows();
+    expect(within(first).getByText('Struggling')).toBeInTheDocument();
+    expect(within(first).queryByRole('button', { name: 'Message adopter' })).toBeNull();
+  });
+
+  it('opens a chat with the adopter on the application and shows it in Communication', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<CheckIns />);
+
+    const [first] = await rows();
+    await user.click(within(first).getByRole('button', { name: 'Message adopter' }));
+
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/communication'));
+    expect(window.location.search).toBe('?conversation=chat-9');
+    expect(chatRequests).toEqual([{ applicationId: 'app-1', otherUserId: 'adopter-1' }]);
+    expect(loadConversations).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when the chat cannot be opened', async () => {
+    server.use(
+      http.post(`${API}/api/v1/chats`, () =>
+        HttpResponse.json({ error: 'Unavailable' }, { status: 503 })
+      )
+    );
+    const toastError = vi.spyOn(toast, 'error').mockImplementation(() => 'toast-id');
+    const user = userEvent.setup();
+    renderWithProviders(<CheckIns />);
+
+    const [first] = await rows();
+    await user.click(within(first).getByRole('button', { name: 'Message adopter' }));
+
+    await vi.waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith(
+        'Could not open a chat with this adopter. Please try again.'
+      )
+    );
+    expect(window.location.pathname).toBe('/check-ins');
+    expect(loadConversations).not.toHaveBeenCalled();
+    toastError.mockRestore();
   });
 });
