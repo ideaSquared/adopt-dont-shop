@@ -435,6 +435,45 @@ describe('applyBillingEvent', () => {
       });
     });
 
+    it('does not let the unpaid period after a failed renewal extend the grace period', async () => {
+      await applyBillingEvent(
+        w.deps,
+        BILLING_SYSTEM,
+        event({ status: 'past_due', currentPeriodEnd: PERIOD_END })
+      );
+      expect(rescueUpdate(w)?.planExpiresAt).toEqual(new Date(new Date(T0).getTime() + 7 * DAY));
+    });
+
+    it('ends the plan at the grace period when the failed subscription is then canceled', async () => {
+      w = makeWorld({
+        rescue: {
+          plan: 'growth',
+          plan_expires_at: new Date(new Date(T0).getTime() + 7 * DAY),
+          plan_override: false,
+        },
+        sub: {
+          provider_subscription_id: 'sub_1',
+          status: 'past_due',
+          past_due_since: new Date(T0),
+          updated_at: new Date(T0),
+          promotion_code: null,
+          current_period_end: new Date(PERIOD_END),
+        },
+      });
+      await applyBillingEvent(
+        w.deps,
+        BILLING_SYSTEM,
+        event({
+          eventId: 'evt_4',
+          eventType: 'customer.subscription.deleted',
+          status: 'canceled',
+          occurredAt: '2026-07-10T00:00:00.000Z',
+        })
+      );
+      expect(rescueUpdate(w)).toBeUndefined();
+      expect(subscriptionUpsert(w).pastDueSince).toEqual(new Date(T0));
+    });
+
     it('does not restart the grace period on a repeat failure', async () => {
       const firstFailure = new Date('2026-07-01T10:00:00.000Z');
       w = makeWorld({
