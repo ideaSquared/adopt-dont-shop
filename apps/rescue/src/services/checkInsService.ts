@@ -58,3 +58,19 @@ export const listCheckIns = async (
     total: pagination.total,
   };
 };
+
+/**
+ * Opens (or reuses) the chat between the signed-in staff member and the
+ * adopter, attached to the adoption's application, through the gateway's
+ * POST /api/v1/chats (OpenChat). Returns the chat id.
+ */
+export const openAdopterChat = async ({
+  applicationId,
+  adopterId,
+}: Pick<RescueCheckIn, 'applicationId' | 'adopterId'>): Promise<string> => {
+  const { chat } = await apiService.post<{ chat: { chatId: string } }>('/api/v1/chats', {
+    applicationId,
+    otherUserId: adopterId,
+  });
+  return chat.chatId;
+};

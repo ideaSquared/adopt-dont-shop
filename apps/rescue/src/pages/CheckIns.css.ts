@@ -42,3 +42,7 @@ export const pagination = style({
   alignItems: 'center',
   gap: vars.spacing['2'],
 });
+
+export const rowAction = style({
+  marginTop: vars.spacing['2'],
+});
