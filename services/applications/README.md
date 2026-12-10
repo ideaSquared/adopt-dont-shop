@@ -114,8 +114,10 @@ the rescue's staff; `ListCheckIns` gives that rescue's staff the answers and not
 **Visit slots and booking** (#1930) — a rescue publishes slots (`visit_slots`); the adopter who
 owns a non-draft application books one, which creates the `home_visits` row and claims the slot in
 one transaction. A partial unique index on `home_visits(slot_id)` over open visits makes a double
-booking impossible. The adopter can reschedule or cancel until 24 hours before the visit, and
-reschedule at most twice; both need a reason. A booking never changes the application status. Each
+booking impossible; a visit of a withdrawn or rejected application stops holding its slot. The
+adopter can reschedule or cancel until 24 hours before the visit, at most twice in total per
+application (so cancelling and rebooking does not reset the count); both need a reason, which is
+kept only on `home_visits` (erasure scrubs it). A booking never changes the application status. Each
 change publishes `applications.visitBooked`, `applications.visitRescheduled` or
 `applications.visitCancelled` (ids, type, mode and times; never the reason or video link), plus an
 `applications.actionTaken` audit event.

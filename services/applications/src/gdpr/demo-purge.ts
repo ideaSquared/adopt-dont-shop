@@ -70,6 +70,7 @@ export async function purgeDemoRescues(
     'rescue_agreement_settings',
     'adoption_check_ins',
     'application_waitlist_entries',
+    'visit_slots',
   ]) {
     await client.query(`DELETE FROM ${table} WHERE rescue_id = ANY($1::uuid[])`, [rescueIds]);
   }

@@ -7,7 +7,10 @@ import type { MigrationBuilder } from 'node-pg-migrate';
 //
 // home_visits gains two additive columns:
 //   - slot_id: the slot the visit was booked into (NULL for visits staff scheduled by hand).
-//   - reschedule_count: how many times the adopter moved the booking. The service caps it at two.
+//   - reschedule_count: how many times the adopter moved the booking.
+//   - adopter_cancelled: the adopter, not staff, cancelled it. Together with reschedule_count over
+//     all of an application's visits this is the adopter's change count, which the service caps at
+//     two per application so a cancel-and-rebook cannot reset it.
 //
 // Deleting a slot (only possible while no open visit holds it) clears slot_id on any cancelled
 // visit that once held it, so history survives.
@@ -56,6 +59,7 @@ export const up = async (pgm: MigrationBuilder): Promise<void> => {
   pgm.addColumns('home_visits', {
     slot_id: { type: 'uuid', references: 'visit_slots(slot_id)', onDelete: 'SET NULL' },
     reschedule_count: { type: 'integer', notNull: true, default: 0 },
+    adopter_cancelled: { type: 'boolean', notNull: true, default: false },
   });
   pgm.createIndex('home_visits', 'slot_id', {
     name: 'home_visits_open_slot_id_unique_idx',
@@ -66,6 +70,6 @@ export const up = async (pgm: MigrationBuilder): Promise<void> => {
 
 export const down = async (pgm: MigrationBuilder): Promise<void> => {
   pgm.dropIndex('home_visits', 'slot_id', { name: 'home_visits_open_slot_id_unique_idx' });
-  pgm.dropColumns('home_visits', ['slot_id', 'reschedule_count']);
+  pgm.dropColumns('home_visits', ['slot_id', 'reschedule_count', 'adopter_cancelled']);
   pgm.dropTable('visit_slots');
 };

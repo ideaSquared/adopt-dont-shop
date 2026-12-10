@@ -69,7 +69,7 @@ import type { RescueClient } from './rescue-client.js';
 
 export const MIN_SLOT_MINUTES = 15;
 export const MAX_SLOT_MINUTES = 240;
-export const MAX_RESCHEDULES = 2;
+export const MAX_ADOPTER_CHANGES = 2;
 export const MAX_REASON_LENGTH = 1000;
 
 const LIST_SLOTS_LIMIT = 500;
@@ -94,10 +94,17 @@ type SlotRow = {
   booked: boolean;
 };
 
+// A slot is held by an open visit of an application that is still live. A withdrawn or rejected
+// application can no longer cancel its booking, so its visit stops holding the slot (the stale
+// slot_id is cleared the next time the slot is claimed).
+const SLOT_HELD = `EXISTS (
+         SELECT 1 FROM home_visits v
+           JOIN applications ha ON ha.application_id = v.application_id
+          WHERE v.slot_id = s.slot_id AND v.status <> 'cancelled'
+            AND ha.status NOT IN ('rejected', 'withdrawn'))`;
+
 const SLOT_COLUMNS = `s.slot_id, s.rescue_id, s.starts_at, s.duration_minutes, s.visit_type, s.mode,
-       s.video_link, s.checker_user_id,
-       EXISTS (SELECT 1 FROM home_visits v WHERE v.slot_id = s.slot_id AND v.status <> 'cancelled')
-         AS booked`;
+       s.video_link, s.checker_user_id, ${SLOT_HELD} AS booked`;
 
 type ApplicationRow = {
   user_id: string;
@@ -159,10 +166,11 @@ function requireReason(reason: string | undefined): string {
   return trimmed;
 }
 
-const isOpenSlotConflict = (err: unknown): boolean => {
-  const e = err as { code?: string; constraint?: string };
-  return e.code === PG_UNIQUE_VIOLATION && e.constraint === OPEN_SLOT_INDEX;
-};
+const isPgError = (err: unknown): err is { code?: unknown; constraint?: unknown } =>
+  typeof err === 'object' && err !== null;
+
+const isOpenSlotConflict = (err: unknown): boolean =>
+  isPgError(err) && err.code === PG_UNIQUE_VIOLATION && err.constraint === OPEN_SLOT_INDEX;
 
 // Another booking won the slot between our check and our write.
 const slotTaken = (): HandlerError =>
@@ -303,11 +311,11 @@ export async function deleteVisitSlot(
     if (slot === undefined) {
       throw new HandlerError('NOT_FOUND', 'slot not found');
     }
-    const { rowCount } = await client.query(
-      `SELECT 1 FROM home_visits WHERE slot_id = $1 AND status <> 'cancelled'`,
+    const { rows: held } = await client.query<{ held: boolean }>(
+      `SELECT ${SLOT_HELD} AS held FROM visit_slots s WHERE s.slot_id = $1`,
       [slotId]
     );
-    if ((rowCount ?? 0) > 0) {
+    if (held[0]?.held === true) {
       throw new HandlerError('FAILED_PRECONDITION', 'slot is booked and cannot be deleted');
     }
     await client.query(`DELETE FROM visit_slots WHERE slot_id = $1`, [slotId]);
@@ -375,8 +383,7 @@ export async function listAvailableVisitSlots(
       WHERE s.rescue_id = $1
         AND s.starts_at > now()
         AND ($2::text IS NULL OR s.visit_type = $2)
-        AND NOT EXISTS (
-          SELECT 1 FROM home_visits v WHERE v.slot_id = s.slot_id AND v.status <> 'cancelled')
+        AND NOT ${SLOT_HELD}
       ORDER BY s.starts_at, s.slot_id
       LIMIT ${LIST_AVAILABLE_SLOTS_LIMIT}`,
     [application.rescue_id, visitType]
@@ -391,23 +398,38 @@ async function claimableSlot(
   slotId: string,
   rescueId: string
 ): Promise<SlotRow> {
-  const { rows } = await client.query<SlotRow>(
-    `SELECT ${SLOT_COLUMNS}
+  // Lock first, then ask whether it is held in a second statement: under READ COMMITTED the
+  // second statement sees what the slot's previous holder committed while this one waited on the
+  // lock, which a subquery in the locking SELECT would not.
+  const { rows } = await client.query<Omit<SlotRow, 'booked'>>(
+    `SELECT s.slot_id, s.rescue_id, s.starts_at, s.duration_minutes, s.visit_type, s.mode,
+            s.video_link, s.checker_user_id
        FROM visit_slots s
       WHERE s.slot_id = $1 AND s.rescue_id = $2
         FOR UPDATE OF s`,
     [slotId, rescueId]
   );
-  const slot = rows[0];
-  if (slot === undefined) {
+  const locked = rows[0];
+  if (locked === undefined) {
     throw new HandlerError('NOT_FOUND', 'slot not found');
   }
-  if (slot.starts_at.getTime() <= Date.now()) {
+  if (locked.starts_at.getTime() <= Date.now()) {
     throw new HandlerError('FAILED_PRECONDITION', 'that slot is in the past');
   }
-  if (slot.booked) {
+  const { rows: held } = await client.query<{ held: boolean }>(
+    `SELECT ${SLOT_HELD} AS held FROM visit_slots s WHERE s.slot_id = $1`,
+    [slotId]
+  );
+  if (held[0]?.held === true) {
     throw slotTaken();
   }
+  const slot: SlotRow = { ...locked, booked: false };
+  // Whatever still points at the slot now belongs to a closed application; let go of it so the
+  // unique index admits the new booking.
+  await client.query(
+    `UPDATE home_visits SET slot_id = NULL WHERE slot_id = $1 AND status <> 'cancelled'`,
+    [slotId]
+  );
   return slot;
 }
 
@@ -545,6 +567,17 @@ async function loadChangeableBooking(
   if (booking.status !== 'scheduled') {
     throw new HandlerError('FAILED_PRECONDITION', `visit is already ${booking.status}`);
   }
+  const { rows: changes } = await client.query<{ n: string }>(
+    `SELECT COALESCE(SUM(reschedule_count), 0) + COUNT(*) FILTER (WHERE adopter_cancelled) AS n
+       FROM home_visits WHERE application_id = $1`,
+    [applicationId]
+  );
+  if (Number(changes[0].n) >= MAX_ADOPTER_CHANGES) {
+    throw new HandlerError(
+      'FAILED_PRECONDITION',
+      `a booking can be rescheduled or cancelled at most ${MAX_ADOPTER_CHANGES} times per application, contact the rescue`
+    );
+  }
   if (!booking.changeable) {
     throw new HandlerError(
       'FAILED_PRECONDITION',
@@ -573,12 +606,6 @@ export async function rescheduleVisitBooking(
       const application = await loadOwnApplication(client, principal, applicationId, true);
       const current = await loadChangeableBooking(client, applicationId, visitId);
 
-      if (current.reschedule_count >= MAX_RESCHEDULES) {
-        throw new HandlerError(
-          'FAILED_PRECONDITION',
-          `a booking can be rescheduled at most ${MAX_RESCHEDULES} times, contact the rescue`
-        );
-      }
       if (slotId === current.slot_id) {
         throw new HandlerError('INVALID_ARGUMENT', 'pick a different slot');
       }
@@ -595,6 +622,8 @@ export async function rescheduleVisitBooking(
       const keepsChecker =
         current.assigned_staff !== null && current.assigned_staff !== old[0]?.checker_user_id;
       const checker = slot.checker_user_id ?? (keepsChecker ? current.assigned_staff : null);
+      // A hand-set link survives a slot that has none; an in-person slot carries no link.
+      const videoLink = slot.mode === 'video' ? (slot.video_link ?? current.video_link) : null;
 
       const { rows } = await client.query<VisitRow>(
         `UPDATE home_visits
@@ -608,7 +637,7 @@ export async function rescheduleVisitBooking(
           slot.starts_at.toISOString(),
           slot.slot_id,
           slot.mode,
-          slot.video_link,
+          videoLink,
           checker,
           reason,
           principal.userId,
@@ -667,17 +696,19 @@ export async function cancelVisitBooking(
 
     await client.query(
       `UPDATE home_visits
-          SET cancelled_reason = $1, updated_by = $2, updated_at = now()
+          SET cancelled_reason = $1, adopter_cancelled = true, updated_by = $2, updated_at = now()
         WHERE visit_id = $3`,
       [reason, principal.userId, visitId]
     );
+    // The reason stays on home_visits.cancelled_reason, which the GDPR erasure scrubs; the
+    // transitions table is never scrubbed, so no adopter free text goes into it.
     // The AFTER INSERT trigger (migration 006) moves home_visits.status to 'cancelled', which also
     // takes the visit out of the open-slot unique index and so frees the slot.
     await client.query(
       `INSERT INTO home_visit_status_transitions
          (transition_id, visit_id, from_status, to_status, transitioned_by, reason)
-       VALUES ($1, $2, 'scheduled', 'cancelled', $3, $4)`,
-      [randomUUID(), visitId, principal.userId, reason]
+       VALUES ($1, $2, 'scheduled', 'cancelled', $3, NULL)`,
+      [randomUUID(), visitId, principal.userId]
     );
     const { rows } = await client.query<VisitRow>(
       `SELECT ${VISIT_COLUMNS} FROM home_visits WHERE visit_id = $1`,

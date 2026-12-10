@@ -655,6 +655,161 @@ describe.skipIf(!process.env.DATABASE_URL)('visit slots and booking (real Postgr
     });
   });
 
+  describe('review follow-ups', () => {
+    const book = async (me: ReturnType<typeof adopter>, applicationId: string, slot: string) =>
+      (await bookVisitSlot(depsFor().deps, me, { applicationId, slotId: slot })).visit?.visitId ??
+      '';
+
+    it('lets another adopter book a slot held by an application that was then withdrawn or rejected', async () => {
+      for (const closed of ['withdrawn', 'rejected']) {
+        const { deps } = depsFor();
+        const first = adopter();
+        const applicationId = await seedApplication(first.userId);
+        const slotId = await seedSlot();
+        await book(first, applicationId, slotId);
+        await db.pool.query(
+          `UPDATE applications SET status = $2::application_status WHERE application_id = $1`,
+          [applicationId, closed]
+        );
+
+        const other = adopter();
+        const otherApplication = await seedApplication(other.userId);
+        const available = await listAvailableVisitSlots(deps, other, {
+          applicationId: otherApplication,
+        });
+        expect(available.slots.map(s => s.slotId)).toContain(slotId);
+        await expect(
+          bookVisitSlot(deps, other, { applicationId: otherApplication, slotId })
+        ).resolves.toBeDefined();
+        expect(await openVisitsOnSlot(slotId)).toBe(1);
+      }
+    });
+
+    it('lets staff delete a slot only a closed application was holding', async () => {
+      const { deps } = depsFor();
+      const me = adopter();
+      const applicationId = await seedApplication(me.userId);
+      const slotId = await seedSlot();
+      await book(me, applicationId, slotId);
+      await db.pool.query(
+        `UPDATE applications SET status = 'withdrawn' WHERE application_id = $1`,
+        [applicationId]
+      );
+      await expect(
+        deleteVisitSlot(deps, staffOf(RESCUE_ID), { rescueId: RESCUE_ID, slotId })
+      ).resolves.toEqual({});
+    });
+
+    it('keeps the adopter’s cancel reason out of the status transitions table', async () => {
+      const { deps } = depsFor();
+      const me = adopter();
+      const applicationId = await seedApplication(me.userId);
+      const visitId = await book(me, applicationId, await seedSlot());
+
+      await cancelVisitBooking(deps, me, { applicationId, visitId, reason: 'Private detail' });
+
+      const { rows } = await db.pool.query<{ reason: string | null }>(
+        `SELECT reason FROM home_visit_status_transitions WHERE visit_id = $1`,
+        [visitId]
+      );
+      expect(rows.map(r => r.reason)).toEqual([null, null]);
+      const visit = await db.pool.query<{ cancelled_reason: string }>(
+        `SELECT cancelled_reason FROM home_visits WHERE visit_id = $1`,
+        [visitId]
+      );
+      expect(visit.rows[0].cancelled_reason).toBe('Private detail');
+    });
+
+    it('counts cancels and reschedules together per application, so cancel and rebook cannot reset it', async () => {
+      const { deps } = depsFor();
+      const me = adopter();
+      const applicationId = await seedApplication(me.userId);
+      const first = await book(me, applicationId, await seedSlot());
+      await cancelVisitBooking(deps, me, { applicationId, visitId: first, reason: 'One' });
+
+      const second = await book(me, applicationId, await seedSlot({ hoursAhead: 96 }));
+      await rescheduleVisitBooking(deps, me, {
+        applicationId,
+        visitId: second,
+        slotId: await seedSlot({ hoursAhead: 120 }),
+        reason: 'Two',
+      });
+
+      const spare = await seedSlot({ hoursAhead: 144 });
+      await expect(
+        rescheduleVisitBooking(deps, me, {
+          applicationId,
+          visitId: second,
+          slotId: spare,
+          reason: 'Three',
+        })
+      ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+      await expect(
+        cancelVisitBooking(deps, me, { applicationId, visitId: second, reason: 'Three' })
+      ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+      expect(await openVisitsOnSlot(spare)).toBe(0);
+    });
+
+    it('does not count staff cancellations, nor another application’s changes', async () => {
+      const { deps } = depsFor();
+      const me = adopter();
+      const applicationId = await seedApplication(me.userId);
+      const first = await book(me, applicationId, await seedSlot());
+      await db.pool.query(
+        `INSERT INTO home_visit_status_transitions (transition_id, visit_id, from_status, to_status)
+         VALUES ($1, $2, 'scheduled', 'cancelled')`,
+        [randomUUID(), first]
+      );
+      const second = await book(me, applicationId, await seedSlot({ hoursAhead: 96 }));
+      for (const hours of [120, 144]) {
+        await rescheduleVisitBooking(deps, me, {
+          applicationId,
+          visitId: second,
+          slotId: await seedSlot({ hoursAhead: hours }),
+          reason: 'Move',
+        });
+      }
+
+      const otherApplication = await seedApplication(me.userId);
+      const third = await book(me, otherApplication, await seedSlot({ hoursAhead: 100 }));
+      await expect(
+        cancelVisitBooking(deps, me, {
+          applicationId: otherApplication,
+          visitId: third,
+          reason: 'Ok',
+        })
+      ).resolves.toBeDefined();
+    });
+
+    it('keeps a hand-set video link when the new slot has none, and drops it for an in-person slot', async () => {
+      const { deps } = depsFor();
+      const me = adopter();
+      const applicationId = await seedApplication(me.userId);
+      const visitId = await book(me, applicationId, await seedSlot({ mode: 'video' }));
+      await db.pool.query(`UPDATE home_visits SET video_link = $2 WHERE visit_id = $1`, [
+        visitId,
+        'https://meet.example.org/hand-set',
+      ]);
+
+      const moved = await rescheduleVisitBooking(deps, me, {
+        applicationId,
+        visitId,
+        slotId: await seedSlot({ mode: 'video', hoursAhead: 96 }),
+        reason: 'Move',
+      });
+      expect(moved.visit?.videoLink).toBe('https://meet.example.org/hand-set');
+
+      const inPerson = await rescheduleVisitBooking(deps, me, {
+        applicationId,
+        visitId,
+        slotId: await seedSlot({ mode: 'in_person', hoursAhead: 120 }),
+        reason: 'Move again',
+      });
+      expect(inPerson.visit?.videoLink).toBeUndefined();
+      expect(inPerson.visit?.mode).toBe('in_person');
+    });
+  });
+
   describe('cancelling', () => {
     it('cancels, records the reason and frees the slot', async () => {
       const me = adopter();
