@@ -22897,6 +22897,10 @@
                     "type": "string",
                     "maxLength": 10000
                   },
+                  "outcome_notes": {
+                    "type": "string",
+                    "maxLength": 10000
+                  },
                   "reschedule_reason": {
                     "type": "string",
                     "maxLength": 10000
@@ -22943,6 +22947,18 @@
             "name": "visitId",
             "required": true
           }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/home-visits/mine": {
+      "get": {
+        "tags": [
+          "applications"
         ],
         "responses": {
           "200": {

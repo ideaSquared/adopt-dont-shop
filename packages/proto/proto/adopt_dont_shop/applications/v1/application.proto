@@ -177,6 +177,11 @@ service ApplicationService {
   // hold applications.review scoped to the application's rescue.
   rpc UpdateHomeVisit(UpdateHomeVisitRequest) returns (UpdateHomeVisitResponse);
 
+  // List the home visits assigned to the caller, soonest first (#1929). Caller MUST hold
+  // home_visits.conduct. Returns a trimmed MyHomeVisitRecord: only what a checker needs to carry
+  // out the visit, never the full application. Draft and withdrawn applications are skipped.
+  rpc ListMyHomeVisits(ListMyHomeVisitsRequest) returns (ListMyHomeVisitsResponse);
+
   // --- Applicant application preferences (ADS-1140) -------------------
   //
   // Feature-toggle preferences (auto-populate, quick-apply, reminders) —
@@ -781,6 +786,40 @@ message UpdateHomeVisitRequest {
 
 message UpdateHomeVisitResponse {
   HomeVisitRecord visit = 1;
+}
+
+// MyHomeVisitRecord — a home visit as its assigned checker sees it (#1929). The adopter fields
+// come from the application's snapshot, and only the ones needed to turn up and talk to them:
+// no email, date of birth, occupation or answers. The address is withheld for video visits.
+message MyHomeVisitRecord {
+  string visit_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string application_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // ISO date (YYYY-MM-DD).
+  string scheduled_date = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // ISO time (HH:MM:SS).
+  string scheduled_time = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string scheduled_at = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string status = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string visit_type = 8 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string mode = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string video_link = 10 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string notes = 11 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string outcome = 12 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string outcome_notes = 13 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string completed_at = 14 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string applicant_name = 15 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string applicant_phone = 16 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // One line, address then city then postcode. Absent for video visits.
+  optional string address = 17 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string pet_type = 18 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string pet_breed = 19 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ListMyHomeVisitsRequest {}
+
+message ListMyHomeVisitsResponse {
+  repeated MyHomeVisitRecord visits = 1;
 }
 
 // --- Application preferences (ADS-1140) --------------------------------
