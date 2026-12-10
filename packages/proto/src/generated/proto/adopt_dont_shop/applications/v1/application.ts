@@ -1169,7 +1169,13 @@ export interface ExportedAgreement {
   agreement?: SignedAgreement | undefined;
   petId: string;
   typedName: string;
+  /** Empty when pdf_omitted. */
   pdf: Uint8Array;
+  /**
+   * True for every row when the adopter's PDFs together exceed the export size budget, so the
+   * message stays under the gRPC limit. The PDF is then fetched through DownloadAgreement.
+   */
+  pdfOmitted: boolean;
 }
 
 export interface ExportUserAgreementsResponse {
@@ -13573,7 +13579,7 @@ export const ExportUserAgreementsRequest: MessageFns<ExportUserAgreementsRequest
 };
 
 function createBaseExportedAgreement(): ExportedAgreement {
-  return { agreement: undefined, petId: "", typedName: "", pdf: new Uint8Array(0) };
+  return { agreement: undefined, petId: "", typedName: "", pdf: new Uint8Array(0), pdfOmitted: false };
 }
 
 export const ExportedAgreement: MessageFns<ExportedAgreement> = {
@@ -13589,6 +13595,9 @@ export const ExportedAgreement: MessageFns<ExportedAgreement> = {
     }
     if (message.pdf.length !== 0) {
       writer.uint32(34).bytes(message.pdf);
+    }
+    if (message.pdfOmitted !== false) {
+      writer.uint32(40).bool(message.pdfOmitted);
     }
     return writer;
   },
@@ -13638,6 +13647,14 @@ export const ExportedAgreement: MessageFns<ExportedAgreement> = {
             message.pdf = reader.bytes();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.pdfOmitted = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -13664,6 +13681,11 @@ export const ExportedAgreement: MessageFns<ExportedAgreement> = {
         ? globalThis.String(object.typed_name)
         : "",
       pdf: isSet(object.pdf) ? bytesFromBase64(object.pdf) : new Uint8Array(0),
+      pdfOmitted: isSet(object.pdfOmitted)
+        ? globalThis.Boolean(object.pdfOmitted)
+        : isSet(object.pdf_omitted)
+        ? globalThis.Boolean(object.pdf_omitted)
+        : false,
     };
   },
 
@@ -13681,6 +13703,9 @@ export const ExportedAgreement: MessageFns<ExportedAgreement> = {
     if (message.pdf.length !== 0) {
       obj.pdf = base64FromBytes(message.pdf);
     }
+    if (message.pdfOmitted !== false) {
+      obj.pdfOmitted = message.pdfOmitted;
+    }
     return obj;
   },
 
@@ -13695,6 +13720,7 @@ export const ExportedAgreement: MessageFns<ExportedAgreement> = {
     message.petId = object.petId ?? "";
     message.typedName = object.typedName ?? "";
     message.pdf = object.pdf ?? new Uint8Array(0);
+    message.pdfOmitted = object.pdfOmitted ?? false;
     return message;
   },
 };

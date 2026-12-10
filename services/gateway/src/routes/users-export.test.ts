@@ -235,6 +235,26 @@ describe('GET /api/v1/users/me/export — signed agreements (#1954)', () => {
     expect(Buffer.from(entry.pdfBase64, 'base64').equals(pdf)).toBe(true);
   });
 
+  it('points at the download route instead of embedding a PDF the service left out', async () => {
+    const exportUserAgreements = vi.fn().mockResolvedValue({
+      agreements: [
+        {
+          agreement: { agreementId: 'agr-1', applicationId: 'app-1', signerUserId: 'usr-1' },
+          petId: 'pet-1',
+          typedName: 'Jamie Rivers',
+          pdf: Buffer.alloc(0),
+          pdfOmitted: true,
+        },
+      ],
+    });
+    const res = await get(makeApplicationsClient(exportUserAgreements));
+
+    const [entry] = res.json().adoptionAgreements;
+    expect(entry).not.toHaveProperty('pdfBase64');
+    expect(entry.pdfDownloadPath).toBe('/api/v1/applications/app-1/agreement/download');
+    expect(entry.typedName).toBe('Jamie Rivers');
+  });
+
   it('exports an empty list when the adopter signed nothing', async () => {
     const res = await get(makeApplicationsClient(vi.fn().mockResolvedValue({ agreements: [] })));
     expect(res.json().adoptionAgreements).toEqual([]);

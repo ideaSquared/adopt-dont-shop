@@ -282,7 +282,7 @@ the caller's own `userId`, rate-limited to 5 requests/hour per user. Scope today
 data (profile + privacy preferences) plus the caller's own signed adoption agreements
 (`adoptionAgreements`: ids, signed time, typed name, template version, application and pet ids,
 and the PDF as base64, from `ApplicationService.ExportUserAgreements`; self-only, rows already
-purged by the retention job are absent, #1954). Other applications data, messages, and swipe
+purged by the retention job are absent, #1954). When one adopter's PDFs together exceed 2 MiB the PDF bytes are left out and each entry carries `pdfDownloadPath` (the agreement download route) instead of `pdfBase64`. Other applications data, messages, and swipe
 history are not yet included in the export bundle; that cross-service aggregation is still
 future work. The admin export below stays auth-owned only. Every
 export (self-service or admin) publishes an `auth.actionTaken` audit event.

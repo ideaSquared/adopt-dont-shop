@@ -6,7 +6,12 @@ import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { RESCUE_SETTINGS_UPDATE, type RescueId, type UserId } from '@adopt-dont-shop/lib.types';
+import {
+  RESCUE_SETTINGS_UPDATE,
+  type RescueId,
+  type UserId,
+  type UserRole,
+} from '@adopt-dont-shop/lib.types';
 import {
   createTestDatabase,
   makeNatsDouble,
@@ -15,7 +20,8 @@ import {
 } from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from './adapter.js';
-import { exportUserAgreements } from './agreement-export-handlers.js';
+import { exportUserAgreements, MAX_EXPORT_PDF_BYTES } from './agreement-export-handlers.js';
+import { purgeExpiredAgreements } from '../jobs/agreement-retention.js';
 import { saveAgreementTemplateVersion } from './agreement-template-handlers.js';
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
@@ -26,7 +32,7 @@ const OTHER_ADOPTER_ID = randomUUID();
 const SIGNED_AT = new Date('2026-03-02T12:00:00Z');
 
 // UserId / RescueId are branded strings with no runtime form, so casts are the only way to build them.
-const principalFor = (userId: string, roles: string[] = ['adopter']) =>
+const principalFor = (userId: string, roles: UserRole[] = ['adopter']) =>
   testPrincipal({ userId: userId as UserId, roles });
 
 describe.skipIf(!process.env.DATABASE_URL)('ExportUserAgreements (real Postgres)', () => {
@@ -45,7 +51,12 @@ describe.skipIf(!process.env.DATABASE_URL)('ExportUserAgreements (real Postgres)
     await db.drop();
   });
 
-  const seedSigned = async (userId: string, typedName: string, pdf: Buffer) => {
+  const seedSigned = async (
+    userId: string,
+    typedName: string,
+    pdf: Buffer,
+    signedAt: Date = SIGNED_AT
+  ) => {
     const applicationId = randomUUID();
     const petId = randomUUID();
     const agreementId = randomUUID();
@@ -65,7 +76,7 @@ describe.skipIf(!process.env.DATABASE_URL)('ExportUserAgreements (real Postgres)
         RESCUE_ID,
         userId,
         typedName,
-        SIGNED_AT,
+        signedAt,
         templateVersionId,
         'b'.repeat(64),
         pdf,
@@ -136,11 +147,59 @@ describe.skipIf(!process.env.DATABASE_URL)('ExportUserAgreements (real Postgres)
     expect(JSON.stringify(res)).not.toContain('Someone Else');
   });
 
-  it('returns an empty list when the adopter signed nothing, or when rows were purged', async () => {
+  it('returns an empty list when the adopter signed nothing', async () => {
     const res = await exportUserAgreements(deps, principalFor(ADOPTER_ID), {
       userId: ADOPTER_ID,
     });
     expect(res.agreements).toEqual([]);
+  });
+
+  it('omits agreements the retention purge already removed', async () => {
+    const sevenYearsAgo = new Date(Date.now() - 7 * 365 * 24 * 60 * 60 * 1000);
+    await seedSigned(ADOPTER_ID, 'Old Signer', Buffer.from('%PDF old'), sevenYearsAgo);
+    const recent = await seedSigned(
+      ADOPTER_ID,
+      'Jamie Rivers',
+      Buffer.from('%PDF recent'),
+      new Date()
+    );
+
+    await purgeExpiredAgreements(deps, { batchSize: 10 });
+    const res = await exportUserAgreements(deps, principalFor(ADOPTER_ID), {
+      userId: ADOPTER_ID,
+    });
+
+    expect(res.agreements.map(a => a.agreement?.agreementId)).toEqual([recent.agreementId]);
+  });
+
+  it('returns metadata without PDF bytes once the PDFs exceed the export budget', async () => {
+    const big = Buffer.alloc(MAX_EXPORT_PDF_BYTES + 1, 1);
+    const first = await seedSigned(ADOPTER_ID, 'Jamie Rivers', big);
+    const second = await seedSigned(ADOPTER_ID, 'Jamie Rivers', Buffer.from('%PDF small'));
+
+    const res = await exportUserAgreements(deps, principalFor(ADOPTER_ID), {
+      userId: ADOPTER_ID,
+    });
+
+    expect(res.agreements).toHaveLength(2);
+    for (const entry of res.agreements) {
+      expect(entry.pdfOmitted).toBe(true);
+      expect(entry.pdf.length).toBe(0);
+      expect(entry.typedName).toBe('Jamie Rivers');
+    }
+    expect(res.agreements.map(a => a.agreement?.applicationId).sort()).toEqual(
+      [first.applicationId, second.applicationId].sort()
+    );
+  });
+
+  it('keeps the bytes for PDFs exactly at the export budget', async () => {
+    const atBudget = Buffer.alloc(MAX_EXPORT_PDF_BYTES, 1);
+    await seedSigned(ADOPTER_ID, 'Jamie Rivers', atBudget);
+    const res = await exportUserAgreements(deps, principalFor(ADOPTER_ID), {
+      userId: ADOPTER_ID,
+    });
+    expect(res.agreements[0]?.pdfOmitted).toBe(false);
+    expect(res.agreements[0]?.pdf.length).toBe(MAX_EXPORT_PDF_BYTES);
   });
 
   it('refuses to export another user agreements, even for an admin', async () => {

@@ -1276,7 +1276,11 @@ message ExportedAgreement {
   SignedAgreement agreement = 1;
   string pet_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string typed_name = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // Empty when pdf_omitted.
   bytes pdf = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // True for every row when the adopter's PDFs together exceed the export size budget, so the
+  // message stays under the gRPC limit. The PDF is then fetched through DownloadAgreement.
+  bool pdf_omitted = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 message ExportUserAgreementsResponse {

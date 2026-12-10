@@ -1167,6 +1167,18 @@ export const PROTO_SCHEMA: ProtoSchema = {
           repeated: false,
           optional: false,
           sensitivity: 'PII',
+          comment: 'Empty when pdf_omitted.',
+        },
+        {
+          name: 'pdf_omitted',
+          jsonName: 'pdfOmitted',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment:
+            "True for every row when the adopter's PDFs together exceed the export size budget, so the\nmessage stays under the gRPC limit. The PDF is then fetched through DownloadAgreement.",
         },
       ],
     },

@@ -73,7 +73,13 @@ function agreementToExportJson(entry: ExportedAgreement) {
     templateVersionId: entry.agreement?.templateVersionId,
     templateVersionNumber: entry.agreement?.templateVersionNumber,
     pdfSha256: entry.agreement?.pdfSha256,
-    pdfBase64: Buffer.from(entry.pdf).toString('base64'),
+    // Over the export size budget the bytes are left out; the adopter fetches them from the
+    // existing authenticated download route instead.
+    ...(entry.pdfOmitted
+      ? {
+          pdfDownloadPath: `/api/v1/applications/${entry.agreement?.applicationId}/agreement/download`,
+        }
+      : { pdfBase64: Buffer.from(entry.pdf).toString('base64') }),
   };
 }
 
