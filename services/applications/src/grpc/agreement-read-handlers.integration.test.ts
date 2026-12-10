@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   APPLICATIONS_VIEW,
   RESCUE_SETTINGS_UPDATE,
+  type Permission,
   type RescueId,
   type UserId,
 } from '@adopt-dont-shop/lib.types';
@@ -38,7 +39,7 @@ const adopter = (userId: string) =>
     roles: ['adopter'],
     permissions: [APPLICATIONS_VIEW],
   });
-const staffOf = (rescueId: string, permissions: string[] = [APPLICATIONS_VIEW]) =>
+const staffOf = (rescueId: string, permissions: Permission[] = [APPLICATIONS_VIEW]) =>
   testPrincipal({
     userId: randomUUID() as UserId,
     roles: ['rescue_staff'],
