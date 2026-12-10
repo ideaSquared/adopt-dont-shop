@@ -42,6 +42,7 @@ import { statusToDb } from './enum-map.js';
 import { loadAggregate, loadEventRows } from './event-store.js';
 import { stateToProto } from './state-mapper.js';
 import { buildTimeline } from './timeline.js';
+import { loadVisitTimeline, mergeTimelines } from './visit-timeline.js';
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
@@ -94,7 +95,10 @@ export async function getApplication(
     timeline: [],
   };
   if (req.includeTimeline === true) {
-    response.timeline = buildTimeline(rows);
+    response.timeline = mergeTimelines(
+      buildTimeline(rows),
+      await loadVisitTimeline(deps.pool, req.applicationId)
+    );
   }
 
   return response;

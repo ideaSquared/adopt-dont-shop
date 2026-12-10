@@ -322,6 +322,7 @@ describe('updateHomeVisit', () => {
       .mockResolvedValueOnce({ rows: [ownerRow()] })
       .mockResolvedValueOnce({ rows: [visitRow] })
       .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [{ ...visitRow, scheduled_date: '2026-06-15' }] });
 
     const res = await updateHomeVisit(

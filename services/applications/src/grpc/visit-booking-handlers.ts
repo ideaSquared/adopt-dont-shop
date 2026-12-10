@@ -749,6 +749,12 @@ export async function rescheduleVisitBooking(
       );
 
       const moved = rows[0];
+      await client.query(
+        `INSERT INTO home_visit_reschedules
+           (reschedule_id, visit_id, rescheduled_by, from_scheduled_at, to_scheduled_at)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [randomUUID(), visitId, principal.userId, current.scheduled_at, moved.scheduled_at]
+      );
       publish({
         type: 'applications.visitRescheduled',
         id: `applications.visitRescheduled.${visitId}.${moved.reschedule_count}`,
