@@ -405,3 +405,103 @@ describe('isolation', () => {
     expect(document.head.querySelector('style')).toBeNull();
   });
 });
+
+describe('one request per page load', () => {
+  it('fetches the feed once when the element is parsed from HTML', async () => {
+    serve(() => feed([biscuit]));
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    document.body.innerHTML = `<ads-pets data-rescue="${RESCUE}" data-api="${PLATFORM}"></ads-pets>`;
+    await settle();
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(cards(document.body.querySelector(TAG_NAME) as Element)).toHaveLength(1);
+  });
+
+  it('fetches once when several attributes are set before it is attached', async () => {
+    serve(() => feed([biscuit]));
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    await mount({ 'data-api': PLATFORM });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('free text is shown as written', () => {
+  it('keeps underscores in names and descriptions but tidies enum values', async () => {
+    serve(() =>
+      feed([
+        {
+          ...biscuit,
+          name: 'Mr_Whiskers',
+          description: 'Likes snake_case',
+          type: 'small_mammal',
+          size: 'extra_large',
+          age: { group: 'young_adult' },
+        },
+      ])
+    );
+    const el = await mount();
+
+    const link = cards(el)[0];
+    expect(link.querySelector('.name')?.textContent).toBe('Mr_Whiskers');
+    expect(link.querySelector('.desc')?.textContent).toBe('Likes snake_case');
+    expect(link.querySelector('.details')?.textContent).toBe(
+      'Labrador \u00b7 small mammal \u00b7 young adult \u00b7 extra large'
+    );
+  });
+});
+
+describe('host page styles', () => {
+  it('resets inherited properties on the widget root and uses no host-relative units', () => {
+    expect(STYLES).toMatch(/\.ads\{all:initial;/);
+    expect(STYLES).not.toMatch(/\d(rem|vw|vh)\b/);
+    expect(STYLES).toMatch(/\.ads\[hidden\]\{display:none\}/);
+  });
+
+  it('wraps long names in the call to action', () => {
+    expect(STYLES).toMatch(/\.cta\{[^}]*overflow-wrap:anywhere/);
+  });
+});
+
+describe('attribute changes and removal', () => {
+  it('does not reload when an attribute is set to the value it already has', async () => {
+    serve(() => feed([biscuit]));
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const el = await mount();
+
+    el.setAttribute('data-rescue', RESCUE);
+    await settle();
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops quietly when it is removed while the feed is loading', async () => {
+    serve(async () => {
+      await delay(50);
+      return feed([biscuit]);
+    });
+    const el = await mount();
+
+    el.remove();
+    await new Promise((resolve) => setTimeout(resolve, 120));
+
+    expect(shadow(el).querySelector('[role="alert"]')?.textContent).toBe('');
+    expect(cards(el)).toHaveLength(0);
+  });
+
+  it('drops a pet with a blank link and ignores a pet with no description or details', async () => {
+    serve(() =>
+      feed([
+        { ...biscuit, link: '  ' },
+        { id: 'bare', name: 'Bare', link: `${PLATFORM}/pets/bare` },
+      ])
+    );
+    const el = await mount();
+
+    expect(cards(el)).toHaveLength(1);
+    expect(cards(el)[0].querySelector('.details')).toBeNull();
+    expect(cards(el)[0].querySelector('.desc')).toBeNull();
+  });
+});

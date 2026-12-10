@@ -47,7 +47,7 @@ export const renderCard = (doc: Document, pet: PetCard): HTMLLIElement => {
   const body = el(doc, 'span', 'body');
   body.append(el(doc, 'span', 'name', pet.name));
   if (pet.details.length > 0) {
-    body.append(el(doc, 'span', 'details', pet.details.join(' · ')));
+    body.append(el(doc, 'span', 'details', pet.details.join(' \u00b7 ')));
   }
   if (pet.description) {
     body.append(el(doc, 'span', 'desc', pet.description));

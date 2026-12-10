@@ -97,6 +97,8 @@ export default defineConfig(({ mode }) => {
             },
           ],
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webp}'],
+          // The widget is for other sites, served from its own revalidating URL: not part of the app shell.
+          globIgnores: ['embed/**'],
         },
         devOptions: {
           enabled: false,

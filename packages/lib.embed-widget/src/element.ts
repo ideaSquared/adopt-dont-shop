@@ -13,7 +13,7 @@ type View =
   | { kind: 'feed'; feed: NonNullable<ReturnType<typeof parseFeed>> };
 
 const MESSAGES = {
-  loading: 'Loading pets…',
+  loading: 'Loading pets\u2026',
   empty: 'No pets are available for adoption right now. Please check back soon.',
   error: 'Sorry, we could not load the pets. Please try again later.',
 } as const;
@@ -33,6 +33,7 @@ export const createAdsPetsElement = (defaultOrigin: string) =>
     readonly #status = this.ownerDocument.createElement('p');
     readonly #alert = this.ownerDocument.createElement('p');
     #request: AbortController | null = null;
+    #queued = false;
 
     constructor() {
       super();
@@ -46,17 +47,32 @@ export const createAdsPetsElement = (defaultOrigin: string) =>
     }
 
     connectedCallback() {
-      void this.#load();
+      this.#schedule();
     }
 
     disconnectedCallback() {
       this.#request?.abort();
     }
 
-    attributeChangedCallback() {
-      if (this.isConnected) {
-        void this.#load();
+    attributeChangedCallback(_name: string, before: string | null, after: string | null) {
+      if (before !== after) {
+        this.#schedule();
       }
+    }
+
+    // A parsed element is upgraded with one attributeChangedCallback per attribute and then
+    // connectedCallback, all in one task: one microtask turns those into a single request.
+    #schedule() {
+      if (this.#queued) {
+        return;
+      }
+      this.#queued = true;
+      queueMicrotask(() => {
+        this.#queued = false;
+        if (this.isConnected) {
+          void this.#load();
+        }
+      });
     }
 
     #adoptStyles() {

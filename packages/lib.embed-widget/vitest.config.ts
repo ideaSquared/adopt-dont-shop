@@ -11,13 +11,12 @@ export default defineLibConfig({
         'src/test-utils/**',
         'src/index.ts',
       ],
-      // Starter floor. Ratchet it upward once the lib has tests:
-      // node scripts/ratchet-coverage.mjs --package packages/lib.embed-widget
+      // Ratcheted by: node scripts/ratchet-coverage.mjs --package packages/lib.embed-widget
       thresholds: {
-        statements: 95,
-        branches: 90,
+        statements: 96,
+        branches: 92,
         functions: 99,
-        lines: 95,
+        lines: 96,
       },
     },
   },

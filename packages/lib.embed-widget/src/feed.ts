@@ -21,15 +21,19 @@ const text = (value: unknown, max: number): string | null => {
   if (typeof value !== 'string') {
     return null;
   }
-  const trimmed = value.replace(/_/g, ' ').trim();
+  const trimmed = value.trim();
   return trimmed === '' ? null : trimmed.slice(0, max);
 };
+
+// Enum values arrive as `small_mammal`; only those get their underscores turned into spaces.
+const label = (value: unknown): string | null =>
+  text(value, MAX_DETAIL)?.replace(/_/g, ' ') ?? null;
 
 const ageLabel = (age: unknown): string | null => {
   if (!isRecord(age)) {
     return null;
   }
-  const group = text(age.group, MAX_DETAIL);
+  const group = label(age.group);
   if (group) {
     return group;
   }
@@ -56,9 +60,9 @@ const toCard = (raw: unknown, base: string): PetCard | null => {
     name,
     details: [
       text(raw.breed, MAX_DETAIL),
-      text(raw.type, MAX_DETAIL),
+      label(raw.type),
       ageLabel(raw.age),
-      text(raw.size, MAX_DETAIL),
+      label(raw.size),
     ].filter((d): d is string => d !== null),
     description: text(raw.description, MAX_DESCRIPTION),
     imageUrl: toSafeUrl(raw.imageUrl, base),

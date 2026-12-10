@@ -31,6 +31,8 @@ Behaviour:
   `#rgb`/`#rrggbb` is accepted. Text that is under 4.5:1 on its background falls back to the
   defaults; a primary colour that is too faint is kept for decoration only, never for text or the
   focus ring.
+- The built file is ASCII only (non-ASCII characters are escaped at build), because a host page decodes a classic script in its own encoding. The widget root resets inherited properties (`all: initial`) and uses px/em, so host font size and text styles do not leak in.
+- One feed request per page load, even when the element is parsed from HTML.
 - No cookies (`credentials: 'omit'`), no storage, no third-party calls. Styles do not leak in or out.
 
 ## Location in the architecture
@@ -38,6 +40,8 @@ Behaviour:
 Built by Vite (library mode, IIFE) to `dist/embed/v1/widget.js`.
 `apps/client/vite.config.ts` copies `dist/embed/` into the client build, which serves it at
 `/embed/v1/widget.js`. See [`docs/README.md`](../../docs/README.md#libraries).
+
+Caching: the URL is not hashed, so both nginx configs serve `/embed/` with `max-age=300, must-revalidate` instead of the one-year `immutable` rule for app assets, and the client service worker does not precache it.
 
 Versioning: `v1` is the contract with pages that already embed it. A breaking change to the element
 or its attributes is built as `embed/v2` alongside `v1`; the copy step publishes every version
