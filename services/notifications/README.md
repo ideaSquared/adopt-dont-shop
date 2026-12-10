@@ -105,7 +105,10 @@ rescue asking who can take an animal, linking to `${FRONTEND_URL}/foster/request
 preference allow it. `applications.checkInDue` becomes the adopter's in-app `follow_up`
 notification linking to `${FRONTEND_URL}/check-ins/:checkInId`, mailed with the check-in
 email template when their preferences allow; it is skipped when service.auth reports the
-account erased or not active. `applications.checkInStruggling` becomes a high-priority
+account erased or not active. `applications.visitReminderDue` becomes an in-app `home_visit_scheduled` notification for the adopter and
+for the assigned checker (only while they are still on the rescue's staff), carrying the date, time, type and
+video link, mailed when their email channel and application-updates preference allow it; an account that
+service.auth reports not active is skipped. `applications.checkInStruggling` becomes a high-priority
 `reminder` for every staff member of the adopter's rescue (no note on it).
 
 **Staging demo purge** — consumes `auth.demoUsersPurged` (durable `notifications-auth-demoUsersPurged`) and hard-deletes a purged user's notifications, device tokens, preferences and queued emails (`src/gdpr/demo-purge.ts`).

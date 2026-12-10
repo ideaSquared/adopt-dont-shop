@@ -487,13 +487,37 @@ export const registerSubscribers = (opts: RegisterSubscribersOptions): Subscript
           });
           return;
         }
+        // The checker's reminder carries the video link, so it only goes to someone who is still
+        // on the rescue's staff. Without a rescue client the staff list cannot be checked and the
+        // checker is left out; the adopter is still reminded.
+        const checkerId =
+          payload.checkerUserId && payload.checkerUserId !== payload.adopterId
+            ? payload.checkerUserId
+            : null;
+        let checkerIsStaff = false;
+        let failed = 0;
+        if (checkerId && rescueClient) {
+          try {
+            checkerIsStaff = (await rescueClient.listStaffMembers(payload.rescueId)).includes(
+              checkerId
+            );
+          } catch (err) {
+            failed += 1;
+            logger.warn(
+              'applications.visitReminderDue staff lookup failed',
+              { applicationId: payload.applicationId },
+              err
+            );
+          }
+        } else if (checkerId) {
+          logger.warn('applications.visitReminderDue checker skipped — no RESCUE_GRPC_URL', {
+            applicationId: payload.applicationId,
+          });
+        }
         const recipients: Array<{ userId: string; role: 'adopter' | 'checker' }> = [
           { userId: payload.adopterId, role: 'adopter' },
-          ...(payload.checkerUserId && payload.checkerUserId !== payload.adopterId
-            ? [{ userId: payload.checkerUserId, role: 'checker' as const }]
-            : []),
+          ...(checkerId && checkerIsStaff ? [{ userId: checkerId, role: 'checker' as const }] : []),
         ];
-        let failed = 0;
         for (const { userId, role } of recipients) {
           try {
             if (!(await isActiveAccount(authClient, userId))) {
@@ -1109,7 +1133,8 @@ export const buildApplicationVisitReminderDueCreate = (
     type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_HOME_VISIT_SCHEDULED,
     channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
     priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_HIGH,
-    title: 'Reminder: your visit is tomorrow',
+    // Neutral on purpose: the job reminds any visit inside the next 24 hours, which may be today.
+    title: 'Reminder: your visit is coming up',
     message: `${lead} on ${when?.day ?? ''} at ${when?.time ?? ''} (UK time). ${where}`,
     dataJson: JSON.stringify({
       visitId: event.visitId,

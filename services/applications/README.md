@@ -122,6 +122,13 @@ change publishes `applications.visitBooked`, `applications.visitRescheduled` or
 `applications.visitCancelled` (ids, type, mode and times; never the reason or video link), plus an
 `applications.actionTaken` audit event.
 
+**Visit reminders** — the `visit-reminders` job (#1933, every 15 minutes) reminds once for a visit that is
+still `scheduled` and starts within 24 hours: it stamps `home_visits.reminder_sent_at` and publishes
+`applications.visitReminderDue` in one transaction (ids, type, mode, time and the video link; never the
+address). Moving a visit to another instant, through `UpdateHomeVisit`, `ScheduleHomeVisit` or an adopter
+reschedule, clears the stamp so the new time is reminded again. Cancelled and completed visits, and visits of
+withdrawn or rejected applications, are never reminded.
+
 **Reference request emails** — `SendReferenceRequest` (#1937) is a direct gRPC call to `NotificationService.SendEmail` (template `reference_request`), not an event: the one-time token in the link must never ride the outbox or NATS. Only the SHA-256 of the token is stored; each send invalidates the referee's earlier link, and sends are capped at 3 per referee. The audit event (`action: send`) carries ids and counts only. The email's own copy, with the link, is held by service.notifications in `email_queue`.
 
 **Staging demo purge** — consumes `auth.demoUsersPurged` and `rescue.demoRescuesPurged` (durables `applications-auth-demoUsersPurged` and `applications-rescue-demoRescuesPurged`) and hard-deletes applications by a purged user or to a purged rescue (with their documents and event-store rows), a purged user's drafts and preferences, and a purged rescue's check-in and agreement settings. Agreement templates are kept: their versions are append-only (`src/gdpr/demo-purge.ts`).

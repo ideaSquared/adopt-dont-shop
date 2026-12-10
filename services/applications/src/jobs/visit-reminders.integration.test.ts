@@ -28,6 +28,7 @@ import {
 import type { HandlerDeps } from '../grpc/adapter.js';
 import { makeStartDraft, makeSubmitDraft } from '../grpc/handlers.js';
 import { updateHomeVisit } from '../grpc/home-visit-handlers.js';
+import { scheduleHomeVisit, startReview } from '../grpc/review-handlers.js';
 import type { PetsClient } from '../grpc/pets-client.js';
 import { sendVisitReminders } from './visit-reminders.js';
 
@@ -115,6 +116,8 @@ type Envelope = { id?: string; payload: Record<string, unknown> };
 const reminderEvents = (nats: ReturnType<typeof makeNatsDouble>): Envelope[] =>
   nats.publishSpy.mock.calls
     .filter(([subject]) => subject === 'applications.visitReminderDue')
+    // publishSpy records untyped calls: the payload is always the Uint8Array the events package
+    // publishes, and its JSON envelope is the shape declared above, so the casts only name them.
     .map(([, data]) => JSON.parse(new TextDecoder().decode(data as Uint8Array)) as Envelope);
 
 describe.skipIf(!process.env.DATABASE_URL)('sendVisitReminders (real Postgres)', () => {
@@ -251,6 +254,75 @@ describe.skipIf(!process.env.DATABASE_URL)('sendVisitReminders (real Postgres)',
       deps,
       rescueStaff,
       { applicationId, visitId, notes: 'bring a lead' },
+      { getRescue: vi.fn(), listStaffMembers: vi.fn(), close: vi.fn() }
+    );
+
+    expect(await stamp(db.pool, visitId)).not.toBeNull();
+  });
+
+  describe('through the coarse ScheduleHomeVisit path the rescue app uses', () => {
+    const inHours = (hours: number): string =>
+      new Date(Date.now() + hours * 3_600_000).toISOString();
+
+    const reviewedApplication = async (): Promise<string> => {
+      const { applicationId } = await submitApplication(deps);
+      await startReview(deps, rescueStaff, { applicationId });
+      return applicationId;
+    };
+
+    const onlyVisitId = async (applicationId: string): Promise<string> => {
+      const { rows } = await db.pool.query<{ visit_id: string }>(
+        `SELECT visit_id FROM home_visits WHERE application_id = $1`,
+        [applicationId]
+      );
+      return rows[0]?.visit_id ?? '';
+    };
+
+    it('re-arms a reminded visit when staff move it to another time', async () => {
+      const applicationId = await reviewedApplication();
+      await scheduleHomeVisit(deps, rescueStaff, { applicationId, scheduledAt: inHours(5) });
+      const visitId = await onlyVisitId(applicationId);
+      expect((await sendVisitReminders(deps, OPTIONS)).remindedCount).toBe(1);
+
+      await scheduleHomeVisit(deps, rescueStaff, { applicationId, scheduledAt: inHours(20) });
+
+      expect(await stamp(db.pool, visitId)).toBeNull();
+      expect((await sendVisitReminders(deps, OPTIONS)).remindedCount).toBe(1);
+    });
+
+    it('keeps the stamp when staff schedule the same instant again', async () => {
+      const applicationId = await reviewedApplication();
+      const at = inHours(5);
+      await scheduleHomeVisit(deps, rescueStaff, { applicationId, scheduledAt: at });
+      const visitId = await onlyVisitId(applicationId);
+      await sendVisitReminders(deps, OPTIONS);
+
+      await scheduleHomeVisit(deps, rescueStaff, { applicationId, scheduledAt: at });
+
+      expect(await stamp(db.pool, visitId)).not.toBeNull();
+    });
+  });
+
+  it('keeps the stamp when UpdateHomeVisit re-sends the same date and time with a note', async () => {
+    const { applicationId } = await submitApplication(deps);
+    const visitId = await insertVisit(db.pool, { applicationId, hoursFromNow: 5 });
+    await db.pool.query(
+      `UPDATE home_visits
+          SET scheduled_date = (scheduled_at AT TIME ZONE 'Europe/London')::date,
+              scheduled_time = (scheduled_at AT TIME ZONE 'Europe/London')::time
+        WHERE visit_id = $1`,
+      [visitId]
+    );
+    await sendVisitReminders(deps, OPTIONS);
+    const { rows } = await db.pool.query<{ d: string; t: string }>(
+      `SELECT scheduled_date::text AS d, scheduled_time::text AS t FROM home_visits WHERE visit_id = $1`,
+      [visitId]
+    );
+
+    await updateHomeVisit(
+      deps,
+      rescueStaff,
+      { applicationId, visitId, scheduledDate: rows[0]?.d, scheduledTime: rows[0]?.t, notes: 'hi' },
       { getRescue: vi.fn(), listStaffMembers: vi.fn(), close: vi.fn() }
     );
 

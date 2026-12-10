@@ -1891,8 +1891,24 @@ describe('applications.visitReminderDue subscriber', () => {
     })),
   });
 
-  const run = async (envelopes: unknown[], auth = authClient()) => {
-    registerSubscribers({ nats: makeNats(envelopes), deps, logger, authClient: auth });
+  const rescueClientWith = (staff: string[]) => ({
+    listStaffMembers: vi.fn(async () => staff),
+    getRescueName: vi.fn(async () => 'Happy Paws'),
+    close: vi.fn(),
+  });
+
+  const run = async (
+    envelopes: unknown[],
+    auth = authClient(),
+    rescueClient: ReturnType<typeof rescueClientWith> | null = rescueClientWith(['usr-c'])
+  ) => {
+    registerSubscribers({
+      nats: makeNats(envelopes),
+      deps,
+      logger,
+      authClient: auth,
+      rescueClient: rescueClient ?? undefined,
+    });
     await flush();
   };
 
@@ -1927,7 +1943,7 @@ describe('applications.visitReminderDue subscriber', () => {
     await run([envelope('evt-1')]);
 
     for (const [, , req] of mockedCreate.mock.calls) {
-      expect(req.title).toBe('Reminder: your visit is tomorrow');
+      expect(req.title).toBe('Reminder: your visit is coming up');
     }
   });
 
@@ -1943,6 +1959,18 @@ describe('applications.visitReminderDue subscriber', () => {
 
   it('skips a recipient whose account is no longer active and still notifies the other', async () => {
     await run([envelope('evt-1')], authClient(['usr-c']));
+
+    expect(mockedCreate.mock.calls.map(c => c[2].userId)).toEqual(['usr-a']);
+  });
+
+  it('does not send the video link to an assigned checker who is no longer on the rescue staff', async () => {
+    await run([envelope('evt-1')], authClient(), rescueClientWith(['someone-else']));
+
+    expect(mockedCreate.mock.calls.map(c => c[2].userId)).toEqual(['usr-a']);
+  });
+
+  it('sends the adopter alone when the rescue staff list is not configured', async () => {
+    await run([envelope('evt-1')], authClient(), null);
 
     expect(mockedCreate.mock.calls.map(c => c[2].userId)).toEqual(['usr-a']);
   });

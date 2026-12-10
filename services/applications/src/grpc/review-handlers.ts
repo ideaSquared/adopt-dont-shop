@@ -222,6 +222,11 @@ async function ensureHomeVisitRow(
     await deps.pool.query(
       `UPDATE home_visits
           SET scheduled_date = $1, scheduled_time = $2, notes = COALESCE($3, notes),
+              -- A visit moved to another instant is reminded again (visit-reminders job).
+              reminder_sent_at = CASE
+                WHEN ($1::date + $2::time) AT TIME ZONE 'UTC' IS DISTINCT FROM scheduled_at THEN NULL
+                ELSE reminder_sent_at
+              END,
               scheduled_at = ($1::date + $2::time) AT TIME ZONE 'UTC',
               updated_by = $4, updated_at = now()
         WHERE visit_id = $5`,
