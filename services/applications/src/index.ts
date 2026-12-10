@@ -21,6 +21,7 @@ import { backfillApplicationPetSearchFields } from './jobs/application-pet-searc
 import { dispatchDueAdoptionCheckIns } from './jobs/adoption-check-in-dispatch.js';
 import { sendApplicationStaffNudges } from './jobs/application-staff-nudge.js';
 import { processWaitlistInvites } from './jobs/application-waitlist-invites.js';
+import { purgeReferenceRequests } from './jobs/reference-request-retention.js';
 import { registerApplicantUpdatesSubscriber } from './nats/applicant-updates.js';
 import { registerPetUpdatesSubscriber } from './nats/pet-updates.js';
 
@@ -28,6 +29,10 @@ import { registerPetUpdatesSubscriber } from './nats/pet-updates.js';
 // pets.updated subscriber missed: hourly, in small batches.
 const PET_SEARCH_FIELDS_BACKFILL_INTERVAL_MS = 60 * 60 * 1000;
 const PET_SEARCH_FIELDS_BACKFILL_BATCH_SIZE = 100;
+// Reference request retention purge (#1936): daily, in small batches. The grace periods live
+// with the job.
+const REFERENCE_REQUEST_PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const REFERENCE_REQUEST_PURGE_BATCH_SIZE = 100;
 import { createServer } from './server.js';
 import { LOG_FIELDS } from './logger.js';
 
@@ -123,6 +128,20 @@ const main = async (): Promise<void> => {
               batchSize: config.applicationDraftPurge.batchSize,
             });
             logger.info('application-draft-retention-purge complete', { deletedCount });
+          },
+        },
+        {
+          name: 'reference-request-retention-purge',
+          intervalMs: REFERENCE_REQUEST_PURGE_INTERVAL_MS,
+          runOnStart: true,
+          run: async () => {
+            const { deletedCount, clearedCount } = await purgeReferenceRequests(purgeDeps, {
+              batchSize: REFERENCE_REQUEST_PURGE_BATCH_SIZE,
+            });
+            logger.info('reference-request-retention-purge complete', {
+              deletedCount,
+              clearedCount,
+            });
           },
         },
         {

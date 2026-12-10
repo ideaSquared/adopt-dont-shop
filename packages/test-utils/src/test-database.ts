@@ -88,17 +88,35 @@ const SAFE_PREFIX = /^[A-Za-z_][A-Za-z0-9_]*$/;
 // the cleanup below drops it with CASCADE. If DATABASE_URL points at a
 // populated database (a dev stack), that would wipe real data — so refuse
 // a schema that already exists instead of migrating into it.
-async function assertSchemaAbsent(databaseUrl: string, schema: string): Promise<void> {
+//
+// The claim is the CREATE itself, not a look followed by a create: test files
+// run in parallel, and two that both looked while the schema was absent would
+// both migrate into it, then each drop it under the other.
+// Postgres reports a schema that is already there as duplicate_schema, and
+// one that another connection is creating at the same instant as a unique
+// violation on the catalog's name index.
+const SCHEMA_TAKEN_CODES = ['42P06', '23505'];
+
+const isSchemaTaken = (err: unknown): boolean =>
+  typeof err === 'object' &&
+  err !== null &&
+  'code' in err &&
+  typeof err.code === 'string' &&
+  SCHEMA_TAKEN_CODES.includes(err.code);
+
+async function claimAbsentSchema(databaseUrl: string, schema: string): Promise<void> {
   const client = new Client({ connectionString: databaseUrl });
   await client.connect();
   try {
-    const { rows } = await client.query('SELECT 1 FROM pg_namespace WHERE nspname = $1', [schema]);
-    if (rows.length > 0) {
-      throw new Error(
-        `withTestDatabase: schema "${schema}" already exists. exactSchemaName drops the schema ` +
-          'after the test, so point DATABASE_URL at a disposable database, not one with real data.'
-      );
+    await client.query(`CREATE SCHEMA "${schema}"`);
+  } catch (err) {
+    if (!isSchemaTaken(err)) {
+      throw err;
     }
+    throw new Error(
+      `withTestDatabase: schema "${schema}" already exists. exactSchemaName drops the schema ` +
+        'after the test, so point DATABASE_URL at a disposable database, not one with real data.'
+    );
   } finally {
     await client.end();
   }
@@ -172,11 +190,11 @@ export async function createTestDatabase(options: WithTestDatabaseOptions): Prom
     : `${options.schemaPrefix}_test_${randomBytes(4).toString('hex')}`;
 
   if (options.exactSchemaName) {
-    await assertSchemaAbsent(databaseUrl, schema);
+    await claimAbsentSchema(databaseUrl, schema);
   }
 
-  // From here the schema is ours (the exact-name guard above proved it was
-  // absent), so a failure while building it must not leave it behind.
+  // From here the schema is ours (the exact-name guard above created it), so
+  // a failure while building it must not leave it behind.
   try {
     await runMigrations({ databaseUrl, schema, migrationsDir: options.migrationsDir });
   } catch (error) {

@@ -232,6 +232,38 @@ export function waitlistActionTaken(entryId: string, audit: WaitlistAudit): Publ
   });
 }
 
+// A referee answered a reference request (#1936). The referee has no account, so there is no
+// actor. A request is answered at most once, so the request id alone is a deterministic de-dup
+// key. Ids only: the answers and the referee's name and email are personal data and never go in
+// here.
+export function referenceRequestResponded(
+  requestId: string,
+  details: Record<string, unknown>
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.reference_request.respond.${requestId}`,
+    aggregateType: 'application_reference_request',
+    aggregateId: requestId,
+    action: 'respond',
+    details,
+  });
+}
+
+// Reference request retention purge (#1936): one summary event per run, like the draft purge.
+// The run's own uuid is the aggregate id. Counts only, no PII.
+export function referenceRequestRetentionPurged(
+  runId: string,
+  counts: { deletedCount: number; clearedCount: number }
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.reference_request_retention_purge.${runId}`,
+    aggregateType: 'application_reference_request_retention_run',
+    aggregateId: runId,
+    action: 'retention_purge',
+    details: { runId, ...counts },
+  });
+}
+
 // Home-visit checker assignment and outcome (#1929). One event per change, staged inside the
 // write's transaction so it only fires on commit. `key` must be unique per logical change (the
 // caller passes a fresh uuid): it is the JetStream de-dup id and the outbox row keeps it, so

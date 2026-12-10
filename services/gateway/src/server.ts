@@ -85,6 +85,7 @@ import { registerModerationRoutes } from './routes/moderation.js';
 import { registerNotificationsRoutes } from './routes/notifications.js';
 import { registerPetsRoutes } from './routes/pets.js';
 import { registerPetWaitlistRoutes } from './routes/pet-waitlist.js';
+import { registerReferenceResponsesRoutes } from './routes/reference-responses.js';
 import { registerPrivacyRoutes } from './routes/privacy.js';
 import { registerUsersExportRoutes } from './routes/users-export.js';
 import { registerConsentRoutes } from './routes/consent.js';
@@ -910,6 +911,17 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
     registerAdoptionAgreementRoutes(server, { client: opts.applicationsClient });
     // Per-pet application cap visibility and waitlist.
     registerPetWaitlistRoutes(server, { client: opts.applicationsClient });
+    // Public referee answer by emailed token (#1936). The token is the credential, so it is also
+    // capped per token, across IPs: 10 requests per 10 minutes.
+    registerReferenceResponsesRoutes(server, {
+      client: opts.applicationsClient,
+      tokenRateLimiter: createEmailRateLimiter({
+        max: 10,
+        windowMs: 10 * 60_000,
+        redis: rateLimitRedis,
+        keyPrefix: 'reference-response-token-rl',
+      }),
+    });
     // Application document routes (multipart upload → storage → AddDocument).
     // signingSecret (ADS-1034): documents are private, so reads/writes mint
     // /uploads-signed URLs instead of persisting a raw storage URL.
