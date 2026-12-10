@@ -22,6 +22,7 @@ import { dispatchDueAdoptionCheckIns } from './jobs/adoption-check-in-dispatch.j
 import { sendApplicationStaffNudges } from './jobs/application-staff-nudge.js';
 import { sendVisitReminders } from './jobs/visit-reminders.js';
 import { processWaitlistInvites } from './jobs/application-waitlist-invites.js';
+import { purgeExpiredAgreements } from './jobs/agreement-retention.js';
 import { purgeReferenceRequests } from './jobs/reference-request-retention.js';
 import { registerApplicantUpdatesSubscriber } from './nats/applicant-updates.js';
 import { registerPetUpdatesSubscriber } from './nats/pet-updates.js';
@@ -37,6 +38,9 @@ const VISIT_REMINDERS_BATCH_SIZE = 200;
 // with the job.
 const REFERENCE_REQUEST_PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const REFERENCE_REQUEST_PURGE_BATCH_SIZE = 100;
+// Signed agreement retention purge (#1954): daily, in small batches. The period lives with the job.
+const AGREEMENT_PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const AGREEMENT_PURGE_BATCH_SIZE = 100;
 import { createServer } from './server.js';
 import { LOG_FIELDS } from './logger.js';
 
@@ -146,6 +150,17 @@ const main = async (): Promise<void> => {
               deletedCount,
               clearedCount,
             });
+          },
+        },
+        {
+          name: 'agreement-retention-purge',
+          intervalMs: AGREEMENT_PURGE_INTERVAL_MS,
+          runOnStart: true,
+          run: async () => {
+            const { deletedCount } = await purgeExpiredAgreements(purgeDeps, {
+              batchSize: AGREEMENT_PURGE_BATCH_SIZE,
+            });
+            logger.info('agreement-retention-purge complete', { deletedCount });
           },
         },
         {

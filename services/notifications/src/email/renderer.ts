@@ -13,9 +13,14 @@
 //               sanitised (server-built links, pre-sanitised HTML). Each
 //               raw site must be justified at the producer.
 // Plain-text bodies use the unescaped renderer (no markup to break out
-// of, and escaping would corrupt the text). Subjects are HTML-escaped too
-// — some mail clients render entities in the subject line, and a subject
-// is never intended to carry markup.
+// of, and escaping would corrupt the text).
+//
+// Subjects are plain text in a mail header, so they are NOT HTML-escaped
+// (ADS-842 originally escaped them, which showed "Paws &amp; Claws" in
+// inboxes). The protection a subject needs is against header injection:
+// every interpolated subject value has line breaks and other control
+// characters removed. Wherever a subject is reused inside HTML (the layout
+// <title>), it is escaped at that point of use.
 
 import { escapeHtml } from './escape-html.js';
 
@@ -35,6 +40,14 @@ const dig = (obj: Record<string, unknown>, path: string): unknown => {
     }
   }
   return cur;
+};
+
+const substitute = (match: string, name: string, variables: Record<string, unknown>): string => {
+  const value = dig(variables, name);
+  if (value === undefined || value === null) {
+    return match;
+  }
+  return toSubjectText(String(value));
 };
 
 // Plain-text / non-HTML renderer: substitute {{var}} with the raw string.
@@ -67,6 +80,21 @@ export const renderHtmlTemplate = (source: string, variables: Record<string, unk
       return escapeHtml(String(value));
     });
 
+// Line breaks (CR, LF, NEL, LS, PS) and tabs collapse to one space; any other
+// control character is dropped. Nothing in a subject can then start a new
+// header line.
+const LINE_BREAK_RE = /[\t\n\v\f\r\u0085\u2028\u2029]+/g;
+const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f]/g;
+
+const toSubjectText = (s: string): string => s.replace(LINE_BREAK_RE, ' ').replace(CONTROL_RE, '');
+
+// Subject renderer: {{var}} and {{{var}}} both substitute the literal value
+// (there is no markup context to escape for), with control characters removed.
+export const renderSubjectTemplate = (source: string, variables: Record<string, unknown>): string =>
+  source
+    .replace(RAW_PLACEHOLDER_RE, (match, name: string) => substitute(match, name, variables))
+    .replace(PLACEHOLDER_RE, (match, name: string) => substitute(match, name, variables));
+
 export type RenderedTemplate = {
   subject: string;
   htmlContent: string;
@@ -77,7 +105,7 @@ export const renderEmailTemplate = (
   template: { subject: string; htmlContent: string; textContent: string | null },
   variables: Record<string, unknown>
 ): RenderedTemplate => ({
-  subject: renderHtmlTemplate(template.subject, variables),
+  subject: renderSubjectTemplate(template.subject, variables),
   htmlContent: renderHtmlTemplate(template.htmlContent, variables),
   textContent: template.textContent ? renderTemplate(template.textContent, variables) : null,
 });

@@ -38,6 +38,8 @@ import type { RescueStaffClient } from '../grpc/rescue-client.js';
 
 import type {
   ApplicationAdoptedEvent,
+  ApplicationAgreementReadyEvent,
+  ApplicationAgreementSignedEvent,
   ApplicationApprovedEvent,
   ApplicationCheckInDueEvent,
   ApplicationCheckInStrugglingEvent,
@@ -598,6 +600,85 @@ export const registerSubscribers = (opts: RegisterSubscribersOptions): Subscript
     )
   );
 
+  // applications.agreementReady — an approval for a rescue that requires a signed adoption
+  // agreement (#1957). Tells the adopter to sign. Fixed text, ids only; redelivery is a no-op via
+  // the subject-scoped dedup claim. Without FRONTEND_URL the notification still goes out, just
+  // without a link. applications.approved is untouched: rescues without agreements never emit this.
+  subscriptions.push(
+    subscribe<ApplicationAgreementReadyEvent>(
+      nats,
+      {
+        subject: 'applications.agreementReady',
+        durable: durableFor('applications.agreementReady'),
+        onError,
+      },
+      async (payload, meta) => {
+        if (!payload.adopterId || !payload.applicationId) {
+          throw new Error('applications.agreementReady: malformed payload');
+        }
+        await createNotification(
+          deps,
+          SYSTEM_PRINCIPAL,
+          buildApplicationAgreementReadyCreate(payload, frontendUrl),
+          dedupFor('applications.agreementReady', meta)
+        );
+      }
+    )
+  );
+
+  // applications.agreementSigned — confirm to the adopter and tell every staff member of the
+  // rescue (#1957). Each recipient has its own dedup key, so a JetStream redelivery after a
+  // partial failure only creates what is missing. A failed recipient throws after all were tried
+  // so the event is redelivered. Without a rescue client the adopter is still confirmed.
+  subscriptions.push(
+    subscribe<ApplicationAgreementSignedEvent>(
+      nats,
+      {
+        subject: 'applications.agreementSigned',
+        durable: durableFor('applications.agreementSigned'),
+        onError,
+      },
+      async (payload, meta) => {
+        if (!payload.adopterId || !payload.applicationId || !payload.rescueId) {
+          throw new Error('applications.agreementSigned: malformed payload');
+        }
+        const staff = rescueClient ? await rescueClient.listStaffMembers(payload.rescueId) : [];
+        if (!rescueClient) {
+          logger.warn(
+            'applications.agreementSigned staff fan-out skipped — no RESCUE_GRPC_URL configured',
+            { applicationId: payload.applicationId }
+          );
+        }
+        const recipients = [
+          {
+            request: buildApplicationAgreementSignedAdopterCreate(payload, frontendUrl),
+            dedup: perRecipientDedup('applications.agreementSigned', meta, 'adopter'),
+          },
+          ...staff.map(userId => ({
+            request: buildApplicationAgreementSignedStaffCreate(payload, userId),
+            dedup: perRecipientDedup('applications.agreementSigned', meta, userId),
+          })),
+        ];
+        let failed = 0;
+        for (const { request, dedup } of recipients) {
+          try {
+            await createNotification(deps, SYSTEM_PRINCIPAL, request, dedup);
+          } catch (err) {
+            failed += 1;
+            logger.warn(
+              'applications.agreementSigned notification create failed',
+              { applicationId: payload.applicationId, recipientUserId: request.userId },
+              err
+            );
+          }
+        }
+        if (failed > 0) {
+          throw new Error('applications.agreementSigned: notification create failed for some');
+        }
+      }
+    )
+  );
+
   // rescue.recruitmentApplicationSubmitted — tell the rescue's staff a
   // foster or volunteer application is waiting. Same recipient discovery and
   // fail-open shape as rescue.verified. Like staffNudgeDue, this event is the
@@ -1029,6 +1110,85 @@ export const buildApplicationWaitlistInvitedCreate = (
     relatedEntityId: event.petId,
   };
 };
+
+const applicationActionUrl = (
+  applicationId: string,
+  frontendUrl: string | undefined
+): { actionUrl?: string } =>
+  frontendUrl
+    ? {
+        actionUrl: `${frontendUrl.replace(/\/+$/, '')}/applications/${encodeURIComponent(applicationId)}`,
+      }
+    : {};
+
+// applications.agreementReady — ask the adopter to sign. APPLICATION_STATUS is email-worthy, so
+// the email channel adapter mails it too, gated by the adopter's preferences. Fixed text: no pet,
+// rescue or agreement wording. `actionUrl` (the application page in the client app) rides in
+// data_json and is left out when FRONTEND_URL is not configured.
+export const buildApplicationAgreementReadyCreate = (
+  event: ApplicationAgreementReadyEvent,
+  frontendUrl: string | undefined
+): CreateNotificationRequest => ({
+  userId: event.adopterId,
+  type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_APPLICATION_STATUS,
+  channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+  priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_HIGH,
+  title: 'Your adoption agreement is ready to sign',
+  message: 'Your application was approved. Open it to review and sign your adoption agreement.',
+  dataJson: JSON.stringify({
+    applicationId: event.applicationId,
+    rescueId: event.rescueId,
+    ...applicationActionUrl(event.applicationId, frontendUrl),
+  }),
+  templateVariablesJson: '{}',
+  relatedEntityType:
+    NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_APPLICATION,
+  relatedEntityId: event.applicationId,
+});
+
+// applications.agreementSigned — confirm to the adopter. No typed name, agreement text or hash.
+export const buildApplicationAgreementSignedAdopterCreate = (
+  event: ApplicationAgreementSignedEvent,
+  frontendUrl: string | undefined
+): CreateNotificationRequest => ({
+  userId: event.adopterId,
+  type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_APPLICATION_STATUS,
+  channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+  priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_NORMAL,
+  title: 'Adoption agreement signed',
+  message: 'Your adoption agreement is signed. You can download your copy from your application.',
+  dataJson: JSON.stringify({
+    applicationId: event.applicationId,
+    rescueId: event.rescueId,
+    ...applicationActionUrl(event.applicationId, frontendUrl),
+  }),
+  templateVariablesJson: '{}',
+  relatedEntityType:
+    NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_APPLICATION,
+  relatedEntityId: event.applicationId,
+});
+
+// applications.agreementSigned — tell one rescue staff member. No actionUrl: FRONTEND_URL is the
+// adopter app's origin, and the staff app opens the application from its id.
+export const buildApplicationAgreementSignedStaffCreate = (
+  event: ApplicationAgreementSignedEvent,
+  recipientUserId: string
+): CreateNotificationRequest => ({
+  userId: recipientUserId,
+  type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_APPLICATION_STATUS,
+  channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+  priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_NORMAL,
+  title: 'Adoption agreement signed',
+  message: 'An adopter has signed their adoption agreement.',
+  dataJson: JSON.stringify({
+    applicationId: event.applicationId,
+    rescueId: event.rescueId,
+  }),
+  templateVariablesJson: '{}',
+  relatedEntityType:
+    NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_APPLICATION,
+  relatedEntityId: event.applicationId,
+});
 
 // Whether a user's account exists and is active. An erased account is
 // NOT_FOUND; any other lookup failure throws so JetStream redelivers.

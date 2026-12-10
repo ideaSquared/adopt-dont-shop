@@ -736,7 +736,7 @@ describe('registerSubscribers', () => {
     const subs = registerSubscribers({ nats, deps, logger });
     await flush();
 
-    expect(subs).toHaveLength(25);
+    expect(subs).toHaveLength(27);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toEqual([
       'applications.submitted',
@@ -759,6 +759,8 @@ describe('registerSubscribers', () => {
       'applications.checkInDue',
       'applications.visitReminderDue',
       'applications.checkInStruggling',
+      'applications.agreementReady',
+      'applications.agreementSigned',
       'rescue.recruitmentApplicationSubmitted',
       'rescue.recruitmentApplicationDecided',
       'rescue.fosterRequestSent',
@@ -784,7 +786,7 @@ describe('registerSubscribers', () => {
     });
     await flush();
 
-    expect(subs).toHaveLength(30);
+    expect(subs).toHaveLength(32);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toContain('auth.userRegistered');
     expect(subjects).toContain('auth.passwordResetRequested');
@@ -1802,6 +1804,227 @@ describe('applications.checkInDue subscriber', () => {
 
     expect(mockedCreate).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('adoption agreement subscribers (#1957)', () => {
+  const mockedCreate = vi.mocked(createNotification);
+
+  const deps = {
+    pool: {},
+    nats: {} as NatsConnection,
+  } as unknown as Parameters<typeof registerSubscribers>[0]['deps'];
+
+  const logger = {
+    info: () => undefined,
+    error: () => undefined,
+    warn: () => undefined,
+    debug: () => undefined,
+    silly: () => undefined,
+  } as unknown as Parameters<typeof registerSubscribers>[0]['logger'];
+
+  const flush = async (): Promise<void> => {
+    for (let i = 0; i < 20; i++) {
+      await new Promise(r => setImmediate(r));
+    }
+  };
+
+  const encoder = new TextEncoder();
+
+  // Replays the given envelopes on the one durable for `subject` only.
+  const makeNats = (subject: string, envelopes: unknown[]): NatsConnection => {
+    const durableName = `notifications-workers-${subject.replace(/\./g, '-')}`;
+    const jsm = { consumers: { add: vi.fn(async (_s: string, cfg: unknown) => cfg) } };
+    const js = {
+      consumers: {
+        get: vi.fn(async (_s: string, durable: string) => ({
+          consume: vi.fn(async () => {
+            const msgs = durable === durableName ? envelopes : [];
+            return {
+              async *[Symbol.asyncIterator]() {
+                for (const data of msgs) {
+                  yield {
+                    subject,
+                    data: encoder.encode(JSON.stringify(data)),
+                    ack: vi.fn(),
+                    nak: vi.fn(),
+                    term: vi.fn(),
+                  };
+                }
+              },
+              close: vi.fn(),
+            };
+          }),
+        })),
+      },
+    };
+    return {
+      jetstreamManager: vi.fn(async () => jsm),
+      jetstream: vi.fn(() => js),
+    } as unknown as NatsConnection;
+  };
+
+  const staffOf = (ids: string[] = ['usr-s1', 'usr-s2']) => ({
+    listStaffMembers: vi.fn(async () => ids),
+    getRescueName: vi.fn(async () => 'Happy Tails'),
+    close: vi.fn(),
+  });
+
+  beforeEach(() => {
+    mockedCreate.mockReset();
+    mockedCreate.mockResolvedValue(undefined as never);
+  });
+
+  describe('applications.agreementReady', () => {
+    const ready = (id: string, payload: Record<string, unknown> = {}) => ({
+      id,
+      occurredAt: '2026-12-01T10:00:00Z',
+      payload: {
+        applicationId: 'app-1',
+        adopterId: 'usr-a',
+        petId: 'pet-1',
+        rescueId: 'res-1',
+        ...payload,
+      },
+    });
+
+    it('tells the adopter to sign, with fixed text and a link to the application page', async () => {
+      registerSubscribers({
+        nats: makeNats('applications.agreementReady', [ready('evt-r')]),
+        deps,
+        logger,
+        frontendUrl: 'http://localhost:3000/',
+      });
+      await flush();
+
+      expect(mockedCreate).toHaveBeenCalledTimes(1);
+      const [, , req, opts] = mockedCreate.mock.calls[0];
+      expect(req.userId).toBe('usr-a');
+      expect(req.title).toBe('Your adoption agreement is ready to sign');
+      expect(req.message).toBe(
+        'Your application was approved. Open it to review and sign your adoption agreement.'
+      );
+      expect(JSON.parse(req.dataJson)).toEqual({
+        applicationId: 'app-1',
+        rescueId: 'res-1',
+        actionUrl: 'http://localhost:3000/applications/app-1',
+      });
+      expect(opts?.dedup).toEqual({ consumer: 'applications.agreementReady', eventId: 'evt-r' });
+    });
+
+    it('omits actionUrl, but still notifies, when FRONTEND_URL is unset', async () => {
+      registerSubscribers({
+        nats: makeNats('applications.agreementReady', [ready('evt-r')]),
+        deps,
+        logger,
+      });
+      await flush();
+
+      expect(mockedCreate).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(mockedCreate.mock.calls[0][2].dataJson)).not.toHaveProperty('actionUrl');
+    });
+
+    it('rejects a payload without an adopter or application via onError', async () => {
+      const error = vi.fn();
+      registerSubscribers({
+        nats: makeNats('applications.agreementReady', [
+          ready('evt-1', { adopterId: '' }),
+          ready('evt-2', { applicationId: '' }),
+        ]),
+        deps,
+        logger: { ...logger, error } as typeof logger,
+      });
+      await flush();
+
+      expect(mockedCreate).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('applications.agreementSigned', () => {
+    const signed = (id: string, payload: Record<string, unknown> = {}) => ({
+      id,
+      occurredAt: '2026-12-01T10:00:00Z',
+      payload: {
+        applicationId: 'app-1',
+        agreementId: 'agr-1',
+        adopterId: 'usr-a',
+        rescueId: 'res-1',
+        templateVersionId: 'ver-1',
+        pdfSha256: 'a'.repeat(64),
+        ...payload,
+      },
+    });
+
+    it('confirms to the adopter and notifies every rescue staff member, each with its own dedup key', async () => {
+      registerSubscribers({
+        nats: makeNats('applications.agreementSigned', [signed('evt-s')]),
+        deps,
+        logger,
+        rescueClient: staffOf(),
+        frontendUrl: 'http://localhost:3000',
+      });
+      await flush();
+
+      expect(mockedCreate.mock.calls.map(c => [c[2].userId, c[3]?.dedup?.eventId])).toEqual([
+        ['usr-a', 'evt-s:adopter'],
+        ['usr-s1', 'evt-s:usr-s1'],
+        ['usr-s2', 'evt-s:usr-s2'],
+      ]);
+      const [adopter, staff] = [mockedCreate.mock.calls[0][2], mockedCreate.mock.calls[1][2]];
+      expect(adopter.title).toBe('Adoption agreement signed');
+      expect(JSON.parse(adopter.dataJson).actionUrl).toBe(
+        'http://localhost:3000/applications/app-1'
+      );
+      expect(staff.title).toBe('Adoption agreement signed');
+      expect(staff.message).toBe('An adopter has signed their adoption agreement.');
+      expect(JSON.parse(staff.dataJson)).toEqual({ applicationId: 'app-1', rescueId: 'res-1' });
+    });
+
+    it('carries no typed name, agreement text or PDF hash in any notification', async () => {
+      registerSubscribers({
+        nats: makeNats('applications.agreementSigned', [signed('evt-s')]),
+        deps,
+        logger,
+        rescueClient: staffOf(),
+        frontendUrl: 'http://localhost:3000',
+      });
+      await flush();
+
+      const text = JSON.stringify(mockedCreate.mock.calls.map(c => c[2]));
+      expect(text).not.toContain('a'.repeat(64));
+      expect(text).not.toContain('agr-1');
+    });
+
+    it('still confirms to the adopter when no rescue client is configured', async () => {
+      registerSubscribers({
+        nats: makeNats('applications.agreementSigned', [signed('evt-s')]),
+        deps,
+        logger,
+      });
+      await flush();
+
+      expect(mockedCreate.mock.calls.map(c => c[2].userId)).toEqual(['usr-a']);
+    });
+
+    it('tries every recipient, then fails the event for redelivery when any create fails', async () => {
+      mockedCreate.mockRejectedValueOnce(new Error('db unavailable'));
+      const error = vi.fn();
+      registerSubscribers({
+        nats: makeNats('applications.agreementSigned', [signed('evt-s')]),
+        deps,
+        logger: { ...logger, error } as typeof logger,
+        rescueClient: staffOf(),
+      });
+      await flush();
+
+      expect(mockedCreate).toHaveBeenCalledTimes(3);
+      expect(error).toHaveBeenCalledWith(
+        'subscriber handler failed',
+        { subject: 'applications.agreementSigned' },
+        expect.any(Error)
+      );
+    });
   });
 });
 

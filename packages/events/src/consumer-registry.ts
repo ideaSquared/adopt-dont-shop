@@ -208,7 +208,7 @@ export const CONSUMER_REGISTRY: RegistryEntry[] = [
         service: 'service.notifications',
         file: 'services/notifications/src/nats/subscribers.ts',
         description:
-          'Subscribes to applications.submitted, applications.approved, applications.rejected, applications.homeVisitScheduled, applications.homeVisitCompleted, applications.adopted — creates user-facing notification rows.',
+          'Subscribes to applications.submitted, applications.approved, applications.rejected, applications.homeVisitScheduled, applications.homeVisitCompleted, applications.adopted, applications.agreementReady (adopter is asked to sign), applications.agreementSigned (adopter confirmation + rescue staff) — creates user-facing notification rows.',
       },
       {
         service: 'service.moderation',
