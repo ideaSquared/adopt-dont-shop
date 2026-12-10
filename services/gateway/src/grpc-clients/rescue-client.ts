@@ -93,6 +93,8 @@ import {
   type UpdateRescueResponse,
   type GetEmbedSettingsRequest,
   type GetEmbedSettingsResponse,
+  type GetPublicEmbedConfigRequest,
+  type GetPublicEmbedConfigResponse,
   type UpdateEmbedSettingsRequest,
   type UpdateEmbedSettingsResponse,
   type UpdateRescuePlanRequest,
@@ -224,6 +226,10 @@ export type RescueClient = {
     req: UpdateEmbedSettingsRequest,
     metadata: Metadata
   ): Promise<UpdateEmbedSettingsResponse>;
+  getPublicEmbedConfig(
+    req: GetPublicEmbedConfigRequest,
+    metadata: Metadata
+  ): Promise<GetPublicEmbedConfigResponse>;
   createFosterPlacement(
     req: CreateFosterPlacementRequest,
     metadata: Metadata
@@ -393,6 +399,8 @@ export const createRescueClient = (opts: CreateRescueClientOptions): RescueClien
     getEmbedSettings: (req, metadata) => callUnary(stub.getEmbedSettings, req, metadata, false),
     updateEmbedSettings: (req, metadata) =>
       callUnary(stub.updateEmbedSettings, req, metadata, false),
+    getPublicEmbedConfig: (req, metadata) =>
+      callUnary(stub.getPublicEmbedConfig, req, metadata, true),
     createFosterPlacement: (req, metadata) =>
       callUnary(stub.createFosterPlacement, req, metadata, false),
     endFosterPlacement: (req, metadata) => callUnary(stub.endFosterPlacement, req, metadata, false),

@@ -724,3 +724,21 @@ describe('loadConfig — billing (#2354)', () => {
     });
   });
 });
+
+describe('loadConfig — public URLs for the widget feed', () => {
+  it('reads the client app and API origins from FRONTEND_URL and API_URL', () => {
+    const config = loadConfig({
+      FRONTEND_URL: 'https://adoptdontshop.example',
+      API_URL: 'https://api.adoptdontshop.example',
+    });
+    expect(config.publicUrls).toEqual({
+      clientBaseUrl: 'https://adoptdontshop.example',
+      apiBaseUrl: 'https://api.adoptdontshop.example',
+    });
+  });
+
+  it('leaves them unset when the variables are absent or blank', () => {
+    const config = loadConfig({ FRONTEND_URL: '  ' });
+    expect(config.publicUrls).toEqual({ clientBaseUrl: undefined, apiBaseUrl: undefined });
+  });
+});
