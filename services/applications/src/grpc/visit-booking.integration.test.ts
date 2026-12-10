@@ -888,6 +888,70 @@ describe.skipIf(!process.env.DATABASE_URL)('visit slots and booking (real Postgr
       }
     });
 
+    // Two live holders: the slot a reschedule targets is held by a visit whose own transaction may
+    // be moving it away at the same moment. Every rejection must be a clean HandlerError.
+    const liveHolder = async (hoursAhead: number) => {
+      const me = adopter();
+      const applicationId = await seedApplication(me.userId);
+      const slotId = await seedSlot({ hoursAhead });
+      const visitId = await book(me, applicationId, slotId);
+      return { me, applicationId, slotId, visitId };
+    };
+
+    it('never deadlocks two live holders rescheduling into each other’s slots', async () => {
+      for (let i = 0; i < 15; i++) {
+        const a = await liveHolder(72);
+        const b = await liveHolder(96);
+        const results = await Promise.allSettled([
+          rescheduleVisitBooking(depsFor().deps, a.me, {
+            applicationId: a.applicationId,
+            visitId: a.visitId,
+            slotId: b.slotId,
+            reason: 'Swap',
+          }),
+          rescheduleVisitBooking(depsFor().deps, b.me, {
+            applicationId: b.applicationId,
+            visitId: b.visitId,
+            slotId: a.slotId,
+            reason: 'Swap',
+          }),
+        ]);
+        expectNoRawErrors(results);
+      }
+    });
+
+    it('never deadlocks a reschedule into a slot whose holder cancels or moves away', async () => {
+      for (let i = 0; i < 15; i++) {
+        const a = await liveHolder(72);
+        const b = await liveHolder(96);
+        const spare = await seedSlot({ hoursAhead: 120 });
+        const awayFromB =
+          i % 2 === 0
+            ? cancelVisitBooking(depsFor().deps, b.me, {
+                applicationId: b.applicationId,
+                visitId: b.visitId,
+                reason: 'Cancel',
+              })
+            : rescheduleVisitBooking(depsFor().deps, b.me, {
+                applicationId: b.applicationId,
+                visitId: b.visitId,
+                slotId: spare,
+                reason: 'Away',
+              });
+        expectNoRawErrors(
+          await Promise.allSettled([
+            rescheduleVisitBooking(depsFor().deps, a.me, {
+              applicationId: a.applicationId,
+              visitId: a.visitId,
+              slotId: b.slotId,
+              reason: 'Into B',
+            }),
+            awayFromB,
+          ])
+        );
+      }
+    });
+
     it('cancels a closed application’s visit properly when its slot is claimed', async () => {
       const { deps, nats } = depsFor();
       const { slotId, visitId } = await staleHolder();

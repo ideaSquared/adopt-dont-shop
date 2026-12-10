@@ -301,12 +301,16 @@ export async function deleteVisitSlot(
   requireStaff(principal, rescueId);
 
   await withTransaction(deps, async ({ client, publish }) => {
+    const booked = new HandlerError('FAILED_PRECONDITION', 'slot is booked and cannot be deleted');
+    if (await isHeld(client, slotId, rescueId)) {
+      throw booked;
+    }
     const slot = await lockSlot(client, slotId, rescueId);
     if (slot === undefined) {
       throw new HandlerError('NOT_FOUND', 'slot not found');
     }
     if (await isHeld(client, slotId)) {
-      throw new HandlerError('FAILED_PRECONDITION', 'slot is booked and cannot be deleted');
+      throw booked;
     }
     await cancelClosedHolders(client, publish, slotId);
     await client.query(`DELETE FROM visit_slots WHERE slot_id = $1`, [slotId]);
@@ -421,10 +425,15 @@ async function lockSlot(
   return rows[0];
 }
 
-async function isHeld(client: { query: HandlerDeps['pool']['query'] }, slotId: string) {
+async function isHeld(
+  client: { query: HandlerDeps['pool']['query'] },
+  slotId: string,
+  rescueId?: string
+) {
   const { rows } = await client.query<{ held: boolean }>(
-    `SELECT ${SLOT_HELD} AS held FROM visit_slots s WHERE s.slot_id = $1`,
-    [slotId]
+    `SELECT ${SLOT_HELD} AS held FROM visit_slots s
+      WHERE s.slot_id = $1 AND ($2::uuid IS NULL OR s.rescue_id = $2)`,
+    [slotId, rescueId ?? null]
   );
   return rows[0]?.held === true;
 }
@@ -499,6 +508,12 @@ async function claimableSlot(
   slotId: string,
   rescueId: string
 ): Promise<SlotRow> {
+  // An unlocked look first: a slot with a live holder is refused without touching that holder's
+  // row. Locking it would put this transaction in a cycle with the holder's own transaction when
+  // two bookings are being swapped (each holding its own visit row and waiting on the other's).
+  if (await isHeld(client, slotId, rescueId)) {
+    throw slotTaken();
+  }
   const locked = await lockSlot(client, slotId, rescueId);
   if (locked === undefined) {
     throw new HandlerError('NOT_FOUND', 'slot not found');
