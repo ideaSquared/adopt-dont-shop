@@ -200,4 +200,22 @@ describe('eraseApplications', () => {
     // internal anonymisation and is not double-counted into the reported total.
     expect(total).toBe(21);
   });
+
+  it('never touches signed adoption agreements, which are retained through erasure', async () => {
+    const { client, query } = makeClient();
+
+    await eraseApplications(client, payload);
+
+    const touched = query.mock.calls.filter(c => /adoption_agreements/.test(c[0] as string));
+    expect(touched).toEqual([]);
+  });
+
+  it('does not open the agreement escape hatch', async () => {
+    const { client, query } = makeClient();
+
+    await eraseApplications(client, payload);
+
+    const hatch = query.mock.calls.filter(c => /allow_agreement_mutation/.test(c[0] as string));
+    expect(hatch).toEqual([]);
+  });
 });

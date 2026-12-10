@@ -134,5 +134,14 @@ export async function eraseApplications(
   );
   total += waitlistRes.rowCount ?? 0;
 
+  // Signed adoption agreements (#1952) are deliberately NOT touched here. Owner decision
+  // (#1954): they are retained through erasure for AGREEMENT_RETENTION_YEARS after the
+  // application's decision, UK GDPR Art 17(3)(e) (establishment, exercise or defence of legal
+  // claims), the same period as the adopter-rescue contract row in docs/GDPR-ROPA.md. What is
+  // kept is the minimum the claim needs: the typed name, signing time, template version and the
+  // immutable PDF with its hash. The application's other personal data is erased above. The
+  // retention purge (jobs/agreement-retention.ts) deletes the row and its PDF bytes once the
+  // period ends. adoption_agreements is append-only, so an erasure that tried to scrub it would
+  // be rejected by its trigger anyway. Retained rows are not counted in the total.
   return total;
 }

@@ -281,6 +281,19 @@ export function referenceRequestRetentionPurged(
   });
 }
 
+// Signed agreement retention purge (#1954): one summary event per run, like the other purges.
+// The run's own uuid is the aggregate id. A count only: audit rows outlive erasure, so nothing
+// about the agreements or their signers goes in here.
+export function agreementRetentionPurged(runId: string, deletedCount: number): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.agreement_retention_purge.${runId}`,
+    aggregateType: 'adoption_agreement_retention_run',
+    aggregateId: runId,
+    action: 'agreement_retention_purge',
+    details: { runId, deletedCount },
+  });
+}
+
 // Home-visit checker assignment and outcome (#1929). One event per change, staged inside the
 // write's transaction so it only fires on commit. `key` must be unique per logical change (the
 // caller passes a fresh uuid): it is the JetStream de-dup id and the outbox row keeps it, so
