@@ -156,6 +156,8 @@ export enum TimelineEntryKind {
   TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED = 2,
   TIMELINE_ENTRY_KIND_VISIT_CANCELLED = 3,
   TIMELINE_ENTRY_KIND_VISIT_OUTCOME = 4,
+  /** TIMELINE_ENTRY_KIND_VISIT_COMPLETED - The visit was completed. Every reader sees this; only staff see the VISIT_OUTCOME entry. */
+  TIMELINE_ENTRY_KIND_VISIT_COMPLETED = 5,
   UNRECOGNIZED = -1,
 }
 
@@ -176,6 +178,9 @@ export function timelineEntryKindFromJSON(object: any): TimelineEntryKind {
     case 4:
     case "TIMELINE_ENTRY_KIND_VISIT_OUTCOME":
       return TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_OUTCOME;
+    case 5:
+    case "TIMELINE_ENTRY_KIND_VISIT_COMPLETED":
+      return TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_COMPLETED;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -195,6 +200,8 @@ export function timelineEntryKindToJSON(object: TimelineEntryKind): string {
       return "TIMELINE_ENTRY_KIND_VISIT_CANCELLED";
     case TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_OUTCOME:
       return "TIMELINE_ENTRY_KIND_VISIT_OUTCOME";
+    case TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_COMPLETED:
+      return "TIMELINE_ENTRY_KIND_VISIT_COMPLETED";
     case TimelineEntryKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

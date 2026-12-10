@@ -23,7 +23,12 @@
 //     are pinned to their own rescue, adopters to their own user id.
 
 import { hasPermission, requirePermission, type Principal } from '@adopt-dont-shop/authz';
-import { APPLICATIONS_VIEW, APPLICATIONS_VIEW_ANY } from '@adopt-dont-shop/lib.types';
+import {
+  APPLICATIONS_PROCESS,
+  APPLICATIONS_VIEW,
+  APPLICATIONS_VIEW_ANY,
+  type RescueId,
+} from '@adopt-dont-shop/lib.types';
 import {
   ApplicationsV1,
   type GetApplicationRequest,
@@ -97,7 +102,14 @@ export async function getApplication(
   if (req.includeTimeline === true) {
     response.timeline = mergeTimelines(
       buildTimeline(rows),
-      await loadVisitTimeline(deps.pool, req.applicationId)
+      await loadVisitTimeline(deps.pool, req.applicationId, {
+        // The outcome of a visit is staff only; an adopter sees that it was completed.
+        includeOutcomes:
+          // rescueId is a plain string from the folded state; RescueId is a brand with no runtime form.
+          requirePermission(principal, APPLICATIONS_PROCESS, {
+            rescueId: state.rescueId as RescueId,
+          }),
+      })
     );
   }
 

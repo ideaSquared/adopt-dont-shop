@@ -26,6 +26,7 @@ import {
 
 import type { HandlerDeps } from './adapter.js';
 import { makeStartDraft, makeSubmitDraft } from './handlers.js';
+import { getApplication } from './read-handlers.js';
 import { updateHomeVisit } from './home-visit-handlers.js';
 import type { PetsClient } from './pets-client.js';
 import type { RescueClient } from './rescue-client.js';
@@ -45,6 +46,7 @@ const DB_OPTIONS = {
 } as const;
 
 const K = ApplicationsV1.TimelineEntryKind;
+const STAFF_VIEW = { includeOutcomes: true };
 const S = ApplicationsV1.ApplicationStatus;
 const RESCUE_ID = randomUUID();
 
@@ -117,14 +119,14 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
   };
 
   it('is empty when the application has no visits', async () => {
-    expect(await loadVisitTimeline(db.pool, await seedApplication())).toEqual([]);
+    expect(await loadVisitTimeline(db.pool, await seedApplication(), STAFF_VIEW)).toEqual([]);
   });
 
   it('shows a booking with the adopter who booked it, and no status change', async () => {
     const applicationId = await seedApplication();
     const visitId = await book(applicationId);
 
-    const [entry, ...rest] = await loadVisitTimeline(db.pool, applicationId);
+    const [entry, ...rest] = await loadVisitTimeline(db.pool, applicationId, STAFF_VIEW);
 
     expect(rest).toEqual([]);
     expect(entry).toMatchObject({
@@ -154,7 +156,7 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
       });
     }
 
-    const entries = await loadVisitTimeline(db.pool, applicationId);
+    const entries = await loadVisitTimeline(db.pool, applicationId, STAFF_VIEW);
 
     expect(entries.map(e => e.kind)).toEqual([
       K.TIMELINE_ENTRY_KIND_VISIT_BOOKED,
@@ -185,7 +187,7 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
       rescueClient
     );
 
-    const rescheduled = (await loadVisitTimeline(db.pool, applicationId)).filter(
+    const rescheduled = (await loadVisitTimeline(db.pool, applicationId, STAFF_VIEW)).filter(
       e => e.kind === K.TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED
     );
     expect(rescheduled).toHaveLength(1);
@@ -204,7 +206,7 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
       rescueClient
     );
 
-    const kinds = (await loadVisitTimeline(db.pool, applicationId)).map(e => e.kind);
+    const kinds = (await loadVisitTimeline(db.pool, applicationId, STAFF_VIEW)).map(e => e.kind);
     expect(kinds).toEqual([K.TIMELINE_ENTRY_KIND_VISIT_BOOKED]);
   });
 
@@ -217,7 +219,7 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
       reason: 'Family emergency, private',
     });
 
-    const cancelled = (await loadVisitTimeline(db.pool, applicationId)).filter(
+    const cancelled = (await loadVisitTimeline(db.pool, applicationId, STAFF_VIEW)).filter(
       e => e.kind === K.TIMELINE_ENTRY_KIND_VISIT_CANCELLED
     );
 
@@ -241,7 +243,7 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
       },
       rescueClient
     );
-    const byStaff = (await loadVisitTimeline(db.pool, other)).find(
+    const byStaff = (await loadVisitTimeline(db.pool, other, STAFF_VIEW)).find(
       e => e.kind === K.TIMELINE_ENTRY_KIND_VISIT_CANCELLED
     );
     expect(byStaff).toMatchObject({ actorUserId: staffId });
@@ -266,7 +268,7 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
       rescueClient
     );
 
-    const outcome = (await loadVisitTimeline(db.pool, applicationId)).find(
+    const outcome = (await loadVisitTimeline(db.pool, applicationId, STAFF_VIEW)).find(
       e => e.kind === K.TIMELINE_ENTRY_KIND_VISIT_OUTCOME
     );
 
@@ -295,14 +297,17 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
       rescueClient
     );
 
-    const kinds = (await loadVisitTimeline(db.pool, applicationId)).map(e => e.kind);
-    expect(kinds).toEqual([K.TIMELINE_ENTRY_KIND_VISIT_BOOKED]);
+    const kinds = (await loadVisitTimeline(db.pool, applicationId, STAFF_VIEW)).map(e => e.kind);
+    expect(kinds).toEqual([
+      K.TIMELINE_ENTRY_KIND_VISIT_BOOKED,
+      K.TIMELINE_ENTRY_KIND_VISIT_COMPLETED,
+    ]);
   });
 
   it("leaves out other applications' visits", async () => {
     const mine = await seedApplication();
     await book(await seedApplication());
-    expect(await loadVisitTimeline(db.pool, mine)).toEqual([]);
+    expect(await loadVisitTimeline(db.pool, mine, STAFF_VIEW)).toEqual([]);
   });
 
   describe('outcome attribution', () => {
@@ -314,7 +319,7 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
       permissions: [APPLICATIONS_PROCESS, APPLICATIONS_UPDATE, APPLICATIONS_VIEW],
     });
     const outcomes = async (applicationId: string) =>
-      (await loadVisitTimeline(db.pool, applicationId)).filter(
+      (await loadVisitTimeline(db.pool, applicationId, STAFF_VIEW)).filter(
         e => e.kind === K.TIMELINE_ENTRY_KIND_VISIT_OUTCOME
       );
 
@@ -396,6 +401,52 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
       return applicationId;
     };
 
+    it('shows an adopter that a visit was completed, never the outcome; staff see both', async () => {
+      const applicationId = await underReviewApplication();
+      await scheduleHomeVisit(deps(), staff, {
+        applicationId,
+        scheduledAt: FIRST,
+        visitType: 'meet_and_greet',
+      });
+      const { rows } = await db.pool.query<{ visit_id: string }>(
+        `SELECT visit_id FROM home_visits WHERE application_id = $1`,
+        [applicationId]
+      );
+      const visitId = rows[0].visit_id;
+      await startVisit(applicationId, visitId);
+      await updateHomeVisit(
+        deps(),
+        staff,
+        {
+          applicationId,
+          visitId,
+          status: 'completed',
+          outcome: 'rejected',
+          outcomeNotes: 'Secret checker note',
+        },
+        rescueClient
+      );
+
+      const kindsFor = async (principal: typeof staff | typeof adopter) =>
+        (await getApplication(deps(), principal, { applicationId, includeTimeline: true })).timeline
+          .filter(e => e.kind !== undefined && e.kind !== K.TIMELINE_ENTRY_KIND_UNSPECIFIED)
+          .map(e => e.kind);
+      const adopterView = (
+        await getApplication(deps(), adopter, { applicationId, includeTimeline: true })
+      ).timeline;
+
+      expect(await kindsFor(adopter)).toEqual([
+        K.TIMELINE_ENTRY_KIND_VISIT_BOOKED,
+        K.TIMELINE_ENTRY_KIND_VISIT_COMPLETED,
+      ]);
+      expect(JSON.stringify(adopterView)).not.toMatch(/rejected|Secret checker note/);
+      expect(await kindsFor(staff)).toEqual([
+        K.TIMELINE_ENTRY_KIND_VISIT_BOOKED,
+        K.TIMELINE_ENTRY_KIND_VISIT_COMPLETED,
+        K.TIMELINE_ENTRY_KIND_VISIT_OUTCOME,
+      ]);
+    });
+
     it('shows a second schedule of the same visit as a reschedule, and keeps the booked time', async () => {
       const applicationId = await underReviewApplication();
       await scheduleHomeVisit(deps(), staff, {
@@ -415,7 +466,7 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
         visitType: 'meet_and_greet',
       });
 
-      const visitEntries = (await loadVisitTimeline(db.pool, applicationId)).filter(
+      const visitEntries = (await loadVisitTimeline(db.pool, applicationId, STAFF_VIEW)).filter(
         e => e.kind !== undefined && e.kind !== K.TIMELINE_ENTRY_KIND_UNSPECIFIED
       );
       expect(visitEntries.map(e => [e.kind, e.visitScheduledAt, e.actorUserId])).toEqual([
@@ -441,7 +492,7 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
       rescueClient
     );
 
-    const kinds = (await loadVisitTimeline(db.pool, applicationId)).map(e => e.kind);
+    const kinds = (await loadVisitTimeline(db.pool, applicationId, STAFF_VIEW)).map(e => e.kind);
     expect(kinds).toEqual([
       K.TIMELINE_ENTRY_KIND_VISIT_BOOKED,
       K.TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED,
@@ -471,7 +522,7 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
 
     await bookVisitSlot(deps(), newcomer, { applicationId: newcomerApplication, slotId });
 
-    const cancelled = (await loadVisitTimeline(db.pool, applicationId)).find(
+    const cancelled = (await loadVisitTimeline(db.pool, applicationId, STAFF_VIEW)).find(
       e => e.kind === K.TIMELINE_ENTRY_KIND_VISIT_CANCELLED
     );
     expect(cancelled).toMatchObject({ actorUserId: '' });

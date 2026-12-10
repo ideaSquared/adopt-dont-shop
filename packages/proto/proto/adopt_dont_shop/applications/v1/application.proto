@@ -457,6 +457,8 @@ enum TimelineEntryKind {
   TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED = 2;
   TIMELINE_ENTRY_KIND_VISIT_CANCELLED = 3;
   TIMELINE_ENTRY_KIND_VISIT_OUTCOME = 4;
+  // The visit was completed. Every reader sees this; only staff see the VISIT_OUTCOME entry.
+  TIMELINE_ENTRY_KIND_VISIT_COMPLETED = 5;
 }
 
 // --- StartDraft ------------------------------------------------------

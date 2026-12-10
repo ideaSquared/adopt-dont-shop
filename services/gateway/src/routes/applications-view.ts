@@ -422,6 +422,7 @@ const VISIT_EVENTS: Partial<Record<ApplicationsV1.TimelineEntryKind, [string, st
   [K.TIMELINE_ENTRY_KIND_VISIT_BOOKED]: ['visit_booked', 'Visit booked'],
   [K.TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED]: ['visit_rescheduled', 'Visit rescheduled'],
   [K.TIMELINE_ENTRY_KIND_VISIT_CANCELLED]: ['visit_cancelled', 'Visit cancelled'],
+  [K.TIMELINE_ENTRY_KIND_VISIT_COMPLETED]: ['visit_completed', 'Visit completed'],
   [K.TIMELINE_ENTRY_KIND_VISIT_OUTCOME]: ['visit_outcome', 'Visit outcome recorded'],
 };
 

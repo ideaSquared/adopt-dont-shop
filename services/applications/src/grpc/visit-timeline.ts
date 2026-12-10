@@ -21,6 +21,7 @@ const KINDS = {
   booked: K.TIMELINE_ENTRY_KIND_VISIT_BOOKED,
   rescheduled: K.TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED,
   cancelled: K.TIMELINE_ENTRY_KIND_VISIT_CANCELLED,
+  completed: K.TIMELINE_ENTRY_KIND_VISIT_COMPLETED,
   outcome: K.TIMELINE_ENTRY_KIND_VISIT_OUTCOME,
 } as const;
 
@@ -47,6 +48,7 @@ const VISIT_ENTRIES_SQL = `
              CASE
                WHEN t.from_status IS NULL AND t.to_status = 'scheduled' THEN 'booked'
                WHEN t.to_status = 'cancelled' THEN 'cancelled'
+               WHEN t.to_status = 'completed' THEN 'completed'
              END AS kind,
              t.transitioned_at AS occurred_at, t.transitioned_by AS actor_user_id,
              CASE
@@ -73,11 +75,11 @@ const VISIT_ENTRIES_SQL = `
              o.recorded_at, o.recorded_by, v.scheduled_at, o.outcome::text
         FROM home_visit_outcomes o
         JOIN home_visits v ON v.visit_id = o.visit_id
-       WHERE v.application_id = $1
+       WHERE v.application_id = $1 AND $2::boolean
     ) entries
    WHERE kind IS NOT NULL
    ORDER BY occurred_at,
-            CASE kind WHEN 'booked' THEN 1 WHEN 'rescheduled' THEN 2 WHEN 'outcome' THEN 3 ELSE 4 END,
+            CASE kind WHEN 'booked' THEN 1 WHEN 'rescheduled' THEN 2 WHEN 'completed' THEN 3 WHEN 'outcome' THEN 4 ELSE 5 END,
             entry_id`;
 
 function toEntry(applicationId: string, row: VisitEntryRow): TimelineEntry {
@@ -101,11 +103,20 @@ function toEntry(applicationId: string, row: VisitEntryRow): TimelineEntry {
   return entry;
 }
 
+// The outcome is staff only. Anyone who can read the timeline sees that a visit was completed;
+// outcome entries are read only when includeOutcomes is set, so an adopter's response never
+// carries one.
+export type VisitTimelineView = { includeOutcomes: boolean };
+
 export async function loadVisitTimeline(
   db: Queryable,
-  applicationId: string
+  applicationId: string,
+  view: VisitTimelineView
 ): Promise<TimelineEntry[]> {
-  const { rows } = await db.query<VisitEntryRow>(VISIT_ENTRIES_SQL, [applicationId]);
+  const { rows } = await db.query<VisitEntryRow>(VISIT_ENTRIES_SQL, [
+    applicationId,
+    view.includeOutcomes,
+  ]);
   return rows.map(row => toEntry(applicationId, row));
 }
 

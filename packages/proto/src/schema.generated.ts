@@ -27644,6 +27644,7 @@ export const PROTO_SCHEMA: ProtoSchema = {
         { name: 'TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED', number: 2 },
         { name: 'TIMELINE_ENTRY_KIND_VISIT_CANCELLED', number: 3 },
         { name: 'TIMELINE_ENTRY_KIND_VISIT_OUTCOME', number: 4 },
+        { name: 'TIMELINE_ENTRY_KIND_VISIT_COMPLETED', number: 5 },
       ],
     },
     'adopt_dont_shop.applications.v1.WaitlistEntryStatus': {

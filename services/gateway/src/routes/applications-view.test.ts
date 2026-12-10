@@ -366,6 +366,7 @@ describe('timelineEntryToView / timelineNoteToView / buildTimeline', () => {
       const kinds = [
         [K.TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED, 'visit_rescheduled'],
         [K.TIMELINE_ENTRY_KIND_VISIT_CANCELLED, 'visit_cancelled'],
+        [K.TIMELINE_ENTRY_KIND_VISIT_COMPLETED, 'visit_completed'],
         [K.TIMELINE_ENTRY_KIND_VISIT_OUTCOME, 'visit_outcome'],
       ] as const;
       kinds.forEach(([kind, eventType]) => {
