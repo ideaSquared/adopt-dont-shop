@@ -2,7 +2,12 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { computeDistSize, findOverBudget } from './check-bundle-size.mjs';
+import {
+  computeDistSize,
+  findOverBudget,
+  gzipSize,
+  WIDGET_BUDGET_GZIP_BYTES,
+} from './check-bundle-size.mjs';
 
 describe('findOverBudget', () => {
   it('returns apps whose measured size exceeds their budget', () => {
@@ -44,5 +49,37 @@ describe('computeDistSize', () => {
 
   it('returns 0 for a directory that does not exist', () => {
     expect(computeDistSize(join(dir, 'does-not-exist'))).toBe(0);
+  });
+});
+
+describe('gzipSize', () => {
+  let dir;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'bundle-size-test-'));
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('measures the gzipped size of a file, not its raw size', () => {
+    const file = join(dir, 'widget.js');
+    writeFileSync(file, 'a'.repeat(10_000));
+
+    const size = gzipSize(file);
+
+    expect(size).toBeGreaterThan(0);
+    expect(size).toBeLessThan(200);
+  });
+
+  it('returns 0 for a file that does not exist', () => {
+    expect(gzipSize(join(dir, 'missing.js'))).toBe(0);
+  });
+});
+
+describe('widget budget', () => {
+  it('is a small gzip budget, far below any app bundle', () => {
+    expect(WIDGET_BUDGET_GZIP_BYTES).toBeLessThanOrEqual(8_000);
   });
 });

@@ -261,6 +261,15 @@ http { \
             access_log off; \
         } \
         \
+        # The embeddable widget is loaded by other sites from a stable, unhashed URL, so it \
+        # revalidates after five minutes instead of the long-cache rule below (`^~` wins over \
+        # the regex location). \
+        location ^~ /embed/ { \
+            add_header Cache-Control "public, max-age=300, must-revalidate"; \
+            include /etc/nginx/security-headers.conf; \
+            access_log off; \
+        } \
+        \
         # Static assets with long-term caching \
         location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot|webp|avif)$ { \
             expires 1y; \

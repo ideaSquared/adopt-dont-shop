@@ -617,6 +617,9 @@ importers:
       '@adopt-dont-shop/eslint-config-react':
         specifier: workspace:*
         version: link:../../packages/eslint-config-react
+      '@adopt-dont-shop/lib.embed-widget':
+        specifier: workspace:*
+        version: link:../../packages/lib.embed-widget
       '@testing-library/jest-dom':
         specifier: ^8.0.0
         version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.1)
@@ -1514,6 +1517,28 @@ importers:
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
+
+  packages/lib.embed-widget:
+    dependencies:
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+    devDependencies:
+      '@adopt-dont-shop/eslint-config-base':
+        specifier: workspace:*
+        version: link:../eslint-config-base
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+      jsdom:
+        specifier: ^31.0.1
+        version: 31.0.1(@noble/hashes@2.4.0)
+      msw:
+        specifier: ^3.0.7
+        version: 3.0.7(@types/node@26.6.6)(graphql@16.14.2)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      vite:
+        specifier: ^8.3.8
+        version: 8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/lib.feature-flags:
     dependencies:

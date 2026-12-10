@@ -29,6 +29,7 @@ The monorepo ships **25 frontend-shared libraries** under `@adopt-dont-shop/lib.
 - [`lib.applications`](../../packages/lib.applications/README.md) — adoption application lifecycle
 - [`lib.chat`](../../packages/lib.chat/README.md) — Socket.IO real-time messaging
 - [`lib.discovery`](../../packages/lib.discovery/README.md) — swipe-based pet discovery sessions
+- [`lib.embed-widget`](../../packages/lib.embed-widget/README.md) — framework-free `<ads-pets>` web component, served at `/embed/v1/widget.js`
 - [`lib.notifications`](../../packages/lib.notifications/README.md) — email / push / in-app / SMS delivery
 - [`lib.pets`](../../packages/lib.pets/README.md) — read-side `PetsService` + write-side `PetManagementService`
 - [`lib.rescue`](../../packages/lib.rescue/README.md) — rescue profiles, staff, settings
