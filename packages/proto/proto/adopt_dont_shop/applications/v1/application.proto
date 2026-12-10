@@ -204,6 +204,12 @@ service ApplicationService {
 
   rpc UpdateReferenceCheck(UpdateReferenceCheckRequest) returns (UpdateReferenceCheckResponse);
 
+  // Email a referee a one-time link to answer a reference request (#1937). Requires
+  // applications.review for the application's rescue. Each send invalidates the referee's
+  // earlier link and counts against a per-referee cap; the check moves to `contacted`. The raw
+  // token goes only into the email: it is never returned, stored, logged or published.
+  rpc SendReferenceRequest(SendReferenceRequestRequest) returns (SendReferenceRequestResponse);
+
   // --- Timeline notes (ADS-1139) ---------------------------------------
   //
   // Free-text notes rescue staff attach to an application's timeline —
@@ -892,6 +898,21 @@ message UpdateReferenceCheckRequest {
 
 message UpdateReferenceCheckResponse {
   ReferenceCheck reference = 1;
+}
+
+message SendReferenceRequestRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string reference_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message SendReferenceRequestResponse {
+  // The check after the send (status `contacted`).
+  ReferenceCheck reference = 1;
+  // When the link in the email stops working (RFC 3339).
+  string expires_at = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Sends made to this referee so far, this one included, and the cap.
+  int32 send_count = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  int32 max_sends = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 // --- Timeline notes (ADS-1139) ------------------------------------------

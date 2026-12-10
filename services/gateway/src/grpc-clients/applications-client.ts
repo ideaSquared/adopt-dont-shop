@@ -85,6 +85,8 @@ import {
   type UpdateCheckInSettingsResponse,
   type UpdateHomeVisitRequest,
   type UpdateHomeVisitResponse,
+  type SendReferenceRequestRequest,
+  type SendReferenceRequestResponse,
   type UpdateReferenceCheckRequest,
   type UpdateReferenceCheckResponse,
   type WithdrawRequest,
@@ -158,6 +160,10 @@ export type ApplicationsClient = {
     req: UpdateApplicationPreferencesRequest,
     metadata: Metadata
   ): Promise<UpdateApplicationPreferencesResponse>;
+  sendReferenceRequest(
+    req: SendReferenceRequestRequest,
+    metadata: Metadata
+  ): Promise<SendReferenceRequestResponse>;
   updateReferenceCheck(
     req: UpdateReferenceCheckRequest,
     metadata: Metadata
@@ -336,6 +342,9 @@ export const createApplicationsClient = (
       callUnary(stub.updateApplicationPreferences, req, metadata, false),
     updateReferenceCheck: (req, metadata) =>
       callUnary(stub.updateReferenceCheck, req, metadata, false),
+    // Each send emails a new one-time link and counts against the cap, so it is never retried.
+    sendReferenceRequest: (req, metadata) =>
+      callUnary(stub.sendReferenceRequest, req, metadata, false),
     addTimelineNote: (req, metadata) => callUnary(stub.addTimelineNote, req, metadata, false),
     updateCheckInSettings: (req, metadata) =>
       callUnary(stub.updateCheckInSettings, req, metadata, false),

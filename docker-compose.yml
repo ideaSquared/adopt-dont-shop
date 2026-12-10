@@ -621,6 +621,8 @@ services:
       <<: *ms-env
       PETS_GRPC_URL: service-pets:6003
       RESCUE_GRPC_URL: service-rescue:6004
+      NOTIFICATIONS_GRPC_URL: service-notifications:6001
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
     ports:
       - '127.0.0.1:5005:5005'
     healthcheck:

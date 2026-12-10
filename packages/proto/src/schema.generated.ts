@@ -2842,6 +2842,73 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.applications.v1.SendReferenceRequestRequest': {
+      fullName: 'adopt_dont_shop.applications.v1.SendReferenceRequestRequest',
+      fields: [
+        {
+          name: 'application_id',
+          jsonName: 'applicationId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'reference_id',
+          jsonName: 'referenceId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.SendReferenceRequestResponse': {
+      fullName: 'adopt_dont_shop.applications.v1.SendReferenceRequestResponse',
+      fields: [
+        {
+          name: 'reference',
+          jsonName: 'reference',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.applications.v1.ReferenceCheck',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment: 'The check after the send (status `contacted`).',
+        },
+        {
+          name: 'expires_at',
+          jsonName: 'expiresAt',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment: 'When the link in the email stops working (RFC 3339).',
+        },
+        {
+          name: 'send_count',
+          jsonName: 'sendCount',
+          kind: 'scalar',
+          scalarType: 'int32',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment: 'Sends made to this referee so far, this one included, and the cap.',
+        },
+        {
+          name: 'max_sends',
+          jsonName: 'maxSends',
+          kind: 'scalar',
+          scalarType: 'int32',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
     'adopt_dont_shop.applications.v1.SignAgreementRequest': {
       fullName: 'adopt_dont_shop.applications.v1.SignAgreementRequest',
       fields: [
@@ -27513,6 +27580,13 @@ export const PROTO_SCHEMA: ProtoSchema = {
           name: 'UpdateReferenceCheck',
           inputType: 'adopt_dont_shop.applications.v1.UpdateReferenceCheckRequest',
           outputType: 'adopt_dont_shop.applications.v1.UpdateReferenceCheckResponse',
+        },
+        {
+          name: 'SendReferenceRequest',
+          inputType: 'adopt_dont_shop.applications.v1.SendReferenceRequestRequest',
+          outputType: 'adopt_dont_shop.applications.v1.SendReferenceRequestResponse',
+          comment:
+            "Email a referee a one-time link to answer a reference request (#1937). Requires\napplications.review for the application's rescue. Each send invalidates the referee's\nearlier link and counts against a per-referee cap; the check moves to `contacted`. The raw\ntoken goes only into the email: it is never returned, stored, logged or published.",
         },
         {
           name: 'AddTimelineNote',

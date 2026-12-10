@@ -56,6 +56,7 @@ function makeClient(): {
     'getApplicationPreferences',
     'updateApplicationPreferences',
     'updateReferenceCheck',
+    'sendReferenceRequest',
     'addTimelineNote',
     'listTimelineNotes',
     'getCheckInSettings',
@@ -1142,6 +1143,51 @@ describe('applications routes', () => {
         notes: 'left a voicemail',
         contactedAt: '2026-06-05T10:00:00.000Z',
       });
+    });
+  });
+
+  describe('send reference request (#1937)', () => {
+    const URL = '/api/v1/applications/app-1/references/ref-0/request';
+
+    it('POST forwards the ids from the path and returns the contacted check and the cap', async () => {
+      mocks.sendReferenceRequest.mockResolvedValue({
+        reference: {
+          referenceId: 'ref-0',
+          applicationId: 'app-1',
+          name: 'Ada',
+          email: 'ada@example.com',
+          relationship: 'friend',
+          status: 'contacted',
+        },
+        expiresAt: '2026-07-15T10:00:00.000Z',
+        sendCount: 2,
+        maxSends: 3,
+      });
+
+      const res = await app.inject({ method: 'POST', url: URL, headers: STAFF });
+
+      expect(res.statusCode).toBe(200);
+      expect(mocks.sendReferenceRequest.mock.calls[0][0]).toEqual({
+        applicationId: 'app-1',
+        referenceId: 'ref-0',
+      });
+      expect(res.json()).toMatchObject({
+        success: true,
+        data: { id: 'ref-0', status: 'contacted' },
+        expiresAt: '2026-07-15T10:00:00.000Z',
+        sendCount: 2,
+        maxSends: 3,
+      });
+    });
+
+    it('POST reports a reached cap as a conflict', async () => {
+      mocks.sendReferenceRequest.mockRejectedValue(
+        Object.assign(new Error('reference_request_limit_reached'), { code: 9 })
+      );
+
+      const res = await app.inject({ method: 'POST', url: URL, headers: STAFF });
+
+      expect(res.statusCode).toBe(409);
     });
   });
 
