@@ -166,6 +166,20 @@ describe('redactSentryEvent', () => {
     expect(out.transaction).toBe('/api/v1/users/:id');
   });
 
+  it('drops the referee token from a reference-response URL (#1936)', () => {
+    const token = 'k3Yh9aQp0Zr2Vb7NcX1dLm4sTu8WeFgJiO5AaBcDeFg';
+    const event = {
+      request: { url: `https://api.example.com/api/v1/reference-responses/${token}?x=1` },
+      transaction: `/api/v1/reference-responses/${token}`,
+    } as unknown as Sentry.ErrorEvent;
+
+    const out = redactSentryEvent(event);
+
+    expect(out.request!.url).toBe('https://api.example.com/api/v1/reference-responses/:token?x=1');
+    expect(out.transaction).toBe('/api/v1/reference-responses/:token');
+    expect(JSON.stringify(out)).not.toContain(token);
+  });
+
   it('strips the caller coordinates (lat/lng/latitude/longitude) from request URLs and query strings', () => {
     const event = {
       request: {
