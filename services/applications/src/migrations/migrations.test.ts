@@ -65,6 +65,7 @@ describe('applications migrations', () => {
     '024_create_application_reference_requests.ts',
     '025_create_visit_slots.ts',
     '027_add_reference_request_reminder_and_expiry.ts',
+    '028_create_home_visit_reschedules.ts',
   ])('%s exports `up` and `down` functions', async filename => {
     const mod = (await import(`./${filename}`)) as {
       up: unknown;

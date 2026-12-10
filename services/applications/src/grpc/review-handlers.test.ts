@@ -194,7 +194,14 @@ describe('scheduleHomeVisit', () => {
     });
 
     const update = query.mock.calls.find(([sql]) => (sql as string).includes('UPDATE home_visits'));
-    expect(update?.[1]).toEqual(['2026-06-11', '09:30:00', null, 'staff-1', 'visit-9']);
+    expect(update?.[1]).toEqual([
+      '2026-06-11',
+      '09:30:00',
+      null,
+      'staff-1',
+      'visit-9',
+      expect.any(String),
+    ]);
     const insertVisit = query.mock.calls.find(([sql]) =>
       (sql as string).includes('INSERT INTO home_visits')
     );
