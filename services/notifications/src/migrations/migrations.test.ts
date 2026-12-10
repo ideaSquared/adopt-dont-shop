@@ -56,6 +56,7 @@ describe('notifications migrations', () => {
     '011_create_event_outbox.ts',
     '012_seed_reference_request_email_template.ts',
     '013_add_foster_request_notification_type.ts',
+    '014_seed_reference_request_reminder_email_template.ts',
   ])('%s exports `up` and `down` functions', async filename => {
     const mod = (await import(`./${filename}`)) as {
       up: unknown;

@@ -57,6 +57,13 @@ export const REFERENCE_REQUEST_LIMIT_REACHED = 'reference_request_limit_reached'
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const CLOSED_APPLICATION_STATUSES = new Set(['withdrawn', 'rejected']);
+
+// Statuses staff cannot send a reference request on. The reminder job reuses this list, so a
+// request is reminded (and its expiry reported) on exactly the applications it could be sent on.
+export const REFERENCE_REQUEST_UNSENDABLE_STATUSES: ReadonlyArray<string> = [
+  'draft',
+  ...CLOSED_APPLICATION_STATUSES,
+];
 const FINISHED_CHECK_STATUSES = new Set(['completed', 'failed']);
 
 export type SendReferenceRequestDeps = {
@@ -67,12 +74,14 @@ export type SendReferenceRequestDeps = {
   logger: ServiceLogger;
 };
 
-type SendApplicationRow = ApplicationRow & { applicant_name: string | null };
+export type SendApplicationRow = ApplicationRow & { applicant_name: string | null };
 
 type PersonalInfo = { firstName?: unknown };
 
 // First name only: the referee is a third party, so the surname never goes in the email.
-function applicantFirstName(application: SendApplicationRow): string {
+export function applicantFirstName(
+  application: Pick<SendApplicationRow, 'documents' | 'applicant_name'>
+): string {
   const answers = (application.documents as { answers?: { personalInfo?: PersonalInfo } } | null)
     ?.answers;
   const firstWord = (value: string): string => value.trim().split(/\s+/)[0] ?? '';
@@ -215,7 +224,7 @@ export const makeSendReferenceRequest =
       // Resending invalidates the earlier link: with no hash on file it can no longer be found.
       await client.query(
         `UPDATE application_reference_requests
-            SET token_hash = NULL
+            SET token_hash = NULL, reminder_token_hashes = NULL
           WHERE application_id = $1 AND reference_id = $2
             AND responded_at IS NULL AND token_hash IS NOT NULL`,
         [req.applicationId, req.referenceId]

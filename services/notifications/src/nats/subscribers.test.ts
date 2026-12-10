@@ -14,6 +14,7 @@ import {
   buildApplicationHomeVisitCompletedCreate,
   buildApplicationHomeVisitScheduledCreate,
   buildApplicationRejectedCreate,
+  buildApplicationReferenceRequestExpiredCreate,
   buildApplicationStaffNudgeDueCreate,
   buildApplicationSubmittedCreate,
   buildApplicationWaitlistInvitedCreate,
@@ -317,6 +318,34 @@ describe('event → CreateNotificationRequest translation', () => {
       expect(req.relatedEntityId).toBe('app-1');
       const data = JSON.parse(req.dataJson) as Record<string, string>;
       expect(data).toEqual({ applicationId: 'app-1', petId: 'pet-1', rescueId: 'res-1' });
+    });
+  });
+
+  describe('buildApplicationReferenceRequestExpiredCreate', () => {
+    it('tells the given staff recipient a referee never answered, without naming the referee', () => {
+      const req = buildApplicationReferenceRequestExpiredCreate(
+        {
+          requestId: 'req-1',
+          applicationId: 'app-1',
+          rescueId: 'res-1',
+          referenceId: 'ref-0',
+        },
+        'usr-staff-1'
+      );
+
+      expect(req.userId).toBe('usr-staff-1');
+      expect(req.type).toBe(NotificationsV1.NotificationType.NOTIFICATION_TYPE_REMINDER);
+      expect(req.channel).toBe(NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP);
+      expect(req.message).toContain('expired');
+      expect(req.relatedEntityType).toBe(
+        NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_APPLICATION
+      );
+      expect(req.relatedEntityId).toBe('app-1');
+      expect(JSON.parse(req.dataJson)).toEqual({
+        applicationId: 'app-1',
+        rescueId: 'res-1',
+        referenceId: 'ref-0',
+      });
     });
   });
 
@@ -736,7 +765,7 @@ describe('registerSubscribers', () => {
     const subs = registerSubscribers({ nats, deps, logger });
     await flush();
 
-    expect(subs).toHaveLength(27);
+    expect(subs).toHaveLength(28);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toEqual([
       'applications.submitted',
@@ -755,6 +784,7 @@ describe('registerSubscribers', () => {
       'rescue.verified',
       'rescue.rejected',
       'applications.staffNudgeDue',
+      'applications.referenceRequestExpired',
       'applications.waitlistInvited',
       'applications.checkInDue',
       'applications.visitReminderDue',
@@ -786,7 +816,7 @@ describe('registerSubscribers', () => {
     });
     await flush();
 
-    expect(subs).toHaveLength(32);
+    expect(subs).toHaveLength(33);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toContain('auth.userRegistered');
     expect(subjects).toContain('auth.passwordResetRequested');
@@ -1130,6 +1160,68 @@ describe('registerSubscribers idempotency wiring', () => {
     await flush();
 
     expect(mockedCreate).not.toHaveBeenCalled();
+  });
+
+  describe('applications.referenceRequestExpired fan-out', () => {
+    const EXPIRED = {
+      'applications.referenceRequestExpired': [
+        {
+          id: 'evt-x',
+          payload: {
+            requestId: 'req-1',
+            applicationId: 'app-1',
+            rescueId: 'res-1',
+            referenceId: 'ref-0',
+          },
+        },
+      ],
+    };
+    const staffClient = () => ({
+      listStaffMembers: vi.fn(async () => ['usr-s1', 'usr-s2']),
+      getRescueName: vi.fn(async () => 'Happy Tails'),
+      close: vi.fn(),
+    });
+
+    it('notifies every staff member with a per-recipient dedup key', async () => {
+      const rescueClient = staffClient();
+
+      registerSubscribers({ nats: makeYieldingNats(EXPIRED), deps, logger, rescueClient });
+      await flush();
+
+      expect(rescueClient.listStaffMembers).toHaveBeenCalledWith('res-1');
+      expect(mockedCreate.mock.calls.map(c => [c[2].userId, c[3]?.dedup])).toEqual([
+        ['usr-s1', { consumer: 'applications.referenceRequestExpired', eventId: 'evt-x:usr-s1' }],
+        ['usr-s2', { consumer: 'applications.referenceRequestExpired', eventId: 'evt-x:usr-s2' }],
+      ]);
+    });
+
+    it('tries every staff member, then fails the event for redelivery when any create fails', async () => {
+      mockedCreate.mockRejectedValueOnce(new Error('db unavailable'));
+      const error = vi.fn();
+      const failingLogger = { ...logger, error } as typeof logger;
+
+      registerSubscribers({
+        nats: makeYieldingNats(EXPIRED),
+        deps,
+        logger: failingLogger,
+        rescueClient: staffClient(),
+      });
+      await flush();
+
+      expect(mockedCreate.mock.calls.map(c => c[2].userId)).toEqual(['usr-s1', 'usr-s2']);
+      expect(error).toHaveBeenCalledWith(
+        'subscriber handler failed',
+        { subject: 'applications.referenceRequestExpired' },
+        expect.any(Error)
+      );
+    });
+
+    it('no-ops when no rescue client is configured', async () => {
+      registerSubscribers({ nats: makeYieldingNats(EXPIRED), deps, logger });
+      await flush();
+
+      expect(mockedCreate).not.toHaveBeenCalled();
+    });
   });
 
   describe('applications.checkInStruggling fan-out', () => {

@@ -1,7 +1,7 @@
-// Real-Postgres coverage for migration 027: visits ScheduleHomeVisit wrote with a UTC wall-clock
+// Real-Postgres coverage for migration 028: visits ScheduleHomeVisit wrote with a UTC wall-clock
 // date and time get the UK wall-clock of their scheduled_at; rows that already agree are untouched.
 //
-// Applies migrations 001-026, inserts rows through raw SQL as the old handler wrote them, then
+// Applies migrations 001-027, inserts rows through raw SQL as the old handler wrote them, then
 // applies the rest and reads them back.
 //
 // Skipped (not silently passed) when DATABASE_URL isn't set — see docs/testing.md.
@@ -16,7 +16,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { createDbClient, runMigrations } from '@adopt-dont-shop/db';
 
 const MIGRATIONS_DIR = dirname(fileURLToPath(import.meta.url));
-const LAST_MIGRATION_BEFORE_REPAIR = 26;
+const LAST_MIGRATION_BEFORE_REPAIR = 27;
 const MIGRATE_TIMEOUT_MS = 120_000;
 
 const copyMigrations = async (keep: (n: number) => boolean): Promise<string> => {
@@ -31,10 +31,10 @@ const copyMigrations = async (keep: (n: number) => boolean): Promise<string> => 
 };
 
 describe.skipIf(!process.env.DATABASE_URL)(
-  'migration 027 wall-clock repair (real Postgres)',
+  'migration 028 wall-clock repair (real Postgres)',
   () => {
     const databaseUrl = process.env.DATABASE_URL ?? '';
-    const schema = `applications_mig027_${randomBytes(4).toString('hex')}`;
+    const schema = `applications_mig028_${randomBytes(4).toString('hex')}`;
     const dirs: string[] = [];
 
     afterAll(async () => {

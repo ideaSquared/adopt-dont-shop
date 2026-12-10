@@ -91,6 +91,16 @@ export type ApplicationStaffNudgeDueEvent = {
   inactivityDays: number;
 };
 
+// applications.referenceRequestExpired — service.applications' reference request job (#1938)
+// emits this once when an unanswered reference request passes its expiry, on an application
+// that is still open. Fanned out to the rescue's staff. Ids only: the referee is not named.
+export type ApplicationReferenceRequestExpiredEvent = {
+  requestId: string;
+  applicationId: string;
+  rescueId: string;
+  referenceId: string;
+};
+
 // applications.waitlistInvited — service.applications emits when a slot opens
 // on a capped pet and the oldest waiting adopter is invited (slot held for 48
 // hours). Ids only: the adopter's email and the pet's name are resolved here.

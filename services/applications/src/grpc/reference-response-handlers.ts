@@ -90,7 +90,8 @@ export async function getReferenceRequest(
   const { rows } = await deps.pool.query<RequestRow>(
     `SELECT ${REQUEST_COLUMNS}
        ${REQUEST_JOINS}
-      WHERE r.token_hash = $1 AND a.deleted_at IS NULL`,
+      WHERE (r.token_hash = $1 OR r.reminder_token_hashes @> ARRAY[$1]::text[])
+        AND a.deleted_at IS NULL`,
     [hashReferenceToken(req.token)]
   );
   const request = requireAnswerable(rows[0], new Date());
@@ -123,7 +124,8 @@ export async function submitReferenceResponse(
     const { rows } = await client.query<RequestRow>(
       `SELECT ${REQUEST_COLUMNS}
          ${REQUEST_JOINS}
-        WHERE r.token_hash = $1 AND a.deleted_at IS NULL
+        WHERE (r.token_hash = $1 OR r.reminder_token_hashes @> ARRAY[$1]::text[])
+          AND a.deleted_at IS NULL
           FOR UPDATE OF r`,
       [hashReferenceToken(req.token)]
     );
