@@ -500,6 +500,11 @@ export async function updateHomeVisit(
            ELSE (COALESCE($1::date, scheduled_date) + COALESCE($2::time, scheduled_time))
                   AT TIME ZONE 'Europe/London'
          END,
+         -- A moved visit is reminded again (visit-reminders job).
+         reminder_sent_at = CASE
+           WHEN $1::date IS NULL AND $2::time IS NULL THEN reminder_sent_at
+           ELSE NULL
+         END,
          updated_at = now()
        WHERE visit_id = $11`,
       [
