@@ -100,8 +100,8 @@ function requireOpenApplication(status: string): void {
 
 // Only the numeric status code is logged: the error text can echo the request.
 const grpcCodeOf = (err: unknown): number =>
-  typeof (err as { code?: unknown } | null)?.code === 'number'
-    ? (err as { code: number }).code
+  typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'number'
+    ? err.code
     : -1;
 
 export const makeSendReferenceRequest =
