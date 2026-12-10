@@ -26,7 +26,7 @@ import { HandlerError, type HandlerDeps } from './adapter.js';
 
 const VALID_STATUSES = new Set(['pending', 'contacted', 'completed', 'failed']);
 
-type ApplicationRow = {
+export type ApplicationRow = {
   rescue_id: string;
   documents: { references?: ReadonlyArray<StoredReference> } | null;
   status: string;
@@ -38,7 +38,7 @@ type StoredReference = {
   relationship?: unknown;
 };
 
-type CheckRow = {
+export type CheckRow = {
   reference_id: string;
   application_id: string;
   name: string;
@@ -50,7 +50,7 @@ type CheckRow = {
   contacted_by: string | null;
 };
 
-function toReferenceCheck(row: CheckRow): ReferenceCheck {
+export function toReferenceCheck(row: CheckRow): ReferenceCheck {
   const check: ReferenceCheck = {
     referenceId: row.reference_id,
     applicationId: row.application_id,
@@ -76,7 +76,7 @@ function toReferenceCheck(row: CheckRow): ReferenceCheck {
 // position (RescueApplicationService.getReferenceChecks). Extract the
 // matching stored reference, if any, to seed name/email/relationship on
 // first touch.
-function findStoredReference(
+export function findStoredReference(
   application: ApplicationRow,
   referenceId: string
 ): StoredReference | undefined {
@@ -88,7 +88,7 @@ function findStoredReference(
   return application.documents?.references?.[index];
 }
 
-function asString(value: unknown): string {
+export function asString(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 

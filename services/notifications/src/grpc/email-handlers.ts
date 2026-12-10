@@ -146,6 +146,12 @@ const stripHeaderOpt = (s: string | undefined): string | undefined =>
 // skipping the binding.
 export type SendEmailDeps = HandlerDeps;
 
+// email_queue.created_by is a uuid column. A service principal such as 'svc.applications' has no
+// user row, so it is stored as NULL rather than failing the insert.
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const creatorOf = (principal: Principal): UserId | null =>
+  UUID_PATTERN.test(principal.userId) ? (principal.userId as UserId) : null;
+
 // Normalise an address for comparison — trim + lowercase. Enough to bind a
 // caller-supplied user_id to to_email without importing a full RFC-5321
 // normaliser; the auth record and the request are both raw addresses.
@@ -310,7 +316,7 @@ export async function sendEmail(
         userId: req.userId ?? null,
         tags: req.tags ?? [],
         idempotencyKey: req.idempotencyKey ?? null,
-        createdBy: principal.userId as UserId,
+        createdBy: creatorOf(principal),
       });
     } catch (err) {
       // Unique-violation on idempotency_key — another caller raced us.

@@ -249,6 +249,23 @@ export function referenceRequestResponded(
   });
 }
 
+// Staff emailed a referee a reference request (#1937). The aggregate is the request; its id is
+// minted per send, so it is also the de-dup key. Ids and counts only: the referee's name and
+// email are personal data, and the token is a credential. Neither ever goes in here.
+export function referenceRequestSent(
+  requestId: string,
+  audit: { actorUserId: string; details: Record<string, unknown> }
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.reference_request.send.${requestId}`,
+    aggregateType: 'application_reference_request',
+    aggregateId: requestId,
+    actorUserId: audit.actorUserId,
+    action: 'send',
+    details: audit.details,
+  });
+}
+
 // Reference request retention purge (#1936): one summary event per run, like the draft purge.
 // The run's own uuid is the aggregate id. Counts only, no PII.
 export function referenceRequestRetentionPurged(

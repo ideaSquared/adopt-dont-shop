@@ -7,6 +7,7 @@ export const LOG_FIELDS = [
   'applicationsProcessed',
   'clearedCount',
   'eventsInserted',
+  'grpcStatus',
   'expiredCount',
   'invitedCount',
   'petId',
