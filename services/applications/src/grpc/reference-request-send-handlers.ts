@@ -67,12 +67,14 @@ export type SendReferenceRequestDeps = {
   logger: ServiceLogger;
 };
 
-type SendApplicationRow = ApplicationRow & { applicant_name: string | null };
+export type SendApplicationRow = ApplicationRow & { applicant_name: string | null };
 
 type PersonalInfo = { firstName?: unknown };
 
 // First name only: the referee is a third party, so the surname never goes in the email.
-function applicantFirstName(application: SendApplicationRow): string {
+export function applicantFirstName(
+  application: Pick<SendApplicationRow, 'documents' | 'applicant_name'>
+): string {
   const answers = (application.documents as { answers?: { personalInfo?: PersonalInfo } } | null)
     ?.answers;
   const firstWord = (value: string): string => value.trim().split(/\s+/)[0] ?? '';

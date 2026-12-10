@@ -44,6 +44,7 @@ import type {
   ApplicationHomeVisitCompletedEvent,
   ApplicationHomeVisitScheduledEvent,
   ApplicationRejectedEvent,
+  ApplicationReferenceRequestExpiredEvent,
   ApplicationStaffNudgeDueEvent,
   ApplicationSubmittedEvent,
   ApplicationWaitlistInvitedEvent,
@@ -377,6 +378,55 @@ export const registerSubscribers = (opts: RegisterSubscribersOptions): Subscript
         }
         if (failed > 0) {
           throw new Error('applications.staffNudgeDue: notification create failed for some staff');
+        }
+      }
+    )
+  );
+
+  // applications.referenceRequestExpired — tell the rescue's staff a referee never answered
+  // (#1938). Same shape as staffNudgeDue, and like it this is the staff's only prompt (the
+  // producer stamped the request expired and never re-emits), so a failed recipient throws after
+  // all were tried and JetStream redelivers; the per-recipient dedup keys make the replay a no-op
+  // for the rest.
+  subscriptions.push(
+    subscribe<ApplicationReferenceRequestExpiredEvent>(
+      nats,
+      {
+        subject: 'applications.referenceRequestExpired',
+        durable: durableFor('applications.referenceRequestExpired'),
+        onError,
+      },
+      async (payload, meta) => {
+        if (!rescueClient) {
+          logger.warn(
+            'applications.referenceRequestExpired fan-out skipped — no RESCUE_GRPC_URL configured',
+            { applicationId: payload.applicationId }
+          );
+          return;
+        }
+        const staff = await rescueClient.listStaffMembers(payload.rescueId);
+        let failed = 0;
+        for (const userId of staff) {
+          try {
+            await createNotification(
+              deps,
+              SYSTEM_PRINCIPAL,
+              buildApplicationReferenceRequestExpiredCreate(payload, userId),
+              perRecipientDedup('applications.referenceRequestExpired', meta, userId)
+            );
+          } catch (err) {
+            failed += 1;
+            logger.warn(
+              'applications.referenceRequestExpired notification create failed',
+              { applicationId: payload.applicationId, recipientUserId: userId },
+              err
+            );
+          }
+        }
+        if (failed > 0) {
+          throw new Error(
+            'applications.referenceRequestExpired: notification create failed for some staff'
+          );
         }
       }
     )
@@ -856,6 +906,31 @@ export const buildApplicationStaffNudgeDueCreate = (
     applicationId: event.applicationId,
     petId: event.petId,
     rescueId: event.rescueId,
+  }),
+  templateVariablesJson: '{}',
+  relatedEntityType:
+    NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_APPLICATION,
+  relatedEntityId: event.applicationId,
+});
+
+// applications.referenceRequestExpired — one recipient (a rescue staff member) per call. The
+// referee is not named: staff open the application to see who it was and to send the request
+// again.
+export const buildApplicationReferenceRequestExpiredCreate = (
+  event: ApplicationReferenceRequestExpiredEvent,
+  recipientUserId: string
+): CreateNotificationRequest => ({
+  userId: recipientUserId,
+  type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_REMINDER,
+  channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+  priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_NORMAL,
+  title: 'Reference request expired',
+  message:
+    'A referee did not answer before the reference request expired. Open the application to send it again.',
+  dataJson: JSON.stringify({
+    applicationId: event.applicationId,
+    rescueId: event.rescueId,
+    referenceId: event.referenceId,
   }),
   templateVariablesJson: '{}',
   relatedEntityType:

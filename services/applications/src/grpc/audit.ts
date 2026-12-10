@@ -266,6 +266,35 @@ export function referenceRequestSent(
   });
 }
 
+// The reminder job re-sent a referee their link (#1938). System action: no actor. Ids only, as
+// for the send event: the referee's details and the token never go in here.
+export function referenceRequestReminded(
+  requestId: string,
+  details: Record<string, unknown>
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.reference_request.remind.${requestId}`,
+    aggregateType: 'application_reference_request',
+    aggregateId: requestId,
+    action: 'remind',
+    details,
+  });
+}
+
+// The job marked an unanswered request expired (#1938). System action, ids only.
+export function referenceRequestExpired(
+  requestId: string,
+  details: Record<string, unknown>
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.reference_request.expire.${requestId}`,
+    aggregateType: 'application_reference_request',
+    aggregateId: requestId,
+    action: 'expire',
+    details,
+  });
+}
+
 // Reference request retention purge (#1936): one summary event per run, like the draft purge.
 // The run's own uuid is the aggregate id. Counts only, no PII.
 export function referenceRequestRetentionPurged(

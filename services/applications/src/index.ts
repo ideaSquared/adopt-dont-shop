@@ -14,13 +14,19 @@ import {
 } from '@adopt-dont-shop/service-bootstrap';
 
 import { loadConfig } from './config.js';
+import { createNotificationsClient } from './grpc/notifications-client.js';
 import { createPetsClient } from './grpc/pets-client.js';
+import { createRescueClient } from './grpc/rescue-client.js';
 import { startGrpcServer, type RunningGrpcServer } from './grpc/server.js';
 import { purgeExpiredApplicationDrafts } from './jobs/application-draft-retention.js';
 import { backfillApplicationPetSearchFields } from './jobs/application-pet-search-fields.js';
 import { dispatchDueAdoptionCheckIns } from './jobs/adoption-check-in-dispatch.js';
 import { sendApplicationStaffNudges } from './jobs/application-staff-nudge.js';
 import { processWaitlistInvites } from './jobs/application-waitlist-invites.js';
+import {
+  expireReferenceRequests,
+  sendReferenceRequestReminders,
+} from './jobs/reference-request-reminders.js';
 import { purgeReferenceRequests } from './jobs/reference-request-retention.js';
 import { registerApplicantUpdatesSubscriber } from './nats/applicant-updates.js';
 import { registerPetUpdatesSubscriber } from './nats/pet-updates.js';
@@ -33,6 +39,10 @@ const PET_SEARCH_FIELDS_BACKFILL_BATCH_SIZE = 100;
 // with the job.
 const REFERENCE_REQUEST_PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const REFERENCE_REQUEST_PURGE_BATCH_SIZE = 100;
+// Reference request reminder and expiry (#1938): hourly, so a reminder lands within an hour of
+// its due time. The thresholds live with the jobs.
+const REFERENCE_REQUEST_REMINDER_INTERVAL_MS = 60 * 60 * 1000;
+const REFERENCE_REQUEST_REMINDER_BATCH_SIZE = 50;
 import { createServer } from './server.js';
 import { LOG_FIELDS } from './logger.js';
 
@@ -43,6 +53,7 @@ const main = async (): Promise<void> => {
   let pool: ReturnType<typeof createDbClient> | undefined;
   let grpc: RunningGrpcServer | undefined;
   let scheduler: RunningScheduler | undefined;
+  let reminderClients: ReadonlyArray<{ close(): void }> | undefined;
   let grpcReady = false;
 
   try {
@@ -117,6 +128,13 @@ const main = async (): Promise<void> => {
     // closure below type-narrows past `| undefined`.
     const dbPool = pool;
     const purgeDeps = { pool: dbPool, nats };
+    // The reminder job queues the same email the send handler does, so it needs the same two
+    // service clients. Owned here and closed in teardown.
+    const reminderRescueClient = createRescueClient({ address: config.rescueGrpcUrl });
+    const reminderNotificationsClient = createNotificationsClient({
+      address: config.notificationsGrpcUrl,
+    });
+    reminderClients = [reminderRescueClient, reminderNotificationsClient];
     scheduler = startScheduler(
       [
         {
@@ -142,6 +160,35 @@ const main = async (): Promise<void> => {
               deletedCount,
               clearedCount,
             });
+          },
+        },
+        {
+          name: 'reference-request-reminders',
+          intervalMs: REFERENCE_REQUEST_REMINDER_INTERVAL_MS,
+          runOnStart: true,
+          run: async () => {
+            const { remindedCount, failedCount } = await sendReferenceRequestReminders(
+              purgeDeps,
+              {
+                rescueClient: reminderRescueClient,
+                notificationsClient: reminderNotificationsClient,
+                frontendUrl: config.frontendUrl,
+                logger,
+              },
+              { batchSize: REFERENCE_REQUEST_REMINDER_BATCH_SIZE }
+            );
+            logger.info('reference-request-reminders complete', { remindedCount, failedCount });
+          },
+        },
+        {
+          name: 'reference-request-expiry',
+          intervalMs: REFERENCE_REQUEST_REMINDER_INTERVAL_MS,
+          runOnStart: true,
+          run: async () => {
+            const { expiredCount, notifiedCount } = await expireReferenceRequests(purgeDeps, {
+              batchSize: REFERENCE_REQUEST_REMINDER_BATCH_SIZE,
+            });
+            logger.info('reference-request-expiry complete', { expiredCount, notifiedCount });
           },
         },
         {
@@ -221,6 +268,7 @@ const main = async (): Promise<void> => {
       await petUpdates.drain();
       await applicantUpdates.drain();
       await scheduler?.stop();
+      reminderClients?.forEach(client => client.close());
       return runServiceShutdown({ httpServer, grpc, nats, pool, logger });
     };
 
