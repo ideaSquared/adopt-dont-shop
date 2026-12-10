@@ -208,6 +208,7 @@ type MyVisitRow = {
   outcome: string | null;
   outcome_notes: string | null;
   completed_at: Date | null;
+  application_status: string;
   applicant_name: string | null;
   applicant_phone: string | null;
   address_line: string | null;
@@ -256,11 +257,16 @@ function toMyHomeVisitRecord(row: MyVisitRow): MyHomeVisitRecord {
   if (row.applicant_name !== null) {
     record.applicantName = row.applicant_name;
   }
-  if (row.applicant_phone !== null) {
+  // Contact details are only needed to carry the visit out. Once it is completed or cancelled, or
+  // the application was rejected, the volunteer keeps the record but not the adopter's phone or
+  // address.
+  const needsContact =
+    ['scheduled', 'in_progress'].includes(row.status) && row.application_status !== 'rejected';
+  if (needsContact && row.applicant_phone !== null) {
     record.applicantPhone = row.applicant_phone;
   }
   // The address is only needed to turn up, so a video visit never carries it.
-  const address = row.mode === 'in_person' ? joinAddress(row) : undefined;
+  const address = needsContact && row.mode === 'in_person' ? joinAddress(row) : undefined;
   if (address !== undefined) {
     record.address = address;
   }
@@ -275,7 +281,9 @@ function toMyHomeVisitRecord(row: MyVisitRow): MyHomeVisitRecord {
 
 // The visits assigned to the caller, soonest first. A checker sees no other visit and no other
 // part of the application than the few fields a visit needs; the address stays hidden for video
-// visits. Applications that are drafts or withdrawn, and erased ones, drop out.
+// visits. Draft and withdrawn applications drop out; erased ones are anonymised, so they carry no
+// personal data. The adopter's phone and address are only sent while the visit is still to be
+// carried out (scheduled or in progress) and the application has not been rejected.
 export async function listMyHomeVisits(
   deps: HandlerDeps,
   principal: Principal,
@@ -289,7 +297,7 @@ export async function listMyHomeVisits(
   const { rows } = await deps.pool.query<MyVisitRow>(
     `SELECT v.visit_id, v.application_id, a.rescue_id, v.scheduled_date, v.scheduled_time,
             v.scheduled_at, v.status, v.visit_type, v.mode, v.video_link, v.notes, v.outcome,
-            v.outcome_notes, v.completed_at, a.applicant_name,
+            v.outcome_notes, v.completed_at, a.status AS application_status, a.applicant_name,
             a.documents #>> '{answers,personalInfo,phone}' AS applicant_phone,
             a.documents #>> '{answers,personalInfo,address}' AS address_line,
             a.documents #>> '{answers,personalInfo,city}' AS city,
@@ -314,6 +322,7 @@ export async function listMyHomeVisits(
 
 // What the assigned checker may set. Everything else on the request is staff-only.
 const CHECKER_STATUSES = new Set(['in_progress', 'completed']);
+const TERMINAL_STATUSES = new Set(['completed', 'cancelled']);
 
 // True when a checker's request touches anything beyond status, outcome and notes.
 const touchesStaffOnlyFields = (req: UpdateHomeVisitRequest): boolean =>
@@ -338,6 +347,7 @@ async function requireRescueStaffMember(
   const members = await rescueClient
     .listStaffMembers({ rescueId }, principalToMetadata(principal))
     .catch((err: unknown) => {
+      // A gRPC failure is an Error carrying a numeric `code`, but the client rejects with unknown.
       const code = (err as { code?: number }).code;
       if (code === GRPC_PERMISSION_DENIED) {
         throw new HandlerError('PERMISSION_DENIED', 'not allowed to list the rescue staff');
@@ -415,6 +425,24 @@ export async function updateHomeVisit(
     // A checker holds only the visits assigned to them; anyone else's is off limits.
     if (isChecker && current.assigned_staff !== principal.userId) {
       throw new HandlerError('PERMISSION_DENIED', 'this visit is not assigned to you');
+    }
+
+    if (isChecker) {
+      // A checker records an outcome only by completing a visit that is still open. A finished
+      // visit is staff's to correct, and an outcome needs the completing status with it.
+      if (TERMINAL_STATUSES.has(current.status)) {
+        throw new HandlerError('FAILED_PRECONDITION', `visit is already ${current.status}`);
+      }
+      const recordsOutcome =
+        req.outcome !== undefined ||
+        req.outcomeNotes !== undefined ||
+        req.completedAt !== undefined;
+      if (recordsOutcome && req.status !== 'completed') {
+        throw new HandlerError(
+          'FAILED_PRECONDITION',
+          'an outcome can only be recorded when completing the visit'
+        );
+      }
     }
 
     if (req.status !== undefined) {

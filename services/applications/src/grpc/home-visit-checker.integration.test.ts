@@ -243,10 +243,10 @@ describe.skipIf(!process.env.DATABASE_URL)('home visit checkers (real Postgres)'
     await updateHomeVisit(deps, checker, { ...seeded, status: 'in_progress' });
     await updateHomeVisit(deps, checker, { ...seeded, status: 'completed', outcome: 'approved' });
 
-    // completed is terminal: the second outcome must not land, nor be audited.
+    // completed is terminal: a checker's second outcome must not land, nor be audited.
     await expect(
       updateHomeVisit(deps, checker, { ...seeded, status: 'in_progress', outcome: 'rejected' })
-    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+    ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
 
     const { visits } = await listHomeVisits(deps, rescueStaff, {
       applicationId: seeded.applicationId,

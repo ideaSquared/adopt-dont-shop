@@ -726,6 +726,45 @@ describe('home visit checkers (#1929)', () => {
       expect(writes(query)).toHaveLength(0);
     });
 
+    it.each([
+      ['an outcome with no status', { outcome: 'approved' }],
+      ['outcome notes with no status', { outcomeNotes: 'x' }],
+      ['an outcome while moving to in_progress', { status: 'in_progress', outcome: 'approved' }],
+    ])('rejects %s from a checker', async (_label, extra) => {
+      const { deps, query } = makeDeps();
+      query
+        .mockResolvedValueOnce({ rows: [ownerRow()] })
+        .mockResolvedValueOnce({ rows: [{ ...assignedRow, status: 'in_progress' }] });
+      await expect(updateHomeVisit(deps, checker(), { ...req, ...extra })).rejects.toMatchObject({
+        code: 'FAILED_PRECONDITION',
+      });
+      expect(writes(query)).toHaveLength(0);
+    });
+
+    it.each(['completed', 'cancelled'])('rejects a checker changing a %s visit', async terminal => {
+      const { deps, query } = makeDeps();
+      query.mockResolvedValueOnce({ rows: [ownerRow()] }).mockResolvedValueOnce({
+        rows: [{ ...assignedRow, status: terminal, outcome: 'approved' }],
+      });
+      await expect(
+        updateHomeVisit(deps, checker(), { ...req, status: 'completed', outcome: 'rejected' })
+      ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+      expect(writes(query)).toHaveLength(0);
+      expect(published).toHaveLength(0);
+    });
+
+    it('still lets staff correct the outcome of a completed visit', async () => {
+      const { deps, query } = makeDeps();
+      query
+        .mockResolvedValueOnce({ rows: [ownerRow()] })
+        .mockResolvedValueOnce({ rows: [{ ...assignedRow, status: 'completed' }] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ ...assignedRow, status: 'completed' }] });
+      await expect(
+        updateHomeVisit(deps, staff(), { ...req, outcome: 'conditional' })
+      ).resolves.toBeDefined();
+    });
+
     it('audits an outcome staff record, flagged as not by the checker', async () => {
       const { deps, query } = makeDeps();
       query
@@ -787,6 +826,7 @@ describe('home visit checkers (#1929)', () => {
       outcome: null,
       outcome_notes: null,
       completed_at: null,
+      application_status: 'home_visit_scheduled',
       applicant_name: 'Sam Adopter',
       applicant_phone: '07700 900123',
       address_line: '1 High Street',
@@ -845,6 +885,19 @@ describe('home visit checkers (#1929)', () => {
         mode: 'video',
         videoLink: 'https://meet.example.org/a',
       });
+      expect(res.visits[0]).not.toHaveProperty('address');
+    });
+
+    it.each([
+      ['a completed visit', { status: 'completed' }],
+      ['a cancelled visit', { status: 'cancelled' }],
+      ['a rejected application', { application_status: 'rejected' }],
+    ])('drops the adopter phone and address for %s', async (_label, override) => {
+      const { deps, query } = makeDeps();
+      query.mockResolvedValueOnce({ rows: [{ ...myRow, ...override }] });
+      const res = await listMyHomeVisits(deps, checker(), {});
+      expect(res.visits).toHaveLength(1);
+      expect(res.visits[0]).not.toHaveProperty('applicantPhone');
       expect(res.visits[0]).not.toHaveProperty('address');
     });
 

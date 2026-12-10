@@ -64,6 +64,8 @@ const rescueStaff = testPrincipal({
 const petsClient = { getPet: vi.fn().mockResolvedValue({ pet: { rescueId: RESCUE_ID } }) };
 // Assigning a checker is not exercised here (see home-visit-checker.integration.test.ts), so the
 // rescue lookup is a stub that must not be reached.
+// A bare stub: only the unused listStaffMembers is needed, so the rest of the gRPC client surface is
+// cast away.
 const rescueClient = { listStaffMembers: vi.fn() } as unknown as RescueClient;
 const updateHomeVisit = (
   deps: HandlerDeps,
