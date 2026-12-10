@@ -5,9 +5,9 @@
 // rescue-authored plain text and is drawn as text only, never interpreted as markup.
 //
 // Not a tagged/accessible PDF (a jsPDF limitation, out of scope for #1952): the in-app text is the
-// accessible form and this PDF is the record. The built-in PDF fonts cover Latin-1 only, so other
-// characters are replaced with `?` rather than emitted as garbage; the typed name is stored
-// verbatim in the database regardless.
+// accessible form and this PDF is the record. The built-in PDF font covers Western European text
+// only; anything else makes this function throw UnrenderableAgreementTextError rather than store
+// a corrupted, immutable document. No font is embedded yet (owner decision, see the PR).
 
 import { createHash } from 'node:crypto';
 
@@ -36,19 +36,30 @@ const HEADING_SIZE = 14;
 const TITLE_SIZE = 18;
 const LINE_HEIGHT = 1.35;
 
-const TYPOGRAPHIC_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/[‘’‚]/g, "'"],
-  [/[“”„]/g, '"'],
-  [/[–—]/g, '-'],
-  [/…/g, '...'],
-];
+// Characters the standard PDF font draws correctly: printable ASCII, Latin-1, and the Windows-1252
+// extras (euro sign, curly quotes, dashes, ellipsis and a few more). Verified against jsPDF's
+// output. Anything else would be drawn as the wrong glyph, and the stored PDF is immutable, so
+// such text is refused instead of being altered.
+const RENDERABLE =
+  /^[\n\t\u0020-\u007e\u00a0-\u00ff\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u017d\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178]*$/u;
 
-// Keeps printable Latin-1 plus newline; everything else (including tabs) becomes `?` or a space.
-const toPdfSafe = (text: string): string =>
-  TYPOGRAPHIC_REPLACEMENTS.reduce((acc, [pattern, to]) => acc.replace(pattern, to), text)
-    .replace(/\t/g, '    ')
-    .replace(/[^\n -~ -ÿ]/gu, '?');
+// Canonical (NFC) form, so a name typed with combining marks ("Zoe" + U+0308) is the same
+// text as the precomposed one the font can draw.
+export const normalizeAgreementText = (text: string): string => text.normalize('NFC');
 
+export const isRenderableAgreementText = (text: string): boolean =>
+  RENDERABLE.test(normalizeAgreementText(text));
+
+export class UnrenderableAgreementTextError extends Error {
+  constructor() {
+    super('agreement text contains characters the PDF font cannot display');
+  }
+}
+
+// Tabs are layout, not text: a fixed run of spaces keeps columns without changing the words.
+const toPdfText = (text: string): string => normalizeAgreementText(text).replace(/\t/g, '    ');
+
+// One pass over the template only, so a merge field typed into a name is never expanded.
 const fillMergeFields = (text: string, fields: Record<string, string>): string =>
   text.replace(/\{\{(adopter_name|pet_name|rescue_name)\}\}/g, (_, key: string) => fields[key]);
 
@@ -58,7 +69,21 @@ export function renderAgreementPdf(input: AgreementPdfInput): Uint8Array {
     pet_name: input.petName,
     rescue_name: input.rescueName,
   };
-  const render = (text: string): string => toPdfSafe(fillMergeFields(text, fields));
+  // Template text gets its merge fields filled; the typed name and the pet and rescue names are
+  // printed literally.
+  const renderTemplate = (text: string): string => toPdfText(fillMergeFields(text, fields));
+  const literal = (text: string): string => toPdfText(text);
+
+  const everyText = [
+    renderTemplate(input.title),
+    renderTemplate(input.body),
+    input.typedName,
+    input.petName,
+    input.rescueName,
+  ];
+  if (!everyText.every(isRenderableAgreementText)) {
+    throw new UnrenderableAgreementTextError();
+  }
 
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   doc.setCreationDate(input.signedAt);
@@ -70,7 +95,7 @@ export function renderAgreementPdf(input: AgreementPdfInput): Uint8Array {
       .slice(0, 32)
       .toUpperCase()
   );
-  doc.setProperties({ title: render(input.title) });
+  doc.setProperties({ title: renderTemplate(input.title) });
 
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -95,15 +120,15 @@ export function renderAgreementPdf(input: AgreementPdfInput): Uint8Array {
     y += mm;
   };
 
-  writeLines(render(input.title), TITLE_SIZE, true);
+  writeLines(renderTemplate(input.title), TITLE_SIZE, true);
   gap(4);
-  writeLines(`Rescue: ${render(input.rescueName)}`, BODY_SIZE, false);
-  writeLines(`Pet: ${render(input.petName)}`, BODY_SIZE, false);
+  writeLines(`Rescue: ${literal(input.rescueName)}`, BODY_SIZE, false);
+  writeLines(`Pet: ${literal(input.petName)}`, BODY_SIZE, false);
   writeLines(`Template version ${input.versionNumber}`, BODY_SIZE, false);
   gap(6);
 
   // Blank-line separated paragraphs; a paragraph that starts with `#` is a heading.
-  render(input.body)
+  renderTemplate(input.body)
     .split(/\n{2,}/)
     .map(p => p.trim())
     .filter(p => p !== '')
@@ -119,7 +144,7 @@ export function renderAgreementPdf(input: AgreementPdfInput): Uint8Array {
 
   gap(6);
   writeLines('Signature record', HEADING_SIZE, true);
-  writeLines(`Signed by: ${render(input.typedName)}`, BODY_SIZE, false);
+  writeLines(`Signed by: ${literal(input.typedName)}`, BODY_SIZE, false);
   writeLines(`Signed at: ${input.signedAt.toISOString()}`, BODY_SIZE, false);
   writeLines(`Application approved at: ${input.approvedAt.toISOString()}`, BODY_SIZE, false);
   writeLines(`Approved by (user id): ${input.approvedBy}`, BODY_SIZE, false);

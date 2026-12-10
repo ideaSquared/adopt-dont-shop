@@ -2,18 +2,25 @@ import { createHash } from 'node:crypto';
 
 import { describe, expect, it } from 'vitest';
 
-import { renderAgreementPdf, type AgreementPdfInput } from './agreement-pdf.js';
+import {
+  renderAgreementPdf,
+  UnrenderableAgreementTextError,
+  type AgreementPdfInput,
+} from './agreement-pdf.js';
 
 // jsPDF writes text as `(escaped text) Tj` operators in uncompressed content streams, so the
 // readable text of the PDF can be recovered without a PDF parser.
-const pdfText = (bytes: Uint8Array): string =>
-  Array.from(
-    Buffer.from(bytes)
-      .toString('latin1')
-      .matchAll(/\(((?:\\.|[^\\)])*)\)\s*Tj/g)
-  )
-    .map(m => m[1].replace(/\\(.)/g, '$1'))
-    .join('\n');
+const pdfText = (bytes: Uint8Array): string => {
+  const raw = Buffer.from(bytes).toString('latin1');
+  const strings = Array.from(raw.matchAll(/\(((?:\\.|[^\\)])*)\)\s*Tj/g)).map(m =>
+    // jsPDF escapes non-ASCII bytes as octal (\222); undo that, then any other backslash escape.
+    m[1]
+      .replace(/\\([0-7]{3})/g, (_, oct: string) => String.fromCharCode(parseInt(oct, 8)))
+      .replace(/\\(.)/g, '$1')
+  );
+  // The PDF font encoding is Windows-1252, so decode the bytes that way.
+  return new TextDecoder('windows-1252').decode(Buffer.from(strings.join('\n'), 'latin1'));
+};
 
 const base: AgreementPdfInput = {
   rescueName: 'Happy Tails Rescue',
@@ -78,8 +85,48 @@ describe('renderAgreementPdf', () => {
     expect(hash(renderAgreementPdf(base))).toBe(hash(renderAgreementPdf(base)));
   });
 
-  it('replaces characters the built-in PDF font cannot show instead of emitting garbage', () => {
-    const text = pdfText(renderAgreementPdf({ ...base, body: 'It’s “fine” — 猫' }));
-    expect(text).toContain('It\'s "fine" - ?');
+  it('prints the typed name, pet and rescue names literally, never as merge fields', () => {
+    const text = pdfText(
+      renderAgreementPdf({
+        ...base,
+        typedName: '{{rescue_name}}',
+        petName: '{{adopter_name}}',
+        rescueName: '{{pet_name}}',
+        body: 'Signed by {{adopter_name}} for {{pet_name}} at {{rescue_name}}.',
+      })
+    );
+
+    expect(text).toContain('Signed by {{rescue_name}} for {{adopter_name}} at {{pet_name}}.');
+    expect(text).toContain('Signed by: {{rescue_name}}');
+    expect(text).toContain('Rescue: {{pet_name}}');
+  });
+
+  it.each(['Zoë Müller', 'Zoe\u0308 Mu\u0308ller'])(
+    'draws %j correctly, composed or decomposed',
+    name => {
+      const text = pdfText(renderAgreementPdf({ ...base, typedName: name }));
+      expect(text).toContain('Signed by: Zoë Müller');
+    }
+  );
+
+  it('draws Latin-1 and Windows-1252 punctuation as written', () => {
+    const text = pdfText(renderAgreementPdf({ ...base, body: 'It’s “fine” — €5 … café' }));
+    expect(text).toContain('It’s “fine” — €5 … café');
+  });
+
+  it.each([
+    ['a Chinese name', { typedName: '王芳' }],
+    ['a name with Ł', { typedName: 'Łukasz' }],
+    ['a template with Welsh ŵ', { body: 'Croeso i’r cŵn ŵ' }],
+    ['a title with ŷ', { title: 'Cytundeb ŷ' }],
+    ['a pet name with an emoji', { petName: 'Rex 🐕' }],
+    [
+      'a merge field expanding to unrenderable text',
+      { body: 'Hi {{adopter_name}}', typedName: '王芳' },
+    ],
+  ])('refuses %s instead of printing a corrupted record', (_label, overrides) => {
+    expect(() => renderAgreementPdf({ ...base, ...overrides })).toThrow(
+      UnrenderableAgreementTextError
+    );
   });
 });

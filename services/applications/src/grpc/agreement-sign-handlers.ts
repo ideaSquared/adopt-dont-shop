@@ -22,7 +22,12 @@ import { withTransaction } from '@adopt-dont-shop/events';
 import { APPLICATIONS_UPDATE, type UserId } from '@adopt-dont-shop/lib.types';
 import type { SignAgreementRequest, SignAgreementResponse } from '@adopt-dont-shop/proto';
 
-import { renderAgreementPdf } from '../domain/agreement-pdf.js';
+import {
+  isRenderableAgreementText,
+  normalizeAgreementText,
+  renderAgreementPdf,
+  UnrenderableAgreementTextError,
+} from '../domain/agreement-pdf.js';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
 import { agreementSigned } from './audit.js';
@@ -77,7 +82,8 @@ function validateRequest(req: SignAgreementRequest): string {
   if (!req.consent) {
     throw new HandlerError('INVALID_ARGUMENT', 'consent is required to sign');
   }
-  const typedName = req.typedName.trim();
+  // NFC so "Zoe" + combining diaeresis and a precomposed "Zoë" are one name, in the row and on the PDF.
+  const typedName = normalizeAgreementText(req.typedName.trim());
   if (codePointLength(typedName) < TYPED_NAME_MIN_CHARS) {
     throw new HandlerError(
       'INVALID_ARGUMENT',
@@ -92,6 +98,13 @@ function validateRequest(req: SignAgreementRequest): string {
   }
   if (CONTROL_CHARS.test(typedName)) {
     throw new HandlerError('INVALID_ARGUMENT', 'typed_name must not contain control characters');
+  }
+  // The signed PDF is immutable, so a name its font cannot draw is refused, never stored altered.
+  if (!isRenderableAgreementText(typedName)) {
+    throw new HandlerError(
+      'INVALID_ARGUMENT',
+      'typed_name contains characters the signed agreement cannot display; use Western European letters (Latin script)'
+    );
   }
   return typedName;
 }
@@ -112,6 +125,7 @@ async function readApplication(deps: HandlerDeps, applicationId: string): Promis
 function requireOwner(principal: Principal, application: ApplicationRow): void {
   const allowed =
     principal.userId === application.user_id &&
+    // UserId is a branded string with no runtime form; the value is the row's uuid, so a cast is the only way to scope the check.
     requirePermission(principal, APPLICATIONS_UPDATE, { userId: application.user_id as UserId });
   if (!allowed) {
     throw new HandlerError('PERMISSION_DENIED', 'only the adopter can sign their agreement');
@@ -135,6 +149,7 @@ async function readNames(
     deps.petsClient.getPet({ petId: application.pet_id }, metadata),
     deps.rescueClient.getRescue({ rescueId: application.rescue_id }, metadata),
   ]).catch((err: unknown) => {
+    // A gRPC client rejects with a ServiceError; `code` is the only field read and is checked below.
     const code = (err as { code?: number }).code;
     if (code === GRPC_NOT_FOUND) {
       throw new HandlerError('FAILED_PRECONDITION', 'pet or rescue is not available');
@@ -235,17 +250,30 @@ export function makeSignAgreement(sign: SignAgreementDeps) {
         );
         const signedAt = clock[0].now;
 
-        const pdf = renderAgreementPdf({
-          rescueName: names.rescueName,
-          petName: names.petName,
-          typedName,
-          title: template.title,
-          body: template.body,
-          versionNumber: template.version_number,
-          approvedAt: approval.occurred_at,
-          approvedBy: approval.actor_user_id,
-          signedAt,
-        });
+        let pdf: Uint8Array;
+        try {
+          pdf = renderAgreementPdf({
+            rescueName: names.rescueName,
+            petName: names.petName,
+            typedName,
+            title: template.title,
+            body: template.body,
+            versionNumber: template.version_number,
+            approvedAt: approval.occurred_at,
+            approvedBy: approval.actor_user_id,
+            signedAt,
+          });
+        } catch (err) {
+          if (err instanceof UnrenderableAgreementTextError) {
+            // Nothing the adopter typed (checked up front): the rescue's template, pet or rescue
+            // name has text the PDF font cannot draw. Nothing is stored.
+            throw new HandlerError(
+              'FAILED_PRECONDITION',
+              'the rescue agreement text contains characters the signed PDF cannot display'
+            );
+          }
+          throw err;
+        }
         const pdfBytes = Buffer.from(pdf);
         const pdfSha256 = createHash('sha256').update(pdfBytes).digest('hex');
 
@@ -307,6 +335,7 @@ export function makeSignAgreement(sign: SignAgreementDeps) {
         };
       });
     } catch (err) {
+      // pg rejects with a DatabaseError; `code` is the SQLSTATE and the only field read.
       if ((err as { code?: string }).code === PG_UNIQUE_VIOLATION) {
         throw new HandlerError('ALREADY_EXISTS', 'agreement already signed');
       }

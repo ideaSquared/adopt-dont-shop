@@ -205,19 +205,96 @@ describe.skipIf(!process.env.DATABASE_URL)('SignAgreement (real Postgres)', () =
     }
   });
 
-  it('publishes nothing and stores nothing when the transaction rolls back', async () => {
+  it('publishes nothing and stores nothing when the transaction fails after the events are staged', async () => {
     await enable();
     const versionId = await publishTemplate();
-    // No approval event on record: the handler fails inside the transaction, after the lock.
-    const applicationId = await seedApplication('approved', false);
+    const applicationId = await seedApplication();
+    // Staging an event inserts into event_outbox; make that insert fail, so the handler has
+    // already inserted the agreement row and reached publish() when the transaction aborts.
+    await db.pool.query(`
+      CREATE FUNCTION fail_outbox_insert() RETURNS trigger AS $$
+      BEGIN RAISE EXCEPTION 'outbox down'; END; $$ LANGUAGE plpgsql;
+      CREATE TRIGGER fail_outbox BEFORE INSERT ON event_outbox
+        FOR EACH ROW EXECUTE FUNCTION fail_outbox_insert();
+    `);
     nats.publishSpy.mockClear();
+    try {
+      await expect(sign(applicationId, versionId)).rejects.toThrow(/outbox down/);
+    } finally {
+      await db.pool.query(`
+        DROP TRIGGER fail_outbox ON event_outbox;
+        DROP FUNCTION fail_outbox_insert();
+      `);
+    }
+
+    expect(await agreementCount()).toBe(0);
+    expect(nats.publishSpy).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the application has no approval on record, storing nothing', async () => {
+    await enable();
+    const versionId = await publishTemplate();
+    const applicationId = await seedApplication('approved', false);
 
     await expect(sign(applicationId, versionId)).rejects.toMatchObject({
       code: 'FAILED_PRECONDITION',
     });
-
     expect(await agreementCount()).toBe(0);
-    expect(nats.publishSpy).not.toHaveBeenCalled();
+  });
+
+  it.each(['Zoë Müller', 'Zoe\u0308 Mu\u0308ller'])(
+    'signs as %j and stores the NFC form',
+    async typedName => {
+      await enable();
+      const versionId = await publishTemplate();
+      const applicationId = await seedApplication();
+
+      await sign(applicationId, versionId, { typedName });
+
+      const { rows } = await db.pool.query<{ typed_name: string; pdf: Buffer }>(
+        'SELECT typed_name, pdf FROM adoption_agreements'
+      );
+      expect(rows[0].typed_name).toBe('Zoë Müller');
+      expect(rows[0].pdf.toString('latin1')).toContain('Zo\u00eb M\u00fcller');
+    }
+  );
+
+  it.each(['王芳', 'Łukasz', 'Rhŷs'])(
+    'refuses the typed name %s with INVALID_ARGUMENT and stores nothing',
+    async typedName => {
+      await enable();
+      const versionId = await publishTemplate();
+      const applicationId = await seedApplication();
+
+      await expect(sign(applicationId, versionId, { typedName })).rejects.toMatchObject({
+        code: 'INVALID_ARGUMENT',
+      });
+      expect(await agreementCount()).toBe(0);
+    }
+  );
+
+  it('refuses a template the PDF font cannot draw, storing nothing', async () => {
+    await enable();
+    const versionId = await publishTemplate('Croeso i’r cŵn bach');
+    const applicationId = await seedApplication();
+
+    await expect(sign(applicationId, versionId)).rejects.toMatchObject({
+      code: 'FAILED_PRECONDITION',
+    });
+    expect(await agreementCount()).toBe(0);
+  });
+
+  it('prints a typed name that looks like a merge field literally', async () => {
+    await enable();
+    const versionId = await publishTemplate('Signed by {{adopter_name}}.');
+    const applicationId = await seedApplication();
+
+    await sign(applicationId, versionId, { typedName: '{{rescue_name}}' });
+
+    const { rows } = await db.pool.query<{ pdf: Buffer }>('SELECT pdf FROM adoption_agreements');
+    const pdf = rows[0].pdf.toString('latin1');
+    expect(pdf).toContain('Signed by {{rescue_name}}.');
+    expect(pdf).not.toContain('Signed by Happy Tails Rescue');
   });
 
   it('rejects a second signature with ALREADY_EXISTS', async () => {
