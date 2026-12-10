@@ -206,7 +206,7 @@ describe('eraseApplications', () => {
 
     await eraseApplications(client, payload);
 
-    const touched = query.mock.calls.filter(c => /adoption_agreements/.test(c[0] as string));
+    const touched = query.mock.calls.filter(c => /adoption_agreements/.test(String(c[0])));
     expect(touched).toEqual([]);
   });
 
@@ -215,7 +215,7 @@ describe('eraseApplications', () => {
 
     await eraseApplications(client, payload);
 
-    const hatch = query.mock.calls.filter(c => /allow_agreement_mutation/.test(c[0] as string));
+    const hatch = query.mock.calls.filter(c => /allow_agreement_mutation/.test(String(c[0])));
     expect(hatch).toEqual([]);
   });
 });

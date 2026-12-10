@@ -12,11 +12,12 @@ Issue: #1954.
 > qualified one. We keep it so you and the rescue each have proof of what was agreed. We use it
 > under our contract with you and, if you later ask us to erase your data, because we may need it
 > to establish, exercise or defend legal claims (UK GDPR Article 17(3)(e)). We keep the signed
-> agreement for 6 years after the rescue's decision on your application, then delete it. Until then
-> we keep it even if you ask us to erase your account; we erase the rest of your application data.
+> agreement for 6 years after the rescue approved your application, then delete it. Until then
+> we keep it even if you ask us to erase your account; we erase or anonymise most of the rest of your application data.
 
 ## Notes for the approver
 
-- The 6 year period matches the adoption applications row in `docs/GDPR-ROPA.md`.
+- The 6 year period matches the adoption applications row in `docs/GDPR-ROPA.md` (counted from approval; adoption does not restart it).
+- Erasure of the rest of the application is not complete today (user id, referee details, timeline notes and status transitions stay). Check the wording above against what erasure really does before approving.
 - The erasure confirmation shown to a user who requests erasure should mention that the signed
   agreement is kept. That is a UI change, out of scope for this backend task.

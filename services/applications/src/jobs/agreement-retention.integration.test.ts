@@ -1,21 +1,80 @@
 // Real-Postgres coverage for the signed-agreement retention purge (#1954).
 //
+// State is built through the real handlers and event store: draft events, approve, SignAgreement,
+// then MarkAdopted. Only the clock is moved afterwards, by backdating the approval
+// event and the signing time, because the purge keys on elapsed time.
+//
 // Skipped (not silently passed) when DATABASE_URL isn't set — see docs/testing.md.
 import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createTestDatabase, makeNatsDouble, type TestDatabase } from '@adopt-dont-shop/test-utils';
+import {
+  APPLICATIONS_APPROVE,
+  APPLICATIONS_UPDATE,
+  RESCUE_SETTINGS_UPDATE,
+  type RescueId,
+  type UserId,
+} from '@adopt-dont-shop/lib.types';
+import {
+  createTestDatabase,
+  makeNatsDouble,
+  testPrincipal,
+  type NatsDouble,
+  type TestDatabase,
+} from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from '../grpc/adapter.js';
+import { makeSignAgreement } from '../grpc/agreement-sign-handlers.js';
+import {
+  saveAgreementTemplateVersion,
+  updateAgreementSettings,
+} from '../grpc/agreement-template-handlers.js';
+import { appendEvents, loadAggregate, projectReadModel } from '../grpc/event-store.js';
+import { approve, markAdopted } from '../grpc/review-handlers.js';
 import { AGREEMENT_RETENTION_YEARS, purgeExpiredAgreements } from './agreement-retention.js';
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
+const RESCUE_ID = randomUUID();
+const ADOPTER_ID = randomUUID();
+const STAFF_ID = randomUUID();
+
+// UserId / RescueId are branded strings with no runtime form, so casts are the only way to build them.
+const adopter = testPrincipal({
+  userId: ADOPTER_ID as UserId,
+  roles: ['adopter'],
+  permissions: [APPLICATIONS_UPDATE],
+});
+const staff = testPrincipal({
+  userId: STAFF_ID as UserId,
+  roles: ['rescue_staff'],
+  rescueId: RESCUE_ID as RescueId,
+  permissions: [APPLICATIONS_APPROVE, APPLICATIONS_UPDATE, RESCUE_SETTINGS_UPDATE],
+});
+
+// The sign handler only calls getPet / getRescue, so partial doubles are cast to the client types
+// (same approach as agreement-sign-handlers.integration.test.ts).
+const signAgreement = makeSignAgreement({
+  petsClient: {
+    getPet: vi.fn().mockResolvedValue({ pet: { name: 'Biscuit', rescueId: RESCUE_ID } }),
+    close: vi.fn(),
+  } as never,
+  rescueClient: {
+    getRescue: vi.fn().mockResolvedValue({ rescue: { name: 'Happy Tails Rescue' } }),
+    close: vi.fn(),
+  } as never,
+});
+
+// An approved application can only move on to adopted (the domain refuses withdraw after approval).
+type Outcome = 'adopted' | 'stays_approved';
+
 describe.skipIf(!process.env.DATABASE_URL)('agreement retention purge (real Postgres)', () => {
   let db: TestDatabase;
+  let nats: NatsDouble;
+  let deps: HandlerDeps;
   let templateVersionId: string;
 
   beforeAll(async () => {
@@ -31,54 +90,93 @@ describe.skipIf(!process.env.DATABASE_URL)('agreement retention purge (real Post
   beforeEach(async () => {
     await db.pool.query(
       `TRUNCATE adoption_agreements, adoption_agreement_templates,
-              adoption_agreement_template_versions, applications, event_outbox CASCADE`
+              adoption_agreement_template_versions, rescue_agreement_settings,
+              application_events, applications, adoption_check_ins, event_outbox CASCADE`
     );
-    const templateId = randomUUID();
-    templateVersionId = randomUUID();
-    await db.pool.query(
-      `INSERT INTO adoption_agreement_templates (template_id, rescue_id) VALUES ($1, $2)`,
-      [templateId, randomUUID()]
-    );
-    await db.pool.query(
-      `INSERT INTO adoption_agreement_template_versions
-         (version_id, template_id, version_number, title, body, body_sha256, created_by)
-       VALUES ($1, $2, 1, 'Agreement', 'Body', $3, $4)`,
-      [templateVersionId, templateId, 'a'.repeat(64), randomUUID()]
-    );
+    nats = makeNatsDouble();
+    deps = { pool: db.pool, nats: nats.connection };
+    await updateAgreementSettings(deps, staff, { rescueId: RESCUE_ID, enabled: true });
+    const saved = await saveAgreementTemplateVersion(deps, staff, {
+      rescueId: RESCUE_ID,
+      title: 'Adoption Agreement',
+      body: 'I will love {{pet_name}}.',
+    });
+    templateVersionId = saved.version?.versionId ?? '';
+    nats.clearPublished();
   });
 
-  // `decidedYearsAgo` is the application's actioned_at; the agreement itself was signed a day
-  // later, so the purge must key on the decision date, not the signing date.
-  const seedAgreement = async (decidedYearsAgo: number | null): Promise<string> => {
+  const seedUnderReview = async (): Promise<string> => {
     const applicationId = randomUUID();
-    const agreementId = randomUUID();
-    await db.pool.query(
-      `INSERT INTO applications (application_id, user_id, pet_id, rescue_id, status, actioned_at)
-       VALUES ($1, $2, $3, $4, 'approved',
-               CASE WHEN $5::int IS NULL THEN NULL
-                    ELSE now() - make_interval(years => $5::int) END)`,
-      [applicationId, randomUUID(), randomUUID(), randomUUID(), decidedYearsAgo]
-    );
-    await db.pool.query(
-      `INSERT INTO adoption_agreements
-         (agreement_id, application_id, rescue_id, signer_user_id, typed_name, signed_at,
-          template_version_id, template_version_number, template_body_sha256, pdf, pdf_sha256)
-       VALUES ($1, $2, $3, $4, 'Jamie Rivers',
-               now() - make_interval(years => COALESCE($5::int, 0)) + interval '1 day',
-               $6, 1, $7, $8, $9)`,
-      [
-        agreementId,
+    const at = new Date().toISOString();
+    const client = await db.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await appendEvents(
+        client,
         applicationId,
-        randomUUID(),
-        randomUUID(),
-        decidedYearsAgo,
-        templateVersionId,
-        'b'.repeat(64),
-        Buffer.from('%PDF-1.4 test'),
-        'c'.repeat(64),
-      ]
+        0,
+        [
+          {
+            type: 'draftCreated',
+            applicationId,
+            adopterId: ADOPTER_ID,
+            petId: randomUUID(),
+            rescueId: RESCUE_ID,
+            at,
+          },
+          { type: 'draftSubmitted', applicationId, at },
+          { type: 'reviewStarted', applicationId, actorUserId: STAFF_ID, note: null, at },
+        ],
+        null
+      );
+      await projectReadModel(client, await loadAggregate(client, applicationId));
+      await client.query('COMMIT');
+    } finally {
+      client.release();
+    }
+    return applicationId;
+  };
+
+  // approve -> sign -> adopt (or stay approved), all through the handlers, then move the clock: the
+  // approval event is set `yearsAgo` back and the signing a day after it.
+  const agreementFor = async (yearsAgo: number, outcome: Outcome): Promise<string> => {
+    const applicationId = await seedUnderReview();
+    await approve(deps, staff, { applicationId });
+    await signAgreement(deps, adopter, {
+      applicationId,
+      templateVersionId,
+      typedName: 'Jamie Rivers',
+      consent: true,
+    });
+    if (outcome === 'adopted') {
+      await markAdopted(deps, staff, { applicationId });
+    }
+    const client = await db.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`SET LOCAL applications.allow_event_mutation = 'on'`);
+      await client.query(`SET LOCAL applications.allow_agreement_mutation = 'on'`);
+      await client.query(
+        `UPDATE application_events
+            SET occurred_at = now() - make_interval(years => $2)
+          WHERE aggregate_id = $1 AND event_type = 'approved'`,
+        [applicationId, yearsAgo]
+      );
+      await client.query(
+        `UPDATE adoption_agreements
+            SET signed_at = now() - make_interval(years => $2) + interval '1 day'
+          WHERE application_id = $1`,
+        [applicationId, yearsAgo]
+      );
+      await client.query('COMMIT');
+    } finally {
+      client.release();
+    }
+    const { rows } = await db.pool.query<{ agreement_id: string }>(
+      `SELECT agreement_id FROM adoption_agreements WHERE application_id = $1`,
+      [applicationId]
     );
-    return agreementId;
+    return rows[0]?.agreement_id ?? '';
   };
 
   const exists = async (agreementId: string): Promise<boolean> =>
@@ -88,20 +186,23 @@ describe.skipIf(!process.env.DATABASE_URL)('agreement retention purge (real Post
       ])
     ).rowCount === 1;
 
-  const makeDeps = () => {
-    const nats = makeNatsDouble();
-    const deps: HandlerDeps = { pool: db.pool, nats: nats.connection };
-    return { nats, deps };
-  };
+  // Published audit events, read from the NATS double: the inline publish path deletes the outbox
+  // row once the event is sent, so the outbox is empty after a successful publish.
+  const auditedCounts = (nats: NatsDouble): number[] =>
+    nats.publishSpy.mock.calls
+      .filter(([subject]) => subject === 'applications.actionTaken')
+      .map(([, data]) => JSON.parse(Buffer.from(data).toString('utf8')))
+      .filter(msg => msg.payload?.action === 'agreement_retention_purge')
+      .map(msg => Number(msg.payload.payload.deletedCount));
 
   it('uses the owner-decided six year retention period', () => {
     expect(AGREEMENT_RETENTION_YEARS).toBe(6);
   });
 
-  it('removes only agreements decided more than six years ago, PDF bytes included', async () => {
-    const old = await seedAgreement(7);
-    const recent = await seedAgreement(5);
-    const { deps } = makeDeps();
+  it('counts six years from the approval, not from the later adoption', async () => {
+    // Adoption happened just now (so actioned_at is now); the approval was seven years ago.
+    const old = await agreementFor(7, 'adopted');
+    const recent = await agreementFor(5, 'adopted');
 
     const result = await purgeExpiredAgreements(deps, { batchSize: 10 });
 
@@ -110,19 +211,28 @@ describe.skipIf(!process.env.DATABASE_URL)('agreement retention purge (real Post
     expect(await exists(recent)).toBe(true);
   });
 
-  it('falls back to the signing date when the application has no decision date', async () => {
-    const undecidedRecent = await seedAgreement(null);
-    const { deps } = makeDeps();
+  it('purges an agreement whose application is still approved, not adopted', async () => {
+    const stillApproved = await agreementFor(7, 'stays_approved');
+    const recent = await agreementFor(1, 'stays_approved');
 
-    const result = await purgeExpiredAgreements(deps, { batchSize: 10 });
+    await purgeExpiredAgreements(deps, { batchSize: 10 });
 
-    expect(result.deletedCount).toBe(0);
-    expect(await exists(undecidedRecent)).toBe(true);
+    expect(await exists(stillApproved)).toBe(false);
+    expect(await exists(recent)).toBe(true);
+  });
+
+  it('removes the PDF bytes with the row', async () => {
+    await agreementFor(7, 'adopted');
+
+    await purgeExpiredAgreements(deps, { batchSize: 10 });
+
+    // The PDF lives in the row, so no row means no bytes anywhere in the table.
+    const { rowCount } = await db.pool.query(`SELECT 1 FROM adoption_agreements`);
+    expect(rowCount).toBe(0);
   });
 
   it('is idempotent: a second run finds nothing', async () => {
-    await seedAgreement(7);
-    const { deps } = makeDeps();
+    await agreementFor(7, 'adopted');
 
     await purgeExpiredAgreements(deps, { batchSize: 10 });
     const second = await purgeExpiredAgreements(deps, { batchSize: 10 });
@@ -131,9 +241,8 @@ describe.skipIf(!process.env.DATABASE_URL)('agreement retention purge (real Post
   });
 
   it('keeps the append-only guard in force afterwards (the escape hatch is transaction-scoped)', async () => {
-    await seedAgreement(7);
-    const keep = await seedAgreement(1);
-    const { deps } = makeDeps();
+    await agreementFor(7, 'adopted');
+    const keep = await agreementFor(1, 'adopted');
 
     await purgeExpiredAgreements(deps, { batchSize: 10 });
 
@@ -142,31 +251,62 @@ describe.skipIf(!process.env.DATABASE_URL)('agreement retention purge (real Post
     ).rejects.toThrow(/append-only/);
   });
 
-  it('drains a backlog larger than one batch and publishes one audit summary without personal data', async () => {
+  it('audits every committed batch, with counts and no personal data', async () => {
     for (let i = 0; i < 5; i += 1) {
-      await seedAgreement(7);
+      await agreementFor(7, 'adopted');
     }
-    const { nats, deps } = makeDeps();
+    nats.clearPublished();
 
     const result = await purgeExpiredAgreements(deps, { batchSize: 2 });
 
     expect(result.deletedCount).toBe(5);
-    const audit = nats.publishSpy.mock.calls.filter(
-      ([subject]) => subject === 'applications.actionTaken'
+    expect((await auditedCounts(nats)).sort()).toEqual([1, 2, 2]);
+    const published = JSON.stringify(nats.publishSpy.mock.calls.map(([, data]) => String(data)));
+    expect(published).not.toContain('Jamie');
+  });
+
+  it('keeps the audit trail equal to the deletions when a later batch fails', async () => {
+    for (let i = 0; i < 5; i += 1) {
+      await agreementFor(7, 'adopted');
+    }
+    nats.clearPublished();
+    let connects = 0;
+    const flakyPool = new Proxy(db.pool, {
+      get(target, prop) {
+        if (prop === 'connect') {
+          return async () => {
+            connects += 1;
+            if (connects > 2) {
+              throw new Error('connection lost');
+            }
+            return target.connect();
+          };
+        }
+        const value = Reflect.get(target, prop, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+
+    await expect(
+      purgeExpiredAgreements({ pool: flakyPool, nats: nats.connection }, { batchSize: 2 })
+    ).rejects.toThrow('connection lost');
+
+    const remaining = Number(
+      (await db.pool.query<{ n: string }>('SELECT count(*) AS n FROM adoption_agreements')).rows[0]
+        ?.n
     );
-    expect(audit).toHaveLength(1);
-    const body = Buffer.from(audit[0]?.[1] as Uint8Array).toString('utf8');
-    expect(body).toContain('agreement_retention_purge');
-    expect(body).not.toContain('Jamie');
+    const audited = (await auditedCounts(nats)).reduce((a, b) => a + b, 0);
+    expect(remaining).toBe(1);
+    expect(audited).toBe(4);
   });
 
   it('publishes nothing when there is nothing to purge', async () => {
-    await seedAgreement(1);
-    const { nats, deps } = makeDeps();
+    await agreementFor(1, 'adopted');
+    nats.clearPublished();
 
     const result = await purgeExpiredAgreements(deps, { batchSize: 10 });
 
     expect(result).toEqual({ deletedCount: 0 });
-    expect(nats.publishSpy).not.toHaveBeenCalled();
+    expect(await auditedCounts(nats)).toEqual([]);
   });
 });

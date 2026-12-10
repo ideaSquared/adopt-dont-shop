@@ -10,7 +10,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { purgeDemoRescues, purgeDemoUsers } from './demo-purge.js';
 import { eraseApplications } from './erase.js';
-import type { GdprErasureRequestedPayload } from '@adopt-dont-shop/events';
 import { createTestDatabase, type TestDatabase } from '@adopt-dont-shop/test-utils';
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
@@ -215,7 +214,7 @@ describe.skipIf(!process.env.DATABASE_URL)('erasure and signed agreements (real 
         userId,
         correlationId: randomUUID(),
         requestedAt: new Date().toISOString(),
-      } as unknown as GdprErasureRequestedPayload);
+      });
       await client.query('COMMIT');
       return total;
     } finally {

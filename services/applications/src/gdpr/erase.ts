@@ -136,12 +136,16 @@ export async function eraseApplications(
 
   // Signed adoption agreements (#1952) are deliberately NOT touched here. Owner decision
   // (#1954): they are retained through erasure for AGREEMENT_RETENTION_YEARS after the
-  // application's decision, UK GDPR Art 17(3)(e) (establishment, exercise or defence of legal
+  // application's approval, UK GDPR Art 17(3)(e) (establishment, exercise or defence of legal
   // claims), the same period as the adopter-rescue contract row in docs/GDPR-ROPA.md. What is
   // kept is the minimum the claim needs: the typed name, signing time, template version and the
-  // immutable PDF with its hash. The application's other personal data is erased above. The
-  // retention purge (jobs/agreement-retention.ts) deletes the row and its PDF bytes once the
-  // period ends. adoption_agreements is append-only, so an erasure that tried to scrub it would
-  // be rejected by its trigger anyway. Retained rows are not counted in the total.
+  // immutable PDF with its hash. The retention purge (jobs/agreement-retention.ts) deletes the
+  // row and its PDF bytes once the period ends. adoption_agreements is append-only, so an
+  // erasure that tried to scrub it would be rejected by its trigger anyway. Retained rows are
+  // not counted in the total.
+  //
+  // Not erased by this function, existing behaviour that #1954 does not change:
+  // applications.user_id, application_reference_checks (referee name and email),
+  // application_timeline_notes and application_status_transitions.
   return total;
 }

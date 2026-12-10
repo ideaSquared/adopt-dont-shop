@@ -1,7 +1,7 @@
 // Signed adoption agreement retention purge (#1954).
 //
 // Owner decision: a signed agreement is kept through erasure requests (UK GDPR Art 17(3)(e),
-// legal claims) for AGREEMENT_RETENTION_YEARS after the application's decision, then removed.
+// legal claims) for AGREEMENT_RETENTION_YEARS after the application was approved, then removed.
 // This job is the "then removed". The PDF is stored as bytea on the same row (migration 023),
 // so deleting the row removes the bytes too; there is no object in packages/storage to chase.
 //
@@ -10,12 +10,17 @@
 // sanctioned user. SET LOCAL scopes it to the batch's transaction, and it is switched back off
 // straight after the DELETE so nothing else in the transaction can mutate agreements.
 //
-// The clock starts at the application's decision (actioned_at). An application with no decision
-// date falls back to the signing date, so a row is never kept forever.
+// The clock starts at the application's approval: the occurred_at of its latest 'approved'
+// event. actioned_at is NOT used: it holds the adoption time once an application is adopted, so it
+// would keep agreements longer than decided. SignAgreement requires
+// an approved application with an 'approved' event, and erasure only scrubs event payloads, so an
+// agreement always has one. The COALESCE to signed_at is defensive only (a row whose events were
+// removed, e.g. by a demo purge of the events alone) so such a row is never kept forever.
 //
-// Bounded batches, each its own withTransaction commit; one applications.actionTaken summary
-// event per run, only when rows were deleted. The event carries counts only: no names, no ids of
-// people.
+// Bounded batches, each its own withTransaction commit. Each batch stages its own
+// applications.actionTaken event (counts only, no names or people) in the same transaction, so the
+// audit trail matches what was committed even if a later batch fails. A batch that deleted
+// nothing publishes nothing.
 
 import { randomUUID } from 'node:crypto';
 
@@ -42,6 +47,7 @@ export async function purgeExpiredAgreements(
 ): Promise<AgreementRetentionResult> {
   const runId = randomUUID();
   let deletedCount = 0;
+  let batchNumber = 0;
 
   for (;;) {
     const batchDeleted = await withTransaction(deps, async ({ client, publish }) => {
@@ -52,8 +58,11 @@ export async function purgeExpiredAgreements(
             SELECT g.agreement_id
               FROM adoption_agreements g
               JOIN applications a ON a.application_id = g.application_id
-             WHERE COALESCE(a.actioned_at, g.signed_at)
-                   < now() - make_interval(years => $2)
+             WHERE COALESCE(
+                     (SELECT max(e.occurred_at) FROM application_events e
+                       WHERE e.aggregate_id = g.application_id AND e.event_type = 'approved'),
+                     g.signed_at
+                   ) < now() - make_interval(years => $2)
              ORDER BY g.signed_at
              LIMIT $1
           )
@@ -62,10 +71,10 @@ export async function purgeExpiredAgreements(
       );
       await client.query(`SET LOCAL applications.allow_agreement_mutation = 'off'`);
 
+      batchNumber += 1;
       deletedCount += rows.length;
-      const isLastBatch = rows.length < opts.batchSize;
-      if (isLastBatch && deletedCount > 0) {
-        publish(agreementRetentionPurged(runId, deletedCount));
+      if (rows.length > 0) {
+        publish(agreementRetentionPurged(runId, batchNumber, rows.length));
       }
       return rows.length;
     });

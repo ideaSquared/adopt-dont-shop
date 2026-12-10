@@ -52,10 +52,10 @@ and is what the alerts watch.
 
 ### Signed adoption agreements are kept on purpose
 
-`applications` erases an adopter's application data but **does not** erase
+`applications` anonymises an adopter's application and deletes some related rows, but **does not** erase
 their signed adoption agreement (`applications.adoption_agreements`). This is
 an owner decision (#1954), under UK GDPR Art 17(3)(e) (legal claims): the
-agreement is retained for 6 years after the application's decision, then the
+agreement is retained for 6 years after the application was approved, then the
 daily `agreement-retention-purge` job deletes the row and its PDF (stored in
 the row). So after a completed saga, a remaining agreement for that user is
 expected, not a failed erasure. Do not delete it by hand: the table is

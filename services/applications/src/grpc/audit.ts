@@ -281,16 +281,21 @@ export function referenceRequestRetentionPurged(
   });
 }
 
-// Signed agreement retention purge (#1954): one summary event per run, like the other purges.
-// The run's own uuid is the aggregate id. A count only: audit rows outlive erasure, so nothing
-// about the agreements or their signers goes in here.
-export function agreementRetentionPurged(runId: string, deletedCount: number): PublishEnvelope {
+// Signed agreement retention purge (#1954): one event per committed batch, staged in that batch's
+// transaction, so the audit trail always equals what was actually deleted even if a later batch
+// fails. The run's own uuid is the aggregate id; `batch` makes the de-dup id unique per batch.
+// Counts only: audit rows outlive erasure, so nothing about the agreements or their signers.
+export function agreementRetentionPurged(
+  runId: string,
+  batch: number,
+  deletedCount: number
+): PublishEnvelope {
   return buildActionTaken({
-    id: `applications.actionTaken.agreement_retention_purge.${runId}`,
+    id: `applications.actionTaken.agreement_retention_purge.${runId}.${batch}`,
     aggregateType: 'adoption_agreement_retention_run',
     aggregateId: runId,
     action: 'agreement_retention_purge',
-    details: { runId, deletedCount },
+    details: { runId, batch, deletedCount },
   });
 }
 
