@@ -32,6 +32,7 @@ import {
 import { hashReferenceToken } from './reference-request-tokens.js';
 import { getReferenceRequest } from './reference-response-handlers.js';
 import type { RescueClient } from './rescue-client.js';
+import type { ServiceLogger } from '../logger.js';
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
@@ -82,22 +83,29 @@ describe.skipIf(!process.env.DATABASE_URL)('sendReferenceRequest (real Postgres)
       emailId: randomUUID(),
       alreadyQueued: false,
     });
+    const getRescue = vi.fn().mockResolvedValue({ rescue: { name: RESCUE_NAME } });
+    const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
     const send = makeSendReferenceRequest({
-      rescueClient: {
-        getRescue: vi.fn().mockResolvedValue({ rescue: { name: RESCUE_NAME } }),
-      } as unknown as RescueClient,
+      rescueClient: { getRescue } as unknown as RescueClient,
       notificationsClient: { sendEmail, close: vi.fn() },
       frontendUrl: FRONTEND_URL,
+      logger: logger as unknown as ServiceLogger,
     });
-    return { deps, nats, sendEmail, send };
+    return { deps, nats, sendEmail, send, getRescue, logger };
   };
 
   const seedApplication = async (
-    opts: { status?: string; rescueId?: string; email?: string; checkStatus?: string } = {}
+    opts: {
+      status?: string;
+      rescueId?: string;
+      email?: string;
+      checkStatus?: string;
+      firstName?: string;
+    } = {}
   ) => {
     const applicationId = randomUUID();
     const documents = {
-      answers: { personalInfo: { firstName: 'Alex', lastName: 'Applicant' } },
+      answers: { personalInfo: { firstName: opts.firstName ?? 'Alex', lastName: 'Applicant' } },
       references: [
         { name: REFEREE_NAME, email: opts.email ?? REFEREE_EMAIL, relationship: 'Neighbour' },
       ],
@@ -343,5 +351,93 @@ describe.skipIf(!process.env.DATABASE_URL)('sendReferenceRequest (real Postgres)
     await expect(
       send(deps, staff, { applicationId: randomUUID(), referenceId: 'ref-0' })
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('reports a reference id that names no referee as not found, without seeding a row', async () => {
+    const { deps, send, sendEmail } = setup();
+    const applicationId = await seedApplication();
+
+    for (const referenceId of ['ref-7', 'garbage']) {
+      await expect(send(deps, staff, { applicationId, referenceId })).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+    }
+
+    expect(sendEmail).not.toHaveBeenCalled();
+    const { rows } = await db.pool.query<{ n: number }>(
+      'SELECT count(*)::int AS n FROM application_reference_checks'
+    );
+    expect(rows[0].n).toBe(0);
+  });
+
+  it('rejects an application id that is not a uuid as invalid, not a server error', async () => {
+    const { deps, send } = setup();
+
+    await expect(
+      send(deps, staff, { applicationId: 'not-a-uuid', referenceId: 'ref-0' })
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+  });
+
+  it('puts only the first word of the first name in the email', async () => {
+    const { deps, send, sendEmail } = setup();
+    const applicationId = await seedApplication({ firstName: 'Mary Jane Watson' });
+
+    await send(deps, staff, { applicationId, referenceId: 'ref-0' });
+
+    const data = JSON.parse(sendEmail.mock.calls[0][0].templateDataJson) as {
+      applicantFirstName: string;
+    };
+    expect(data.applicantFirstName).toBe('Mary');
+  });
+
+  it('maps a failed rescue lookup to unavailable without leaking the error', async () => {
+    const { deps, send, getRescue, sendEmail, logger } = setup();
+    const applicationId = await seedApplication();
+    getRescue.mockRejectedValueOnce(
+      Object.assign(new Error('14 UNAVAILABLE: connect ECONNREFUSED 10.0.0.7:6004'), { code: 14 })
+    );
+
+    const err = await send(deps, staff, { applicationId, referenceId: 'ref-0' }).catch(
+      (e: unknown) => e
+    );
+
+    expect(err).toMatchObject({ code: 'UNAVAILABLE', message: 'could not read the rescue' });
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(logger.error).toHaveBeenCalledWith(expect.any(String), { grpcStatus: 14 });
+  });
+
+  it('logs a fixed message and the status code only when the email cannot be queued', async () => {
+    const { deps, send, sendEmail, logger } = setup();
+    const applicationId = await seedApplication();
+    sendEmail.mockRejectedValueOnce(
+      Object.assign(new Error(`3 INVALID_ARGUMENT: ${REFEREE_EMAIL}`), { code: 3 })
+    );
+
+    await expect(send(deps, staff, { applicationId, referenceId: 'ref-0' })).rejects.toMatchObject({
+      code: 'UNAVAILABLE',
+    });
+
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain(REFEREE_EMAIL);
+    expect(logger.error.mock.calls[0][1]).toEqual({ grpcStatus: 3 });
+  });
+
+  it('refuses a send when the application is withdrawn after staff were checked', async () => {
+    const { deps, send, getRescue, sendEmail } = setup();
+    const applicationId = await seedApplication();
+    // The rescue lookup runs between the first read and the transaction.
+    getRescue.mockImplementationOnce(async () => {
+      await db.pool.query(
+        `UPDATE applications SET status = 'withdrawn' WHERE application_id = $1`,
+        [applicationId]
+      );
+      return { rescue: { name: RESCUE_NAME } };
+    });
+
+    await expect(send(deps, staff, { applicationId, referenceId: 'ref-0' })).rejects.toMatchObject({
+      code: 'FAILED_PRECONDITION',
+      message: REFERENCE_REQUEST_APPLICATION_CLOSED,
+    });
+    expect(sendEmail).not.toHaveBeenCalled();
   });
 });

@@ -81,7 +81,16 @@ export type CreateGrpcServerOptions = {
   rescueClient?: RescueClient;
   // Injected for SendReferenceRequest's email. Same optional-with-lazy-default shape.
   notificationsClient?: NotificationsClient;
+  // The rescue lookup SendReferenceRequest makes. Defaults to rescueClient; startGrpcServer gives
+  // it a short single-attempt deadline (see SEND_REFERENCE_DEADLINES).
+  referenceRescueClient?: RescueClient;
 };
+
+// SendReferenceRequest holds a row lock while it calls other services, and the gateway gives the
+// whole RPC 5 s. One attempt each, 1.5 s + 2.5 s, so a slow dependency fails the send inside that
+// budget instead of timing the caller out while the email still goes out and a retry sends another.
+const RESCUE_LOOKUP_DEADLINE_MS = 1_500;
+const SEND_EMAIL_DEADLINE_MS = 2_500;
 
 export type { RunningGrpcServer };
 
@@ -91,7 +100,12 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
   const petsClient = opts.petsClient ?? createPetsClient({ address: config.petsGrpcUrl });
   const rescueClient = opts.rescueClient ?? createRescueClient({ address: config.rescueGrpcUrl });
   const notificationsClient =
-    opts.notificationsClient ?? createNotificationsClient({ address: config.notificationsGrpcUrl });
+    opts.notificationsClient ??
+    createNotificationsClient({
+      address: config.notificationsGrpcUrl,
+      deadlineMs: SEND_EMAIL_DEADLINE_MS,
+      maxRetries: 0,
+    });
   const waitlist = makeWaitlistHandlers(petsClient, logger);
   const slotFreed = { petsClient, logger };
   const server = new Server();
@@ -139,9 +153,10 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     updateReferenceCheck: adapt(updateReferenceCheck, { deps, logger }),
     sendReferenceRequest: adapt(
       makeSendReferenceRequest({
-        rescueClient,
+        rescueClient: opts.referenceRescueClient ?? rescueClient,
         notificationsClient,
         frontendUrl: config.frontendUrl,
+        logger,
       }),
       { deps, logger }
     ),
@@ -190,8 +205,26 @@ export const startGrpcServer = async (
   const petsClient = opts.petsClient ?? createPetsClient({ address: config.petsGrpcUrl });
   const rescueClient = opts.rescueClient ?? createRescueClient({ address: config.rescueGrpcUrl });
   const notificationsClient =
-    opts.notificationsClient ?? createNotificationsClient({ address: config.notificationsGrpcUrl });
-  const server = createGrpcServer({ ...opts, petsClient, rescueClient, notificationsClient });
+    opts.notificationsClient ??
+    createNotificationsClient({
+      address: config.notificationsGrpcUrl,
+      deadlineMs: SEND_EMAIL_DEADLINE_MS,
+      maxRetries: 0,
+    });
+  const referenceRescueClient =
+    opts.referenceRescueClient ??
+    createRescueClient({
+      address: config.rescueGrpcUrl,
+      deadlineMs: RESCUE_LOOKUP_DEADLINE_MS,
+      maxRetries: 0,
+    });
+  const server = createGrpcServer({
+    ...opts,
+    petsClient,
+    rescueClient,
+    notificationsClient,
+    referenceRescueClient,
+  });
   const running = await startGrpcServerShared(server, config, logger);
 
   return {
@@ -211,6 +244,11 @@ export const startGrpcServer = async (
             rescueClient.close();
           } catch (closeErr) {
             logger.error('rescue client close error', {}, closeErr);
+          }
+          try {
+            referenceRescueClient.close();
+          } catch (closeErr) {
+            logger.error('reference rescue client close error', {}, closeErr);
           }
           try {
             notificationsClient.close();

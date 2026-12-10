@@ -25,6 +25,7 @@ import {
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
 import { referenceRequestSent } from './audit.js';
+import { type ServiceLogger } from '../logger.js';
 import { type NotificationsClient } from './notifications-client.js';
 import { principalToMetadata } from './principal.js';
 import {
@@ -53,6 +54,8 @@ export const REFERENCE_REQUEST_CHECK_FINISHED = 'reference_request_check_finishe
 export const REFERENCE_REQUEST_NO_EMAIL = 'reference_request_no_email';
 export const REFERENCE_REQUEST_LIMIT_REACHED = 'reference_request_limit_reached';
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const CLOSED_APPLICATION_STATUSES = new Set(['withdrawn', 'rejected']);
 const FINISHED_CHECK_STATUSES = new Set(['completed', 'failed']);
 
@@ -61,6 +64,7 @@ export type SendReferenceRequestDeps = {
   notificationsClient: NotificationsClient;
   // Origin of the adopter app, no trailing slash needed.
   frontendUrl: string;
+  logger: ServiceLogger;
 };
 
 type SendApplicationRow = ApplicationRow & { applicant_name: string | null };
@@ -71,16 +75,34 @@ type PersonalInfo = { firstName?: unknown };
 function applicantFirstName(application: SendApplicationRow): string {
   const answers = (application.documents as { answers?: { personalInfo?: PersonalInfo } } | null)
     ?.answers;
-  const fromAnswers = asString(answers?.personalInfo?.firstName).trim();
+  const firstWord = (value: string): string => value.trim().split(/\s+/)[0] ?? '';
+  const fromAnswers = firstWord(asString(answers?.personalInfo?.firstName));
   if (fromAnswers !== '') {
     return fromAnswers;
   }
-  const fromName = (application.applicant_name ?? '').trim().split(/\s+/)[0] ?? '';
+  const fromName = firstWord(application.applicant_name ?? '');
   return fromName !== '' ? fromName : 'The applicant';
 }
 
 const responseUrl = (frontendUrl: string, token: string): string =>
   `${frontendUrl.replace(/\/+$/, '')}${REFERENCE_RESPONSE_PATH}/${token}`;
+
+// A draft is private to the applicant; staff reference work starts after submission. A withdrawn
+// or rejected application is one the referee link already refuses to answer (#1936).
+function requireOpenApplication(status: string): void {
+  if (status === 'draft') {
+    throw new HandlerError('PERMISSION_DENIED', 'application is a draft');
+  }
+  if (CLOSED_APPLICATION_STATUSES.has(status)) {
+    throw new HandlerError('FAILED_PRECONDITION', REFERENCE_REQUEST_APPLICATION_CLOSED);
+  }
+}
+
+// Only the numeric status code is logged: the error text can echo the request.
+const grpcCodeOf = (err: unknown): number =>
+  typeof (err as { code?: unknown } | null)?.code === 'number'
+    ? (err as { code: number }).code
+    : -1;
 
 export const makeSendReferenceRequest =
   (sendDeps: SendReferenceRequestDeps) =>
@@ -89,8 +111,8 @@ export const makeSendReferenceRequest =
     principal: Principal,
     req: SendReferenceRequestRequest
   ): Promise<ApplicationsV1.SendReferenceRequestResponse> => {
-    if (req.applicationId === '') {
-      throw new HandlerError('INVALID_ARGUMENT', 'application_id is required');
+    if (!UUID_PATTERN.test(req.applicationId)) {
+      throw new HandlerError('INVALID_ARGUMENT', 'application_id must be a uuid');
     }
     if (req.referenceId === '') {
       throw new HandlerError('INVALID_ARGUMENT', 'reference_id is required');
@@ -112,41 +134,56 @@ export const makeSendReferenceRequest =
     ) {
       throw new HandlerError('PERMISSION_DENIED', `'${APPLICATIONS_PROCESS}' required`);
     }
-    // A draft is private to the applicant; staff reference work starts after submission.
-    if (application.status === 'draft') {
-      throw new HandlerError('PERMISSION_DENIED', 'application is a draft');
-    }
-    // The same applications the referee link already refuses to answer (#1936).
-    if (CLOSED_APPLICATION_STATUSES.has(application.status)) {
-      throw new HandlerError('FAILED_PRECONDITION', REFERENCE_REQUEST_APPLICATION_CLOSED);
-    }
+    requireOpenApplication(application.status);
 
     const stored = findStoredReference(application, req.referenceId);
 
-    const { rescue } = await sendDeps.rescueClient.getRescue(
-      { rescueId: application.rescue_id },
-      principalToMetadata(principal)
-    );
+    const rescue = await sendDeps.rescueClient
+      .getRescue({ rescueId: application.rescue_id }, principalToMetadata(principal))
+      .then(res => res.rescue)
+      .catch((err: unknown) => {
+        sendDeps.logger.error('reference request: rescue lookup failed', {
+          grpcStatus: grpcCodeOf(err),
+        });
+        throw new HandlerError('UNAVAILABLE', 'could not read the rescue');
+      });
     if (rescue === undefined || rescue.name === '') {
       throw new HandlerError('INTERNAL', 'rescue name unavailable');
     }
 
     const result = await withTransaction(deps, async ({ client, publish }) => {
+      // Re-check the application under a share lock: a withdrawal or rejection that committed
+      // after the read above is seen here, and one still in flight finishes before this send
+      // goes on.
+      const { rows: locked } = await client.query<{ status: string }>(
+        `SELECT status::text AS status FROM applications
+          WHERE application_id = $1 AND deleted_at IS NULL
+            FOR SHARE`,
+        [req.applicationId]
+      );
+      if (locked[0] === undefined) {
+        throw new HandlerError('NOT_FOUND', 'application not found');
+      }
+      requireOpenApplication(locked[0].status);
+
       // Seed the tracked referee on first touch, then lock it so two sends to the same referee
-      // serialise and the cap holds under concurrency.
-      await client.query(
-        `INSERT INTO application_reference_checks
+      // serialise and the cap holds under concurrency. A reference id that names no referee on
+      // the application, and has no row yet, seeds nothing.
+      if (stored !== undefined) {
+        await client.query(
+          `INSERT INTO application_reference_checks
            (application_id, reference_id, name, email, relationship)
          VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (application_id, reference_id) DO NOTHING`,
-        [
-          req.applicationId,
-          req.referenceId,
-          asString(stored?.name),
-          asString(stored?.email),
-          asString(stored?.relationship),
-        ]
-      );
+          [
+            req.applicationId,
+            req.referenceId,
+            asString(stored?.name),
+            asString(stored?.email),
+            asString(stored?.relationship),
+          ]
+        );
+      }
       const { rows: checks } = await client.query<CheckRow>(
         `SELECT reference_id, application_id, name, email, relationship, status::text AS status,
                 notes, contacted_at, contacted_by
@@ -156,6 +193,9 @@ export const makeSendReferenceRequest =
         [req.applicationId, req.referenceId]
       );
       const check = checks[0];
+      if (check === undefined) {
+        throw new HandlerError('NOT_FOUND', 'reference not found');
+      }
       if (FINISHED_CHECK_STATUSES.has(check.status)) {
         throw new HandlerError('FAILED_PRECONDITION', REFERENCE_REQUEST_CHECK_FINISHED);
       }
@@ -206,8 +246,11 @@ export const makeSendReferenceRequest =
           },
           principalToMetadata(SYSTEM_PRINCIPAL)
         );
-      } catch {
-        // The cause can echo the request (the address, the link); say only that it failed.
+      } catch (err) {
+        // The cause can echo the request (the address, the link): log only its status code.
+        sendDeps.logger.error('reference request: queueing the email failed', {
+          grpcStatus: grpcCodeOf(err),
+        });
         throw new HandlerError('UNAVAILABLE', 'could not queue the reference request email');
       }
 
