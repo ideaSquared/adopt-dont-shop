@@ -129,6 +129,26 @@ describe('withTestDatabase', () => {
       expect(await schemaExists()).toBe(false);
     });
 
+    it('gives an exact schema to only one of two callers that ask for it at the same moment', async () => {
+      const migrationsDir = writeTrivialMigrationsDir();
+      const options = {
+        schemaPrefix: `test_utils_race_${Date.now()}`,
+        exactSchemaName: true,
+        migrationsDir,
+      };
+
+      const outcomes = await Promise.allSettled([
+        createTestDatabase(options),
+        createTestDatabase(options),
+      ]);
+      const won = outcomes.flatMap(o => (o.status === 'fulfilled' ? [o.value] : []));
+      const lost = outcomes.flatMap(o => (o.status === 'rejected' ? [o.reason] : []));
+      await Promise.all(won.map(db => db.drop()));
+
+      expect(won).toHaveLength(1);
+      expect(String(lost[0])).toMatch(/already exists/);
+    });
+
     it('refuses an exact schema that already exists instead of migrating into it and dropping it', async () => {
       const migrationsDir = writeTrivialMigrationsDir();
       const schema = `test_utils_existing_${Date.now()}`;

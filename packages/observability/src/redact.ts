@@ -131,7 +131,7 @@ export const maskPiiFields = (value: unknown): unknown => {
 // REDACTED rather than the whole path, so the route is still visible in
 // logs. `/uploads-signed/:expiresAt/:signature/*` (services/gateway/src/
 // routes/uploads.ts) puts an HMAC signature at this position.
-const SENSITIVE_PATH_PREFIXES = ['/uploads-signed/'];
+const SENSITIVE_PATH_PREFIXES = ['/uploads-signed/', '/api/v1/reference-responses/'];
 
 // Strips a URL down to something safe to put in a Loki log line:
 //   - the query string is dropped entirely (ADS-972) — redactSecretFields

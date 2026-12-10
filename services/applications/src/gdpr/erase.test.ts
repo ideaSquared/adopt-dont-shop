@@ -75,6 +75,19 @@ describe('eraseApplications', () => {
     expect(consentCall?.[1]).toEqual(['usr-erase-1']);
   });
 
+  it('deletes the referee answers and tokens of every application the user filed', async () => {
+    const { client, query } = makeClient();
+
+    await eraseApplications(client, payload);
+
+    const call = query.mock.calls.find(c =>
+      /DELETE FROM applications\.application_reference_requests/.test(c[0] as string)
+    );
+    // Scoped to the user's applications through the read-model owner join.
+    expect(call?.[0]).toMatch(/a\.user_id\s*=\s*\$1/);
+    expect(call?.[1]).toEqual(['usr-erase-1']);
+  });
+
   it('deletes every waitlist entry the user holds', async () => {
     const { client, query } = makeClient();
 
@@ -156,7 +169,7 @@ describe('eraseApplications', () => {
     expect(call?.[1]).toEqual([payload.userId]);
   });
 
-  it('returns the total read-model, document, check-in, landlord consent and waitlist rows touched', async () => {
+  it('returns the total read-model, document, check-in, landlord consent, reference request and waitlist rows touched', async () => {
     const { client, query } = makeClient();
     query.mockImplementation((sql: string) => {
       if (/UPDATE applications\.applications\b/.test(sql)) {
@@ -174,14 +187,17 @@ describe('eraseApplications', () => {
       if (/DELETE FROM applications\.application_waitlist_entries/.test(sql)) {
         return Promise.resolve({ rowCount: 5 });
       }
+      if (/DELETE FROM applications\.application_reference_requests/.test(sql)) {
+        return Promise.resolve({ rowCount: 6 });
+      }
       return Promise.resolve({ rowCount: 7 });
     });
 
     const total = await eraseApplications(client, payload);
 
     // The count reflects the user-facing records erased (applications +
-    // documents + check-ins + landlord consent + waitlist records); event-store scrubbing is an
+    // documents + check-ins + landlord consent + reference requests + waitlist records); event-store scrubbing is an
     // internal anonymisation and is not double-counted into the reported total.
-    expect(total).toBe(15);
+    expect(total).toBe(21);
   });
 });

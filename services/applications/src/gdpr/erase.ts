@@ -113,6 +113,19 @@ export async function eraseApplications(
   );
   total += consentRes.rowCount ?? 0;
 
+  // Reference requests (#1936) hold the referee's free-text answers about the applicant (and the
+  // spent token hash). The application row stays as the operational record, but the answers are
+  // the applicant's personal data, so they go with the erasure rather than outliving it. The
+  // referee's name and email sit in application_reference_checks, not here.
+  const referenceRequestsRes = await client.query(
+    `DELETE FROM applications.application_reference_requests
+       USING applications.applications a
+       WHERE applications.application_reference_requests.application_id = a.application_id
+         AND a.user_id = $1`,
+    [payload.userId]
+  );
+  total += referenceRequestsRes.rowCount ?? 0;
+
   // Waitlist entries (#1916) are the adopter's queue place for a pet: nothing to retain once
   // they ask to be erased, so the rows go outright.
   const waitlistRes = await client.query(

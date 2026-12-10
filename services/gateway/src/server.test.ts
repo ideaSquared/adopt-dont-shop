@@ -1829,3 +1829,32 @@ describe('createServer — Sentry tunnel', () => {
     ).rejects.toThrow('SENTRY_TUNNEL_DSN is not a valid Sentry DSN');
   });
 });
+
+// The per-token cap on the public referee routes is an optional route option, so pin that
+// createServer actually wires it: the 11th request for one token inside the window is refused
+// even though the per-IP cap (30/min) has not been reached.
+describe('createServer — reference response per-token rate limit', () => {
+  it('throttles repeated requests for one token', async () => {
+    const getReferenceRequest = vi
+      .fn()
+      .mockResolvedValue({ expiresAt: '2026-07-15T10:00:00.000Z' });
+    const server = await createServer({
+      config: baseConfig,
+      logger: quietLogger,
+      applicationsClient: { getReferenceRequest } as unknown as NonNullable<
+        Parameters<typeof createServer>[0]['applicationsClient']
+      >,
+    });
+    try {
+      const url = `/api/v1/reference-responses/${'a'.repeat(43)}`;
+      const statuses: number[] = [];
+      for (let i = 0; i < 11; i += 1) {
+        statuses.push((await server.inject({ method: 'GET', url })).statusCode);
+      }
+      expect(statuses.slice(0, 10).every(s => s === 200)).toBe(true);
+      expect(statuses[10]).toBe(429);
+    } finally {
+      await server.close();
+    }
+  });
+});

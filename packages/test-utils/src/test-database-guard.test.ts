@@ -27,6 +27,9 @@ const OPTIONS = {
   databaseUrl: 'postgres://dev-db',
 };
 
+// What Postgres answers to CREATE SCHEMA for a schema that is already there.
+const SCHEMA_EXISTS = Object.assign(new Error('schema "pets" already exists'), { code: '42P06' });
+
 describe('withTestDatabase with an exact schema name', () => {
   beforeEach(() => {
     clientQuery.mockReset();
@@ -35,7 +38,7 @@ describe('withTestDatabase with an exact schema name', () => {
   });
 
   it('refuses a schema that already exists, before migrating into it or dropping it', async () => {
-    clientQuery.mockResolvedValue({ rows: [{ '?column?': 1 }] });
+    clientQuery.mockRejectedValue(SCHEMA_EXISTS);
     const fn = vi.fn();
 
     await expect(withTestDatabase(OPTIONS, fn)).rejects.toThrow(
@@ -69,7 +72,7 @@ describe('withTestDatabase with an exact schema name', () => {
   });
 
   it('does not drop a pre-existing schema when the guard refuses it', async () => {
-    clientQuery.mockResolvedValue({ rows: [{ '?column?': 1 }] });
+    clientQuery.mockRejectedValue(SCHEMA_EXISTS);
 
     await expect(withTestDatabase(OPTIONS, vi.fn())).rejects.toThrow(/already exists/);
 

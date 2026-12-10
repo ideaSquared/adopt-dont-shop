@@ -46,7 +46,8 @@ import { type ServiceLogger } from '../logger.js';
 // A route opts out of the double-submit check with `config: { csrfExempt: true }`.
 // Only for routes that change no user's state and are called by code that cannot
 // attach the header: today the Sentry tunnel (routes/monitoring-tunnel.ts) and the CSP report
-// collector (routes/csp-report.ts).
+// collector (routes/csp-report.ts), plus the referee answer (routes/reference-responses.ts),
+// whose path token is the whole credential and which carries no ambient browser credentials.
 declare module 'fastify' {
   interface FastifyContextConfig {
     csrfExempt?: boolean;
