@@ -4,20 +4,27 @@
 // transaction as the work (migration 027):
 //
 //   - sendReferenceRequestReminders: a request staff sent, still unanswered REFERENCE_REMINDER_
-//     AFTER_DAYS later and not yet expired, gets ONE reminder email. Only the SHA-256 of a token
-//     is stored, so the reminder cannot repeat the first link: it swaps in a fresh token on the
-//     same request (the earlier link stops working, as on a resend) and keeps the original
-//     expires_at. It does not count against the staff's per-referee send cap.
+//     AFTER_DAYS later and with at least REFERENCE_REMINDER_MIN_REMAINING_HOURS of life left, gets
+//     ONE reminder email. Only the SHA-256 of a token is stored, so the reminder cannot repeat the
+//     first link: it carries a second token whose hash is added to reminder_token_hashes. Both
+//     links work, share the original expires_at and answer the one request. It does not count
+//     against the staff's per-referee send cap.
 //   - expireReferenceRequests: an unanswered request past expires_at is marked expired once, and
 //     the rescue's staff are told through one applications.referenceRequestExpired event.
 //
 // Both leave a request alone once it is answered, superseded by a newer link (token_hash NULL),
-// or its application is no longer open or its check is finished. Staff sending comes first: only
-// rows the send handler issued exist, so only staff-sent requests are ever reminded.
+// or its application is one staff could not send on (draft, withdrawn, rejected, or deleted) or
+// its check is finished. Staff sending comes first: only rows the send handler issued exist, so
+// only staff-sent requests are ever reminded.
 //
-// The reminder rides the send path: the same SendEmail call, the same SYSTEM_PRINCIPAL, queued
-// inside the transaction with an idempotency key (the request id), so a failed queue rolls the row
-// back for the next run and a retry cannot mail twice. The raw token, the referee's name and
+// The reminder rides the send path: the same SendEmail call and SYSTEM_PRINCIPAL. Order matters:
+// the new token's hash is committed BEFORE the email is queued, and the idempotency key carries a
+// prefix of that hash. service.notifications keeps the first payload queued under a key, so a key
+// shared across attempts would let a retry store a hash that no delivered email carries. With a key
+// per token, a retry after a lost acknowledgement may send the referee a second reminder, and every
+// link that was delivered still resolves. reminder_sent_at is stamped, with the audit event, only
+// once the email is queued, and a transaction-scoped advisory lock keeps two replicas off one
+// request meanwhile. The raw token, the referee's name and
 // email go nowhere but the email: events, logs and audit carry ids and counts only.
 
 import { withTransaction } from '@adopt-dont-shop/events';
@@ -29,6 +36,7 @@ import type { NotificationsClient } from '../grpc/notifications-client.js';
 import { principalToMetadata } from '../grpc/principal.js';
 import {
   applicantFirstName,
+  REFERENCE_REQUEST_UNSENDABLE_STATUSES,
   REFERENCE_RESPONSE_PATH,
   type SendApplicationRow,
 } from '../grpc/reference-request-send-handlers.js';
@@ -41,17 +49,15 @@ import type { ServiceLogger } from '../logger.js';
 // referee still has a week to answer.
 export const REFERENCE_REMINDER_AFTER_DAYS = 7;
 
-// The seeded template (notifications migration 015), asked for by name.
+// The seeded template (notifications migration 014), asked for by name.
 export const REFERENCE_REMINDER_TEMPLATE = 'reference_request_reminder';
 
-// Open, not-yet-decided states, as in application-staff-nudge.ts. Anything else (a draft, a
-// decided, withdrawn or adopted application) has no use for a reference.
-const OPEN_STATUSES = [
-  'submitted',
-  'under_review',
-  'home_visit_scheduled',
-  'home_visit_completed',
-] as const;
+// A reminder that would arrive with less than this left on the link is not worth sending.
+export const REFERENCE_REMINDER_MIN_REMAINING_HOURS = 24;
+
+// Attempts to deliver one reminder (each adds a hash) before the job gives up on the request.
+export const REFERENCE_REMINDER_MAX_ATTEMPTS = 3;
+
 const FINISHED_CHECK_STATUSES = ['completed', 'failed'] as const;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -100,8 +106,11 @@ const grpcCodeOf = (err: unknown): number =>
 const responseUrl = (frontendUrl: string, token: string): string =>
   `${frontendUrl.replace(/\/+$/, '')}${REFERENCE_RESPONSE_PATH}/${token}`;
 
-const daysLeft = (expiresAt: Date): number =>
-  Math.max(1, Math.ceil((expiresAt.getTime() - Date.now()) / DAY_MS));
+// "1 day", "7 days": the link has at least REFERENCE_REMINDER_MIN_REMAINING_HOURS left.
+const expiryIn = (expiresAt: Date): string => {
+  const days = Math.max(1, Math.round((expiresAt.getTime() - Date.now()) / DAY_MS));
+  return `${days} ${days === 1 ? 'day' : 'days'}`;
+};
 
 type Reminded = 'reminded' | 'skipped';
 
@@ -143,11 +152,18 @@ export async function sendReferenceRequestReminders(
           AND r.reminder_sent_at IS NULL
           AND r.expired_at IS NULL
           AND r.sent_at <= now() - make_interval(days => $1)
-          AND r.expires_at > now()
+          AND r.expires_at > now() + make_interval(hours => $4)
+          AND COALESCE(cardinality(r.reminder_token_hashes), 0) < $5
           AND r.request_id <> ALL($2::uuid[])
         ORDER BY r.sent_at
         LIMIT $3`,
-      [REFERENCE_REMINDER_AFTER_DAYS, tried, opts.batchSize]
+      [
+        REFERENCE_REMINDER_AFTER_DAYS,
+        tried,
+        opts.batchSize,
+        REFERENCE_REMINDER_MIN_REMAINING_HOURS,
+        REFERENCE_REMINDER_MAX_ATTEMPTS,
+      ]
     );
 
     for (const { request_id: requestId } of candidates) {
@@ -175,8 +191,17 @@ export async function sendReferenceRequestReminders(
 
   async function remindOne(requestId: string): Promise<Reminded> {
     return withTransaction(deps, async ({ client, publish }) => {
-      // Re-check every condition under the lock. SKIP LOCKED: a row another replica (or a send
-      // or an answer in flight) holds is theirs, and is seen again on a later run if still due.
+      // One replica per request at a time. Not a row lock: the new hash below is committed on its
+      // own connection while this transaction is still open, and must not wait on it.
+      const { rows: locked } = await client.query<{ ok: boolean }>(
+        `SELECT pg_try_advisory_xact_lock(hashtext($1)) AS ok`,
+        [`reference-reminder.${requestId}`]
+      );
+      if (locked[0]?.ok !== true) {
+        return 'skipped';
+      }
+
+      // Re-check every condition now that this run holds the request.
       const { rows } = await client.query<DueRow>(
         `SELECT r.request_id, r.application_id, r.reference_id, r.expires_at,
                 a.rescue_id, a.documents, a.applicant_name, c.email
@@ -190,14 +215,20 @@ export async function sendReferenceRequestReminders(
             AND r.reminder_sent_at IS NULL
             AND r.expired_at IS NULL
             AND r.sent_at <= now() - make_interval(days => $2)
-            AND r.expires_at > now()
+            AND r.expires_at > now() + make_interval(hours => $3)
+            AND COALESCE(cardinality(r.reminder_token_hashes), 0) < $4
             AND a.deleted_at IS NULL
-            AND a.status::text = ANY($3::text[])
-            AND c.status::text <> ALL($4::text[])
-            AND btrim(c.email) <> ''
-            FOR UPDATE OF r SKIP LOCKED
-            FOR SHARE OF a SKIP LOCKED`,
-        [requestId, REFERENCE_REMINDER_AFTER_DAYS, OPEN_STATUSES, FINISHED_CHECK_STATUSES]
+            AND a.status::text <> ALL($5::text[])
+            AND c.status::text <> ALL($6::text[])
+            AND btrim(c.email) <> ''`,
+        [
+          requestId,
+          REFERENCE_REMINDER_AFTER_DAYS,
+          REFERENCE_REMINDER_MIN_REMAINING_HOURS,
+          REFERENCE_REMINDER_MAX_ATTEMPTS,
+          REFERENCE_REQUEST_UNSENDABLE_STATUSES,
+          FINISHED_CHECK_STATUSES,
+        ]
       );
       const due = rows[0];
       if (due === undefined) {
@@ -206,12 +237,22 @@ export async function sendReferenceRequestReminders(
 
       const rescueName = await rescueNameOf(due.rescue_id);
       const token = generateReferenceToken();
-      await client.query(
+      const tokenHash = hashReferenceToken(token);
+
+      // Committed before the email is queued, so a link that went out is always on file. The
+      // guard keeps an answer or a resend that landed since the check above from gaining a link.
+      const { rowCount } = await deps.pool.query(
         `UPDATE application_reference_requests
-            SET token_hash = $2, reminder_sent_at = now()
-          WHERE request_id = $1`,
-        [requestId, hashReferenceToken(token)]
+            SET reminder_token_hashes = array_append(COALESCE(reminder_token_hashes, '{}'), $2)
+          WHERE request_id = $1
+            AND responded_at IS NULL
+            AND token_hash IS NOT NULL
+            AND reminder_sent_at IS NULL`,
+        [requestId, tokenHash]
       );
+      if (rowCount !== 1) {
+        return 'skipped';
+      }
 
       await reminderDeps.notificationsClient.sendEmail(
         {
@@ -225,15 +266,21 @@ export async function sendReferenceRequestReminders(
             rescueName,
             applicantFirstName: applicantFirstName(due),
             responseUrl: responseUrl(reminderDeps.frontendUrl, token),
-            expiryDays: daysLeft(due.expires_at),
+            expiryIn: expiryIn(due.expires_at),
           }),
           type: NotificationsV1.EmailType.EMAIL_TYPE_TRANSACTIONAL,
           priority: NotificationsV1.EmailPriority.EMAIL_PRIORITY_NORMAL,
-          idempotencyKey: `reference-reminder.${requestId}`,
+          idempotencyKey: `reference-reminder.${requestId}.${tokenHash.slice(0, 16)}`,
         },
         principalToMetadata(SYSTEM_PRINCIPAL)
       );
 
+      await client.query(
+        `UPDATE application_reference_requests
+            SET reminder_sent_at = now()
+          WHERE request_id = $1 AND reminder_sent_at IS NULL`,
+        [requestId]
+      );
       publish(
         referenceRequestReminded(requestId, {
           requestId,
@@ -285,13 +332,13 @@ export async function expireReferenceRequests(
          )
          SELECT m.request_id, m.application_id, m.reference_id, a.rescue_id,
                 (a.deleted_at IS NULL
-                 AND a.status::text = ANY($2::text[])
+                 AND a.status::text <> ALL($2::text[])
                  AND COALESCE(c.status::text <> ALL($3::text[]), true)) AS notify
            FROM marked m
            JOIN applications a ON a.application_id = m.application_id
       LEFT JOIN application_reference_checks c
              ON c.application_id = m.application_id AND c.reference_id = m.reference_id`,
-        [opts.batchSize, OPEN_STATUSES, FINISHED_CHECK_STATUSES]
+        [opts.batchSize, REFERENCE_REQUEST_UNSENDABLE_STATUSES, FINISHED_CHECK_STATUSES]
       );
 
       for (const row of rows) {

@@ -13,6 +13,16 @@ export const up = async (pgm: MigrationBuilder): Promise<void> => {
   pgm.addColumns('application_reference_requests', {
     reminder_sent_at: { type: 'timestamptz' },
     expired_at: { type: 'timestamptz' },
+    // SHA-256 hex of each reminder link issued for the request. The first link's token_hash is
+    // left alone: both work, share expires_at, and answer the one request. An array because a
+    // reminder whose email was queued but whose acknowledgement was lost is retried with a new
+    // token, and the link in the email that did go out must still resolve. Cleared with
+    // token_hash by a resend and by the retention purge. Hashes only, never a raw token.
+    reminder_token_hashes: { type: 'text[]' },
+  });
+  pgm.createIndex('application_reference_requests', 'reminder_token_hashes', {
+    method: 'gin',
+    name: 'application_reference_requests_reminder_tokens_idx',
   });
 
   pgm.createIndex('application_reference_requests', 'sent_at', {
@@ -32,5 +42,12 @@ export const down = async (pgm: MigrationBuilder): Promise<void> => {
   pgm.dropIndex('application_reference_requests', 'sent_at', {
     name: 'application_reference_requests_reminder_due_idx',
   });
-  pgm.dropColumns('application_reference_requests', ['reminder_sent_at', 'expired_at']);
+  pgm.dropIndex('application_reference_requests', 'reminder_token_hashes', {
+    name: 'application_reference_requests_reminder_tokens_idx',
+  });
+  pgm.dropColumns('application_reference_requests', [
+    'reminder_sent_at',
+    'expired_at',
+    'reminder_token_hashes',
+  ]);
 };

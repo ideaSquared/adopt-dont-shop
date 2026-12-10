@@ -15,7 +15,11 @@ import type { SendEmailRequest } from '@adopt-dont-shop/proto';
 
 import type { HandlerDeps } from '../grpc/adapter.js';
 import type { NotificationsClient } from '../grpc/notifications-client.js';
-import { hashReferenceToken } from '../grpc/reference-request-tokens.js';
+import { generateReferenceToken, hashReferenceToken } from '../grpc/reference-request-tokens.js';
+import {
+  getReferenceRequest,
+  submitReferenceResponse,
+} from '../grpc/reference-response-handlers.js';
 import type { RescueClient } from '../grpc/rescue-client.js';
 import type { ServiceLogger } from '../logger.js';
 import {
@@ -101,7 +105,7 @@ describe.skipIf(!process.env.DATABASE_URL)('reference request reminders (real Po
   ) => {
     const applicationId = randomUUID();
     const requestId = randomUUID();
-    const token = `token-${requestId}`;
+    const token = generateReferenceToken();
     await db.pool.query(
       `INSERT INTO applications
          (application_id, user_id, pet_id, rescue_id, status, documents, applicant_name, deleted_at)
@@ -157,7 +161,7 @@ describe.skipIf(!process.env.DATABASE_URL)('reference request reminders (real Po
   };
 
   describe('sendReferenceRequestReminders', () => {
-    it('emails the referee a fresh link once the reminder age has passed, and stamps it', async () => {
+    it('emails the referee a second working link once the reminder age has passed, and stamps it', async () => {
       const { deps, reminderDeps, sendEmail } = setup();
       const { requestId, token } = await seedRequest({
         sentDaysAgo: REFERENCE_REMINDER_AFTER_DAYS,
@@ -170,17 +174,60 @@ describe.skipIf(!process.env.DATABASE_URL)('reference request reminders (real Po
       const [req] = sendEmail.mock.calls[0];
       expect(req.toEmail).toBe(REFEREE_EMAIL);
       expect(req.templateId).toBe(REFERENCE_REMINDER_TEMPLATE);
-      expect(req.idempotencyKey).toBe(`reference-reminder.${requestId}`);
+      expect(req.idempotencyKey).toMatch(new RegExp(`^reference-reminder\\.${requestId}\\.`));
       const data = JSON.parse(req.templateDataJson) as Record<string, unknown>;
       expect(data.rescueName).toBe(RESCUE_NAME);
       expect(data.applicantFirstName).toBe('Alex');
-      expect(data.expiryDays).toBe(7);
-      // The earlier link is replaced: the old token stops working, the new one resolves.
+      expect(data.expiryIn).toBe('7 days');
+      // Both links work and share the original expiry: the first email's link is not replaced.
       const fresh = tokenFromEmail(req);
       expect(fresh).not.toBe(token);
+      const original = await getReferenceRequest(deps, undefined, { token });
+      const reminder = await getReferenceRequest(deps, undefined, { token: fresh });
+      expect(reminder.expiresAt).toBe(original.expiresAt);
       const row = await stamps(requestId);
-      expect(row.token_hash).toBe(hashReferenceToken(fresh));
+      expect(row.token_hash).toBe(hashReferenceToken(token));
       expect(row.reminder_sent_at).not.toBeNull();
+    });
+
+    it('answers the one request through the reminder link, and the first link then reads as used', async () => {
+      const { deps, reminderDeps, sendEmail } = setup();
+      const { token } = await seedRequest({ sentDaysAgo: 8 });
+      await sendReferenceRequestReminders(deps, reminderDeps, OPTIONS);
+      const fresh = tokenFromEmail(sendEmail.mock.calls[0][0]);
+
+      await submitReferenceResponse(deps, undefined, {
+        token: fresh,
+        knownForMonths: 12,
+        relationship: 'Friend',
+        suitabilityRating: 5,
+        concerns: '',
+        consentToContact: false,
+      });
+
+      await expect(getReferenceRequest(deps, undefined, { token })).rejects.toMatchObject({
+        code: 'ALREADY_EXISTS',
+      });
+    });
+
+    it('words a one-day link as 1 day', async () => {
+      const { deps, reminderDeps, sendEmail } = setup();
+      await seedRequest({ sentDaysAgo: 7, ttlDays: 8.2 });
+
+      await sendReferenceRequestReminders(deps, reminderDeps, OPTIONS);
+
+      const data = JSON.parse(sendEmail.mock.calls[0][0].templateDataJson) as { expiryIn: string };
+      expect(data.expiryIn).toBe('1 day');
+    });
+
+    it('does not remind when less than the minimum life remains on the link', async () => {
+      const { deps, reminderDeps, sendEmail } = setup();
+      await seedRequest({ sentDaysAgo: 7, ttlDays: 7.5 });
+
+      const result = await sendReferenceRequestReminders(deps, reminderDeps, OPTIONS);
+
+      expect(result.remindedCount).toBe(0);
+      expect(sendEmail).not.toHaveBeenCalled();
     });
 
     it('does not remind before the reminder age', async () => {
@@ -213,7 +260,7 @@ describe.skipIf(!process.env.DATABASE_URL)('reference request reminders (real Po
       ['expired', { sentDaysAgo: 20 }],
       ['on a withdrawn application', { appStatus: 'withdrawn' }],
       ['on a rejected application', { appStatus: 'rejected' }],
-      ['on an approved application', { appStatus: 'approved' }],
+      ['on a draft application', { appStatus: 'draft' }],
       ['on a deleted application', { deleted: true }],
       ['for a finished check', { checkStatus: 'completed' }],
       ['for a referee with no email', { email: '' }],
@@ -225,6 +272,16 @@ describe.skipIf(!process.env.DATABASE_URL)('reference request reminders (real Po
 
       expect(result.remindedCount).toBe(0);
       expect(sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('reminds a request on an approved application, like the send rule allows', async () => {
+      const { deps, reminderDeps, sendEmail } = setup();
+      await seedRequest({ sentDaysAgo: 8, appStatus: 'approved' });
+
+      const result = await sendReferenceRequestReminders(deps, reminderDeps, OPTIONS);
+
+      expect(result.remindedCount).toBe(1);
+      expect(sendEmail).toHaveBeenCalledTimes(1);
     });
 
     it('rolls back when the email cannot be queued, so the next run retries it', async () => {
@@ -241,6 +298,39 @@ describe.skipIf(!process.env.DATABASE_URL)('reference request reminders (real Po
 
       const second = await sendReferenceRequestReminders(deps, reminderDeps, OPTIONS);
       expect(second.remindedCount).toBe(1);
+    });
+
+    it('leaves every delivered link working when a queued email is lost to a failed ack', async () => {
+      const { deps, reminderDeps, sendEmail } = setup();
+      const { token } = await seedRequest({ sentDaysAgo: 8 });
+      // Like service.notifications: the first payload queued under an idempotency key wins, and a
+      // repeat of the key returns it without queueing the new one.
+      const queued = new Map<string, SendEmailRequest>();
+      sendEmail.mockImplementation(async req => {
+        const existing = queued.get(req.idempotencyKey ?? '');
+        if (existing === undefined) {
+          queued.set(req.idempotencyKey ?? '', req);
+        }
+        return { emailId: randomUUID(), alreadyQueued: existing !== undefined };
+      });
+      // The email is queued, then the ack is lost: the caller sees a failure.
+      sendEmail.mockImplementationOnce(async req => {
+        queued.set(req.idempotencyKey ?? '', req);
+        throw Object.assign(new Error('lost ack'), { code: 4 });
+      });
+
+      const first = await sendReferenceRequestReminders(deps, reminderDeps, OPTIONS);
+      const second = await sendReferenceRequestReminders(deps, reminderDeps, OPTIONS);
+      const third = await sendReferenceRequestReminders(deps, reminderDeps, OPTIONS);
+
+      expect(first.failedCount).toBe(1);
+      expect(second.remindedCount).toBe(1);
+      expect(third.remindedCount).toBe(0);
+      const delivered = [...queued.values()].map(tokenFromEmail);
+      expect(delivered.length).toBeGreaterThan(0);
+      for (const link of [token, ...delivered]) {
+        await expect(getReferenceRequest(deps, undefined, { token: link })).resolves.toBeDefined();
+      }
     });
 
     it('publishes one audit event per reminder, in the same commit, and none for a rollback', async () => {

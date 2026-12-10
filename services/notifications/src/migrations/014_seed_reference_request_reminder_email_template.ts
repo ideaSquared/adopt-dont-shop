@@ -7,7 +7,8 @@ import type { MigrationBuilder } from 'node-pg-migrate';
 // `reference_request` (migration 012): the rescue name and the applicant's first name only, and a
 // link whose one-time token appears nowhere but in this email.
 //
-// Variables: rescueName, applicantFirstName, responseUrl, expiryDays (days the new link has left).
+// Variables: rescueName, applicantFirstName, responseUrl, expiryIn (time the link has left, e.g.
+// "7 days" or "1 day").
 //
 // Idempotent on the unique template name. A shipped template is edited through the admin
 // template API, never by editing this file.
@@ -18,7 +19,7 @@ const HTML = `<p>Hello,</p>
 <p>This is a reminder. {{rescueName}} asked you for a reference for {{applicantFirstName}}, who has applied to adopt a pet, and has not had an answer yet.</p>
 <p>It takes a few short questions and you do not need an account.</p>
 <p><a href="{{responseUrl}}">Answer the reference request</a></p>
-<p>This link replaces the one in the earlier email. It can be used once and stops working in {{expiryDays}} days. If you were not expecting this email, you can ignore it.</p>`;
+<p>This link works alongside the one in the earlier email, and either can be used. The request can be answered once, and stops working in {{expiryIn}}. If you were not expecting this email, you can ignore it.</p>`;
 
 const TEXT = `Hello,
 
@@ -28,7 +29,7 @@ It takes a few short questions and you do not need an account.
 
 Answer the reference request: {{responseUrl}}
 
-This link replaces the one in the earlier email. It can be used once and stops working in {{expiryDays}} days. If you were not expecting this email, you can ignore it.`;
+This link works alongside the one in the earlier email, and either can be used. The request can be answered once, and stops working in {{expiryIn}}. If you were not expecting this email, you can ignore it.`;
 
 export const up = async (pgm: MigrationBuilder): Promise<void> => {
   pgm.sql(`
@@ -44,7 +45,7 @@ export const up = async (pgm: MigrationBuilder): Promise<void> => {
       'Reminder: {{rescueName}} would like a reference for {{applicantFirstName}}',
       $html$${HTML}$html$,
       $text$${TEXT}$text$,
-      '["rescueName","applicantFirstName","responseUrl","expiryDays"]'::jsonb
+      '["rescueName","applicantFirstName","responseUrl","expiryIn"]'::jsonb
     )
     ON CONFLICT (name) DO NOTHING
   `);

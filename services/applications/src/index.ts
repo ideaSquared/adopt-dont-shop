@@ -178,6 +178,11 @@ const main = async (): Promise<void> => {
               { batchSize: REFERENCE_REQUEST_REMINDER_BATCH_SIZE }
             );
             logger.info('reference-request-reminders complete', { remindedCount, failedCount });
+            // Rows that succeeded are committed; failing the run is what puts the failure in the
+            // scheduler's failure path and metric. The failed ones are retried next tick.
+            if (failedCount > 0) {
+              throw new Error('reference-request-reminders: some reminders failed');
+            }
           },
         },
         {
