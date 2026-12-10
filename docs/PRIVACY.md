@@ -279,8 +279,12 @@ surfaced as "Download my data" on the client app's Profile → Settings tab
 (`apps/client/src/pages/ProfilePage.tsx`). It calls the same `AuthService.ExportUserData` RPC
 the admin Privacy Tools page uses (`services/gateway/src/routes/privacy.ts`), always scoped to
 the caller's own `userId`, rate-limited to 5 requests/hour per user. Scope today is auth-owned
-data only (profile + privacy preferences) — applications, messages, and swipe history are not
-yet included in the export bundle; that cross-service aggregation is still future work. Every
+data (profile + privacy preferences) plus the caller's own signed adoption agreements
+(`adoptionAgreements`: ids, signed time, typed name, template version, application and pet ids,
+and the PDF as base64, from `ApplicationService.ExportUserAgreements`; self-only, rows already
+purged by the retention job are absent, #1954). Other applications data, messages, and swipe
+history are not yet included in the export bundle; that cross-service aggregation is still
+future work. The admin export below stays auth-owned only. Every
 export (self-service or admin) publishes an `auth.actionTaken` audit event.
 
 Admins can still export any user's data at `GET /api/v1/privacy/admin/users/:userId/export`

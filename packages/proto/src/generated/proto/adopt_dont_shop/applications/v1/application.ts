@@ -1157,6 +1157,25 @@ export interface DownloadAgreementResponse {
   pdfSha256: string;
 }
 
+export interface ExportUserAgreementsRequest {
+  userId: string;
+}
+
+/**
+ * One signed agreement as the data subject's own record: the metadata of SignedAgreement plus
+ * the typed name (their own personal data), the pet the application is for, and the PDF bytes.
+ */
+export interface ExportedAgreement {
+  agreement?: SignedAgreement | undefined;
+  petId: string;
+  typedName: string;
+  pdf: Uint8Array;
+}
+
+export interface ExportUserAgreementsResponse {
+  agreements: ExportedAgreement[];
+}
+
 export interface WaitlistEntry {
   entryId: string;
   petId: string;
@@ -13480,6 +13499,277 @@ export const DownloadAgreementResponse: MessageFns<DownloadAgreementResponse> = 
   },
 };
 
+function createBaseExportUserAgreementsRequest(): ExportUserAgreementsRequest {
+  return { userId: "" };
+}
+
+export const ExportUserAgreementsRequest: MessageFns<ExportUserAgreementsRequest> = {
+  encode(message: ExportUserAgreementsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportUserAgreementsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportUserAgreementsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportUserAgreementsRequest {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ExportUserAgreementsRequest): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ExportUserAgreementsRequest>, I>>(base?: I): ExportUserAgreementsRequest {
+    return ExportUserAgreementsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ExportUserAgreementsRequest>, I>>(object: I): ExportUserAgreementsRequest {
+    const message = createBaseExportUserAgreementsRequest();
+    message.userId = object.userId ?? "";
+    return message;
+  },
+};
+
+function createBaseExportedAgreement(): ExportedAgreement {
+  return { agreement: undefined, petId: "", typedName: "", pdf: new Uint8Array(0) };
+}
+
+export const ExportedAgreement: MessageFns<ExportedAgreement> = {
+  encode(message: ExportedAgreement, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.agreement !== undefined) {
+      SignedAgreement.encode(message.agreement, writer.uint32(10).fork()).join();
+    }
+    if (message.petId !== "") {
+      writer.uint32(18).string(message.petId);
+    }
+    if (message.typedName !== "") {
+      writer.uint32(26).string(message.typedName);
+    }
+    if (message.pdf.length !== 0) {
+      writer.uint32(34).bytes(message.pdf);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportedAgreement {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportedAgreement();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.agreement = SignedAgreement.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.petId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.typedName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.pdf = reader.bytes();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportedAgreement {
+    return {
+      agreement: isSet(object.agreement) ? SignedAgreement.fromJSON(object.agreement) : undefined,
+      petId: isSet(object.petId)
+        ? globalThis.String(object.petId)
+        : isSet(object.pet_id)
+        ? globalThis.String(object.pet_id)
+        : "",
+      typedName: isSet(object.typedName)
+        ? globalThis.String(object.typedName)
+        : isSet(object.typed_name)
+        ? globalThis.String(object.typed_name)
+        : "",
+      pdf: isSet(object.pdf) ? bytesFromBase64(object.pdf) : new Uint8Array(0),
+    };
+  },
+
+  toJSON(message: ExportedAgreement): unknown {
+    const obj: any = {};
+    if (message.agreement !== undefined) {
+      obj.agreement = SignedAgreement.toJSON(message.agreement);
+    }
+    if (message.petId !== "") {
+      obj.petId = message.petId;
+    }
+    if (message.typedName !== "") {
+      obj.typedName = message.typedName;
+    }
+    if (message.pdf.length !== 0) {
+      obj.pdf = base64FromBytes(message.pdf);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ExportedAgreement>, I>>(base?: I): ExportedAgreement {
+    return ExportedAgreement.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ExportedAgreement>, I>>(object: I): ExportedAgreement {
+    const message = createBaseExportedAgreement();
+    message.agreement = (object.agreement !== undefined && object.agreement !== null)
+      ? SignedAgreement.fromPartial(object.agreement)
+      : undefined;
+    message.petId = object.petId ?? "";
+    message.typedName = object.typedName ?? "";
+    message.pdf = object.pdf ?? new Uint8Array(0);
+    return message;
+  },
+};
+
+function createBaseExportUserAgreementsResponse(): ExportUserAgreementsResponse {
+  return { agreements: [] };
+}
+
+export const ExportUserAgreementsResponse: MessageFns<ExportUserAgreementsResponse> = {
+  encode(message: ExportUserAgreementsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.agreements) {
+      ExportedAgreement.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportUserAgreementsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportUserAgreementsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.agreements.push(ExportedAgreement.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportUserAgreementsResponse {
+    return {
+      agreements: globalThis.Array.isArray(object?.agreements)
+        ? object.agreements.map((e: any) => ExportedAgreement.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ExportUserAgreementsResponse): unknown {
+    const obj: any = {};
+    if (message.agreements?.length) {
+      obj.agreements = message.agreements.map((e) => ExportedAgreement.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ExportUserAgreementsResponse>, I>>(base?: I): ExportUserAgreementsResponse {
+    return ExportUserAgreementsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ExportUserAgreementsResponse>, I>>(object: I): ExportUserAgreementsResponse {
+    const message = createBaseExportUserAgreementsResponse();
+    message.agreements = object.agreements?.map((e) => ExportedAgreement.fromPartial(e)) || [];
+    return message;
+  },
+};
+
 function createBaseWaitlistEntry(): WaitlistEntry {
   return {
     entryId: "",
@@ -17077,6 +17367,23 @@ export const ApplicationServiceService = {
     responseDeserialize: (value: Buffer): DownloadAgreementResponse => DownloadAgreementResponse.decode(value),
   },
   /**
+   * Issue #1954 (GDPR Art. 15/20). Every signed agreement of the calling adopter, with the
+   * typed name and the stored PDF bytes, for the self-service data export. Self-only: the
+   * request user_id must equal the principal's user id, otherwise PERMISSION_DENIED. Agreements
+   * already purged by the retention job are simply absent.
+   */
+  exportUserAgreements: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/ExportUserAgreements" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ExportUserAgreementsRequest): Buffer =>
+      Buffer.from(ExportUserAgreementsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ExportUserAgreementsRequest => ExportUserAgreementsRequest.decode(value),
+    responseSerialize: (value: ExportUserAgreementsResponse): Buffer =>
+      Buffer.from(ExportUserAgreementsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ExportUserAgreementsResponse => ExportUserAgreementsResponse.decode(value),
+  },
+  /**
    * Caller joins the waitlist for a pet at its cap. Idempotent for an
    * adopter already waiting or invited. FAILED_PRECONDITION when the pet is
    * not at its cap, the caller has an open application for it, or the
@@ -17501,6 +17808,13 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
    */
   getAgreement: handleUnaryCall<GetAgreementRequest, GetAgreementResponse>;
   downloadAgreement: handleUnaryCall<DownloadAgreementRequest, DownloadAgreementResponse>;
+  /**
+   * Issue #1954 (GDPR Art. 15/20). Every signed agreement of the calling adopter, with the
+   * typed name and the stored PDF bytes, for the self-service data export. Self-only: the
+   * request user_id must equal the principal's user id, otherwise PERMISSION_DENIED. Agreements
+   * already purged by the retention job are simply absent.
+   */
+  exportUserAgreements: handleUnaryCall<ExportUserAgreementsRequest, ExportUserAgreementsResponse>;
   /**
    * Caller joins the waitlist for a pet at its cap. Idempotent for an
    * adopter already waiting or invited. FAILED_PRECONDITION when the pet is
@@ -18419,6 +18733,27 @@ export interface ApplicationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: DownloadAgreementResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Issue #1954 (GDPR Art. 15/20). Every signed agreement of the calling adopter, with the
+   * typed name and the stored PDF bytes, for the self-service data export. Self-only: the
+   * request user_id must equal the principal's user id, otherwise PERMISSION_DENIED. Agreements
+   * already purged by the retention job are simply absent.
+   */
+  exportUserAgreements(
+    request: ExportUserAgreementsRequest,
+    callback: (error: ServiceError | null, response: ExportUserAgreementsResponse) => void,
+  ): ClientUnaryCall;
+  exportUserAgreements(
+    request: ExportUserAgreementsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ExportUserAgreementsResponse) => void,
+  ): ClientUnaryCall;
+  exportUserAgreements(
+    request: ExportUserAgreementsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ExportUserAgreementsResponse) => void,
   ): ClientUnaryCall;
   /**
    * Caller joins the waitlist for a pet at its cap. Idempotent for an

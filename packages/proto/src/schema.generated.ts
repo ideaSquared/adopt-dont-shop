@@ -1101,6 +1101,75 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.applications.v1.ExportUserAgreementsRequest': {
+      fullName: 'adopt_dont_shop.applications.v1.ExportUserAgreementsRequest',
+      fields: [
+        {
+          name: 'user_id',
+          jsonName: 'userId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.ExportUserAgreementsResponse': {
+      fullName: 'adopt_dont_shop.applications.v1.ExportUserAgreementsResponse',
+      fields: [
+        {
+          name: 'agreements',
+          jsonName: 'agreements',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.applications.v1.ExportedAgreement',
+          repeated: true,
+          optional: false,
+          sensitivity: null,
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.ExportedAgreement': {
+      fullName: 'adopt_dont_shop.applications.v1.ExportedAgreement',
+      fields: [
+        {
+          name: 'agreement',
+          jsonName: 'agreement',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.applications.v1.SignedAgreement',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+        {
+          name: 'pet_id',
+          jsonName: 'petId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'typed_name',
+          jsonName: 'typedName',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'PII',
+        },
+        {
+          name: 'pdf',
+          jsonName: 'pdf',
+          kind: 'scalar',
+          scalarType: 'bytes',
+          repeated: false,
+          optional: false,
+          sensitivity: 'PII',
+        },
+      ],
+    },
     'adopt_dont_shop.applications.v1.GetAgreementRequest': {
       fullName: 'adopt_dont_shop.applications.v1.GetAgreementRequest',
       fields: [
@@ -28597,6 +28666,13 @@ export const PROTO_SCHEMA: ProtoSchema = {
           name: 'DownloadAgreement',
           inputType: 'adopt_dont_shop.applications.v1.DownloadAgreementRequest',
           outputType: 'adopt_dont_shop.applications.v1.DownloadAgreementResponse',
+        },
+        {
+          name: 'ExportUserAgreements',
+          inputType: 'adopt_dont_shop.applications.v1.ExportUserAgreementsRequest',
+          outputType: 'adopt_dont_shop.applications.v1.ExportUserAgreementsResponse',
+          comment:
+            "Issue #1954 (GDPR Art. 15/20). Every signed agreement of the calling adopter, with the\ntyped name and the stored PDF bytes, for the self-service data export. Self-only: the\nrequest user_id must equal the principal's user id, otherwise PERMISSION_DENIED. Agreements\nalready purged by the retention job are simply absent.",
         },
         {
           name: 'JoinWaitlist',

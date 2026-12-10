@@ -5,6 +5,7 @@ import type { Metadata } from '@grpc/grpc-js';
 
 import { AuthV1 } from '@adopt-dont-shop/proto';
 
+import type { ApplicationsClient } from '../grpc-clients/applications-client.js';
 import type { AuthClient } from '../grpc-clients/auth-client.js';
 
 import { registerUsersExportRoutes } from './users-export.js';
@@ -165,5 +166,93 @@ describe('GET /api/v1/users/me/export — per-principal rate limit (ADS-1421)', 
     } finally {
       await bareApp.close();
     }
+  });
+});
+
+// #1954: the adopter's own signed agreements ride along in the same JSON document.
+describe('GET /api/v1/users/me/export — signed agreements (#1954)', () => {
+  const pdf = Buffer.from('%PDF-1.4 signed bytes');
+  const authExport = vi.fn().mockResolvedValue({
+    user: { userId: 'usr-1', email: 'jane@example.com' },
+    exportedAt: '2026-09-07T00:00:00.000Z',
+  });
+
+  const makeApplicationsClient = (
+    exportUserAgreements: ApplicationsClient['exportUserAgreements']
+  ): ApplicationsClient => stubClient<ApplicationsClient>({ exportUserAgreements });
+
+  const get = async (applicationsClient?: ApplicationsClient) => {
+    const app = Fastify({ logger: false });
+    await registerUsersExportRoutes(app, { client: makeClient(authExport), applicationsClient });
+    try {
+      return await app.inject({
+        method: 'GET',
+        url: '/api/v1/users/me/export',
+        headers: { 'x-user-id': 'usr-1' },
+      });
+    } finally {
+      await app.close();
+    }
+  };
+
+  it('asks for the signed-in principal own agreements only and embeds the PDF as base64', async () => {
+    const exportUserAgreements = vi.fn().mockResolvedValue({
+      agreements: [
+        {
+          agreement: {
+            agreementId: 'agr-1',
+            applicationId: 'app-1',
+            rescueId: 'res-1',
+            templateVersionId: 'tpl-1',
+            templateVersionNumber: 3,
+            signedAt: '2026-03-02T12:00:00.000Z',
+            pdfSha256: 'a'.repeat(64),
+            signerUserId: 'usr-1',
+          },
+          petId: 'pet-1',
+          typedName: 'Jamie Rivers',
+          pdf,
+        },
+      ],
+    });
+    const res = await get(makeApplicationsClient(exportUserAgreements));
+
+    expect(res.statusCode).toBe(200);
+    expect(exportUserAgreements).toHaveBeenCalledWith({ userId: 'usr-1' }, expect.anything());
+    const [entry] = res.json().adoptionAgreements;
+    expect(entry).toEqual({
+      agreementId: 'agr-1',
+      applicationId: 'app-1',
+      petId: 'pet-1',
+      rescueId: 'res-1',
+      typedName: 'Jamie Rivers',
+      signedAt: '2026-03-02T12:00:00.000Z',
+      templateVersionId: 'tpl-1',
+      templateVersionNumber: 3,
+      pdfSha256: 'a'.repeat(64),
+      pdfBase64: pdf.toString('base64'),
+    });
+    expect(Buffer.from(entry.pdfBase64, 'base64').equals(pdf)).toBe(true);
+  });
+
+  it('exports an empty list when the adopter signed nothing', async () => {
+    const res = await get(makeApplicationsClient(vi.fn().mockResolvedValue({ agreements: [] })));
+    expect(res.json().adoptionAgreements).toEqual([]);
+  });
+
+  it('leaves the key out when no applications client is wired', async () => {
+    const res = await get();
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).not.toHaveProperty('adoptionAgreements');
+  });
+
+  it('fails the whole export rather than returning a partial one', async () => {
+    const res = await get(
+      makeApplicationsClient(
+        vi.fn().mockRejectedValue(Object.assign(new Error('down'), { code: 14 }))
+      )
+    );
+    expect(res.statusCode).toBe(503);
+    expect(res.json()).not.toHaveProperty('user');
   });
 });
