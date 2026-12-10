@@ -101,6 +101,19 @@ describe('wrapAuthoredEmailHtml', () => {
     expect(html).toContain('<title>News</title>');
   });
 
+  it('escapes the plain-text subject where it is reused as the <title>', () => {
+    const html = wrapAuthoredEmailHtml({
+      siteUrl: 'https://example.com',
+      subject: `Paws & Claws </title><script>x</script> "q"`,
+      html: '<p>Hi</p>',
+    });
+
+    expect(html).toContain(
+      '<title>Paws &amp; Claws &lt;/title&gt;&lt;script&gt;x&lt;/script&gt; &quot;q&quot;</title>'
+    );
+    expect(html).not.toContain('<script>');
+  });
+
   it('takes only the body of a whole authored document, so documents are not nested', () => {
     const html = wrapAuthoredEmailHtml({
       siteUrl: 'https://example.com',
