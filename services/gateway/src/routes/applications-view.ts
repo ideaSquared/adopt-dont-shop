@@ -30,6 +30,7 @@ import {
   type Application,
   type GetStatsResponse,
   type HomeVisitRecord,
+  type MyHomeVisitRecord,
   type LandlordConsent,
   type ReferenceCheck,
   type TimelineEntry,
@@ -274,6 +275,38 @@ export function homeVisitToView(v: HomeVisitRecord): HomeVisitView {
     view.scheduledAt = v.scheduledAt;
   }
   return view;
+}
+
+// --- My home visit view (#1929) ------------------------------------------
+//
+// The proto MyHomeVisitRecord → what a checker's "my visits" list needs. Only the fields the
+// service sent; nothing is added or derived here.
+
+export type MyHomeVisitView = {
+  id: string;
+  applicationId: string;
+  rescueId: string;
+  scheduledDate: string;
+  scheduledTime: string;
+  status: string;
+  visitType: string;
+  mode: string;
+  scheduledAt?: string;
+  videoLink?: string;
+  notes?: string;
+  outcome?: string;
+  outcomeNotes?: string;
+  completedAt?: string;
+  applicantName?: string;
+  applicantPhone?: string;
+  address?: string;
+  petType?: string;
+  petBreed?: string;
+};
+
+export function myHomeVisitToView(v: MyHomeVisitRecord): MyHomeVisitView {
+  const { visitId, ...rest } = v;
+  return { id: visitId, ...rest };
 }
 
 // --- Reference check view (ADS-1140) --------------------------------------

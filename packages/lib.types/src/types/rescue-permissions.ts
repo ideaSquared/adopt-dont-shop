@@ -38,6 +38,15 @@ export const APPLICATIONS_LIST = 'applications.list' satisfies Permission;
 export const APPLICATIONS_VIEW_ANY = 'applications.read:any' satisfies Permission;
 
 /**
+ * Home Visit Permissions (#1929)
+ *
+ * Held by a rescue member who can be assigned as a visit checker (volunteers and staff). It lets
+ * them list the visits assigned to them and record an outcome and notes on those visits only;
+ * assigning a checker and every other visit change still needs APPLICATIONS_PROCESS.
+ */
+export const HOME_VISITS_CONDUCT = 'home_visits.conduct' satisfies Permission;
+
+/**
  * Staff Management Permissions
  */
 export const STAFF_VIEW = 'staff.read' satisfies Permission;
@@ -250,6 +259,9 @@ export const RescuePermissions = {
   APPLICATIONS_LIST,
   APPLICATIONS_VIEW_ANY,
 
+  // Home Visits
+  HOME_VISITS_CONDUCT,
+
   // Staff Management
   STAFF_VIEW,
   STAFF_CREATE,
@@ -366,6 +378,7 @@ export const RescuePermissionGroups = {
     APPLICATIONS_PROCESS,
     APPLICATIONS_APPROVE,
     APPLICATIONS_REJECT,
+    HOME_VISITS_CONDUCT,
     STAFF_VIEW,
     STAFF_CREATE,
     STAFF_UPDATE,
@@ -387,6 +400,7 @@ export const RescuePermissionGroups = {
     PETS_UPDATE,
     APPLICATIONS_VIEW,
     APPLICATIONS_PROCESS,
+    HOME_VISITS_CONDUCT,
     ANALYTICS_VIEW,
     CHAT_VIEW,
     CHAT_CREATE,
@@ -395,5 +409,5 @@ export const RescuePermissionGroups = {
     NOTIFICATIONS_VIEW,
   ],
 
-  VOLUNTEER: [PETS_VIEW, ANALYTICS_VIEW, NOTIFICATIONS_VIEW],
+  VOLUNTEER: [PETS_VIEW, ANALYTICS_VIEW, NOTIFICATIONS_VIEW, HOME_VISITS_CONDUCT],
 } as const;

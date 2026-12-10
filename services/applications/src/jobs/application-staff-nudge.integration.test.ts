@@ -160,12 +160,18 @@ describe.skipIf(!process.env.DATABASE_URL)('sendApplicationStaffNudges (real Pos
                      now() - interval '5 days')`,
             [visitId, applicationId]
           );
-          await updateHomeVisit(deps, rescueStaff, {
-            applicationId,
-            visitId,
-            scheduledDate: '2030-01-02',
-            rescheduleReason: 'adopter asked to move it',
-          });
+          await updateHomeVisit(
+            deps,
+            rescueStaff,
+            {
+              applicationId,
+              visitId,
+              scheduledDate: '2030-01-02',
+              rescheduleReason: 'adopter asked to move it',
+            },
+            // A reschedule assigns no checker, so the rescue lookup is never reached.
+            { listStaffMembers: vi.fn(), close: vi.fn() }
+          );
         },
       ],
       [
