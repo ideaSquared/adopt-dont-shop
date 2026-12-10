@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { down, up } from './012_add_foster_request_notification_type.js';
+import { down, up } from './013_add_foster_request_notification_type.js';
 
-describe('012_add_foster_request_notification_type', () => {
+describe('013_add_foster_request_notification_type', () => {
   it('adds the foster_request value to the notification_type enum, idempotently', async () => {
     const pgm = { sql: vi.fn() };
     await up(pgm as never);

@@ -4,16 +4,6 @@ const { createTestDatabaseMock } = vi.hoisted(() => ({ createTestDatabaseMock: v
 
 vi.mock('@adopt-dont-shop/test-utils', () => ({ createTestDatabase: createTestDatabaseMock }));
 
-vi.mock('pg', () => ({
-  default: {
-    Client: class {
-      connect = async () => undefined;
-      query = async () => ({ rows: [] });
-      end = async () => undefined;
-    },
-  },
-}));
-
 import { createExclusiveTestDatabase } from './exclusive-test-database.js';
 
 const OPTIONS = {
