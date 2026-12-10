@@ -14,6 +14,10 @@ import {
   type AddDocumentRequest,
   type AddDocumentResponse,
   type AddTimelineNoteRequest,
+  type DownloadAgreementRequest,
+  type DownloadAgreementResponse,
+  type GetAgreementRequest,
+  type GetAgreementResponse,
   type GetAgreementSettingsRequest,
   type GetAgreementSettingsResponse,
   type GetCurrentAgreementTemplateRequest,
@@ -85,6 +89,8 @@ import {
   type UpdateCheckInSettingsResponse,
   type UpdateHomeVisitRequest,
   type UpdateHomeVisitResponse,
+  type SendReferenceRequestRequest,
+  type SendReferenceRequestResponse,
   type UpdateReferenceCheckRequest,
   type UpdateReferenceCheckResponse,
   type WithdrawRequest,
@@ -186,6 +192,10 @@ export type ApplicationsClient = {
     req: UpdateApplicationPreferencesRequest,
     metadata: Metadata
   ): Promise<UpdateApplicationPreferencesResponse>;
+  sendReferenceRequest(
+    req: SendReferenceRequestRequest,
+    metadata: Metadata
+  ): Promise<SendReferenceRequestResponse>;
   updateReferenceCheck(
     req: UpdateReferenceCheckRequest,
     metadata: Metadata
@@ -235,6 +245,11 @@ export type ApplicationsClient = {
     metadata: Metadata
   ): Promise<GetAgreementSettingsResponse>;
   signAgreement(req: SignAgreementRequest, metadata: Metadata): Promise<SignAgreementResponse>;
+  getAgreement(req: GetAgreementRequest, metadata: Metadata): Promise<GetAgreementResponse>;
+  downloadAgreement(
+    req: DownloadAgreementRequest,
+    metadata: Metadata
+  ): Promise<DownloadAgreementResponse>;
   updateAgreementSettings(
     req: UpdateAgreementSettingsRequest,
     metadata: Metadata
@@ -364,6 +379,9 @@ export const createApplicationsClient = (
       callUnary(stub.updateApplicationPreferences, req, metadata, false),
     updateReferenceCheck: (req, metadata) =>
       callUnary(stub.updateReferenceCheck, req, metadata, false),
+    // Each send emails a new one-time link and counts against the cap, so it is never retried.
+    sendReferenceRequest: (req, metadata) =>
+      callUnary(stub.sendReferenceRequest, req, metadata, false),
     addTimelineNote: (req, metadata) => callUnary(stub.addTimelineNote, req, metadata, false),
     updateCheckInSettings: (req, metadata) =>
       callUnary(stub.updateCheckInSettings, req, metadata, false),
@@ -374,6 +392,8 @@ export const createApplicationsClient = (
       callUnary(stub.saveAgreementTemplateVersion, req, metadata, false),
     // Signing writes a row once; a retried duplicate would be refused, so it is not retried.
     signAgreement: (req, metadata) => callUnary(stub.signAgreement, req, metadata, false),
+    getAgreement: (req, metadata) => callUnary(stub.getAgreement, req, metadata, true),
+    downloadAgreement: (req, metadata) => callUnary(stub.downloadAgreement, req, metadata, true),
     // Setting the flag to a value is idempotent, so it is safe to retry.
     updateAgreementSettings: (req, metadata) =>
       callUnary(stub.updateAgreementSettings, req, metadata, true),

@@ -76,7 +76,7 @@ Scope is owner (adopter) or `rescue_id`; `super_admin` bypasses.
 | `AddDocument` / `RemoveDocument`                                                                                                     | `applications.update` (rescue scope)                             |
 | `GetApplicationDraft` / `GetApplicationDefaults` / `GetApplicationPreferences` / `ListHomeVisits` / `ListTimelineNotes`              | `applications.read` (scope-pinned)                               |
 | `SaveApplicationDraft` / `DeleteApplicationDraft` / `UpdateApplicationDefaults` / `UpdateApplicationPreferences` / `AddTimelineNote` | `applications.update` (owner/rescue scope)                       |
-| `UpdateHomeVisit` / `UpdateReferenceCheck`                                                                                           | `applications.review` (rescue scope)                             |
+| `UpdateHomeVisit` / `UpdateReferenceCheck` / `SendReferenceRequest`                                                                  | `applications.review` (rescue scope)                             |
 | `CountAdoptedAdopters`                                                                                                               | `admin.reports` (service-to-service attribution read)            |
 | `ListMyPendingCheckIns` / `RespondToCheckIn`                                                                                         | `applications.read` / `.update` (caller's own only)              |
 | `ListCheckIns`                                                                                                                       | `applications.read` (members of that rescue only)                |
@@ -122,14 +122,17 @@ change publishes `applications.visitBooked`, `applications.visitRescheduled` or
 `applications.visitCancelled` (ids, type, mode and times; never the reason or video link), plus an
 `applications.actionTaken` audit event.
 
+**Reference request emails** — `SendReferenceRequest` (#1937) is a direct gRPC call to `NotificationService.SendEmail` (template `reference_request`), not an event: the one-time token in the link must never ride the outbox or NATS. Only the SHA-256 of the token is stored; each send invalidates the referee's earlier link, and sends are capped at 3 per referee. The audit event (`action: send`) carries ids and counts only. The email's own copy, with the link, is held by service.notifications in `email_queue`.
+
 **Staging demo purge** — consumes `auth.demoUsersPurged` and `rescue.demoRescuesPurged` (durables `applications-auth-demoUsersPurged` and `applications-rescue-demoRescuesPurged`) and hard-deletes applications by a purged user or to a purged rescue (with their documents and event-store rows), a purged user's drafts and preferences, and a purged rescue's check-in and agreement settings. Agreement templates are kept: their versions are append-only (`src/gdpr/demo-purge.ts`).
 
 ## Environment variables consumed
 
 `DATABASE_URL` is **required** (boot fails fast without it). `APPLICATIONS_PORT`
 (5005), `APPLICATIONS_GRPC_PORT` (6005), `APPLICATIONS_HOST`,
-`APPLICATIONS_SCHEMA` (`applications`), `PETS_GRPC_URL`, and `NATS_URL` have dev
-defaults, plus the standard `@adopt-dont-shop/observability` vars. See
+`APPLICATIONS_SCHEMA` (`applications`), `PETS_GRPC_URL`, `RESCUE_GRPC_URL`,
+`NOTIFICATIONS_GRPC_URL`, and `NATS_URL` have dev defaults; `FRONTEND_URL` (the
+link in reference request emails) has one outside production and is required in it, plus the standard `@adopt-dont-shop/observability` vars. See
 [`docs/env-reference.md`](../../docs/env-reference.md) for the full list.
 
 ## Testing notes

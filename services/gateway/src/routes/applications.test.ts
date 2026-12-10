@@ -1,3 +1,4 @@
+import rateLimit from '@fastify/rate-limit';
 import { status as grpcStatus } from '@grpc/grpc-js';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -56,6 +57,7 @@ function makeClient(): {
     'getApplicationPreferences',
     'updateApplicationPreferences',
     'updateReferenceCheck',
+    'sendReferenceRequest',
     'addTimelineNote',
     'listTimelineNotes',
     'getCheckInSettings',
@@ -1151,6 +1153,85 @@ describe('applications routes', () => {
         notes: 'left a voicemail',
         contactedAt: '2026-06-05T10:00:00.000Z',
       });
+    });
+  });
+
+  describe('send reference request (#1937)', () => {
+    const URL = '/api/v1/applications/app-1/references/ref-0/request';
+
+    it('POST forwards the ids from the path and returns the contacted check and the cap', async () => {
+      mocks.sendReferenceRequest.mockResolvedValue({
+        reference: {
+          referenceId: 'ref-0',
+          applicationId: 'app-1',
+          name: 'Ada',
+          email: 'ada@example.com',
+          relationship: 'friend',
+          status: 'contacted',
+        },
+        expiresAt: '2026-07-15T10:00:00.000Z',
+        sendCount: 2,
+        maxSends: 3,
+      });
+
+      const res = await app.inject({ method: 'POST', url: URL, headers: STAFF });
+
+      expect(res.statusCode).toBe(200);
+      expect(mocks.sendReferenceRequest.mock.calls[0][0]).toEqual({
+        applicationId: 'app-1',
+        referenceId: 'ref-0',
+      });
+      expect(res.json()).toMatchObject({
+        success: true,
+        data: { id: 'ref-0', status: 'contacted' },
+        expiresAt: '2026-07-15T10:00:00.000Z',
+        sendCount: 2,
+        maxSends: 3,
+      });
+    });
+
+    it.each([
+      ['PERMISSION_DENIED', 7, 403],
+      ['NOT_FOUND', 5, 404],
+      ['INVALID_ARGUMENT', 3, 400],
+      ['FAILED_PRECONDITION (cap reached, closed application)', 9, 409],
+      ['UNAVAILABLE (email could not be queued)', 14, 503],
+    ])('POST maps a %s refusal to HTTP %i', async (_name, code, httpStatus) => {
+      mocks.sendReferenceRequest.mockRejectedValue(Object.assign(new Error('refused'), { code }));
+
+      const res = await app.inject({ method: 'POST', url: URL, headers: STAFF });
+
+      expect(res.statusCode).toBe(httpStatus);
+    });
+
+    it('POST is rate limited per client: the 11th send in a minute is 429', async () => {
+      const limited = Fastify({ logger: false });
+      await limited.register(rateLimit, { global: false, max: 1000, timeWindow: '1 minute' });
+      const fresh = makeClient();
+      await registerApplicationsRoutes(limited, { client: fresh.client });
+      fresh.mocks.sendReferenceRequest.mockResolvedValue({
+        reference: {
+          referenceId: 'ref-0',
+          applicationId: 'app-1',
+          name: 'Ada',
+          email: 'ada@example.com',
+          relationship: 'friend',
+          status: 'contacted',
+        },
+        expiresAt: '2026-07-15T10:00:00.000Z',
+        sendCount: 1,
+        maxSends: 3,
+      });
+
+      const statuses: number[] = [];
+      for (let i = 0; i < 11; i += 1) {
+        const res = await limited.inject({ method: 'POST', url: URL, headers: STAFF });
+        statuses.push(res.statusCode);
+      }
+      await limited.close();
+
+      expect(statuses.slice(0, 10).every(s => s === 200)).toBe(true);
+      expect(statuses[10]).toBe(429);
     });
   });
 

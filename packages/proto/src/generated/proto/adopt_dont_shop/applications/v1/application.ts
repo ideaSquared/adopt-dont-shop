@@ -826,6 +826,23 @@ export interface UpdateReferenceCheckResponse {
   reference?: ReferenceCheck | undefined;
 }
 
+export interface SendReferenceRequestRequest {
+  applicationId: string;
+  referenceId: string;
+}
+
+export interface SendReferenceRequestResponse {
+  /** The check after the send (status `contacted`). */
+  reference?:
+    | ReferenceCheck
+    | undefined;
+  /** When the link in the email stops working (RFC 3339). */
+  expiresAt: string;
+  /** Sends made to this referee so far, this one included, and the cap. */
+  sendCount: number;
+  maxSends: number;
+}
+
 export interface TimelineNote {
   noteId: string;
   applicationId: string;
@@ -1114,10 +1131,30 @@ export interface SignedAgreement {
   signedAt: string;
   /** Lower-case hex SHA-256 of the stored PDF bytes. */
   pdfSha256: string;
+  /** The adopter who signed. Set by GetAgreement; the typed name is never exposed. */
+  signerUserId: string;
 }
 
 export interface SignAgreementResponse {
   agreement?: SignedAgreement | undefined;
+}
+
+export interface GetAgreementRequest {
+  applicationId: string;
+}
+
+export interface GetAgreementResponse {
+  agreement?: SignedAgreement | undefined;
+}
+
+export interface DownloadAgreementRequest {
+  applicationId: string;
+}
+
+/** The stored bytes, returned only after their SHA-256 was re-checked against pdf_sha256. */
+export interface DownloadAgreementResponse {
+  pdf: Uint8Array;
+  pdfSha256: string;
 }
 
 export interface WaitlistEntry {
@@ -8690,6 +8727,230 @@ export const UpdateReferenceCheckResponse: MessageFns<UpdateReferenceCheckRespon
   },
 };
 
+function createBaseSendReferenceRequestRequest(): SendReferenceRequestRequest {
+  return { applicationId: "", referenceId: "" };
+}
+
+export const SendReferenceRequestRequest: MessageFns<SendReferenceRequestRequest> = {
+  encode(message: SendReferenceRequestRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.referenceId !== "") {
+      writer.uint32(18).string(message.referenceId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SendReferenceRequestRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSendReferenceRequestRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.referenceId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SendReferenceRequestRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      referenceId: isSet(object.referenceId)
+        ? globalThis.String(object.referenceId)
+        : isSet(object.reference_id)
+        ? globalThis.String(object.reference_id)
+        : "",
+    };
+  },
+
+  toJSON(message: SendReferenceRequestRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.referenceId !== "") {
+      obj.referenceId = message.referenceId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SendReferenceRequestRequest>, I>>(base?: I): SendReferenceRequestRequest {
+    return SendReferenceRequestRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SendReferenceRequestRequest>, I>>(object: I): SendReferenceRequestRequest {
+    const message = createBaseSendReferenceRequestRequest();
+    message.applicationId = object.applicationId ?? "";
+    message.referenceId = object.referenceId ?? "";
+    return message;
+  },
+};
+
+function createBaseSendReferenceRequestResponse(): SendReferenceRequestResponse {
+  return { reference: undefined, expiresAt: "", sendCount: 0, maxSends: 0 };
+}
+
+export const SendReferenceRequestResponse: MessageFns<SendReferenceRequestResponse> = {
+  encode(message: SendReferenceRequestResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.reference !== undefined) {
+      ReferenceCheck.encode(message.reference, writer.uint32(10).fork()).join();
+    }
+    if (message.expiresAt !== "") {
+      writer.uint32(18).string(message.expiresAt);
+    }
+    if (message.sendCount !== 0) {
+      writer.uint32(24).int32(message.sendCount);
+    }
+    if (message.maxSends !== 0) {
+      writer.uint32(32).int32(message.maxSends);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SendReferenceRequestResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSendReferenceRequestResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.reference = ReferenceCheck.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.expiresAt = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.sendCount = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.maxSends = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SendReferenceRequestResponse {
+    return {
+      reference: isSet(object.reference) ? ReferenceCheck.fromJSON(object.reference) : undefined,
+      expiresAt: isSet(object.expiresAt)
+        ? globalThis.String(object.expiresAt)
+        : isSet(object.expires_at)
+        ? globalThis.String(object.expires_at)
+        : "",
+      sendCount: isSet(object.sendCount)
+        ? globalThis.Number(object.sendCount)
+        : isSet(object.send_count)
+        ? globalThis.Number(object.send_count)
+        : 0,
+      maxSends: isSet(object.maxSends)
+        ? globalThis.Number(object.maxSends)
+        : isSet(object.max_sends)
+        ? globalThis.Number(object.max_sends)
+        : 0,
+    };
+  },
+
+  toJSON(message: SendReferenceRequestResponse): unknown {
+    const obj: any = {};
+    if (message.reference !== undefined) {
+      obj.reference = ReferenceCheck.toJSON(message.reference);
+    }
+    if (message.expiresAt !== "") {
+      obj.expiresAt = message.expiresAt;
+    }
+    if (message.sendCount !== 0) {
+      obj.sendCount = Math.round(message.sendCount);
+    }
+    if (message.maxSends !== 0) {
+      obj.maxSends = Math.round(message.maxSends);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SendReferenceRequestResponse>, I>>(base?: I): SendReferenceRequestResponse {
+    return SendReferenceRequestResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SendReferenceRequestResponse>, I>>(object: I): SendReferenceRequestResponse {
+    const message = createBaseSendReferenceRequestResponse();
+    message.reference = (object.reference !== undefined && object.reference !== null)
+      ? ReferenceCheck.fromPartial(object.reference)
+      : undefined;
+    message.expiresAt = object.expiresAt ?? "";
+    message.sendCount = object.sendCount ?? 0;
+    message.maxSends = object.maxSends ?? 0;
+    return message;
+  },
+};
+
 function createBaseTimelineNote(): TimelineNote {
   return {
     noteId: "",
@@ -12633,6 +12894,7 @@ function createBaseSignedAgreement(): SignedAgreement {
     templateVersionNumber: 0,
     signedAt: "",
     pdfSha256: "",
+    signerUserId: "",
   };
 }
 
@@ -12658,6 +12920,9 @@ export const SignedAgreement: MessageFns<SignedAgreement> = {
     }
     if (message.pdfSha256 !== "") {
       writer.uint32(58).string(message.pdfSha256);
+    }
+    if (message.signerUserId !== "") {
+      writer.uint32(66).string(message.signerUserId);
     }
     return writer;
   },
@@ -12731,6 +12996,14 @@ export const SignedAgreement: MessageFns<SignedAgreement> = {
             message.pdfSha256 = reader.string();
             continue;
           }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.signerUserId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -12780,6 +13053,11 @@ export const SignedAgreement: MessageFns<SignedAgreement> = {
         : isSet(object.pdf_sha256)
         ? globalThis.String(object.pdf_sha256)
         : "",
+      signerUserId: isSet(object.signerUserId)
+        ? globalThis.String(object.signerUserId)
+        : isSet(object.signer_user_id)
+        ? globalThis.String(object.signer_user_id)
+        : "",
     };
   },
 
@@ -12806,6 +13084,9 @@ export const SignedAgreement: MessageFns<SignedAgreement> = {
     if (message.pdfSha256 !== "") {
       obj.pdfSha256 = message.pdfSha256;
     }
+    if (message.signerUserId !== "") {
+      obj.signerUserId = message.signerUserId;
+    }
     return obj;
   },
 
@@ -12821,6 +13102,7 @@ export const SignedAgreement: MessageFns<SignedAgreement> = {
     message.templateVersionNumber = object.templateVersionNumber ?? 0;
     message.signedAt = object.signedAt ?? "";
     message.pdfSha256 = object.pdfSha256 ?? "";
+    message.signerUserId = object.signerUserId ?? "";
     return message;
   },
 };
@@ -12890,6 +13172,310 @@ export const SignAgreementResponse: MessageFns<SignAgreementResponse> = {
     message.agreement = (object.agreement !== undefined && object.agreement !== null)
       ? SignedAgreement.fromPartial(object.agreement)
       : undefined;
+    return message;
+  },
+};
+
+function createBaseGetAgreementRequest(): GetAgreementRequest {
+  return { applicationId: "" };
+}
+
+export const GetAgreementRequest: MessageFns<GetAgreementRequest> = {
+  encode(message: GetAgreementRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetAgreementRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetAgreementRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetAgreementRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetAgreementRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetAgreementRequest>, I>>(base?: I): GetAgreementRequest {
+    return GetAgreementRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetAgreementRequest>, I>>(object: I): GetAgreementRequest {
+    const message = createBaseGetAgreementRequest();
+    message.applicationId = object.applicationId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetAgreementResponse(): GetAgreementResponse {
+  return { agreement: undefined };
+}
+
+export const GetAgreementResponse: MessageFns<GetAgreementResponse> = {
+  encode(message: GetAgreementResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.agreement !== undefined) {
+      SignedAgreement.encode(message.agreement, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetAgreementResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetAgreementResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.agreement = SignedAgreement.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetAgreementResponse {
+    return { agreement: isSet(object.agreement) ? SignedAgreement.fromJSON(object.agreement) : undefined };
+  },
+
+  toJSON(message: GetAgreementResponse): unknown {
+    const obj: any = {};
+    if (message.agreement !== undefined) {
+      obj.agreement = SignedAgreement.toJSON(message.agreement);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetAgreementResponse>, I>>(base?: I): GetAgreementResponse {
+    return GetAgreementResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetAgreementResponse>, I>>(object: I): GetAgreementResponse {
+    const message = createBaseGetAgreementResponse();
+    message.agreement = (object.agreement !== undefined && object.agreement !== null)
+      ? SignedAgreement.fromPartial(object.agreement)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseDownloadAgreementRequest(): DownloadAgreementRequest {
+  return { applicationId: "" };
+}
+
+export const DownloadAgreementRequest: MessageFns<DownloadAgreementRequest> = {
+  encode(message: DownloadAgreementRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DownloadAgreementRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDownloadAgreementRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DownloadAgreementRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DownloadAgreementRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DownloadAgreementRequest>, I>>(base?: I): DownloadAgreementRequest {
+    return DownloadAgreementRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DownloadAgreementRequest>, I>>(object: I): DownloadAgreementRequest {
+    const message = createBaseDownloadAgreementRequest();
+    message.applicationId = object.applicationId ?? "";
+    return message;
+  },
+};
+
+function createBaseDownloadAgreementResponse(): DownloadAgreementResponse {
+  return { pdf: new Uint8Array(0), pdfSha256: "" };
+}
+
+export const DownloadAgreementResponse: MessageFns<DownloadAgreementResponse> = {
+  encode(message: DownloadAgreementResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.pdf.length !== 0) {
+      writer.uint32(10).bytes(message.pdf);
+    }
+    if (message.pdfSha256 !== "") {
+      writer.uint32(18).string(message.pdfSha256);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DownloadAgreementResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDownloadAgreementResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.pdf = reader.bytes();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.pdfSha256 = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DownloadAgreementResponse {
+    return {
+      pdf: isSet(object.pdf) ? bytesFromBase64(object.pdf) : new Uint8Array(0),
+      pdfSha256: isSet(object.pdfSha256)
+        ? globalThis.String(object.pdfSha256)
+        : isSet(object.pdf_sha256)
+        ? globalThis.String(object.pdf_sha256)
+        : "",
+    };
+  },
+
+  toJSON(message: DownloadAgreementResponse): unknown {
+    const obj: any = {};
+    if (message.pdf.length !== 0) {
+      obj.pdf = base64FromBytes(message.pdf);
+    }
+    if (message.pdfSha256 !== "") {
+      obj.pdfSha256 = message.pdfSha256;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DownloadAgreementResponse>, I>>(base?: I): DownloadAgreementResponse {
+    return DownloadAgreementResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DownloadAgreementResponse>, I>>(object: I): DownloadAgreementResponse {
+    const message = createBaseDownloadAgreementResponse();
+    message.pdf = object.pdf ?? new Uint8Array(0);
+    message.pdfSha256 = object.pdfSha256 ?? "";
     return message;
   },
 };
@@ -16256,6 +16842,23 @@ export const ApplicationServiceService = {
       Buffer.from(UpdateReferenceCheckResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): UpdateReferenceCheckResponse => UpdateReferenceCheckResponse.decode(value),
   },
+  /**
+   * Email a referee a one-time link to answer a reference request (#1937). Requires
+   * applications.review for the application's rescue. Each send invalidates the referee's
+   * earlier link and counts against a per-referee cap; the check moves to `contacted`. The raw
+   * token goes only into the email: it is never returned, stored, logged or published.
+   */
+  sendReferenceRequest: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/SendReferenceRequest" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: SendReferenceRequestRequest): Buffer =>
+      Buffer.from(SendReferenceRequestRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SendReferenceRequestRequest => SendReferenceRequestRequest.decode(value),
+    responseSerialize: (value: SendReferenceRequestResponse): Buffer =>
+      Buffer.from(SendReferenceRequestResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SendReferenceRequestResponse => SendReferenceRequestResponse.decode(value),
+  },
   addTimelineNote: {
     path: "/adopt_dont_shop.applications.v1.ApplicationService/AddTimelineNote" as const,
     requestStream: false as const,
@@ -16445,6 +17048,33 @@ export const ApplicationServiceService = {
     responseSerialize: (value: SignAgreementResponse): Buffer =>
       Buffer.from(SignAgreementResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): SignAgreementResponse => SignAgreementResponse.decode(value),
+  },
+  /**
+   * Issue #1953, step 3 of #1758. Metadata of the signed agreement and the stored PDF bytes.
+   * Readable by the owning adopter, rescue staff of the application's rescue with
+   * APPLICATIONS_VIEW, and admins. Anyone else gets NOT_FOUND, the same as an unsigned
+   * application, so the RPCs are not an existence oracle. Downloads are not audited in v1.
+   */
+  getAgreement: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/GetAgreement" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetAgreementRequest): Buffer => Buffer.from(GetAgreementRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetAgreementRequest => GetAgreementRequest.decode(value),
+    responseSerialize: (value: GetAgreementResponse): Buffer =>
+      Buffer.from(GetAgreementResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetAgreementResponse => GetAgreementResponse.decode(value),
+  },
+  downloadAgreement: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/DownloadAgreement" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DownloadAgreementRequest): Buffer =>
+      Buffer.from(DownloadAgreementRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DownloadAgreementRequest => DownloadAgreementRequest.decode(value),
+    responseSerialize: (value: DownloadAgreementResponse): Buffer =>
+      Buffer.from(DownloadAgreementResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DownloadAgreementResponse => DownloadAgreementResponse.decode(value),
   },
   /**
    * Caller joins the waitlist for a pet at its cap. Idempotent for an
@@ -16815,6 +17445,13 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
     UpdateApplicationPreferencesResponse
   >;
   updateReferenceCheck: handleUnaryCall<UpdateReferenceCheckRequest, UpdateReferenceCheckResponse>;
+  /**
+   * Email a referee a one-time link to answer a reference request (#1937). Requires
+   * applications.review for the application's rescue. Each send invalidates the referee's
+   * earlier link and counts against a per-referee cap; the check moves to `contacted`. The raw
+   * token goes only into the email: it is never returned, stored, logged or published.
+   */
+  sendReferenceRequest: handleUnaryCall<SendReferenceRequestRequest, SendReferenceRequestResponse>;
   addTimelineNote: handleUnaryCall<AddTimelineNoteRequest, AddTimelineNoteResponse>;
   listTimelineNotes: handleUnaryCall<ListTimelineNotesRequest, ListTimelineNotesResponse>;
   getCheckInSettings: handleUnaryCall<GetCheckInSettingsRequest, GetCheckInSettingsResponse>;
@@ -16856,6 +17493,14 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
    * in one transaction. Rescue staff and admins cannot sign on an adopter's behalf.
    */
   signAgreement: handleUnaryCall<SignAgreementRequest, SignAgreementResponse>;
+  /**
+   * Issue #1953, step 3 of #1758. Metadata of the signed agreement and the stored PDF bytes.
+   * Readable by the owning adopter, rescue staff of the application's rescue with
+   * APPLICATIONS_VIEW, and admins. Anyone else gets NOT_FOUND, the same as an unsigned
+   * application, so the RPCs are not an existence oracle. Downloads are not audited in v1.
+   */
+  getAgreement: handleUnaryCall<GetAgreementRequest, GetAgreementResponse>;
+  downloadAgreement: handleUnaryCall<DownloadAgreementRequest, DownloadAgreementResponse>;
   /**
    * Caller joins the waitlist for a pet at its cap. Idempotent for an
    * adopter already waiting or invited. FAILED_PRECONDITION when the pet is
@@ -17473,6 +18118,27 @@ export interface ApplicationServiceClient extends Client {
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: UpdateReferenceCheckResponse) => void,
   ): ClientUnaryCall;
+  /**
+   * Email a referee a one-time link to answer a reference request (#1937). Requires
+   * applications.review for the application's rescue. Each send invalidates the referee's
+   * earlier link and counts against a per-referee cap; the check moves to `contacted`. The raw
+   * token goes only into the email: it is never returned, stored, logged or published.
+   */
+  sendReferenceRequest(
+    request: SendReferenceRequestRequest,
+    callback: (error: ServiceError | null, response: SendReferenceRequestResponse) => void,
+  ): ClientUnaryCall;
+  sendReferenceRequest(
+    request: SendReferenceRequestRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SendReferenceRequestResponse) => void,
+  ): ClientUnaryCall;
+  sendReferenceRequest(
+    request: SendReferenceRequestRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SendReferenceRequestResponse) => void,
+  ): ClientUnaryCall;
   addTimelineNote(
     request: AddTimelineNoteRequest,
     callback: (error: ServiceError | null, response: AddTimelineNoteResponse) => void,
@@ -17717,6 +18383,42 @@ export interface ApplicationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: SignAgreementResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Issue #1953, step 3 of #1758. Metadata of the signed agreement and the stored PDF bytes.
+   * Readable by the owning adopter, rescue staff of the application's rescue with
+   * APPLICATIONS_VIEW, and admins. Anyone else gets NOT_FOUND, the same as an unsigned
+   * application, so the RPCs are not an existence oracle. Downloads are not audited in v1.
+   */
+  getAgreement(
+    request: GetAgreementRequest,
+    callback: (error: ServiceError | null, response: GetAgreementResponse) => void,
+  ): ClientUnaryCall;
+  getAgreement(
+    request: GetAgreementRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetAgreementResponse) => void,
+  ): ClientUnaryCall;
+  getAgreement(
+    request: GetAgreementRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetAgreementResponse) => void,
+  ): ClientUnaryCall;
+  downloadAgreement(
+    request: DownloadAgreementRequest,
+    callback: (error: ServiceError | null, response: DownloadAgreementResponse) => void,
+  ): ClientUnaryCall;
+  downloadAgreement(
+    request: DownloadAgreementRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DownloadAgreementResponse) => void,
+  ): ClientUnaryCall;
+  downloadAgreement(
+    request: DownloadAgreementRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DownloadAgreementResponse) => void,
   ): ClientUnaryCall;
   /**
    * Caller joins the waitlist for a pet at its cap. Idempotent for an
@@ -17975,6 +18677,31 @@ export const ApplicationServiceClient = makeGenericClientConstructor(
   service: typeof ApplicationServiceService;
   serviceName: string;
 };
+
+function bytesFromBase64(b64: string): Uint8Array {
+  if ((globalThis as any).Buffer) {
+    return Uint8Array.from((globalThis as any).Buffer.from(b64, "base64"));
+  } else {
+    const bin = globalThis.atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; ++i) {
+      arr[i] = bin.charCodeAt(i);
+    }
+    return arr;
+  }
+}
+
+function base64FromBytes(arr: Uint8Array): string {
+  if ((globalThis as any).Buffer) {
+    return (globalThis as any).Buffer.from(arr).toString("base64");
+  } else {
+    const bin: string[] = [];
+    arr.forEach((byte) => {
+      bin.push(globalThis.String.fromCharCode(byte));
+    });
+    return globalThis.btoa(bin.join(""));
+  }
+}
 
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 

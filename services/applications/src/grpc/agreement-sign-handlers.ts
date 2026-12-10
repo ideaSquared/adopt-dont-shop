@@ -331,6 +331,7 @@ export function makeSignAgreement(sign: SignAgreementDeps) {
             templateVersionNumber: template.version_number,
             signedAt: inserted[0].signed_at.toISOString(),
             pdfSha256,
+            signerUserId: principal.userId,
           },
         };
       });

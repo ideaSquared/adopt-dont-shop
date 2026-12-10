@@ -1858,6 +1858,37 @@ export const registerApplicationsRoutes = async (
     }
   );
 
+  // Email the referee a one-time link to answer a reference request (#1937). No body: the
+  // application and referee come from the path. The cap, the closed-application rules and the
+  // permission check live in the service handler; the per-route limit only slows a click storm.
+  app.post<{ Params: { id: string; referenceId: string } }>(
+    '/api/v1/applications/:id/references/:referenceId/request',
+    {
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: { tags: ['applications'] },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.sendReferenceRequest(
+          { applicationId: req.params.id, referenceId: req.params.referenceId },
+          buildMetadata(req)
+        );
+        if (res.reference === undefined) {
+          return reply.code(500).send({ error: 'unexpected reference check state' });
+        }
+        return reply.send({
+          success: true,
+          data: referenceCheckToView(res.reference),
+          expiresAt: res.expiresAt,
+          sendCount: res.sendCount,
+          maxSends: res.maxSends,
+        });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
   // ---------- Landlord consent (#1935) ----------
   //
   // Advisory record of an adopter's landlord pet consent: never blocks submission

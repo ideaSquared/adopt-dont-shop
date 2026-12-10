@@ -204,6 +204,12 @@ service ApplicationService {
 
   rpc UpdateReferenceCheck(UpdateReferenceCheckRequest) returns (UpdateReferenceCheckResponse);
 
+  // Email a referee a one-time link to answer a reference request (#1937). Requires
+  // applications.review for the application's rescue. Each send invalidates the referee's
+  // earlier link and counts against a per-referee cap; the check moves to `contacted`. The raw
+  // token goes only into the email: it is never returned, stored, logged or published.
+  rpc SendReferenceRequest(SendReferenceRequestRequest) returns (SendReferenceRequestResponse);
+
   // --- Timeline notes (ADS-1139) ---------------------------------------
   //
   // Free-text notes rescue staff attach to an application's timeline —
@@ -282,6 +288,13 @@ service ApplicationService {
   // Writes the immutable signed PDF and publishes the audit and domain events
   // in one transaction. Rescue staff and admins cannot sign on an adopter's behalf.
   rpc SignAgreement(SignAgreementRequest) returns (SignAgreementResponse);
+
+  // Issue #1953, step 3 of #1758. Metadata of the signed agreement and the stored PDF bytes.
+  // Readable by the owning adopter, rescue staff of the application's rescue with
+  // APPLICATIONS_VIEW, and admins. Anyone else gets NOT_FOUND, the same as an unsigned
+  // application, so the RPCs are not an existence oracle. Downloads are not audited in v1.
+  rpc GetAgreement(GetAgreementRequest) returns (GetAgreementResponse);
+  rpc DownloadAgreement(DownloadAgreementRequest) returns (DownloadAgreementResponse);
 
   // --- Application cap waitlist (issue #1916, parent #1760) -------------
   //
@@ -931,6 +944,21 @@ message UpdateReferenceCheckResponse {
   ReferenceCheck reference = 1;
 }
 
+message SendReferenceRequestRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string reference_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message SendReferenceRequestResponse {
+  // The check after the send (status `contacted`).
+  ReferenceCheck reference = 1;
+  // When the link in the email stops working (RFC 3339).
+  string expires_at = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Sends made to this referee so far, this one included, and the cap.
+  int32 send_count = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  int32 max_sends = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
 // --- Timeline notes (ADS-1139) ------------------------------------------
 
 message TimelineNote {
@@ -1202,10 +1230,32 @@ message SignedAgreement {
   string signed_at = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   // Lower-case hex SHA-256 of the stored PDF bytes.
   string pdf_sha256 = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The adopter who signed. Set by GetAgreement; the typed name is never exposed.
+  string signer_user_id = 8 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 message SignAgreementResponse {
   SignedAgreement agreement = 1;
+}
+
+// --- Adoption agreement download (#1953) ---------------------------------
+
+message GetAgreementRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetAgreementResponse {
+  SignedAgreement agreement = 1;
+}
+
+message DownloadAgreementRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+// The stored bytes, returned only after their SHA-256 was re-checked against pdf_sha256.
+message DownloadAgreementResponse {
+  bytes pdf = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  string pdf_sha256 = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 // --- Application cap waitlist ------------------------------------------

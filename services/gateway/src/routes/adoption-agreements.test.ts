@@ -1,3 +1,4 @@
+import rateLimit from '@fastify/rate-limit';
 import { status as grpcStatus } from '@grpc/grpc-js';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +14,8 @@ const METHODS = [
   'getAgreementSettings',
   'updateAgreementSettings',
   'signAgreement',
+  'getAgreement',
+  'downloadAgreement',
 ] as const;
 
 const BASE = '/api/v1/rescues/rsc-1/adoption-agreement';
@@ -225,6 +228,71 @@ describe('adoption agreement routes', () => {
 
       expect(res.statusCode).toBe(400);
       expect(mocks.signAgreement).not.toHaveBeenCalled();
+    });
+  });
+  describe('agreement read routes', () => {
+    const APP = '/api/v1/applications/11111111-1111-4111-8111-111111111111/agreement';
+    const OWNER = { 'x-user-id': 'adopter-1', 'x-user-roles': 'adopter' };
+    const PDF = Buffer.from('%PDF-1.4 bytes \u0000\u00ff');
+
+    it('GET agreement returns the metadata', async () => {
+      mocks.getAgreement.mockResolvedValue({
+        agreement: { agreementId: 'a-1', pdfSha256: 'a'.repeat(64), signerUserId: 'adopter-1' },
+      });
+      const res = await app.inject({ method: 'GET', url: APP, headers: OWNER });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toMatchObject({ success: true, data: { agreementId: 'a-1' } });
+      expect(mocks.getAgreement.mock.calls[0][0]).toEqual({
+        applicationId: '11111111-1111-4111-8111-111111111111',
+      });
+    });
+
+    it('GET agreement/download returns the exact bytes with the download headers', async () => {
+      mocks.downloadAgreement.mockResolvedValue({ pdf: PDF, pdfSha256: 'a'.repeat(64) });
+      const res = await app.inject({ method: 'GET', url: `${APP}/download`, headers: OWNER });
+      expect(res.statusCode).toBe(200);
+      expect(res.rawPayload.equals(PDF)).toBe(true);
+      expect(res.headers['content-type']).toBe('application/pdf');
+      expect(res.headers['content-disposition']).toBe(
+        'attachment; filename="adoption-agreement.pdf"'
+      );
+      expect(res.headers['cache-control']).toBe('private, no-store');
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+    });
+
+    it('maps NOT_FOUND to 404 with no file headers', async () => {
+      mocks.downloadAgreement.mockRejectedValue({
+        code: grpcStatus.NOT_FOUND,
+        details: 'agreement not found',
+      });
+      const res = await app.inject({ method: 'GET', url: `${APP}/download`, headers: OWNER });
+      expect(res.statusCode).toBe(404);
+      expect(res.headers['content-disposition']).toBeUndefined();
+    });
+
+    it('maps a failed integrity check to a generic 500 and never sends the file', async () => {
+      mocks.downloadAgreement.mockRejectedValue({
+        code: grpcStatus.INTERNAL,
+        details: 'stored agreement failed its integrity check',
+      });
+      const res = await app.inject({ method: 'GET', url: `${APP}/download`, headers: OWNER });
+      expect(res.statusCode).toBe(500);
+      expect(res.headers['content-type']).not.toBe('application/pdf');
+    });
+
+    it('rate limits downloads to 30 a minute', async () => {
+      mocks.downloadAgreement.mockResolvedValue({ pdf: PDF, pdfSha256: 'a'.repeat(64) });
+      const limited = Fastify({ logger: false });
+      await limited.register(rateLimit, { global: false, max: 1000, timeWindow: '1 minute' });
+      registerAdoptionAgreementRoutes(limited, { client: mocks as unknown as ApplicationsClient });
+      const statuses: number[] = [];
+      for (let i = 0; i < 31; i++) {
+        const res = await limited.inject({ method: 'GET', url: `${APP}/download`, headers: OWNER });
+        statuses.push(res.statusCode);
+      }
+      await limited.close();
+      expect(statuses[29]).toBe(200);
+      expect(statuses[30]).toBe(429);
     });
   });
 });

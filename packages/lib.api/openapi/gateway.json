@@ -23605,6 +23605,36 @@
         }
       }
     },
+    "/api/v1/applications/{id}/references/{referenceId}/request": {
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "referenceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/applications/{id}/landlord-consent": {
       "get": {
         "tags": [
@@ -24289,6 +24319,52 @@
             }
           }
         },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "applicationId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{applicationId}/agreement": {
+      "get": {
+        "summary": "Get the signed agreement metadata",
+        "tags": [
+          "adoption-agreements"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "applicationId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{applicationId}/agreement/download": {
+      "get": {
+        "summary": "Download the signed agreement PDF",
+        "tags": [
+          "adoption-agreements"
+        ],
         "parameters": [
           {
             "schema": {
