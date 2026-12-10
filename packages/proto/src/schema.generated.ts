@@ -3801,6 +3801,60 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: true,
           sensitivity: 'PII',
         },
+        {
+          name: 'kind',
+          jsonName: 'kind',
+          kind: 'enum',
+          typeName: 'adopt_dont_shop.applications.v1.TimelineEntryKind',
+          repeated: false,
+          optional: true,
+          sensitivity: null,
+          comment:
+            'What the entry records. Absent or UNSPECIFIED is the original status-change entry, so\nentries written before this field existed read unchanged.',
+        },
+        {
+          name: 'visit_id',
+          jsonName: 'visitId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+          comment:
+            'Set on visit entries only. A visit entry never carries a status change:\nfrom_status and to_status stay UNSPECIFIED.',
+        },
+        {
+          name: 'visit_type',
+          jsonName: 'visitType',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+          comment: 'home_check | meet_and_greet.',
+        },
+        {
+          name: 'visit_scheduled_at',
+          jsonName: 'visitScheduledAt',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+          comment:
+            "The visit's slot time after this entry (booking, reschedule) or when it was cancelled.",
+        },
+        {
+          name: 'visit_outcome',
+          jsonName: 'visitOutcome',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+          comment:
+            "Outcome entries only: approved | rejected | conditional. Never the checker's notes.",
+        },
       ],
     },
     'adopt_dont_shop.applications.v1.TimelineNote': {
@@ -27661,6 +27715,17 @@ export const PROTO_SCHEMA: ProtoSchema = {
         { name: 'HOME_VISIT_OUTCOME_PASSED', number: 1 },
         { name: 'HOME_VISIT_OUTCOME_FAILED', number: 2 },
         { name: 'HOME_VISIT_OUTCOME_RESCHEDULE', number: 3 },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.TimelineEntryKind': {
+      fullName: 'adopt_dont_shop.applications.v1.TimelineEntryKind',
+      values: [
+        { name: 'TIMELINE_ENTRY_KIND_UNSPECIFIED', number: 0 },
+        { name: 'TIMELINE_ENTRY_KIND_VISIT_BOOKED', number: 1 },
+        { name: 'TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED', number: 2 },
+        { name: 'TIMELINE_ENTRY_KIND_VISIT_CANCELLED', number: 3 },
+        { name: 'TIMELINE_ENTRY_KIND_VISIT_OUTCOME', number: 4 },
+        { name: 'TIMELINE_ENTRY_KIND_VISIT_COMPLETED', number: 5 },
       ],
     },
     'adopt_dont_shop.applications.v1.WaitlistEntryStatus': {

@@ -145,7 +145,7 @@ describe('getApplication', () => {
 
   it('includes the timeline when requested', async () => {
     const { deps, query } = makeDeps();
-    query.mockResolvedValueOnce({ rows: submittedRows() });
+    query.mockResolvedValueOnce({ rows: submittedRows() }).mockResolvedValueOnce({ rows: [] });
     const res = await getApplication(deps, makePrincipal(), {
       applicationId: 'app-1',
       includeTimeline: true,
@@ -451,5 +451,52 @@ describe('listApplications', () => {
     expect(res.total).toBe(0);
     // The COUNT is pinned to the staff member's own rescue.
     expect(query.mock.calls[1][1]).toContain('rsc-9');
+  });
+});
+
+describe('getApplication timeline with visits', () => {
+  const K = ApplicationsV1.TimelineEntryKind;
+
+  it('merges visit entries with status entries, oldest first, when the timeline is asked for', async () => {
+    const { deps, query } = makeDeps();
+    query.mockResolvedValueOnce({ rows: submittedRows() });
+    query.mockResolvedValueOnce({
+      rows: [
+        {
+          entry_id: 'tr-1',
+          visit_id: 'visit-1',
+          visit_type: 'meet_and_greet',
+          kind: 'booked',
+          occurred_at: new Date('2026-06-01T18:00:00.000Z'),
+          actor_user_id: 'usr-1',
+          scheduled_at: new Date('2026-06-09T10:00:00.000Z'),
+          outcome: null,
+        },
+      ],
+    });
+
+    const res = await getApplication(deps, makePrincipal(), {
+      applicationId: 'app-1',
+      includeTimeline: true,
+    });
+
+    expect(res.timeline.map(e => e.entryId)).toEqual(['evt-1', 'tr-1', 'evt-2']);
+    expect(res.timeline[1]).toMatchObject({
+      kind: K.TIMELINE_ENTRY_KIND_VISIT_BOOKED,
+      toStatus: S.APPLICATION_STATUS_UNSPECIFIED,
+      visitType: 'meet_and_greet',
+    });
+    expect(res.timeline[0].kind ?? K.TIMELINE_ENTRY_KIND_UNSPECIFIED).toBe(
+      K.TIMELINE_ENTRY_KIND_UNSPECIFIED
+    );
+  });
+
+  it('does not read visits when the timeline is not asked for', async () => {
+    const { deps, query } = makeDeps();
+    query.mockResolvedValueOnce({ rows: submittedRows() });
+
+    await getApplication(deps, makePrincipal(), { applicationId: 'app-1', includeTimeline: false });
+
+    expect(query).toHaveBeenCalledTimes(1);
   });
 });

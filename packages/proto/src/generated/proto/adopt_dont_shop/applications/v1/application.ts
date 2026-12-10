@@ -149,6 +149,65 @@ export function homeVisitOutcomeToJSON(object: HomeVisitOutcome): string {
   }
 }
 
+export enum TimelineEntryKind {
+  /** TIMELINE_ENTRY_KIND_UNSPECIFIED - A status change (the only kind before visits joined the timeline). */
+  TIMELINE_ENTRY_KIND_UNSPECIFIED = 0,
+  TIMELINE_ENTRY_KIND_VISIT_BOOKED = 1,
+  TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED = 2,
+  TIMELINE_ENTRY_KIND_VISIT_CANCELLED = 3,
+  TIMELINE_ENTRY_KIND_VISIT_OUTCOME = 4,
+  /** TIMELINE_ENTRY_KIND_VISIT_COMPLETED - The visit was completed. Every reader sees this; only staff see the VISIT_OUTCOME entry. */
+  TIMELINE_ENTRY_KIND_VISIT_COMPLETED = 5,
+  UNRECOGNIZED = -1,
+}
+
+export function timelineEntryKindFromJSON(object: any): TimelineEntryKind {
+  switch (object) {
+    case 0:
+    case "TIMELINE_ENTRY_KIND_UNSPECIFIED":
+      return TimelineEntryKind.TIMELINE_ENTRY_KIND_UNSPECIFIED;
+    case 1:
+    case "TIMELINE_ENTRY_KIND_VISIT_BOOKED":
+      return TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_BOOKED;
+    case 2:
+    case "TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED":
+      return TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED;
+    case 3:
+    case "TIMELINE_ENTRY_KIND_VISIT_CANCELLED":
+      return TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_CANCELLED;
+    case 4:
+    case "TIMELINE_ENTRY_KIND_VISIT_OUTCOME":
+      return TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_OUTCOME;
+    case 5:
+    case "TIMELINE_ENTRY_KIND_VISIT_COMPLETED":
+      return TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_COMPLETED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return TimelineEntryKind.UNRECOGNIZED;
+  }
+}
+
+export function timelineEntryKindToJSON(object: TimelineEntryKind): string {
+  switch (object) {
+    case TimelineEntryKind.TIMELINE_ENTRY_KIND_UNSPECIFIED:
+      return "TIMELINE_ENTRY_KIND_UNSPECIFIED";
+    case TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_BOOKED:
+      return "TIMELINE_ENTRY_KIND_VISIT_BOOKED";
+    case TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED:
+      return "TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED";
+    case TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_CANCELLED:
+      return "TIMELINE_ENTRY_KIND_VISIT_CANCELLED";
+    case TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_OUTCOME:
+      return "TIMELINE_ENTRY_KIND_VISIT_OUTCOME";
+    case TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_COMPLETED:
+      return "TIMELINE_ENTRY_KIND_VISIT_COMPLETED";
+    case TimelineEntryKind.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export enum WaitlistEntryStatus {
   WAITLIST_ENTRY_STATUS_UNSPECIFIED = 0,
   WAITLIST_ENTRY_STATUS_WAITING = 1,
@@ -248,7 +307,33 @@ export interface TimelineEntry {
   toStatus: ApplicationStatus;
   actorUserId: string;
   occurredAt: string;
-  note?: string | undefined;
+  note?:
+    | string
+    | undefined;
+  /**
+   * What the entry records. Absent or UNSPECIFIED is the original status-change entry, so
+   * entries written before this field existed read unchanged.
+   */
+  kind?:
+    | TimelineEntryKind
+    | undefined;
+  /**
+   * Set on visit entries only. A visit entry never carries a status change:
+   * from_status and to_status stay UNSPECIFIED.
+   */
+  visitId?:
+    | string
+    | undefined;
+  /** home_check | meet_and_greet. */
+  visitType?:
+    | string
+    | undefined;
+  /** The visit's slot time after this entry (booking, reschedule) or when it was cancelled. */
+  visitScheduledAt?:
+    | string
+    | undefined;
+  /** Outcome entries only: approved | rejected | conditional. Never the checker's notes. */
+  visitOutcome?: string | undefined;
 }
 
 export interface StartDraftRequest {
@@ -1860,6 +1945,11 @@ function createBaseTimelineEntry(): TimelineEntry {
     actorUserId: "",
     occurredAt: "",
     note: undefined,
+    kind: undefined,
+    visitId: undefined,
+    visitType: undefined,
+    visitScheduledAt: undefined,
+    visitOutcome: undefined,
   };
 }
 
@@ -1885,6 +1975,21 @@ export const TimelineEntry: MessageFns<TimelineEntry> = {
     }
     if (message.note !== undefined) {
       writer.uint32(58).string(message.note);
+    }
+    if (message.kind !== undefined) {
+      writer.uint32(64).int32(message.kind);
+    }
+    if (message.visitId !== undefined) {
+      writer.uint32(74).string(message.visitId);
+    }
+    if (message.visitType !== undefined) {
+      writer.uint32(82).string(message.visitType);
+    }
+    if (message.visitScheduledAt !== undefined) {
+      writer.uint32(90).string(message.visitScheduledAt);
+    }
+    if (message.visitOutcome !== undefined) {
+      writer.uint32(98).string(message.visitOutcome);
     }
     return writer;
   },
@@ -1958,6 +2063,46 @@ export const TimelineEntry: MessageFns<TimelineEntry> = {
             message.note = reader.string();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.kind = reader.int32() as any;
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.visitId = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.visitType = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.visitScheduledAt = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.visitOutcome = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2003,6 +2148,27 @@ export const TimelineEntry: MessageFns<TimelineEntry> = {
         ? globalThis.String(object.occurred_at)
         : "",
       note: isSet(object.note) ? globalThis.String(object.note) : undefined,
+      kind: isSet(object.kind) ? timelineEntryKindFromJSON(object.kind) : undefined,
+      visitId: isSet(object.visitId)
+        ? globalThis.String(object.visitId)
+        : isSet(object.visit_id)
+        ? globalThis.String(object.visit_id)
+        : undefined,
+      visitType: isSet(object.visitType)
+        ? globalThis.String(object.visitType)
+        : isSet(object.visit_type)
+        ? globalThis.String(object.visit_type)
+        : undefined,
+      visitScheduledAt: isSet(object.visitScheduledAt)
+        ? globalThis.String(object.visitScheduledAt)
+        : isSet(object.visit_scheduled_at)
+        ? globalThis.String(object.visit_scheduled_at)
+        : undefined,
+      visitOutcome: isSet(object.visitOutcome)
+        ? globalThis.String(object.visitOutcome)
+        : isSet(object.visit_outcome)
+        ? globalThis.String(object.visit_outcome)
+        : undefined,
     };
   },
 
@@ -2029,6 +2195,21 @@ export const TimelineEntry: MessageFns<TimelineEntry> = {
     if (message.note !== undefined) {
       obj.note = message.note;
     }
+    if (message.kind !== undefined) {
+      obj.kind = timelineEntryKindToJSON(message.kind);
+    }
+    if (message.visitId !== undefined) {
+      obj.visitId = message.visitId;
+    }
+    if (message.visitType !== undefined) {
+      obj.visitType = message.visitType;
+    }
+    if (message.visitScheduledAt !== undefined) {
+      obj.visitScheduledAt = message.visitScheduledAt;
+    }
+    if (message.visitOutcome !== undefined) {
+      obj.visitOutcome = message.visitOutcome;
+    }
     return obj;
   },
 
@@ -2044,6 +2225,11 @@ export const TimelineEntry: MessageFns<TimelineEntry> = {
     message.actorUserId = object.actorUserId ?? "";
     message.occurredAt = object.occurredAt ?? "";
     message.note = object.note ?? undefined;
+    message.kind = object.kind ?? undefined;
+    message.visitId = object.visitId ?? undefined;
+    message.visitType = object.visitType ?? undefined;
+    message.visitScheduledAt = object.visitScheduledAt ?? undefined;
+    message.visitOutcome = object.visitOutcome ?? undefined;
     return message;
   },
 };

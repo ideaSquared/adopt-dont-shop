@@ -218,19 +218,33 @@ async function ensureHomeVisitRow(
   );
 
   if (rows.length > 0) {
+    // One statement, so the move and its timeline row land together: the visit row is locked
+    // first (the order UpdateHomeVisit and the booking handlers use) and a reschedule row is
+    // written only when the instant really changes.
     await deps.pool.query(
-      `UPDATE home_visits
-          SET scheduled_date = ${LONDON_DATE}, scheduled_time = ${LONDON_TIME},
-              notes = COALESCE($2, notes),
-              -- A visit moved to another instant is reminded again (visit-reminders job).
-              reminder_sent_at = CASE
-                WHEN $1::timestamptz IS DISTINCT FROM scheduled_at THEN NULL
-                ELSE reminder_sent_at
-              END,
-              scheduled_at = $1::timestamptz,
-              updated_by = $3, updated_at = now()
-        WHERE visit_id = $4`,
-      [instant, note, actorUserId, rows[0].visit_id]
+      `WITH prev AS (
+         SELECT visit_id, scheduled_at FROM home_visits WHERE visit_id = $4 FOR UPDATE
+       ), moved AS (
+         UPDATE home_visits h
+            SET scheduled_date = ${LONDON_DATE}, scheduled_time = ${LONDON_TIME},
+                notes = COALESCE($2, h.notes),
+                -- A visit moved to another instant is reminded again (visit-reminders job).
+                reminder_sent_at = CASE
+                  WHEN $1::timestamptz IS DISTINCT FROM h.scheduled_at THEN NULL
+                  ELSE h.reminder_sent_at
+                END,
+                scheduled_at = $1::timestamptz,
+                updated_by = $3, updated_at = now()
+           FROM prev
+          WHERE h.visit_id = prev.visit_id
+        RETURNING h.visit_id, h.scheduled_at
+       )
+       INSERT INTO home_visit_reschedules
+         (reschedule_id, visit_id, rescheduled_by, from_scheduled_at, to_scheduled_at)
+       SELECT $5, moved.visit_id, $3, prev.scheduled_at, moved.scheduled_at
+         FROM moved JOIN prev ON prev.visit_id = moved.visit_id
+        WHERE prev.scheduled_at IS DISTINCT FROM moved.scheduled_at`,
+      [instant, note, actorUserId, rows[0].visit_id, randomUUID()]
     );
     await writeVisitFormat(deps, rows[0].visit_id, format);
     return;

@@ -529,6 +529,29 @@ export async function updateHomeVisit(
       ]
     );
 
+    // A new date or time is one more entry on the application timeline. Only a real move counts:
+    // resending the current time records nothing. The reason stays on home_visits.
+    if (req.scheduledDate !== undefined || req.scheduledTime !== undefined) {
+      await client.query(
+        `INSERT INTO home_visit_reschedules
+           (reschedule_id, visit_id, rescheduled_by, from_scheduled_at, to_scheduled_at)
+         SELECT $1, visit_id, $2, $3::timestamptz, scheduled_at
+           FROM home_visits
+          WHERE visit_id = $4 AND scheduled_at IS DISTINCT FROM $3::timestamptz`,
+        [randomUUID(), principal.userId, current.scheduled_at, visitId]
+      );
+    }
+
+    // Each change of outcome is its own timeline entry, credited to whoever wrote it and when.
+    // Resending the current outcome records nothing.
+    if (req.outcome !== undefined && req.outcome !== current.outcome) {
+      await client.query(
+        `INSERT INTO home_visit_outcomes (outcome_event_id, visit_id, recorded_by, outcome)
+         VALUES ($1, $2, $3, $4)`,
+        [randomUUID(), visitId, principal.userId, req.outcome]
+      );
+    }
+
     // A status transition is logged via the append-only transitions table
     // — the AFTER INSERT trigger (migration 006) propagates it onto
     // home_visits.status. Omitting `status` (a plain reschedule) or

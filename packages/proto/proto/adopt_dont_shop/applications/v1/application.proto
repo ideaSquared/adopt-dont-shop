@@ -442,6 +442,29 @@ message TimelineEntry {
   string actor_user_id = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string occurred_at = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   optional string note = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // What the entry records. Absent or UNSPECIFIED is the original status-change entry, so
+  // entries written before this field existed read unchanged.
+  optional TimelineEntryKind kind = 8;
+  // Set on visit entries only. A visit entry never carries a status change:
+  // from_status and to_status stay UNSPECIFIED.
+  optional string visit_id = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // home_check | meet_and_greet.
+  optional string visit_type = 10 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The visit's slot time after this entry (booking, reschedule) or when it was cancelled.
+  optional string visit_scheduled_at = 11 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Outcome entries only: approved | rejected | conditional. Never the checker's notes.
+  optional string visit_outcome = 12 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+enum TimelineEntryKind {
+  // A status change (the only kind before visits joined the timeline).
+  TIMELINE_ENTRY_KIND_UNSPECIFIED = 0;
+  TIMELINE_ENTRY_KIND_VISIT_BOOKED = 1;
+  TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED = 2;
+  TIMELINE_ENTRY_KIND_VISIT_CANCELLED = 3;
+  TIMELINE_ENTRY_KIND_VISIT_OUTCOME = 4;
+  // The visit was completed. Every reader sees this; only staff see the VISIT_OUTCOME entry.
+  TIMELINE_ENTRY_KIND_VISIT_COMPLETED = 5;
 }
 
 // --- StartDraft ------------------------------------------------------

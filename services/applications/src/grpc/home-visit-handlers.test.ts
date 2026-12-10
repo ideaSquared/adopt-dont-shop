@@ -322,6 +322,7 @@ describe('updateHomeVisit', () => {
       .mockResolvedValueOnce({ rows: [ownerRow()] })
       .mockResolvedValueOnce({ rows: [visitRow] })
       .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [{ ...visitRow, scheduled_date: '2026-06-15' }] });
 
     const res = await updateHomeVisit(
@@ -352,6 +353,7 @@ describe('updateHomeVisit', () => {
     query
       .mockResolvedValueOnce({ rows: [ownerRow()] })
       .mockResolvedValueOnce({ rows: [{ ...visitRow, status: 'in_progress' }] })
+      .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({
@@ -659,6 +661,7 @@ describe('home visit checkers (#1929)', () => {
         .mockResolvedValueOnce({ rows: [{ ...assignedRow, status: 'in_progress' }] })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
           rows: [{ ...assignedRow, status: 'completed', outcome: 'approved' }],
         });
@@ -759,6 +762,7 @@ describe('home visit checkers (#1929)', () => {
         .mockResolvedValueOnce({ rows: [ownerRow()] })
         .mockResolvedValueOnce({ rows: [{ ...assignedRow, status: 'completed' }] })
         .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [{ ...assignedRow, status: 'completed' }] });
       await expect(
         updateHomeVisit(deps, staff(), { ...req, outcome: 'conditional' })
@@ -770,6 +774,7 @@ describe('home visit checkers (#1929)', () => {
       query
         .mockResolvedValueOnce({ rows: [ownerRow()] })
         .mockResolvedValueOnce({ rows: [{ ...assignedRow, status: 'in_progress' }] })
+        .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [{ ...assignedRow, status: 'completed' }] });
