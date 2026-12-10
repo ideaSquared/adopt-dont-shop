@@ -315,6 +315,17 @@ describe('previewEmailTemplate', () => {
     expect(res.textContent).toBe('Hi Jane');
   });
 
+  it('returns the subject as plain text but escapes it in the preview <title>', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({ rows: [templateRow()] });
+    const res = await previewEmailTemplate(mocks.deps, ADMIN, {
+      templateId: 'tpl-1',
+      variablesJson: '{"name":"Paws & <Claws>"}',
+    });
+    expect(res.subject).toBe('Welcome Paws & <Claws>');
+    expect(res.htmlContent).toContain('<title>Welcome Paws &amp; &lt;Claws&gt;</title>');
+    expect(res.htmlContent).toContain('<p>Hi Paws &amp; &lt;Claws&gt;</p>');
+  });
+
   it('leaves unmatched placeholders intact', async () => {
     mocks.poolMock.query.mockResolvedValueOnce({ rows: [templateRow()] });
     const res = await previewEmailTemplate(mocks.deps, ADMIN, {

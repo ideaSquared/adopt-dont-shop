@@ -564,6 +564,9 @@ export type {
   GetAgreementResponse,
   DownloadAgreementRequest,
   DownloadAgreementResponse,
+  ExportUserAgreementsRequest,
+  ExportUserAgreementsResponse,
+  ExportedAgreement,
   ApplicationServiceServer,
   ApplicationServiceClient,
 } from './generated/proto/adopt_dont_shop/applications/v1/application.js';

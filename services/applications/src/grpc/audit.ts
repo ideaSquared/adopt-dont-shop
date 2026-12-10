@@ -266,6 +266,35 @@ export function referenceRequestSent(
   });
 }
 
+// The reminder job re-sent a referee their link (#1938). System action: no actor. Ids only, as
+// for the send event: the referee's details and the token never go in here.
+export function referenceRequestReminded(
+  requestId: string,
+  details: Record<string, unknown>
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.reference_request.remind.${requestId}`,
+    aggregateType: 'application_reference_request',
+    aggregateId: requestId,
+    action: 'remind',
+    details,
+  });
+}
+
+// The job marked an unanswered request expired (#1938). System action, ids only.
+export function referenceRequestExpired(
+  requestId: string,
+  details: Record<string, unknown>
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.reference_request.expire.${requestId}`,
+    aggregateType: 'application_reference_request',
+    aggregateId: requestId,
+    action: 'expire',
+    details,
+  });
+}
+
 // Reference request retention purge (#1936): one summary event per run, like the draft purge.
 // The run's own uuid is the aggregate id. Counts only, no PII.
 export function referenceRequestRetentionPurged(
@@ -278,6 +307,24 @@ export function referenceRequestRetentionPurged(
     aggregateId: runId,
     action: 'retention_purge',
     details: { runId, ...counts },
+  });
+}
+
+// Signed agreement retention purge (#1954): one event per committed batch, staged in that batch's
+// transaction, so the audit trail always equals what was actually deleted even if a later batch
+// fails. The run's own uuid is the aggregate id; `batch` makes the de-dup id unique per batch.
+// Counts only: audit rows outlive erasure, so nothing about the agreements or their signers.
+export function agreementRetentionPurged(
+  runId: string,
+  batch: number,
+  deletedCount: number
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.agreement_retention_purge.${runId}.${batch}`,
+    aggregateType: 'adoption_agreement_retention_run',
+    aggregateId: runId,
+    action: 'agreement_retention_purge',
+    details: { runId, batch, deletedCount },
   });
 }
 

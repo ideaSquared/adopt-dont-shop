@@ -500,6 +500,15 @@ export async function updateHomeVisit(
            ELSE (COALESCE($1::date, scheduled_date) + COALESCE($2::time, scheduled_time))
                   AT TIME ZONE 'Europe/London'
          END,
+         -- A visit moved to another instant is reminded again (visit-reminders job); re-sending
+         -- the same date and time leaves the stamp alone.
+         reminder_sent_at = CASE
+           WHEN ($1::date IS NOT NULL OR $2::time IS NOT NULL)
+            AND (COALESCE($1::date, scheduled_date) + COALESCE($2::time, scheduled_time))
+                  AT TIME ZONE 'Europe/London' IS DISTINCT FROM scheduled_at
+           THEN NULL
+           ELSE reminder_sent_at
+         END,
          updated_at = now()
        WHERE visit_id = $11`,
       [

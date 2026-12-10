@@ -22,9 +22,10 @@
 // always runs after every onRequest hook completes, so by the time this
 // fires the header can only hold the real authenticated userId.
 
-import { AuthV1, type ExportUserDataRequest } from '@adopt-dont-shop/proto';
+import { AuthV1, type ExportedAgreement, type ExportUserDataRequest } from '@adopt-dont-shop/proto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
+import type { ApplicationsClient } from '../grpc-clients/applications-client.js';
 import type { AuthClient } from '../grpc-clients/auth-client.js';
 import { buildMetadata } from '../middleware/metadata.js';
 import { handleGrpcError } from '../middleware/grpc-error.js';
@@ -34,6 +35,9 @@ import type { EmailRateLimiter } from './email-rate-limiter.js';
 
 export type UsersExportRoutesOptions = {
   client: AuthClient;
+  // When wired, the export also carries the caller's own signed adoption agreements
+  // (metadata + PDF as base64, #1954). Absent, they are simply left out.
+  applicationsClient?: ApplicationsClient;
   // Per-authenticated-user cap (ADS-1421), enforced as a route preHandler.
   // Optional so tests / dev that don't wire it keep the per-IP-only
   // backstop behaviour.
@@ -57,11 +61,33 @@ function principalUserId(req: FastifyRequest): string | null {
   return typeof raw === 'string' && raw.length > 0 ? raw : null;
 }
 
+// The PDF travels inside the JSON document as base64 so the export stays a single file.
+function agreementToExportJson(entry: ExportedAgreement) {
+  return {
+    agreementId: entry.agreement?.agreementId,
+    applicationId: entry.agreement?.applicationId,
+    petId: entry.petId,
+    rescueId: entry.agreement?.rescueId,
+    typedName: entry.typedName,
+    signedAt: entry.agreement?.signedAt,
+    templateVersionId: entry.agreement?.templateVersionId,
+    templateVersionNumber: entry.agreement?.templateVersionNumber,
+    pdfSha256: entry.agreement?.pdfSha256,
+    // Over the export size budget the bytes are left out; the adopter fetches them from the
+    // existing authenticated download route instead.
+    ...(entry.pdfOmitted
+      ? {
+          pdfDownloadPath: `/api/v1/applications/${entry.agreement?.applicationId}/agreement/download`,
+        }
+      : { pdfBase64: Buffer.from(entry.pdf).toString('base64') }),
+  };
+}
+
 export const registerUsersExportRoutes = async (
   app: FastifyInstance,
   opts: UsersExportRoutesOptions
 ): Promise<void> => {
-  const { client, exportUserRateLimiter } = opts;
+  const { client, applicationsClient, exportUserRateLimiter } = opts;
 
   // Per-principal cap preHandler (ADS-1421) — runs after authenticate.ts's
   // onRequest hook has already stripped any client-forged x-user-id and
@@ -104,13 +130,22 @@ export const registerUsersExportRoutes = async (
       }
       const grpcReq: ExportUserDataRequest = { userId };
       try {
-        const res = await client.exportUserData(grpcReq, buildMetadata(req));
+        const metadata = buildMetadata(req);
+        const res = await client.exportUserData(grpcReq, metadata);
+        // The whole export fails if this call does: a silently partial Art. 15 export is worse
+        // than a retry.
+        const agreements = applicationsClient
+          ? await applicationsClient.exportUserAgreements({ userId }, metadata)
+          : undefined;
         return reply.send({
           user: res.user ? userToApiJson(res.user) : undefined,
           privacyPreferences: res.privacyPreferences
             ? AuthV1.PrivacyPreferences.toJSON(res.privacyPreferences)
             : undefined,
           exportedAt: res.exportedAt,
+          ...(agreements && {
+            adoptionAgreements: agreements.agreements.map(agreementToExportJson),
+          }),
         });
       } catch (err) {
         return handleGrpcError(err, reply);

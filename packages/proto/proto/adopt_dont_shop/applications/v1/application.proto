@@ -296,6 +296,12 @@ service ApplicationService {
   rpc GetAgreement(GetAgreementRequest) returns (GetAgreementResponse);
   rpc DownloadAgreement(DownloadAgreementRequest) returns (DownloadAgreementResponse);
 
+  // Issue #1954 (GDPR Art. 15/20). Every signed agreement of the calling adopter, with the
+  // typed name and the stored PDF bytes, for the self-service data export. Self-only: the
+  // request user_id must equal the principal's user id, otherwise PERMISSION_DENIED. Agreements
+  // already purged by the retention job are simply absent.
+  rpc ExportUserAgreements(ExportUserAgreementsRequest) returns (ExportUserAgreementsResponse);
+
   // --- Application cap waitlist (issue #1916, parent #1760) -------------
   //
   // A pet with max_open_applications set stops accepting applications once
@@ -1279,6 +1285,29 @@ message DownloadAgreementRequest {
 message DownloadAgreementResponse {
   bytes pdf = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
   string pdf_sha256 = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+// --- Adoption agreement data export (#1954) ------------------------------
+
+message ExportUserAgreementsRequest {
+  string user_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+// One signed agreement as the data subject's own record: the metadata of SignedAgreement plus
+// the typed name (their own personal data), the pet the application is for, and the PDF bytes.
+message ExportedAgreement {
+  SignedAgreement agreement = 1;
+  string pet_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string typed_name = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // Empty when pdf_omitted.
+  bytes pdf = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // True for every row when the adopter's PDFs together exceed the export size budget, so the
+  // message stays under the gRPC limit. The PDF is then fetched through DownloadAgreement.
+  bool pdf_omitted = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ExportUserAgreementsResponse {
+  repeated ExportedAgreement agreements = 1;
 }
 
 // --- Application cap waitlist ------------------------------------------

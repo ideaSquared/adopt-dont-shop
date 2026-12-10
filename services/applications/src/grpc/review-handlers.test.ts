@@ -283,6 +283,48 @@ describe('approve', () => {
     expect(publishOf(deps).mock.calls[0][0]).toMatchObject({ type: 'applications.approved' });
   });
 
+  describe('adoption agreement (#1957)', () => {
+    const approveWithAgreementReady = async (ready: boolean) => {
+      const { deps, query } = makeDeps(decidableStream());
+      query.mockImplementation(async (sql: string) =>
+        sql.includes('rescue_agreement_settings') ? { rows: [{ ready }] } : { rows: [] }
+      );
+      query.mockResolvedValueOnce({ rows: decidableStream() });
+      await approve(deps, makePrincipal(), { applicationId: 'app-1' });
+      return publishOf(deps)
+        .mock.calls.map(([evt]) => evt as { type: string; payload: Record<string, unknown> })
+        .filter(evt => evt.type !== 'applications.actionTaken');
+    };
+
+    it('also publishes agreementReady, ids only, when the rescue requires an agreement', async () => {
+      const events = await approveWithAgreementReady(true);
+      expect(events.map(e => e.type).sort()).toEqual([
+        'applications.agreementReady',
+        'applications.approved',
+      ]);
+      const ready = events.find(e => e.type === 'applications.agreementReady');
+      expect(ready).toMatchObject({
+        id: 'applications.agreementReady.app-1',
+        payload: {
+          applicationId: 'app-1',
+          rescueId: expect.any(String),
+          adopterId: expect.any(String),
+        },
+      });
+      expect(Object.keys(ready?.payload ?? {}).sort()).toEqual([
+        'adopterId',
+        'applicationId',
+        'petId',
+        'rescueId',
+      ]);
+    });
+
+    it('publishes only approved when agreements are off or have no template', async () => {
+      const events = await approveWithAgreementReady(false);
+      expect(events.map(e => e.type)).toEqual(['applications.approved']);
+    });
+  });
+
   // ADS-1025 — the attribution query filters on actioned_at, stamped by
   // projectReadModel when the fold reaches approved/adopted.
   it('stamps actioned_at with the approved event’s own timestamp', async () => {

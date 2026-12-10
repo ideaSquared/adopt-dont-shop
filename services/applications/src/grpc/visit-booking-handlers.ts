@@ -733,6 +733,7 @@ export async function rescheduleVisitBooking(
             SET slot_id = $2, scheduled_at = $1, scheduled_date = ${LONDON_DATE},
                 scheduled_time = ${LONDON_TIME}, mode = $3, video_link = $4, assigned_staff = $5,
                 reschedule_count = reschedule_count + 1, reschedule_reason = $6,
+                reminder_sent_at = NULL,
                 updated_by = $7, updated_at = now()
           WHERE visit_id = $8
           RETURNING ${VISIT_COLUMNS}`,

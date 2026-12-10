@@ -9,8 +9,12 @@ export const LOG_FIELDS = [
   'eventsInserted',
   'grpcStatus',
   'expiredCount',
+  'failedCount',
   'invitedCount',
+  'notifiedCount',
+  'remindedCount',
   'petId',
+  'remindedCount',
   'sentCount',
   'skipped',
 ] as const;

@@ -447,6 +447,49 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
       ]);
     });
 
+    it('re-arms the reminder and writes one reschedule row when ScheduleHomeVisit moves a visit', async () => {
+      const applicationId = await underReviewApplication();
+      await scheduleHomeVisit(deps(), staff, {
+        applicationId,
+        scheduledAt: FIRST,
+        visitType: 'meet_and_greet',
+      });
+      await db.pool.query(
+        `UPDATE home_visits SET reminder_sent_at = now() WHERE application_id = $1`,
+        [applicationId]
+      );
+
+      // The same instant is not a move: the reminder stays sent and no row is written.
+      await scheduleHomeVisit(deps(), staff, {
+        applicationId,
+        scheduledAt: FIRST,
+        visitType: 'meet_and_greet',
+      });
+      const stillSent = await db.pool.query<{ reminder_sent_at: Date | null }>(
+        `SELECT reminder_sent_at FROM home_visits WHERE application_id = $1`,
+        [applicationId]
+      );
+      expect(stillSent.rows[0].reminder_sent_at).not.toBeNull();
+
+      await scheduleHomeVisit(deps(), staff, {
+        applicationId,
+        scheduledAt: SECOND,
+        visitType: 'meet_and_greet',
+      });
+
+      const visit = await db.pool.query<{ reminder_sent_at: Date | null }>(
+        `SELECT reminder_sent_at FROM home_visits WHERE application_id = $1`,
+        [applicationId]
+      );
+      expect(visit.rows[0].reminder_sent_at).toBeNull();
+      const moves = await db.pool.query(
+        `SELECT 1 FROM home_visit_reschedules r JOIN home_visits v USING (visit_id)
+          WHERE v.application_id = $1`,
+        [applicationId]
+      );
+      expect(moves.rowCount).toBe(1);
+    });
+
     it('shows a second schedule of the same visit as a reschedule, and keeps the booked time', async () => {
       const applicationId = await underReviewApplication();
       await scheduleHomeVisit(deps(), staff, {

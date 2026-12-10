@@ -15,6 +15,8 @@ import {
   type AddDocumentResponse,
   type AddTimelineNoteRequest,
   type DownloadAgreementRequest,
+  type ExportUserAgreementsRequest,
+  type ExportUserAgreementsResponse,
   type DownloadAgreementResponse,
   type GetAgreementRequest,
   type GetAgreementResponse,
@@ -250,6 +252,10 @@ export type ApplicationsClient = {
     req: DownloadAgreementRequest,
     metadata: Metadata
   ): Promise<DownloadAgreementResponse>;
+  exportUserAgreements(
+    req: ExportUserAgreementsRequest,
+    metadata: Metadata
+  ): Promise<ExportUserAgreementsResponse>;
   updateAgreementSettings(
     req: UpdateAgreementSettingsRequest,
     metadata: Metadata
@@ -394,6 +400,8 @@ export const createApplicationsClient = (
     signAgreement: (req, metadata) => callUnary(stub.signAgreement, req, metadata, false),
     getAgreement: (req, metadata) => callUnary(stub.getAgreement, req, metadata, true),
     downloadAgreement: (req, metadata) => callUnary(stub.downloadAgreement, req, metadata, true),
+    exportUserAgreements: (req, metadata) =>
+      callUnary(stub.exportUserAgreements, req, metadata, true),
     // Setting the flag to a value is idempotent, so it is safe to retry.
     updateAgreementSettings: (req, metadata) =>
       callUnary(stub.updateAgreementSettings, req, metadata, true),

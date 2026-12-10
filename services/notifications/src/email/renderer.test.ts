@@ -63,7 +63,7 @@ describe('renderHtmlTemplate (HTML context)', () => {
 });
 
 describe('renderEmailTemplate', () => {
-  it('escapes htmlContent and the subject, but keeps textContent literal', () => {
+  it('escapes htmlContent but keeps the subject and textContent literal', () => {
     const rendered = renderEmailTemplate(
       {
         subject: 'Welcome {{name}}',
@@ -73,10 +73,54 @@ describe('renderEmailTemplate', () => {
       { name: '<script>x</script>' }
     );
 
-    expect(rendered.subject).toBe('Welcome &lt;script&gt;x&lt;/script&gt;');
+    // A subject is plain text in a mail header: no entities.
+    expect(rendered.subject).toBe('Welcome <script>x</script>');
     expect(rendered.htmlContent).toBe('<h1>Welcome &lt;script&gt;x&lt;/script&gt;</h1>');
     // Text body is not double-encoded.
     expect(rendered.textContent).toBe('Welcome <script>x</script>');
+  });
+
+  it('renders &, < and quotes in a subject variable literally', () => {
+    const rendered = renderEmailTemplate(
+      {
+        subject: 'News from {{rescueName}}',
+        htmlContent: '<p>{{rescueName}}</p>',
+        textContent: null,
+      },
+      { rescueName: `Paws & Claws <"Rex's"> home` }
+    );
+
+    expect(rendered.subject).toBe(`News from Paws & Claws <"Rex's"> home`);
+    // The HTML body keeps its escaping exactly.
+    expect(rendered.htmlContent).toBe('<p>Paws &amp; Claws &lt;&quot;Rex&#39;s&quot;&gt; home</p>');
+  });
+
+  it('cannot add a header line through CR/LF in a subject variable', () => {
+    const rendered = renderEmailTemplate(
+      { subject: 'Hello {{name}}', htmlContent: '<p>{{name}}</p>', textContent: null },
+      { name: 'Ada\r\nBcc: attacker@example.com\nX-Evil:\ryes' }
+    );
+
+    expect(rendered.subject).not.toMatch(/[\r\n]/);
+    expect(rendered.subject).toBe('Hello Ada Bcc: attacker@example.com X-Evil: yes');
+  });
+
+  it('strips other control characters and Unicode line separators from a subject variable', () => {
+    const rendered = renderEmailTemplate(
+      { subject: 'Hi {{name}}', htmlContent: '<p>x</p>', textContent: null },
+      { name: 'A\u0000B\u0007C\u001bD\u007fE F G\u0085H\tI' }
+    );
+
+    expect(rendered.subject).toBe('Hi ABCDE F G H I');
+  });
+
+  it('leaves the {{{raw}}} form literal in a subject too, still sanitised', () => {
+    const rendered = renderEmailTemplate(
+      { subject: '{{{label}}}', htmlContent: '<p>x</p>', textContent: null },
+      { label: 'a & b\nc' }
+    );
+
+    expect(rendered.subject).toBe('a & b c');
   });
 
   it('renders a null textContent as null', () => {
