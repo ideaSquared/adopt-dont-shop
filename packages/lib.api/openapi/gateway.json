@@ -15368,6 +15368,29 @@
         }
       }
     },
+    "/api/v1/public/rescues/{rescueId}/widget-pets": {
+      "get": {
+        "summary": "Public widget feed: a verified, opted-in rescue's available pets",
+        "tags": [
+          "pets"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "rescueId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/rescues/register": {
       "post": {
         "summary": "Register a new rescue organisation and its owner account (public)",
