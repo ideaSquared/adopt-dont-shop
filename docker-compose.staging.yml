@@ -559,6 +559,8 @@ services:
       <<: *service-env
       PETS_GRPC_URL: service-pets:6003
       RESCUE_GRPC_URL: service-rescue:6004
+      NOTIFICATIONS_GRPC_URL: service-notifications:6001
+      FRONTEND_URL: "${FRONTEND_URL:?Error: FRONTEND_URL required}"
     expose:
       - "5005"
     healthcheck:

@@ -490,6 +490,8 @@ export type {
   UpdateApplicationPreferencesRequest,
   UpdateApplicationPreferencesResponse,
   ReferenceCheck,
+  SendReferenceRequestRequest,
+  SendReferenceRequestResponse,
   UpdateReferenceCheckRequest,
   UpdateReferenceCheckResponse,
   TimelineNote,
