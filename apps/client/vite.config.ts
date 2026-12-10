@@ -1,7 +1,8 @@
 import { vanillaExtractPlugin } from '@vanilla-extract/vite-plugin';
 import react from '@vitejs/plugin-react';
+import { cpSync, existsSync } from 'fs';
 import { resolve } from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 import {
@@ -10,6 +11,24 @@ import {
   PWA_NAVIGATE_FALLBACK_DENYLIST,
   skipNodeModules,
 } from '../../vite.shared.config';
+
+// Publishes the embeddable widget (packages/lib.embed-widget) at /embed/<version>/widget.js on this
+// host. Every version the package builds is copied, so an old script keeps working when a new one ships.
+const embedWidget = (): Plugin => ({
+  name: 'embed-widget',
+  apply: 'build',
+  writeBundle(options) {
+    const source = resolve(__dirname, '../../packages/lib.embed-widget/dist/embed');
+    if (!existsSync(source)) {
+      throw new Error(
+        'embed widget not built: run `pnpm --filter @adopt-dont-shop/lib.embed-widget build`'
+      );
+    }
+    cpSync(source, resolve(options.dir ?? resolve(__dirname, 'dist'), 'embed'), {
+      recursive: true,
+    });
+  },
+});
 
 export default defineConfig(({ mode }) => {
   // Development aliases for all libraries to use source files directly
@@ -21,6 +40,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [
+      embedWidget(),
       react({
         babel: {
           plugins: [['babel-plugin-react-compiler', { compilationMode: 'annotation' }]],

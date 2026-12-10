@@ -1,0 +1,55 @@
+{
+  "name": "@adopt-dont-shop/lib.embed-widget",
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=24.0.0 <25.0.0"
+  },
+  "description": "Framework-free embeddable pet listing web component",
+  "type": "module",
+  "main": "dist/embed/v1/widget.js",
+  "sideEffects": true,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite build --watch",
+    "clean": "rimraf dist",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix",
+    "format": "prettier --write \"src/**/*.{ts,tsx,json}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,json}\"",
+    "type-check": "tsc --noEmit",
+    "prepublishOnly": "pnpm clean && pnpm build"
+  },
+  "keywords": [
+    "pet-adoption",
+    "web-component",
+    "embed"
+  ],
+  "author": "Adopt Don't Shop Team",
+  "license": "AGPL-3.0-only",
+  "devDependencies": {
+    "@adopt-dont-shop/eslint-config-base": "workspace:*",
+    "@types/node": "^26.6.6",
+    "jsdom": "^31.0.1",
+    "msw": "^3.0.7",
+    "vite": "^8.3.8"
+  },
+  "peerDependencies": {
+    "typescript": "^6.0.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ideaSquared/adopt-dont-shop.git",
+    "directory": "packages/lib.embed-widget"
+  },
+  "bugs": {
+    "url": "https://github.com/ideaSquared/adopt-dont-shop/issues"
+  },
+  "homepage": "https://github.com/ideaSquared/adopt-dont-shop/tree/main/packages/lib.embed-widget#readme"
+}

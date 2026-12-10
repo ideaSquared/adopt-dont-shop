@@ -27,6 +27,7 @@ this is just the map. The `lib.*` references are also indexed from
 | [lib.components](./lib.components/README.md)           | Shared React component library / design system (vanilla-extract).                                 |
 | [lib.dev-tools](./lib.dev-tools/README.md)             | Dev-only utilities — seeded-user login, Ethereal mail preview, env guards (tree-shaken in prod).  |
 | [lib.discovery](./lib.discovery/README.md)             | Swipe-based pet-discovery — queue, swipes, sessions.                                              |
+| [lib.embed-widget](./lib.embed-widget/README.md)       | Framework-free `<ads-pets>` embed script for rescue websites (`/embed/v1/widget.js`).             |
 | [lib.feature-flags](./lib.feature-flags/README.md)     | Statsig hooks + typed gate constants for flags / A-B tests.                                       |
 | [lib.invitations](./lib.invitations/README.md)         | Staff / volunteer invitation client — send, list, cancel, accept.                                 |
 | [lib.legal](./lib.legal/README.md)                     | Re-acceptance modal, cookie banner, consent service (TOS / privacy / cookies).                    |
