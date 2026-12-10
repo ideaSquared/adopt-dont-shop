@@ -57,10 +57,10 @@ export async function purgeReferenceRequests(
       );
       const { rows: cleared } = await client.query<{ request_id: string }>(
         `UPDATE application_reference_requests
-            SET token_hash = NULL
+            SET token_hash = NULL, reminder_token_hashes = NULL
           WHERE request_id IN (
             SELECT request_id FROM application_reference_requests
-             WHERE token_hash IS NOT NULL
+             WHERE (token_hash IS NOT NULL OR reminder_token_hashes IS NOT NULL)
                AND responded_at IS NOT NULL
                AND responded_at < now() - make_interval(days => $2)
              ORDER BY responded_at

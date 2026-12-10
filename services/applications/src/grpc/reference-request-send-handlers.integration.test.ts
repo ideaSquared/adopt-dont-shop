@@ -192,6 +192,25 @@ describe.skipIf(!process.env.DATABASE_URL)('sendReferenceRequest (real Postgres)
     await expect(getReferenceRequest(deps, null, { token: second })).resolves.toBeDefined();
   });
 
+  it('invalidates a reminder link along with the first link when the request is resent', async () => {
+    const { deps, send, sendEmail } = setup();
+    const applicationId = await seedApplication();
+    await send(deps, staff, { applicationId, referenceId: 'ref-0' });
+    const reminderToken = 'R'.repeat(43);
+    await db.pool.query(
+      `UPDATE application_reference_requests SET reminder_token_hashes = ARRAY[$1]`,
+      [hashReferenceToken(reminderToken)]
+    );
+    await expect(getReferenceRequest(deps, null, { token: reminderToken })).resolves.toBeDefined();
+
+    await send(deps, staff, { applicationId, referenceId: 'ref-0' });
+
+    await expect(getReferenceRequest(deps, null, { token: reminderToken })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+  });
+
   it('caps the sends per referee and refuses the next one', async () => {
     const { deps, send, sendEmail } = setup();
     const applicationId = await seedApplication();

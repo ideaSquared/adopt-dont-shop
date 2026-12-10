@@ -97,6 +97,24 @@ describe.skipIf(!process.env.DATABASE_URL)('reference request retention (real Po
     expect(await row(live)).toBeDefined();
   });
 
+  it('clears the reminder link of an old answer along with the first link', async () => {
+    const old = await seedRequest({ answeredDaysAgo: ANSWERED_TOKEN_RETENTION_DAYS + 1 });
+    await db.pool.query(
+      `UPDATE application_reference_requests SET reminder_token_hashes = ARRAY['a'] WHERE request_id = $1`,
+      [old]
+    );
+    const nats = makeNatsDouble();
+    const deps: HandlerDeps = { pool: db.pool, nats: nats.connection };
+
+    await purgeReferenceRequests(deps, { batchSize: 10 });
+
+    const { rows } = await db.pool.query<{ reminder_token_hashes: string[] | null }>(
+      `SELECT reminder_token_hashes FROM application_reference_requests WHERE request_id = $1`,
+      [old]
+    );
+    expect(rows[0].reminder_token_hashes).toBeNull();
+  });
+
   it('clears the token of an old answer but keeps the answer itself', async () => {
     const old = await seedRequest({ answeredDaysAgo: ANSWERED_TOKEN_RETENTION_DAYS + 1 });
     const recent = await seedRequest({ answeredDaysAgo: 1 });
