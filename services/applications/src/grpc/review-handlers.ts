@@ -54,6 +54,7 @@ import type { PoolClient } from 'pg';
 import type { ApplicationCommand, HomeVisitOutcome } from '../domain/index.js';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
+import { isAgreementReady } from './agreement-ready.js';
 import { createCheckInsForAdoption } from './check-in-handlers.js';
 import {
   requireOwnerOrRescueScope,
@@ -222,6 +223,11 @@ async function ensureHomeVisitRow(
     await deps.pool.query(
       `UPDATE home_visits
           SET scheduled_date = $1, scheduled_time = $2, notes = COALESCE($3, notes),
+              -- A visit moved to another instant is reminded again (visit-reminders job).
+              reminder_sent_at = CASE
+                WHEN ($1::date + $2::time) AT TIME ZONE 'UTC' IS DISTINCT FROM scheduled_at THEN NULL
+                ELSE reminder_sent_at
+              END,
               scheduled_at = ($1::date + $2::time) AT TIME ZONE 'UTC',
               updated_by = $4, updated_at = now()
         WHERE visit_id = $5`,
@@ -351,10 +357,36 @@ export async function approve(
       actorUserId: principal.userId,
       details: { adopterId: s.adopterId, petId: s.petId, rescueId: s.rescueId },
     }),
-    inviteNextOnCommit(slotFreed)
+    approvalWrites(slotFreed)
   );
 
   return { application: stateToProto(state) };
+}
+
+// Runs in the approval's transaction. Stages `applications.agreementReady` (ids only) when the
+// rescue requires a signed agreement, so service.notifications can ask the adopter to sign (#1957);
+// it cannot read this schema. Then hands the freed slot to the waitlist like reject and withdraw.
+function approvalWrites(slotFreed: SlotFreedDeps | undefined) {
+  const inviteNext = inviteNextOnCommit(slotFreed);
+  return async (
+    client: PoolClient,
+    s: { applicationId: string; adopterId: string; petId: string; rescueId: string },
+    publish: (evt: PublishEnvelope) => void
+  ): Promise<void> => {
+    if (await isAgreementReady(client, s.rescueId)) {
+      publish({
+        type: 'applications.agreementReady',
+        id: `applications.agreementReady.${s.applicationId}`,
+        payload: {
+          applicationId: s.applicationId,
+          adopterId: s.adopterId,
+          petId: s.petId,
+          rescueId: s.rescueId,
+        },
+      });
+    }
+    await inviteNext?.(client, s, publish);
+  };
 }
 
 // --- Reject ----------------------------------------------------------

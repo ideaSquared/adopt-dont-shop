@@ -310,6 +310,24 @@ export function referenceRequestRetentionPurged(
   });
 }
 
+// Signed agreement retention purge (#1954): one event per committed batch, staged in that batch's
+// transaction, so the audit trail always equals what was actually deleted even if a later batch
+// fails. The run's own uuid is the aggregate id; `batch` makes the de-dup id unique per batch.
+// Counts only: audit rows outlive erasure, so nothing about the agreements or their signers.
+export function agreementRetentionPurged(
+  runId: string,
+  batch: number,
+  deletedCount: number
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.agreement_retention_purge.${runId}.${batch}`,
+    aggregateType: 'adoption_agreement_retention_run',
+    aggregateId: runId,
+    action: 'agreement_retention_purge',
+    details: { runId, batch, deletedCount },
+  });
+}
+
 // Home-visit checker assignment and outcome (#1929). One event per change, staged inside the
 // write's transaction so it only fires on commit. `key` must be unique per logical change (the
 // caller passes a fresh uuid): it is the JetStream de-dup id and the outbox row keeps it, so

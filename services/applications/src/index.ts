@@ -22,11 +22,13 @@ import { purgeExpiredApplicationDrafts } from './jobs/application-draft-retentio
 import { backfillApplicationPetSearchFields } from './jobs/application-pet-search-fields.js';
 import { dispatchDueAdoptionCheckIns } from './jobs/adoption-check-in-dispatch.js';
 import { sendApplicationStaffNudges } from './jobs/application-staff-nudge.js';
+import { sendVisitReminders } from './jobs/visit-reminders.js';
 import { processWaitlistInvites } from './jobs/application-waitlist-invites.js';
 import {
   expireReferenceRequests,
   sendReferenceRequestReminders,
 } from './jobs/reference-request-reminders.js';
+import { purgeExpiredAgreements } from './jobs/agreement-retention.js';
 import { purgeReferenceRequests } from './jobs/reference-request-retention.js';
 import { registerApplicantUpdatesSubscriber } from './nats/applicant-updates.js';
 import { registerPetUpdatesSubscriber } from './nats/pet-updates.js';
@@ -35,6 +37,9 @@ import { registerPetUpdatesSubscriber } from './nats/pet-updates.js';
 // pets.updated subscriber missed: hourly, in small batches.
 const PET_SEARCH_FIELDS_BACKFILL_INTERVAL_MS = 60 * 60 * 1000;
 const PET_SEARCH_FIELDS_BACKFILL_BATCH_SIZE = 100;
+// Visit reminders (#1933): a 15 minute tick, so a reminder lands close to 24 hours ahead.
+const VISIT_REMINDERS_INTERVAL_MS = 15 * 60 * 1000;
+const VISIT_REMINDERS_BATCH_SIZE = 200;
 // Reference request retention purge (#1936): daily, in small batches. The grace periods live
 // with the job.
 const REFERENCE_REQUEST_PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -43,6 +48,9 @@ const REFERENCE_REQUEST_PURGE_BATCH_SIZE = 100;
 // its due time. The thresholds live with the jobs.
 const REFERENCE_REQUEST_REMINDER_INTERVAL_MS = 60 * 60 * 1000;
 const REFERENCE_REQUEST_REMINDER_BATCH_SIZE = 50;
+// Signed agreement retention purge (#1954): daily, in small batches. The period lives with the job.
+const AGREEMENT_PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const AGREEMENT_PURGE_BATCH_SIZE = 100;
 import { createServer } from './server.js';
 import { LOG_FIELDS } from './logger.js';
 
@@ -197,6 +205,17 @@ const main = async (): Promise<void> => {
           },
         },
         {
+          name: 'agreement-retention-purge',
+          intervalMs: AGREEMENT_PURGE_INTERVAL_MS,
+          runOnStart: true,
+          run: async () => {
+            const { deletedCount } = await purgeExpiredAgreements(purgeDeps, {
+              batchSize: AGREEMENT_PURGE_BATCH_SIZE,
+            });
+            logger.info('agreement-retention-purge complete', { deletedCount });
+          },
+        },
+        {
           name: 'application-pet-search-fields-backfill',
           intervalMs: PET_SEARCH_FIELDS_BACKFILL_INTERVAL_MS,
           runOnStart: true,
@@ -219,6 +238,17 @@ const main = async (): Promise<void> => {
               batchSize: config.applicationStaffNudge.batchSize,
             });
             logger.info('application-staff-nudge complete', { nudgedCount });
+          },
+        },
+        {
+          name: 'visit-reminders',
+          intervalMs: VISIT_REMINDERS_INTERVAL_MS,
+          runOnStart: true,
+          run: async () => {
+            const { remindedCount } = await sendVisitReminders(purgeDeps, {
+              batchSize: VISIT_REMINDERS_BATCH_SIZE,
+            });
+            logger.info('visit-reminders complete', { remindedCount });
           },
         },
         {
