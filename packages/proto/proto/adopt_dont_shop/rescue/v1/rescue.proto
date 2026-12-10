@@ -317,6 +317,40 @@ service RescueService {
   rpc ListFosterProfiles(ListFosterProfilesRequest)
       returns (ListFosterProfilesResponse);
 
+  // --- Foster placement request broadcast --------------------------------
+
+  // Send a "who can take this animal?" request to the rescue's matching
+  // fosters (approved, available, contactable, with capacity, taking the pet's
+  // species and size, free on needed_by). Caller MUST have
+  // `foster.request.send` scoped to the rescue. The pet must belong to the
+  // rescue. FAILED_PRECONDITION past 5 requests per rescue per rolling 24
+  // hours; a foster already sent 2 in that time is skipped. Publishes
+  // `rescue.fosterRequestSent` (recipient ids only) and `rescue.actionTaken`.
+  rpc CreateFosterRequest(CreateFosterRequestRequest)
+      returns (CreateFosterRequestResponse);
+
+  // A recipient answers a request. Only fosters the request went to may
+  // answer, and only while it is open (FAILED_PRECONDITION otherwise). Answering
+  // again replaces the earlier answer. Publishes `rescue.actionTaken`.
+  rpc RespondToFosterRequest(RespondToFosterRequestRequest)
+      returns (RespondToFosterRequestResponse);
+
+  // One request. Staff with `foster.request.send` for the rescue get every
+  // reply, oldest first; a recipient gets the request and only their own
+  // reply. Anyone else is PERMISSION_DENIED.
+  rpc GetFosterRequest(GetFosterRequestRequest)
+      returns (GetFosterRequestResponse);
+
+  // A rescue's requests, newest first, each with its replies. Caller MUST
+  // have `foster.request.send` scoped to the rescue.
+  rpc ListFosterRequests(ListFosterRequestsRequest)
+      returns (ListFosterRequestsResponse);
+
+  // Close an open request as FILLED or CANCELLED. Caller MUST have
+  // `foster.request.send` scoped to the rescue. Publishes `rescue.actionTaken`.
+  rpc CloseFosterRequest(CloseFosterRequestRequest)
+      returns (CloseFosterRequestResponse);
+
   // --- Donate link click counts ---------------------------------------
 
   // Count one visitor click on a rescue's donate link. Public and
@@ -969,6 +1003,102 @@ message ListFosterProfilesRequest {
 
 message ListFosterProfilesResponse {
   repeated FosterProfile profiles = 1;
+}
+
+// --- Foster placement request broadcast --------------------------------
+
+enum FosterRequestStatus {
+  FOSTER_REQUEST_STATUS_UNSPECIFIED = 0;
+  FOSTER_REQUEST_STATUS_OPEN = 1;
+  FOSTER_REQUEST_STATUS_FILLED = 2;
+  FOSTER_REQUEST_STATUS_CANCELLED = 3;
+}
+
+enum FosterRequestAnswer {
+  FOSTER_REQUEST_ANSWER_UNSPECIFIED = 0;
+  FOSTER_REQUEST_ANSWER_CAN_TAKE = 1;
+  FOSTER_REQUEST_ANSWER_CANNOT = 2;
+}
+
+message FosterRequestResponse {
+  string request_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string user_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  FosterRequestAnswer answer = 3;
+  optional string note = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  string responded_at = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message FosterRequest {
+  string request_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string pet_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Staff's free text to the fosters.
+  string message = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Criteria copied from the pet when the request was sent.
+  string species = 5;
+  string size = 6;
+  // YYYY-MM-DD: the day the foster is needed from.
+  string needed_by = 7;
+  FosterRequestStatus status = 8;
+  string created_by = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string created_at = 10 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string closed_at = 11 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // How many fosters the request was sent to.
+  int32 recipient_count = 12;
+  // Oldest first. Staff see every reply; a recipient sees only their own.
+  repeated FosterRequestResponse responses = 13;
+}
+
+message CreateFosterRequestRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string pet_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string message = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // YYYY-MM-DD.
+  string needed_by = 4;
+}
+
+message CreateFosterRequestResponse {
+  // recipient_count is how many fosters it went to (zero is allowed).
+  FosterRequest request = 1;
+}
+
+message RespondToFosterRequestRequest {
+  string request_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Only CAN_TAKE or CANNOT are accepted.
+  FosterRequestAnswer answer = 2;
+  optional string note = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+}
+
+message RespondToFosterRequestResponse {
+  FosterRequestResponse response = 1;
+}
+
+message GetFosterRequestRequest {
+  string request_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetFosterRequestResponse {
+  FosterRequest request = 1;
+}
+
+message ListFosterRequestsRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // UNSPECIFIED = no filter.
+  FosterRequestStatus status_filter = 2;
+}
+
+message ListFosterRequestsResponse {
+  repeated FosterRequest requests = 1;
+}
+
+message CloseFosterRequestRequest {
+  string request_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Only FILLED or CANCELLED are accepted.
+  FosterRequestStatus status = 2;
+}
+
+message CloseFosterRequestResponse {
+  FosterRequest request = 1;
 }
 
 // --- GetInvitationByToken --------------------------------------------

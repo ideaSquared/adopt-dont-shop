@@ -57,6 +57,7 @@ import type {
   PetStatusChangedEvent,
   RecruitmentApplicationDecidedEvent,
   RecruitmentApplicationSubmittedEvent,
+  RescueFosterRequestSentEvent,
   RescueRejectedEvent,
   RescueStaffInvitationCancelledEvent,
   RescueVerifiedEvent,
@@ -580,6 +581,48 @@ export const registerSubscribers = (opts: RegisterSubscribersOptions): Subscript
           buildRecruitmentApplicationDecidedCreate(payload, rescueName ?? null),
           dedupFor('rescue.recruitmentApplicationDecided', meta)
         );
+      }
+    )
+  );
+
+  // rescue.fosterRequestSent — tell each foster the rescue asked. The event
+  // carries only the recipient ids; the rescue name is decoration, so a failed
+  // lookup still sends the notification with a generic body. The in-app row is
+  // always written; the email channel adapter then applies the foster's
+  // preferences. Like staffNudgeDue this event is the fosters' only prompt, so
+  // a failed recipient throws after all were tried and JetStream redelivers; the
+  // per-recipient dedup keys make the replay a no-op for recipients already done.
+  subscriptions.push(
+    subscribe<RescueFosterRequestSentEvent>(
+      nats,
+      {
+        subject: 'rescue.fosterRequestSent',
+        durable: durableFor('rescue.fosterRequestSent'),
+        onError,
+      },
+      async (payload, meta) => {
+        const rescueName = await rescueClient?.getRescueName(payload.rescueId).catch(() => null);
+        let failed = 0;
+        for (const userId of payload.recipientUserIds) {
+          try {
+            await createNotification(
+              deps,
+              SYSTEM_PRINCIPAL,
+              buildFosterRequestSentCreate(payload, rescueName ?? null, userId),
+              perRecipientDedup('rescue.fosterRequestSent', meta, userId)
+            );
+          } catch (err) {
+            failed += 1;
+            logger.warn(
+              'rescue.fosterRequestSent notification create failed',
+              { requestId: payload.requestId, recipientUserId: userId },
+              err
+            );
+          }
+        }
+        if (failed > 0) {
+          throw new Error('rescue.fosterRequestSent: notification create failed for some fosters');
+        }
       }
     )
   );
@@ -1220,6 +1263,41 @@ export const buildRecruitmentApplicationDecidedCreate = (
     relatedEntityId: event.rescueId,
   };
 };
+
+// rescue.fosterRequestSent — ask a foster whether they can take an animal. FOSTER_REQUEST is its
+// own type so fosters can mute it with the rescue updates preference, and so the email channel
+// adapter mails it. No pet name, staff message or foster name in the body: the foster opens the
+// request in the portal to read the message.
+export const buildFosterRequestSentCreate = (
+  event: RescueFosterRequestSentEvent,
+  rescueName: string | null,
+  recipientUserId: string
+): CreateNotificationRequest => ({
+  userId: recipientUserId,
+  type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_FOSTER_REQUEST,
+  channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+  priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_NORMAL,
+  title: 'Can you foster?',
+  message: `${rescueName ?? 'A rescue'} is looking for a foster for a ${event.size.replace(/_/g, ' ')} ${event.species.replace(/_/g, ' ')} from ${formatDay(event.neededBy)}. Open the request to say whether you can help.`,
+  dataJson: JSON.stringify({
+    fosterRequestId: event.requestId,
+    rescueId: event.rescueId,
+    neededBy: event.neededBy,
+  }),
+  templateVariablesJson: '{}',
+  relatedEntityType:
+    NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_RESCUE,
+  relatedEntityId: event.rescueId,
+});
+
+// "10 July 2026" from YYYY-MM-DD, in a fixed zone so the wording never depends on the server.
+const formatDay = (day: string): string =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 
 // --- Declarative routing table for simple single-recipient events ----
 //

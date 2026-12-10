@@ -46,6 +46,17 @@ describe('shouldDeliver', () => {
     ).toBe(false);
   });
 
+  it('gates a foster_request email on the rescue updates category and the email channel', () => {
+    const asked = { type: 'foster_request', channel: 'email', now } as const;
+
+    expect(shouldDeliver(prefs(), asked)).toBe(true);
+    expect(shouldDeliver(prefs({ rescueUpdates: false }), asked)).toBe(false);
+    expect(shouldDeliver(prefs({ emailEnabled: false }), asked)).toBe(false);
+    expect(shouldDeliver(prefs({ rescueUpdates: false }), { ...asked, channel: 'in_app' })).toBe(
+      true
+    );
+  });
+
   it('gates email on email_enabled, independent of push', () => {
     const p = prefs({ emailEnabled: false, pushEnabled: true });
     expect(shouldDeliver(p, { type: 'application_status', channel: 'email', now })).toBe(false);

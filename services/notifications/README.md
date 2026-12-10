@@ -100,7 +100,9 @@ Migrations: `src/migrations/001`–`011`.
 `gdpr.erasureCompleted` saga. Consumes a broad set of `applications.*`,
 `auth.*`, `chat.messageCreated`, `pets.*`, and `rescue.*` subjects to translate
 into notifications, plus `gdpr.erasureRequested` (durable
-`gdpr-notifications`). `applications.checkInDue` becomes the adopter's in-app `follow_up`
+`gdpr-notifications`). `rescue.fosterRequestSent` becomes one in-app `foster_request` notification per recipient (a
+rescue asking who can take an animal), mailed when the foster's email channel and rescue-updates
+preference allow it. `applications.checkInDue` becomes the adopter's in-app `follow_up`
 notification linking to `${FRONTEND_URL}/check-ins/:checkInId`, mailed with the check-in
 email template when their preferences allow; it is skipped when service.auth reports the
 account erased or not active. `applications.checkInStruggling` becomes a high-priority

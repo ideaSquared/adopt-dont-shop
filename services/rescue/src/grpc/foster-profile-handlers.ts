@@ -88,7 +88,7 @@ const rowToProto = (row: FosterProfileRow): FosterProfile => ({
   updatedAt: row.updated_at.toISOString(),
 });
 
-const requireId = (value: string, field: string): string => {
+export const requireId = (value: string, field: string): string => {
   if (!z.guid().safeParse(value).success) {
     throw new HandlerError('INVALID_ARGUMENT', `${field} must be a valid id`);
   }
@@ -96,7 +96,7 @@ const requireId = (value: string, field: string): string => {
 };
 
 // A real calendar day written YYYY-MM-DD; '2026-02-30' is rejected.
-const requireDay = (value: string, field: string): string => {
+export const requireDay = (value: string, field: string): string => {
   const parsed = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`) : null;
   if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
     throw new HandlerError('INVALID_ARGUMENT', `${field} must be a date written YYYY-MM-DD`);

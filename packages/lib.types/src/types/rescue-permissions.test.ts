@@ -8,6 +8,7 @@ import {
   ADMIN_SYSTEM_SETTINGS,
   FOSTER_CREATE,
   FOSTER_READ,
+  FOSTER_REQUEST_SEND,
   FOSTER_UPDATE,
   RESCUE_BILLING_VIEW,
   RESCUE_BILLING_MANAGE,
@@ -31,6 +32,13 @@ describe('rescue permission constants', () => {
     expect(FOSTER_READ).toBe('foster.read');
     expect(FOSTER_UPDATE).toBe('foster.update');
     expect(RescuePermissions.FOSTER_READ).toBe(FOSTER_READ);
+  });
+
+  it('gives rescue staff, but not volunteers, the placement request permission', () => {
+    expect(FOSTER_REQUEST_SEND).toBe('foster.request.send');
+    expect(RescuePermissions.FOSTER_REQUEST_SEND).toBe(FOSTER_REQUEST_SEND);
+    expect(RescuePermissionGroups.RESCUE_STAFF).toContain(FOSTER_REQUEST_SEND);
+    expect(RescuePermissionGroups.VOLUNTEER).not.toContain(FOSTER_REQUEST_SEND);
   });
 });
 

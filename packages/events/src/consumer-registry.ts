@@ -162,7 +162,7 @@ export const CONSUMER_REGISTRY: RegistryEntry[] = [
         service: 'service.notifications',
         file: 'services/notifications/src/nats/subscribers.ts',
         description:
-          'Subscribes to rescue.verified, rescue.rejected, and rescue.staffInvited (all stub — log only pending recipient-discovery work), plus rescue.recruitmentApplicationSubmitted (notifies the rescue staff) and rescue.recruitmentApplicationDecided (notifies the applicant).',
+          'Subscribes to rescue.verified, rescue.rejected, and rescue.staffInvited (all stub — log only pending recipient-discovery work), plus rescue.recruitmentApplicationSubmitted (notifies the rescue staff), rescue.recruitmentApplicationDecided (notifies the applicant) and rescue.fosterRequestSent (notifies each recipient foster; the email goes out through the email channel adapter, which applies their preferences).',
       },
       {
         service: 'service.audit',

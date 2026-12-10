@@ -229,6 +229,21 @@ export type RecruitmentApplicationDecidedEvent = {
   decidedAt: string; // RFC 3339
 };
 
+// rescue.fosterRequestSent — service.rescue publishes when staff send a placement
+// request. recipientUserIds are the fosters it went to (already matched, available
+// and contactable; the notifications service does no matching of its own). Ids
+// only: the staff message, and anyone's name or email, are deliberately not carried.
+export type RescueFosterRequestSentEvent = {
+  requestId: string;
+  rescueId: string;
+  petId: string;
+  species: string;
+  size: string;
+  neededBy: string; // YYYY-MM-DD
+  recipientUserIds: string[];
+  sentAt: string; // RFC 3339
+};
+
 // rescue.staffInvited — service.rescue publishes when InviteStaff
 // mints + persists an invitation row (Phase 4.3b). Carries the invitee
 // email and the raw one-time token so auth-emails.ts can email the accept

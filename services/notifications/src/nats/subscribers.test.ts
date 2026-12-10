@@ -22,6 +22,7 @@ import {
   buildAuthRoleAssignedCreate,
   buildAuthUserLoggedInCreate,
   buildChatMessageReceivedCreate,
+  buildFosterRequestSentCreate,
   buildPetStatusChangedCreate,
   buildRecruitmentApplicationDecidedCreate,
   buildRecruitmentApplicationSubmittedCreate,
@@ -618,6 +619,45 @@ describe('event → CreateNotificationRequest translation', () => {
   });
 });
 
+describe('buildFosterRequestSentCreate', () => {
+  const sent = {
+    requestId: 'req-1',
+    rescueId: 'res-1',
+    petId: 'pet-1',
+    species: 'small_mammal',
+    size: 'extra_small',
+    neededBy: '2026-07-10',
+    recipientUserIds: ['usr-f1', 'usr-f2'],
+    sentAt: '2026-07-01T10:00:00Z',
+  };
+
+  it('asks one foster, in-app, with a type of its own the foster can mute', () => {
+    const req = buildFosterRequestSentCreate(sent, 'Happy Tails', 'usr-f1');
+
+    expect(req.userId).toBe('usr-f1');
+    expect(req.type).toBe(NotificationsV1.NotificationType.NOTIFICATION_TYPE_FOSTER_REQUEST);
+    expect(req.channel).toBe(NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP);
+    expect(req.title).toBe('Can you foster?');
+    expect(req.message).toBe(
+      'Happy Tails is looking for a foster for a extra small small mammal from 10 July 2026. Open the request to say whether you can help.'
+    );
+    expect(JSON.parse(req.dataJson)).toEqual({
+      fosterRequestId: 'req-1',
+      rescueId: 'res-1',
+      neededBy: '2026-07-10',
+    });
+    expect(req.relatedEntityId).toBe('res-1');
+  });
+
+  it('uses a generic body when the rescue name is unknown, and names no one else', () => {
+    const req = buildFosterRequestSentCreate(sent, null, 'usr-f1');
+
+    expect(req.message).toMatch(/^A rescue is looking for a foster/);
+    expect(req.message).not.toContain('usr-f2');
+    expect(req.message).not.toContain('pet-1');
+  });
+});
+
 // --- Subscriber registration ----------------------------------------
 
 describe('registerSubscribers', () => {
@@ -686,7 +726,7 @@ describe('registerSubscribers', () => {
     const subs = registerSubscribers({ nats, deps, logger });
     await flush();
 
-    expect(subs).toHaveLength(23);
+    expect(subs).toHaveLength(24);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toEqual([
       'applications.submitted',
@@ -710,6 +750,7 @@ describe('registerSubscribers', () => {
       'applications.checkInStruggling',
       'rescue.recruitmentApplicationSubmitted',
       'rescue.recruitmentApplicationDecided',
+      'rescue.fosterRequestSent',
       'rescue.staffInvitationCancelled',
       'chat.messageCreated',
     ]);
@@ -732,7 +773,7 @@ describe('registerSubscribers', () => {
     });
     await flush();
 
-    expect(subs).toHaveLength(28);
+    expect(subs).toHaveLength(29);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toContain('auth.userRegistered');
     expect(subjects).toContain('auth.passwordResetRequested');
@@ -1243,6 +1284,81 @@ describe('registerSubscribers idempotency wiring', () => {
       'usr-applicant',
       'usr-applicant',
     ]);
+  });
+
+  describe('rescue.fosterRequestSent', () => {
+    const SENT = {
+      'rescue.fosterRequestSent': [
+        {
+          id: 'evt-fr',
+          payload: {
+            requestId: 'req-1',
+            rescueId: 'res-1',
+            petId: 'pet-1',
+            species: 'cat',
+            size: 'small',
+            neededBy: '2026-07-10',
+            recipientUserIds: ['usr-f1', 'usr-f2'],
+            sentAt: '2026-07-01T10:00:00Z',
+          },
+        },
+      ],
+    };
+    const rescueClient = () => ({
+      listStaffMembers: vi.fn(async () => []),
+      getRescueName: vi.fn(async () => 'Happy Tails'),
+      close: vi.fn(),
+    });
+
+    it('notifies each recipient named in the event, with a per-recipient dedup key', async () => {
+      registerSubscribers({
+        nats: makeYieldingNats(SENT),
+        deps,
+        logger,
+        rescueClient: rescueClient(),
+      });
+      await flush();
+
+      expect(mockedCreate.mock.calls.map(c => [c[2].userId, c[3]?.dedup])).toEqual([
+        ['usr-f1', { consumer: 'rescue.fosterRequestSent', eventId: 'evt-fr:usr-f1' }],
+        ['usr-f2', { consumer: 'rescue.fosterRequestSent', eventId: 'evt-fr:usr-f2' }],
+      ]);
+      expect(mockedCreate.mock.calls[0][2].message).toContain('Happy Tails');
+    });
+
+    it('still notifies when the rescue name lookup fails', async () => {
+      const failing = {
+        ...rescueClient(),
+        getRescueName: vi.fn(async () => {
+          throw new Error('rescue unavailable');
+        }),
+      };
+
+      registerSubscribers({ nats: makeYieldingNats(SENT), deps, logger, rescueClient: failing });
+      await flush();
+
+      expect(mockedCreate.mock.calls.map(c => c[2].userId)).toEqual(['usr-f1', 'usr-f2']);
+    });
+
+    it('tries every recipient, then fails the event for redelivery when one create fails', async () => {
+      mockedCreate.mockRejectedValueOnce(new Error('db unavailable'));
+      const error = vi.fn();
+
+      registerSubscribers({
+        nats: makeYieldingNats(SENT),
+        deps,
+        logger: { ...logger, error } as typeof logger,
+        rescueClient: rescueClient(),
+      });
+      await flush();
+
+      expect(mockedCreate.mock.calls.map(c => c[2].userId)).toEqual(['usr-f1', 'usr-f2']);
+      expect(error).toHaveBeenCalledWith(
+        'subscriber handler failed',
+        { subject: 'rescue.fosterRequestSent' },
+        expect.any(Error)
+      );
+    });
   });
 });
 

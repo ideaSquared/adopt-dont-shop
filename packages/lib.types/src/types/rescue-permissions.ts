@@ -70,6 +70,15 @@ export const FOSTER_READ = 'foster.read' satisfies Permission;
 export const FOSTER_UPDATE = 'foster.update' satisfies Permission;
 
 /**
+ * Placement request broadcasts (#1925)
+ *
+ * Held by rescue staff who send a "who can take this animal?" request to the rescue's matching
+ * fosters. Scoped to the rescue; it also gates reading and closing that rescue's requests and
+ * seeing the replies. Seeded to rescue_staff by auth migration 047.
+ */
+export const FOSTER_REQUEST_SEND = 'foster.request.send' satisfies Permission;
+
+/**
  * Rescue Management Permissions
  */
 export const RESCUE_SETTINGS_VIEW = 'rescues.read' satisfies Permission;
@@ -275,6 +284,7 @@ export const RescuePermissions = {
   FOSTER_CREATE,
   FOSTER_READ,
   FOSTER_UPDATE,
+  FOSTER_REQUEST_SEND,
 
   // Rescue Management
   RESCUE_SETTINGS_VIEW,
@@ -401,6 +411,7 @@ export const RescuePermissionGroups = {
     APPLICATIONS_VIEW,
     APPLICATIONS_PROCESS,
     HOME_VISITS_CONDUCT,
+    FOSTER_REQUEST_SEND,
     ANALYTICS_VIEW,
     CHAT_VIEW,
     CHAT_CREATE,

@@ -104,6 +104,7 @@ const categoryEnabled = (prefs: NotificationPrefs, type: string): boolean => {
       return prefs.petMatches;
     case 'rescue_invitation':
     case 'staff_assignment':
+    case 'foster_request':
       return prefs.rescueUpdates;
     case 'message_received':
       return prefs.chatMessages;
