@@ -43,7 +43,7 @@ import { SYSTEM_PRINCIPAL } from './system-principal.js';
 // missing; more than this is chasing, which staff do by phone.
 export const MAX_REFERENCE_REQUEST_SENDS = 3;
 
-// The seeded template (notifications migration 013), asked for by name.
+// The seeded template (notifications migration 012), asked for by name.
 export const REFERENCE_REQUEST_TEMPLATE = 'reference_request';
 
 // Where the referee answers: the adopter app, with the token as the last path segment.

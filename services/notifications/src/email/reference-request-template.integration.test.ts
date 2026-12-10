@@ -1,4 +1,4 @@
-// Real-Postgres coverage for the `reference_request` template seeded by migration 013 (#1937):
+// Real-Postgres coverage for the `reference_request` template seeded by migration 012 (#1937):
 // SendEmail resolves it by name, and the rendered email names the rescue and the applicant's first
 // name and links to the response page.
 //
