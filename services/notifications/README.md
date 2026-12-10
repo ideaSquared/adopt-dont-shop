@@ -107,6 +107,13 @@ notification linking to `${FRONTEND_URL}/check-ins/:checkInId`, mailed with the 
 email template when their preferences allow; it is skipped when service.auth reports the
 account erased or not active. `applications.checkInStruggling` becomes a high-priority
 `reminder` for every staff member of the adopter's rescue (no note on it).
+`applications.agreementReady` (staged by service.applications with an approval when the rescue
+has adoption agreements on and a template published; `applications.approved` itself is unchanged)
+becomes the adopter's in-app `application_status` notification asking them to sign, linking to
+`${FRONTEND_URL}/applications/:applicationId` (no link when `FRONTEND_URL` is unset).
+`applications.agreementSigned` becomes an `application_status` confirmation for the adopter and one
+for every staff member of the rescue, each deduplicated on its own recipient key. All four texts are
+fixed: no typed name, agreement text, PDF hash or agreement id.
 
 **Staging demo purge** — consumes `auth.demoUsersPurged` (durable `notifications-auth-demoUsersPurged`) and hard-deletes a purged user's notifications, device tokens, preferences and queued emails (`src/gdpr/demo-purge.ts`).
 

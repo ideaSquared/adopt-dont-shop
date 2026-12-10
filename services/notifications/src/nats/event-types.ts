@@ -102,6 +102,27 @@ export type ApplicationWaitlistInvitedEvent = {
   inviteExpiresAt: string; // RFC 3339
 };
 
+// applications.agreementReady — service.applications emits it in the same transaction as an
+// approval when the rescue has adoption agreements switched on and a published template (#1957).
+// Ids only: no agreement text. Absent for rescues without agreements, so consumers of
+// applications.approved are unaffected.
+export type ApplicationAgreementReadyEvent = {
+  applicationId: string;
+  adopterId: UserId;
+  petId: string;
+  rescueId: string;
+};
+
+// applications.agreementSigned — service.applications emits it when the adopter signs (#1952).
+// Ids and the PDF hash only; this service uses the ids and ignores the rest. The typed name and
+// the agreement text are never on the event.
+export type ApplicationAgreementSignedEvent = {
+  applicationId: string;
+  agreementId: string;
+  adopterId: UserId;
+  rescueId: string;
+};
+
 // applications.checkInDue — service.applications' check-in dispatch job (#1907)
 // emits this once per post-adoption check-in when it falls due. Ids only: the
 // adopter's account state and email, and the pet's name, are resolved here.
