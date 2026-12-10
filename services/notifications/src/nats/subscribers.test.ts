@@ -649,6 +649,16 @@ describe('buildFosterRequestSentCreate', () => {
     expect(req.relatedEntityId).toBe('res-1');
   });
 
+  it('links to the reply page in the client app when FRONTEND_URL is set, and has no link without it', () => {
+    const linked = buildFosterRequestSentCreate(sent, null, 'usr-f1', 'http://localhost:3000/');
+    const bare = buildFosterRequestSentCreate(sent, null, 'usr-f1');
+
+    expect(JSON.parse(linked.dataJson).actionUrl).toBe(
+      'http://localhost:3000/foster/requests/req-1'
+    );
+    expect(JSON.parse(bare.dataJson)).not.toHaveProperty('actionUrl');
+  });
+
   it('uses a generic body when the rescue name is unknown, and names no one else', () => {
     const req = buildFosterRequestSentCreate(sent, null, 'usr-f1');
 
@@ -1316,9 +1326,13 @@ describe('registerSubscribers idempotency wiring', () => {
         deps,
         logger,
         rescueClient: rescueClient(),
+        frontendUrl: 'http://localhost:3000',
       });
       await flush();
 
+      expect(JSON.parse(mockedCreate.mock.calls[0][2].dataJson).actionUrl).toBe(
+        'http://localhost:3000/foster/requests/req-1'
+      );
       expect(mockedCreate.mock.calls.map(c => [c[2].userId, c[3]?.dedup])).toEqual([
         ['usr-f1', { consumer: 'rescue.fosterRequestSent', eventId: 'evt-fr:usr-f1' }],
         ['usr-f2', { consumer: 'rescue.fosterRequestSent', eventId: 'evt-fr:usr-f2' }],

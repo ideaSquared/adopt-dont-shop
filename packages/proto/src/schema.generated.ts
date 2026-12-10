@@ -23358,7 +23358,7 @@ export const PROTO_SCHEMA: ProtoSchema = {
           repeated: false,
           optional: false,
           sensitivity: null,
-          comment: 'YYYY-MM-DD.',
+          comment: 'YYYY-MM-DD, today or later.',
         },
       ],
     },
@@ -29916,14 +29916,14 @@ export const PROTO_SCHEMA: ProtoSchema = {
           inputType: 'adopt_dont_shop.rescue.v1.RespondToFosterRequestRequest',
           outputType: 'adopt_dont_shop.rescue.v1.RespondToFosterRequestResponse',
           comment:
-            'A recipient answers a request. Only fosters the request went to may\nanswer, and only while it is open (FAILED_PRECONDITION otherwise). Answering\nagain replaces the earlier answer. Publishes `rescue.actionTaken`.',
+            'A recipient answers a request. Only fosters the request went to may\nanswer (NOT_FOUND for anyone else), and only while it is open\n(FAILED_PRECONDITION otherwise). Answering\nagain replaces the earlier answer. Publishes `rescue.actionTaken`.',
         },
         {
           name: 'GetFosterRequest',
           inputType: 'adopt_dont_shop.rescue.v1.GetFosterRequestRequest',
           outputType: 'adopt_dont_shop.rescue.v1.GetFosterRequestResponse',
           comment:
-            'One request. Staff with `foster.request.send` for the rescue get every\nreply, oldest first; a recipient gets the request and only their own\nreply. Anyone else is PERMISSION_DENIED.',
+            'One request. Staff with `foster.request.send` for the rescue get every\nreply, oldest first; a recipient gets the request and only their own\nreply. Anyone else, and a foster whose profile was removed, gets NOT_FOUND.',
         },
         {
           name: 'ListFosterRequests',
@@ -29937,7 +29937,7 @@ export const PROTO_SCHEMA: ProtoSchema = {
           inputType: 'adopt_dont_shop.rescue.v1.CloseFosterRequestRequest',
           outputType: 'adopt_dont_shop.rescue.v1.CloseFosterRequestResponse',
           comment:
-            'Close an open request as FILLED or CANCELLED. Caller MUST have\n`foster.request.send` scoped to the rescue. Publishes `rescue.actionTaken`.',
+            "Close an open request as FILLED or CANCELLED. Caller MUST have\n`foster.request.send` scoped to the request's rescue (NOT_FOUND otherwise). Publishes `rescue.actionTaken`.",
         },
         {
           name: 'RecordDonationClick',

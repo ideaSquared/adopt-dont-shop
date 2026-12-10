@@ -102,6 +102,7 @@ export const registerFosterRequestRoutes = async (
         summary: "Ask the rescue's matching fosters who can take an animal",
         body: {
           type: 'object',
+          additionalProperties: false,
           properties: {
             rescueId: { type: 'string', maxLength: 100 },
             petId: { type: 'string', maxLength: 100 },
@@ -202,6 +203,7 @@ export const registerFosterRequestRoutes = async (
         params: requestIdParams,
         body: {
           type: 'object',
+          additionalProperties: false,
           properties: {
             answer: { type: 'string', enum: [...ANSWERS] },
             note: { type: 'string', maxLength: 500 },
@@ -241,6 +243,7 @@ export const registerFosterRequestRoutes = async (
         params: requestIdParams,
         body: {
           type: 'object',
+          additionalProperties: false,
           properties: { status: { type: 'string', enum: [...CLOSE_STATUSES] } },
           required: ['status'],
         },

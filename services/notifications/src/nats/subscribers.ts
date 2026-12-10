@@ -608,7 +608,7 @@ export const registerSubscribers = (opts: RegisterSubscribersOptions): Subscript
             await createNotification(
               deps,
               SYSTEM_PRINCIPAL,
-              buildFosterRequestSentCreate(payload, rescueName ?? null, userId),
+              buildFosterRequestSentCreate(payload, rescueName ?? null, userId, frontendUrl),
               perRecipientDedup('rescue.fosterRequestSent', meta, userId)
             );
           } catch (err) {
@@ -1271,7 +1271,8 @@ export const buildRecruitmentApplicationDecidedCreate = (
 export const buildFosterRequestSentCreate = (
   event: RescueFosterRequestSentEvent,
   rescueName: string | null,
-  recipientUserId: string
+  recipientUserId: string,
+  frontendUrl?: string
 ): CreateNotificationRequest => ({
   userId: recipientUserId,
   type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_FOSTER_REQUEST,
@@ -1283,6 +1284,10 @@ export const buildFosterRequestSentCreate = (
     fosterRequestId: event.requestId,
     rescueId: event.rescueId,
     neededBy: event.neededBy,
+    // The reply page in the client app (frontend: #1927). Without FRONTEND_URL there is no link.
+    ...(frontendUrl && {
+      actionUrl: `${frontendUrl.replace(/\/+$/, '')}/foster/requests/${encodeURIComponent(event.requestId)}`,
+    }),
   }),
   templateVariablesJson: '{}',
   relatedEntityType:

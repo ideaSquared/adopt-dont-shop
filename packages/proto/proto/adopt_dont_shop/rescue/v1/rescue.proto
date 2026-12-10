@@ -330,14 +330,15 @@ service RescueService {
       returns (CreateFosterRequestResponse);
 
   // A recipient answers a request. Only fosters the request went to may
-  // answer, and only while it is open (FAILED_PRECONDITION otherwise). Answering
+  // answer (NOT_FOUND for anyone else), and only while it is open
+  // (FAILED_PRECONDITION otherwise). Answering
   // again replaces the earlier answer. Publishes `rescue.actionTaken`.
   rpc RespondToFosterRequest(RespondToFosterRequestRequest)
       returns (RespondToFosterRequestResponse);
 
   // One request. Staff with `foster.request.send` for the rescue get every
   // reply, oldest first; a recipient gets the request and only their own
-  // reply. Anyone else is PERMISSION_DENIED.
+  // reply. Anyone else, and a foster whose profile was removed, gets NOT_FOUND.
   rpc GetFosterRequest(GetFosterRequestRequest)
       returns (GetFosterRequestResponse);
 
@@ -347,7 +348,7 @@ service RescueService {
       returns (ListFosterRequestsResponse);
 
   // Close an open request as FILLED or CANCELLED. Caller MUST have
-  // `foster.request.send` scoped to the rescue. Publishes `rescue.actionTaken`.
+  // `foster.request.send` scoped to the request's rescue (NOT_FOUND otherwise). Publishes `rescue.actionTaken`.
   rpc CloseFosterRequest(CloseFosterRequestRequest)
       returns (CloseFosterRequestResponse);
 
@@ -1053,7 +1054,7 @@ message CreateFosterRequestRequest {
   string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string pet_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string message = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
-  // YYYY-MM-DD.
+  // YYYY-MM-DD, today or later.
   string needed_by = 4;
 }
 

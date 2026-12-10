@@ -38,7 +38,10 @@ const CANCELLED = RescueV1.FosterRequestStatus.FOSTER_REQUEST_STATUS_CANCELLED;
 const OPEN = RescueV1.FosterRequestStatus.FOSTER_REQUEST_STATUS_OPEN;
 
 const MESSAGE = 'Gentle tabby needs a quiet room from Friday';
-const NEEDED_BY = '2026-07-10';
+// Days from today, as YYYY-MM-DD: needed_by may not be in the past.
+const inDays = (days: number): string =>
+  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+const NEEDED_BY = inDays(30);
 
 const staffFor = (rescueId: string, overrides: Partial<Principal> = {}): Principal => ({
   userId: randomUUID() as UserId,
@@ -177,8 +180,8 @@ describe.skipIf(!process.env.DATABASE_URL)('foster placement requests', () => {
     const openEnded = await insertFoster(rescueId, {
       species: ['cat', 'dog'],
       sizes: ['small', 'medium'],
-      availableFrom: '2026-07-10',
-      availableUntil: '2026-07-10',
+      availableFrom: NEEDED_BY,
+      availableUntil: NEEDED_BY,
     });
     // Each of these fails exactly one criterion.
     await insertFoster(rescueId, { status: 'paused' });
@@ -186,8 +189,8 @@ describe.skipIf(!process.env.DATABASE_URL)('foster placement requests', () => {
     await insertFoster(rescueId, { contactable: false });
     await insertFoster(rescueId, { species: ['dog'] });
     await insertFoster(rescueId, { sizes: ['large'] });
-    await insertFoster(rescueId, { availableFrom: '2026-07-11' });
-    await insertFoster(rescueId, { availableUntil: '2026-07-09' });
+    await insertFoster(rescueId, { availableFrom: inDays(31) });
+    await insertFoster(rescueId, { availableUntil: inDays(29) });
     await insertFoster(otherRescueId);
 
     const { request } = await send(staffFor(rescueId), rescueId);
@@ -274,6 +277,9 @@ describe.skipIf(!process.env.DATABASE_URL)('foster placement requests', () => {
     await expect(
       send(staffFor(rescueId), rescueId, { neededBy: '2026-02-30' })
     ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+    await expect(
+      send(staffFor(rescueId), rescueId, { neededBy: '2020-01-01' })
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
     expect(await rowCount('foster_requests')).toBe(0);
     expect(nats.published).toHaveLength(0);
   });
@@ -287,9 +293,7 @@ describe.skipIf(!process.env.DATABASE_URL)('foster placement requests', () => {
     const requestId = request?.requestId ?? '';
 
     for (const outsider of [notMatching, otherRescueFoster, randomUUID()]) {
-      await expect(answer(outsider, requestId)).rejects.toMatchObject({
-        code: 'PERMISSION_DENIED',
-      });
+      await expect(answer(outsider, requestId)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     }
     expect(await rowCount('foster_request_responses')).toBe(0);
 
@@ -334,7 +338,7 @@ describe.skipIf(!process.env.DATABASE_URL)('foster placement requests', () => {
       getFosterRequest(deps(), asUser(await insertFoster(rescueId, { species: ['dog'] })), {
         requestId,
       })
-    ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   it('keeps another rescue’s staff from reading, listing or closing a request', async () => {
@@ -344,8 +348,9 @@ describe.skipIf(!process.env.DATABASE_URL)('foster placement requests', () => {
     const requestId = request?.requestId ?? '';
     const outsider = staffFor(otherRescueId);
 
+    // Another rescue's staff are told the request does not exist, same as for a missing id.
     await expect(getFosterRequest(deps(), outsider, { requestId })).rejects.toMatchObject({
-      code: 'PERMISSION_DENIED',
+      code: 'NOT_FOUND',
     });
     await expect(
       listFosterRequests(deps(), outsider, {
@@ -355,7 +360,7 @@ describe.skipIf(!process.env.DATABASE_URL)('foster placement requests', () => {
     ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
     await expect(
       closeFosterRequest(deps(), outsider, { requestId, status: CANCELLED })
-    ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     const stillOpen = await getFosterRequest(deps(), staffFor(rescueId), { requestId });
     expect(stillOpen.request?.status).toBe(OPEN);
   });
@@ -434,6 +439,44 @@ describe.skipIf(!process.env.DATABASE_URL)('foster placement requests', () => {
     );
     expect(recipients.rows.map(r => r.user_id)).toEqual([fresh]);
     expect(busy).not.toBe(fresh);
+  });
+
+  it('stops a foster whose profile was removed from reading or answering an open request', async () => {
+    const rescueId = await insertRescue();
+    const removed = await insertFoster(rescueId);
+    const kept = await insertFoster(rescueId);
+    const { request } = await send(staffFor(rescueId), rescueId);
+    const requestId = request?.requestId ?? '';
+    await answer(removed, requestId);
+    await db.pool.query('DELETE FROM foster_profiles WHERE user_id = $1', [removed]);
+
+    await expect(getFosterRequest(deps(), asUser(removed), { requestId })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(answer(removed, requestId, CANNOT)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(answer(kept, requestId)).resolves.toBeDefined();
+  });
+
+  it('keeps the 2-a-day limit per foster even when different rescues broadcast at the same moment', async () => {
+    const shared = randomUUID();
+    const rescueIds = await Promise.all(Array.from({ length: 6 }, insertRescue));
+    for (const rescueId of rescueIds) {
+      await db.pool.query(
+        `INSERT INTO foster_profiles (rescue_id, user_id, status, capacity, species, sizes)
+         VALUES ($1, $2, 'available', 2, '{cat}', '{small}')`,
+        [rescueId, shared]
+      );
+    }
+
+    await Promise.all(rescueIds.map(rescueId => send(staffFor(rescueId), rescueId)));
+
+    const sent = await db.pool.query(
+      'SELECT count(*)::int AS n FROM foster_request_recipients WHERE user_id = $1',
+      [shared]
+    );
+    expect(sent.rows[0].n).toBe(2);
+    const events = publishedOn('rescue.fosterRequestSent');
+    expect(events).toHaveLength(2);
   });
 
   it('publishes and stores nothing when the write fails', async () => {

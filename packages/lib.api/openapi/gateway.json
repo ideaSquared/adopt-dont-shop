@@ -14210,6 +14210,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "rescueId": {
                     "type": "string",
@@ -14367,6 +14368,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "answer": {
                     "type": "string",
@@ -14433,6 +14435,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "status": {
                     "type": "string",

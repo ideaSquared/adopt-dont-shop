@@ -183,6 +183,25 @@ const requireSend = (principal: Principal, rescueId: string): void => {
   }
 };
 
+// A recipient who is still a foster of the request's rescue. A foster whose profile was removed
+// (erased, or no longer approved there) no longer sees or answers the request.
+const isCurrentRecipient = async (
+  db: Pick<Pool, 'query'>,
+  request: RequestRow,
+  userId: string
+): Promise<boolean> => {
+  const res = await db.query(
+    `SELECT 1 FROM rescue.foster_request_recipients c
+       JOIN rescue.foster_profiles p ON p.rescue_id = $2 AND p.user_id = c.user_id
+      WHERE c.request_id = $1 AND c.user_id = $3`,
+    [request.request_id, request.rescue_id, userId]
+  );
+  return res.rows.length > 0;
+};
+
+// Someone with no business with a request is told it does not exist, so ids cannot be probed.
+const notFound = () => new HandlerError('NOT_FOUND', 'foster request not found');
+
 const loadRequest = async (
   db: Pick<Pool, 'query'>,
   requestId: string,
@@ -254,6 +273,9 @@ export function makeCreateFosterRequest(
       );
     }
     const neededBy = requireDay(req.neededBy, 'needed_by');
+    if (neededBy < new Date().toISOString().slice(0, 10)) {
+      throw new HandlerError('INVALID_ARGUMENT', 'needed_by must not be in the past');
+    }
     const { species, size } = await resolvePetCriteria(petsClient, principal, petId, rescueId);
 
     const requestId = randomUUID();
@@ -287,6 +309,16 @@ export function makeCreateFosterRequest(
       if (!created) {
         throw new HandlerError('INTERNAL', 'foster request insert returned no rows');
       }
+
+      // The per-foster limit spans rescues, so the per-rescue lock is not enough: broadcasts from
+      // different rescues can reach the same foster. Lock every candidate, in one fixed order so
+      // two broadcasts cannot deadlock; the insert below then counts after the other commits.
+      await client.query(
+        `SELECT pg_advisory_xact_lock(hashtextextended('foster-request-user:' || u.user_id, 0))
+           FROM (SELECT user_id::text AS user_id FROM rescue.foster_profiles
+                  WHERE rescue_id = $1 ORDER BY user_id::text) u`,
+        [rescueId]
+      );
 
       // Matching v1: species, size, capacity above zero, date window. A foster already sent the
       // per-foster limit in the last 24 hours is skipped, not an error.
@@ -369,12 +401,8 @@ export async function respondToFosterRequest(
 
   const row = await withTransaction(deps, async ({ client, publish }) => {
     const request = await loadRequest(client, requestId, true);
-    const recipient = await client.query(
-      `SELECT 1 FROM rescue.foster_request_recipients WHERE request_id = $1 AND user_id = $2`,
-      [requestId, principal.userId]
-    );
-    if (recipient.rows.length === 0) {
-      throw new HandlerError('PERMISSION_DENIED', 'this request was not sent to you');
+    if (!(await isCurrentRecipient(client, request, principal.userId))) {
+      throw notFound();
     }
     if (request.status !== 'open') {
       throw new HandlerError('FAILED_PRECONDITION', 'this request is closed');
@@ -422,15 +450,8 @@ export async function getFosterRequest(
     const [request] = await staffView(deps.pool, [row]);
     return { request };
   }
-  const recipient = await deps.pool.query(
-    `SELECT 1 FROM rescue.foster_request_recipients WHERE request_id = $1 AND user_id = $2`,
-    [requestId, principal.userId]
-  );
-  if (recipient.rows.length === 0) {
-    throw new HandlerError(
-      'PERMISSION_DENIED',
-      `'${FOSTER_REQUEST_SEND}' required for this rescue`
-    );
+  if (!(await isCurrentRecipient(deps.pool, row, principal.userId))) {
+    throw notFound();
   }
   const own = await loadResponses(deps.pool, [requestId], principal.userId);
   return { request: requestToProto(row, own.get(requestId) ?? []) };
@@ -472,7 +493,9 @@ export async function closeFosterRequest(
 
   const request = await withTransaction(deps, async ({ client, publish }) => {
     const current = await loadRequest(client, requestId, true);
-    requireSend(principal, current.rescue_id);
+    if (!canSend(principal, current.rescue_id)) {
+      throw notFound();
+    }
     if (current.status !== 'open') {
       throw new HandlerError('FAILED_PRECONDITION', 'this request is already closed');
     }

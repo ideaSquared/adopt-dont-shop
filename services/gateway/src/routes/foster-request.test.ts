@@ -111,9 +111,13 @@ describe('foster request routes', () => {
       expect((await post()).statusCode).toBe(403);
     });
 
-    it('requires every field', async () => {
+    it('requires every field and drops unknown ones before they reach the service', async () => {
       expect((await post({ rescueId: RESCUE_ID })).statusCode).toBe(400);
       expect(m.createFosterRequest).not.toHaveBeenCalled();
+
+      m.createFosterRequest.mockResolvedValueOnce({ request: REQUEST });
+      await post({ ...BODY, createdBy: 'usr-9' });
+      expect(m.createFosterRequest.mock.calls[0][0]).toEqual(BODY);
     });
   });
 

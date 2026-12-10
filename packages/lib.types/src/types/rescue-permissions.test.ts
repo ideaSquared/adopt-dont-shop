@@ -38,6 +38,7 @@ describe('rescue permission constants', () => {
     expect(FOSTER_REQUEST_SEND).toBe('foster.request.send');
     expect(RescuePermissions.FOSTER_REQUEST_SEND).toBe(FOSTER_REQUEST_SEND);
     expect(RescuePermissionGroups.RESCUE_STAFF).toContain(FOSTER_REQUEST_SEND);
+    expect(RescuePermissionGroups.RESCUE_MANAGER).toContain(FOSTER_REQUEST_SEND);
     expect(RescuePermissionGroups.VOLUNTEER).not.toContain(FOSTER_REQUEST_SEND);
   });
 });

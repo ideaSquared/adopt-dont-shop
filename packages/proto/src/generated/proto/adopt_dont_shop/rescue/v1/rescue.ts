@@ -1212,7 +1212,7 @@ export interface CreateFosterRequestRequest {
   rescueId: string;
   petId: string;
   message: string;
-  /** YYYY-MM-DD. */
+  /** YYYY-MM-DD, today or later. */
   neededBy: string;
 }
 
@@ -17073,7 +17073,8 @@ export const RescueServiceService = {
   },
   /**
    * A recipient answers a request. Only fosters the request went to may
-   * answer, and only while it is open (FAILED_PRECONDITION otherwise). Answering
+   * answer (NOT_FOUND for anyone else), and only while it is open
+   * (FAILED_PRECONDITION otherwise). Answering
    * again replaces the earlier answer. Publishes `rescue.actionTaken`.
    */
   respondToFosterRequest: {
@@ -17091,7 +17092,7 @@ export const RescueServiceService = {
   /**
    * One request. Staff with `foster.request.send` for the rescue get every
    * reply, oldest first; a recipient gets the request and only their own
-   * reply. Anyone else is PERMISSION_DENIED.
+   * reply. Anyone else, and a foster whose profile was removed, gets NOT_FOUND.
    */
   getFosterRequest: {
     path: "/adopt_dont_shop.rescue.v1.RescueService/GetFosterRequest" as const,
@@ -17121,7 +17122,7 @@ export const RescueServiceService = {
   },
   /**
    * Close an open request as FILLED or CANCELLED. Caller MUST have
-   * `foster.request.send` scoped to the rescue. Publishes `rescue.actionTaken`.
+   * `foster.request.send` scoped to the request's rescue (NOT_FOUND otherwise). Publishes `rescue.actionTaken`.
    */
   closeFosterRequest: {
     path: "/adopt_dont_shop.rescue.v1.RescueService/CloseFosterRequest" as const,
@@ -17551,14 +17552,15 @@ export interface RescueServiceServer extends UntypedServiceImplementation {
   createFosterRequest: handleUnaryCall<CreateFosterRequestRequest, CreateFosterRequestResponse>;
   /**
    * A recipient answers a request. Only fosters the request went to may
-   * answer, and only while it is open (FAILED_PRECONDITION otherwise). Answering
+   * answer (NOT_FOUND for anyone else), and only while it is open
+   * (FAILED_PRECONDITION otherwise). Answering
    * again replaces the earlier answer. Publishes `rescue.actionTaken`.
    */
   respondToFosterRequest: handleUnaryCall<RespondToFosterRequestRequest, RespondToFosterRequestResponse>;
   /**
    * One request. Staff with `foster.request.send` for the rescue get every
    * reply, oldest first; a recipient gets the request and only their own
-   * reply. Anyone else is PERMISSION_DENIED.
+   * reply. Anyone else, and a foster whose profile was removed, gets NOT_FOUND.
    */
   getFosterRequest: handleUnaryCall<GetFosterRequestRequest, GetFosterRequestResponse>;
   /**
@@ -17568,7 +17570,7 @@ export interface RescueServiceServer extends UntypedServiceImplementation {
   listFosterRequests: handleUnaryCall<ListFosterRequestsRequest, ListFosterRequestsResponse>;
   /**
    * Close an open request as FILLED or CANCELLED. Caller MUST have
-   * `foster.request.send` scoped to the rescue. Publishes `rescue.actionTaken`.
+   * `foster.request.send` scoped to the request's rescue (NOT_FOUND otherwise). Publishes `rescue.actionTaken`.
    */
   closeFosterRequest: handleUnaryCall<CloseFosterRequestRequest, CloseFosterRequestResponse>;
   /**
@@ -18589,7 +18591,8 @@ export interface RescueServiceClient extends Client {
   ): ClientUnaryCall;
   /**
    * A recipient answers a request. Only fosters the request went to may
-   * answer, and only while it is open (FAILED_PRECONDITION otherwise). Answering
+   * answer (NOT_FOUND for anyone else), and only while it is open
+   * (FAILED_PRECONDITION otherwise). Answering
    * again replaces the earlier answer. Publishes `rescue.actionTaken`.
    */
   respondToFosterRequest(
@@ -18610,7 +18613,7 @@ export interface RescueServiceClient extends Client {
   /**
    * One request. Staff with `foster.request.send` for the rescue get every
    * reply, oldest first; a recipient gets the request and only their own
-   * reply. Anyone else is PERMISSION_DENIED.
+   * reply. Anyone else, and a foster whose profile was removed, gets NOT_FOUND.
    */
   getFosterRequest(
     request: GetFosterRequestRequest,
@@ -18648,7 +18651,7 @@ export interface RescueServiceClient extends Client {
   ): ClientUnaryCall;
   /**
    * Close an open request as FILLED or CANCELLED. Caller MUST have
-   * `foster.request.send` scoped to the rescue. Publishes `rescue.actionTaken`.
+   * `foster.request.send` scoped to the request's rescue (NOT_FOUND otherwise). Publishes `rescue.actionTaken`.
    */
   closeFosterRequest(
     request: CloseFosterRequestRequest,
