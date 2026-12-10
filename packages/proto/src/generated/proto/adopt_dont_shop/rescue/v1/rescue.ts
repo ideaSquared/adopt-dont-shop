@@ -356,6 +356,45 @@ export function recruitmentStatusToJSON(object: RecruitmentStatus): string {
   }
 }
 
+export enum FosterProfileStatus {
+  FOSTER_PROFILE_STATUS_UNSPECIFIED = 0,
+  FOSTER_PROFILE_STATUS_AVAILABLE = 1,
+  FOSTER_PROFILE_STATUS_PAUSED = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function fosterProfileStatusFromJSON(object: any): FosterProfileStatus {
+  switch (object) {
+    case 0:
+    case "FOSTER_PROFILE_STATUS_UNSPECIFIED":
+      return FosterProfileStatus.FOSTER_PROFILE_STATUS_UNSPECIFIED;
+    case 1:
+    case "FOSTER_PROFILE_STATUS_AVAILABLE":
+      return FosterProfileStatus.FOSTER_PROFILE_STATUS_AVAILABLE;
+    case 2:
+    case "FOSTER_PROFILE_STATUS_PAUSED":
+      return FosterProfileStatus.FOSTER_PROFILE_STATUS_PAUSED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return FosterProfileStatus.UNRECOGNIZED;
+  }
+}
+
+export function fosterProfileStatusToJSON(object: FosterProfileStatus): string {
+  switch (object) {
+    case FosterProfileStatus.FOSTER_PROFILE_STATUS_UNSPECIFIED:
+      return "FOSTER_PROFILE_STATUS_UNSPECIFIED";
+    case FosterProfileStatus.FOSTER_PROFILE_STATUS_AVAILABLE:
+      return "FOSTER_PROFILE_STATUS_AVAILABLE";
+    case FosterProfileStatus.FOSTER_PROFILE_STATUS_PAUSED:
+      return "FOSTER_PROFILE_STATUS_PAUSED";
+    case FosterProfileStatus.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export enum ApplicationQuestionScope {
   APPLICATION_QUESTION_SCOPE_UNSPECIFIED = 0,
   APPLICATION_QUESTION_SCOPE_CORE = 1,
@@ -981,6 +1020,77 @@ export interface SetRecruitmentAcceptanceRequest {
 export interface SetRecruitmentAcceptanceResponse {
   acceptsFosterApplications: boolean;
   acceptsVolunteerApplications: boolean;
+}
+
+export interface FosterProfile {
+  rescueId: string;
+  userId: string;
+  status: FosterProfileStatus;
+  capacity: number;
+  /** Pet types (PET_TYPES) the foster will take. */
+  species: string[];
+  /** Pet sizes (PET_SIZES) the foster will take. */
+  sizes: string[];
+  /** YYYY-MM-DD. Unset = no start / no end to the availability window. */
+  availableFrom?: string | undefined;
+  availableUntil?: string | undefined;
+  notes?:
+    | string
+    | undefined;
+  /** false = the foster has opted out of placement broadcasts. */
+  contactable: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GetMyFosterProfileRequest {
+  rescueId: string;
+}
+
+export interface GetMyFosterProfileResponse {
+  profile?: FosterProfile | undefined;
+}
+
+export interface UpdateMyFosterProfileRequest {
+  rescueId: string;
+  /** Only AVAILABLE or PAUSED are accepted. */
+  status: FosterProfileStatus;
+  capacity: number;
+  species: string[];
+  sizes: string[];
+  availableFrom?: string | undefined;
+  availableUntil?: string | undefined;
+  notes?: string | undefined;
+  contactable: boolean;
+}
+
+export interface UpdateMyFosterProfileResponse {
+  profile?: FosterProfile | undefined;
+}
+
+export interface ListFosterProfilesRequest {
+  rescueId: string;
+  /** UNSPECIFIED = no filter. */
+  statusFilter: FosterProfileStatus;
+  /** A pet type; empty = no filter. Matches profiles that list it. */
+  speciesFilter: string;
+  /** A pet size; empty = no filter. Matches profiles that list it. */
+  sizeFilter: string;
+  /**
+   * YYYY-MM-DD. Keep fosters available for the whole window: available_from
+   * unset or on/before window_start, available_until unset or on/after
+   * window_end. window_end defaults to window_start; either alone is a day.
+   */
+  windowStart?: string | undefined;
+  windowEnd?:
+    | string
+    | undefined;
+  /** true = only profiles with capacity above zero. */
+  withCapacity: boolean;
+}
+
+export interface ListFosterProfilesResponse {
+  profiles: FosterProfile[];
 }
 
 export interface GetInvitationByTokenRequest {
@@ -8322,6 +8432,992 @@ export const SetRecruitmentAcceptanceResponse: MessageFns<SetRecruitmentAcceptan
   },
 };
 
+function createBaseFosterProfile(): FosterProfile {
+  return {
+    rescueId: "",
+    userId: "",
+    status: 0,
+    capacity: 0,
+    species: [],
+    sizes: [],
+    availableFrom: undefined,
+    availableUntil: undefined,
+    notes: undefined,
+    contactable: false,
+    createdAt: "",
+    updatedAt: "",
+  };
+}
+
+export const FosterProfile: MessageFns<FosterProfile> = {
+  encode(message: FosterProfile, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(18).string(message.userId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(24).int32(message.status);
+    }
+    if (message.capacity !== 0) {
+      writer.uint32(32).int32(message.capacity);
+    }
+    for (const v of message.species) {
+      writer.uint32(42).string(v!);
+    }
+    for (const v of message.sizes) {
+      writer.uint32(50).string(v!);
+    }
+    if (message.availableFrom !== undefined) {
+      writer.uint32(58).string(message.availableFrom);
+    }
+    if (message.availableUntil !== undefined) {
+      writer.uint32(66).string(message.availableUntil);
+    }
+    if (message.notes !== undefined) {
+      writer.uint32(74).string(message.notes);
+    }
+    if (message.contactable !== false) {
+      writer.uint32(80).bool(message.contactable);
+    }
+    if (message.createdAt !== "") {
+      writer.uint32(90).string(message.createdAt);
+    }
+    if (message.updatedAt !== "") {
+      writer.uint32(98).string(message.updatedAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FosterProfile {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFosterProfile();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.capacity = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.species.push(reader.string());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.sizes.push(reader.string());
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.availableFrom = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.availableUntil = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.notes = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.contactable = reader.bool();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.createdAt = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.updatedAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FosterProfile {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      status: isSet(object.status) ? fosterProfileStatusFromJSON(object.status) : 0,
+      capacity: isSet(object.capacity) ? globalThis.Number(object.capacity) : 0,
+      species: globalThis.Array.isArray(object?.species) ? object.species.map((e: any) => globalThis.String(e)) : [],
+      sizes: globalThis.Array.isArray(object?.sizes) ? object.sizes.map((e: any) => globalThis.String(e)) : [],
+      availableFrom: isSet(object.availableFrom)
+        ? globalThis.String(object.availableFrom)
+        : isSet(object.available_from)
+        ? globalThis.String(object.available_from)
+        : undefined,
+      availableUntil: isSet(object.availableUntil)
+        ? globalThis.String(object.availableUntil)
+        : isSet(object.available_until)
+        ? globalThis.String(object.available_until)
+        : undefined,
+      notes: isSet(object.notes) ? globalThis.String(object.notes) : undefined,
+      contactable: isSet(object.contactable) ? globalThis.Boolean(object.contactable) : false,
+      createdAt: isSet(object.createdAt)
+        ? globalThis.String(object.createdAt)
+        : isSet(object.created_at)
+        ? globalThis.String(object.created_at)
+        : "",
+      updatedAt: isSet(object.updatedAt)
+        ? globalThis.String(object.updatedAt)
+        : isSet(object.updated_at)
+        ? globalThis.String(object.updated_at)
+        : "",
+    };
+  },
+
+  toJSON(message: FosterProfile): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.status !== 0) {
+      obj.status = fosterProfileStatusToJSON(message.status);
+    }
+    if (message.capacity !== 0) {
+      obj.capacity = Math.round(message.capacity);
+    }
+    if (message.species?.length) {
+      obj.species = message.species;
+    }
+    if (message.sizes?.length) {
+      obj.sizes = message.sizes;
+    }
+    if (message.availableFrom !== undefined) {
+      obj.availableFrom = message.availableFrom;
+    }
+    if (message.availableUntil !== undefined) {
+      obj.availableUntil = message.availableUntil;
+    }
+    if (message.notes !== undefined) {
+      obj.notes = message.notes;
+    }
+    if (message.contactable !== false) {
+      obj.contactable = message.contactable;
+    }
+    if (message.createdAt !== "") {
+      obj.createdAt = message.createdAt;
+    }
+    if (message.updatedAt !== "") {
+      obj.updatedAt = message.updatedAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<FosterProfile>, I>>(base?: I): FosterProfile {
+    return FosterProfile.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<FosterProfile>, I>>(object: I): FosterProfile {
+    const message = createBaseFosterProfile();
+    message.rescueId = object.rescueId ?? "";
+    message.userId = object.userId ?? "";
+    message.status = object.status ?? 0;
+    message.capacity = object.capacity ?? 0;
+    message.species = object.species?.map((e) => e) || [];
+    message.sizes = object.sizes?.map((e) => e) || [];
+    message.availableFrom = object.availableFrom ?? undefined;
+    message.availableUntil = object.availableUntil ?? undefined;
+    message.notes = object.notes ?? undefined;
+    message.contactable = object.contactable ?? false;
+    message.createdAt = object.createdAt ?? "";
+    message.updatedAt = object.updatedAt ?? "";
+    return message;
+  },
+};
+
+function createBaseGetMyFosterProfileRequest(): GetMyFosterProfileRequest {
+  return { rescueId: "" };
+}
+
+export const GetMyFosterProfileRequest: MessageFns<GetMyFosterProfileRequest> = {
+  encode(message: GetMyFosterProfileRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetMyFosterProfileRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetMyFosterProfileRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetMyFosterProfileRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetMyFosterProfileRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetMyFosterProfileRequest>, I>>(base?: I): GetMyFosterProfileRequest {
+    return GetMyFosterProfileRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetMyFosterProfileRequest>, I>>(object: I): GetMyFosterProfileRequest {
+    const message = createBaseGetMyFosterProfileRequest();
+    message.rescueId = object.rescueId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetMyFosterProfileResponse(): GetMyFosterProfileResponse {
+  return { profile: undefined };
+}
+
+export const GetMyFosterProfileResponse: MessageFns<GetMyFosterProfileResponse> = {
+  encode(message: GetMyFosterProfileResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.profile !== undefined) {
+      FosterProfile.encode(message.profile, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetMyFosterProfileResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetMyFosterProfileResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.profile = FosterProfile.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetMyFosterProfileResponse {
+    return { profile: isSet(object.profile) ? FosterProfile.fromJSON(object.profile) : undefined };
+  },
+
+  toJSON(message: GetMyFosterProfileResponse): unknown {
+    const obj: any = {};
+    if (message.profile !== undefined) {
+      obj.profile = FosterProfile.toJSON(message.profile);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetMyFosterProfileResponse>, I>>(base?: I): GetMyFosterProfileResponse {
+    return GetMyFosterProfileResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetMyFosterProfileResponse>, I>>(object: I): GetMyFosterProfileResponse {
+    const message = createBaseGetMyFosterProfileResponse();
+    message.profile = (object.profile !== undefined && object.profile !== null)
+      ? FosterProfile.fromPartial(object.profile)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateMyFosterProfileRequest(): UpdateMyFosterProfileRequest {
+  return {
+    rescueId: "",
+    status: 0,
+    capacity: 0,
+    species: [],
+    sizes: [],
+    availableFrom: undefined,
+    availableUntil: undefined,
+    notes: undefined,
+    contactable: false,
+  };
+}
+
+export const UpdateMyFosterProfileRequest: MessageFns<UpdateMyFosterProfileRequest> = {
+  encode(message: UpdateMyFosterProfileRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(16).int32(message.status);
+    }
+    if (message.capacity !== 0) {
+      writer.uint32(24).int32(message.capacity);
+    }
+    for (const v of message.species) {
+      writer.uint32(34).string(v!);
+    }
+    for (const v of message.sizes) {
+      writer.uint32(42).string(v!);
+    }
+    if (message.availableFrom !== undefined) {
+      writer.uint32(50).string(message.availableFrom);
+    }
+    if (message.availableUntil !== undefined) {
+      writer.uint32(58).string(message.availableUntil);
+    }
+    if (message.notes !== undefined) {
+      writer.uint32(66).string(message.notes);
+    }
+    if (message.contactable !== false) {
+      writer.uint32(72).bool(message.contactable);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateMyFosterProfileRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateMyFosterProfileRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.capacity = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.species.push(reader.string());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.sizes.push(reader.string());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.availableFrom = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.availableUntil = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.notes = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.contactable = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateMyFosterProfileRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      status: isSet(object.status) ? fosterProfileStatusFromJSON(object.status) : 0,
+      capacity: isSet(object.capacity) ? globalThis.Number(object.capacity) : 0,
+      species: globalThis.Array.isArray(object?.species) ? object.species.map((e: any) => globalThis.String(e)) : [],
+      sizes: globalThis.Array.isArray(object?.sizes) ? object.sizes.map((e: any) => globalThis.String(e)) : [],
+      availableFrom: isSet(object.availableFrom)
+        ? globalThis.String(object.availableFrom)
+        : isSet(object.available_from)
+        ? globalThis.String(object.available_from)
+        : undefined,
+      availableUntil: isSet(object.availableUntil)
+        ? globalThis.String(object.availableUntil)
+        : isSet(object.available_until)
+        ? globalThis.String(object.available_until)
+        : undefined,
+      notes: isSet(object.notes) ? globalThis.String(object.notes) : undefined,
+      contactable: isSet(object.contactable) ? globalThis.Boolean(object.contactable) : false,
+    };
+  },
+
+  toJSON(message: UpdateMyFosterProfileRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.status !== 0) {
+      obj.status = fosterProfileStatusToJSON(message.status);
+    }
+    if (message.capacity !== 0) {
+      obj.capacity = Math.round(message.capacity);
+    }
+    if (message.species?.length) {
+      obj.species = message.species;
+    }
+    if (message.sizes?.length) {
+      obj.sizes = message.sizes;
+    }
+    if (message.availableFrom !== undefined) {
+      obj.availableFrom = message.availableFrom;
+    }
+    if (message.availableUntil !== undefined) {
+      obj.availableUntil = message.availableUntil;
+    }
+    if (message.notes !== undefined) {
+      obj.notes = message.notes;
+    }
+    if (message.contactable !== false) {
+      obj.contactable = message.contactable;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateMyFosterProfileRequest>, I>>(base?: I): UpdateMyFosterProfileRequest {
+    return UpdateMyFosterProfileRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateMyFosterProfileRequest>, I>>(object: I): UpdateMyFosterProfileRequest {
+    const message = createBaseUpdateMyFosterProfileRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.status = object.status ?? 0;
+    message.capacity = object.capacity ?? 0;
+    message.species = object.species?.map((e) => e) || [];
+    message.sizes = object.sizes?.map((e) => e) || [];
+    message.availableFrom = object.availableFrom ?? undefined;
+    message.availableUntil = object.availableUntil ?? undefined;
+    message.notes = object.notes ?? undefined;
+    message.contactable = object.contactable ?? false;
+    return message;
+  },
+};
+
+function createBaseUpdateMyFosterProfileResponse(): UpdateMyFosterProfileResponse {
+  return { profile: undefined };
+}
+
+export const UpdateMyFosterProfileResponse: MessageFns<UpdateMyFosterProfileResponse> = {
+  encode(message: UpdateMyFosterProfileResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.profile !== undefined) {
+      FosterProfile.encode(message.profile, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateMyFosterProfileResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateMyFosterProfileResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.profile = FosterProfile.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateMyFosterProfileResponse {
+    return { profile: isSet(object.profile) ? FosterProfile.fromJSON(object.profile) : undefined };
+  },
+
+  toJSON(message: UpdateMyFosterProfileResponse): unknown {
+    const obj: any = {};
+    if (message.profile !== undefined) {
+      obj.profile = FosterProfile.toJSON(message.profile);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateMyFosterProfileResponse>, I>>(base?: I): UpdateMyFosterProfileResponse {
+    return UpdateMyFosterProfileResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateMyFosterProfileResponse>, I>>(
+    object: I,
+  ): UpdateMyFosterProfileResponse {
+    const message = createBaseUpdateMyFosterProfileResponse();
+    message.profile = (object.profile !== undefined && object.profile !== null)
+      ? FosterProfile.fromPartial(object.profile)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseListFosterProfilesRequest(): ListFosterProfilesRequest {
+  return {
+    rescueId: "",
+    statusFilter: 0,
+    speciesFilter: "",
+    sizeFilter: "",
+    windowStart: undefined,
+    windowEnd: undefined,
+    withCapacity: false,
+  };
+}
+
+export const ListFosterProfilesRequest: MessageFns<ListFosterProfilesRequest> = {
+  encode(message: ListFosterProfilesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.statusFilter !== 0) {
+      writer.uint32(16).int32(message.statusFilter);
+    }
+    if (message.speciesFilter !== "") {
+      writer.uint32(26).string(message.speciesFilter);
+    }
+    if (message.sizeFilter !== "") {
+      writer.uint32(34).string(message.sizeFilter);
+    }
+    if (message.windowStart !== undefined) {
+      writer.uint32(42).string(message.windowStart);
+    }
+    if (message.windowEnd !== undefined) {
+      writer.uint32(50).string(message.windowEnd);
+    }
+    if (message.withCapacity !== false) {
+      writer.uint32(56).bool(message.withCapacity);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListFosterProfilesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListFosterProfilesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.statusFilter = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.speciesFilter = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.sizeFilter = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.windowStart = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.windowEnd = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.withCapacity = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListFosterProfilesRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      statusFilter: isSet(object.statusFilter)
+        ? fosterProfileStatusFromJSON(object.statusFilter)
+        : isSet(object.status_filter)
+        ? fosterProfileStatusFromJSON(object.status_filter)
+        : 0,
+      speciesFilter: isSet(object.speciesFilter)
+        ? globalThis.String(object.speciesFilter)
+        : isSet(object.species_filter)
+        ? globalThis.String(object.species_filter)
+        : "",
+      sizeFilter: isSet(object.sizeFilter)
+        ? globalThis.String(object.sizeFilter)
+        : isSet(object.size_filter)
+        ? globalThis.String(object.size_filter)
+        : "",
+      windowStart: isSet(object.windowStart)
+        ? globalThis.String(object.windowStart)
+        : isSet(object.window_start)
+        ? globalThis.String(object.window_start)
+        : undefined,
+      windowEnd: isSet(object.windowEnd)
+        ? globalThis.String(object.windowEnd)
+        : isSet(object.window_end)
+        ? globalThis.String(object.window_end)
+        : undefined,
+      withCapacity: isSet(object.withCapacity)
+        ? globalThis.Boolean(object.withCapacity)
+        : isSet(object.with_capacity)
+        ? globalThis.Boolean(object.with_capacity)
+        : false,
+    };
+  },
+
+  toJSON(message: ListFosterProfilesRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.statusFilter !== 0) {
+      obj.statusFilter = fosterProfileStatusToJSON(message.statusFilter);
+    }
+    if (message.speciesFilter !== "") {
+      obj.speciesFilter = message.speciesFilter;
+    }
+    if (message.sizeFilter !== "") {
+      obj.sizeFilter = message.sizeFilter;
+    }
+    if (message.windowStart !== undefined) {
+      obj.windowStart = message.windowStart;
+    }
+    if (message.windowEnd !== undefined) {
+      obj.windowEnd = message.windowEnd;
+    }
+    if (message.withCapacity !== false) {
+      obj.withCapacity = message.withCapacity;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListFosterProfilesRequest>, I>>(base?: I): ListFosterProfilesRequest {
+    return ListFosterProfilesRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListFosterProfilesRequest>, I>>(object: I): ListFosterProfilesRequest {
+    const message = createBaseListFosterProfilesRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.statusFilter = object.statusFilter ?? 0;
+    message.speciesFilter = object.speciesFilter ?? "";
+    message.sizeFilter = object.sizeFilter ?? "";
+    message.windowStart = object.windowStart ?? undefined;
+    message.windowEnd = object.windowEnd ?? undefined;
+    message.withCapacity = object.withCapacity ?? false;
+    return message;
+  },
+};
+
+function createBaseListFosterProfilesResponse(): ListFosterProfilesResponse {
+  return { profiles: [] };
+}
+
+export const ListFosterProfilesResponse: MessageFns<ListFosterProfilesResponse> = {
+  encode(message: ListFosterProfilesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.profiles) {
+      FosterProfile.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListFosterProfilesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListFosterProfilesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.profiles.push(FosterProfile.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListFosterProfilesResponse {
+    return {
+      profiles: globalThis.Array.isArray(object?.profiles)
+        ? object.profiles.map((e: any) => FosterProfile.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListFosterProfilesResponse): unknown {
+    const obj: any = {};
+    if (message.profiles?.length) {
+      obj.profiles = message.profiles.map((e) => FosterProfile.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListFosterProfilesResponse>, I>>(base?: I): ListFosterProfilesResponse {
+    return ListFosterProfilesResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListFosterProfilesResponse>, I>>(object: I): ListFosterProfilesResponse {
+    const message = createBaseListFosterProfilesResponse();
+    message.profiles = object.profiles?.map((e) => FosterProfile.fromPartial(e)) || [];
+    return message;
+  },
+};
+
 function createBaseGetInvitationByTokenRequest(): GetInvitationByTokenRequest {
   return { token: "" };
 }
@@ -14291,6 +15387,53 @@ export const RescueServiceService = {
       SetRecruitmentAcceptanceResponse.decode(value),
   },
   /**
+   * The caller's own foster profile at a rescue. Self-scoped: any signed-in
+   * user, no permission needed. NOT_FOUND when the caller is not an approved
+   * foster there (profiles exist only for approved fosters).
+   */
+  getMyFosterProfile: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/GetMyFosterProfile" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetMyFosterProfileRequest): Buffer =>
+      Buffer.from(GetMyFosterProfileRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetMyFosterProfileRequest => GetMyFosterProfileRequest.decode(value),
+    responseSerialize: (value: GetMyFosterProfileResponse): Buffer =>
+      Buffer.from(GetMyFosterProfileResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetMyFosterProfileResponse => GetMyFosterProfileResponse.decode(value),
+  },
+  /**
+   * Replace the caller's editable profile fields (status, capacity, species,
+   * sizes, date window, notes, contactable). Self-scoped. NOT_FOUND when the
+   * caller has no profile at that rescue. Publishes `rescue.actionTaken`.
+   */
+  updateMyFosterProfile: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/UpdateMyFosterProfile" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: UpdateMyFosterProfileRequest): Buffer =>
+      Buffer.from(UpdateMyFosterProfileRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): UpdateMyFosterProfileRequest => UpdateMyFosterProfileRequest.decode(value),
+    responseSerialize: (value: UpdateMyFosterProfileResponse): Buffer =>
+      Buffer.from(UpdateMyFosterProfileResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): UpdateMyFosterProfileResponse => UpdateMyFosterProfileResponse.decode(value),
+  },
+  /**
+   * List a rescue's foster profiles, filterable. Caller MUST have
+   * `foster.read` scoped to the rescue.
+   */
+  listFosterProfiles: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/ListFosterProfiles" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListFosterProfilesRequest): Buffer =>
+      Buffer.from(ListFosterProfilesRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListFosterProfilesRequest => ListFosterProfilesRequest.decode(value),
+    responseSerialize: (value: ListFosterProfilesResponse): Buffer =>
+      Buffer.from(ListFosterProfilesResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListFosterProfilesResponse => ListFosterProfilesResponse.decode(value),
+  },
+  /**
    * Count one visitor click on a rescue's donate link. Public and
    * anonymous: the visitor is not identified and nothing about them is
    * stored. Only a per-rescue, per-day, per-source counter is incremented,
@@ -14659,6 +15802,23 @@ export interface RescueServiceServer extends UntypedServiceImplementation {
    * are written. Publishes `rescue.actionTaken`.
    */
   setRecruitmentAcceptance: handleUnaryCall<SetRecruitmentAcceptanceRequest, SetRecruitmentAcceptanceResponse>;
+  /**
+   * The caller's own foster profile at a rescue. Self-scoped: any signed-in
+   * user, no permission needed. NOT_FOUND when the caller is not an approved
+   * foster there (profiles exist only for approved fosters).
+   */
+  getMyFosterProfile: handleUnaryCall<GetMyFosterProfileRequest, GetMyFosterProfileResponse>;
+  /**
+   * Replace the caller's editable profile fields (status, capacity, species,
+   * sizes, date window, notes, contactable). Self-scoped. NOT_FOUND when the
+   * caller has no profile at that rescue. Publishes `rescue.actionTaken`.
+   */
+  updateMyFosterProfile: handleUnaryCall<UpdateMyFosterProfileRequest, UpdateMyFosterProfileResponse>;
+  /**
+   * List a rescue's foster profiles, filterable. Caller MUST have
+   * `foster.read` scoped to the rescue.
+   */
+  listFosterProfiles: handleUnaryCall<ListFosterProfilesRequest, ListFosterProfilesResponse>;
   /**
    * Count one visitor click on a rescue's donate link. Public and
    * anonymous: the visitor is not identified and nothing about them is
@@ -15582,6 +16742,65 @@ export interface RescueServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: SetRecruitmentAcceptanceResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * The caller's own foster profile at a rescue. Self-scoped: any signed-in
+   * user, no permission needed. NOT_FOUND when the caller is not an approved
+   * foster there (profiles exist only for approved fosters).
+   */
+  getMyFosterProfile(
+    request: GetMyFosterProfileRequest,
+    callback: (error: ServiceError | null, response: GetMyFosterProfileResponse) => void,
+  ): ClientUnaryCall;
+  getMyFosterProfile(
+    request: GetMyFosterProfileRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetMyFosterProfileResponse) => void,
+  ): ClientUnaryCall;
+  getMyFosterProfile(
+    request: GetMyFosterProfileRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetMyFosterProfileResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Replace the caller's editable profile fields (status, capacity, species,
+   * sizes, date window, notes, contactable). Self-scoped. NOT_FOUND when the
+   * caller has no profile at that rescue. Publishes `rescue.actionTaken`.
+   */
+  updateMyFosterProfile(
+    request: UpdateMyFosterProfileRequest,
+    callback: (error: ServiceError | null, response: UpdateMyFosterProfileResponse) => void,
+  ): ClientUnaryCall;
+  updateMyFosterProfile(
+    request: UpdateMyFosterProfileRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: UpdateMyFosterProfileResponse) => void,
+  ): ClientUnaryCall;
+  updateMyFosterProfile(
+    request: UpdateMyFosterProfileRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: UpdateMyFosterProfileResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * List a rescue's foster profiles, filterable. Caller MUST have
+   * `foster.read` scoped to the rescue.
+   */
+  listFosterProfiles(
+    request: ListFosterProfilesRequest,
+    callback: (error: ServiceError | null, response: ListFosterProfilesResponse) => void,
+  ): ClientUnaryCall;
+  listFosterProfiles(
+    request: ListFosterProfilesRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListFosterProfilesResponse) => void,
+  ): ClientUnaryCall;
+  listFosterProfiles(
+    request: ListFosterProfilesRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListFosterProfilesResponse) => void,
   ): ClientUnaryCall;
   /**
    * Count one visitor click on a rescue's donate link. Public and

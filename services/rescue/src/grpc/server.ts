@@ -64,6 +64,11 @@ import {
   updateApplicationQuestion,
 } from './application-question-handlers.js';
 import {
+  getMyFosterProfile,
+  listFosterProfiles,
+  updateMyFosterProfile,
+} from './foster-profile-handlers.js';
+import {
   decideRecruitmentApplication,
   listRecruitmentApplications,
   setRecruitmentAcceptance,
@@ -149,6 +154,9 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     listRecruitmentApplications: adapt(listRecruitmentApplications, { deps, logger }),
     decideRecruitmentApplication: adapt(decideRecruitmentApplication, { deps, logger }),
     setRecruitmentAcceptance: adapt(setRecruitmentAcceptance, { deps, logger }),
+    getMyFosterProfile: adapt(getMyFosterProfile, { deps, logger }),
+    updateMyFosterProfile: adapt(updateMyFosterProfile, { deps, logger }),
+    listFosterProfiles: adapt(listFosterProfiles, { deps, logger }),
     // Public and anonymous: a visitor clicked a rescue's donate link.
     recordDonationClick: adaptUnauth(recordDonationClick, { deps, logger }),
     getDonationClickCounts: adapt(getDonationClickCounts, { deps, logger }),
@@ -156,7 +164,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     updateEmbedSettings: adapt(updateEmbedSettings, { deps, logger }),
   });
 
-  logger.info('gRPC RescueService registered', { count: 42, grpcPort: config.grpcPort });
+  logger.info('gRPC RescueService registered', { count: 45, grpcPort: config.grpcPort });
 
   return server;
 };
