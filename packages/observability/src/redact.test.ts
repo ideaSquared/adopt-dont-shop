@@ -184,6 +184,12 @@ describe('redactUrl', () => {
     );
   });
 
+  it('redacts the referee token in a reference-response path', () => {
+    expect(
+      redactUrl('/api/v1/reference-responses/k3Yh9aQp0Zr2Vb7NcX1dLm4sTu8WeFgJiO5AaBcDeFg')
+    ).toBe(`/api/v1/reference-responses/${REDACTED}`);
+  });
+
   it('handles a bare path with no leading slash oddities gracefully', () => {
     expect(redactUrl('/health/simple')).toBe('/health/simple');
   });

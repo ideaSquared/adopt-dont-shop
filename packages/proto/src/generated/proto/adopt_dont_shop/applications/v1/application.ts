@@ -1195,6 +1195,32 @@ export interface GetPetApplicationCapacityResponse {
   applicationsPaused: boolean;
 }
 
+export interface GetReferenceRequestRequest {
+  /** The raw token from the emailed link. A credential: never logged, only hashed for lookup. */
+  token: string;
+}
+
+export interface GetReferenceRequestResponse {
+  expiresAt: string;
+}
+
+export interface SubmitReferenceResponseRequest {
+  token: string;
+  /** How long the referee has known the applicant, in whole months. */
+  knownForMonths: number;
+  /** The referee's own description of their relationship to the applicant. */
+  relationship: string;
+  /** 1 (not suitable) to 5 (highly suitable). */
+  suitabilityRating: number;
+  /** Free text; blank means no concerns were given. */
+  concerns?: string | undefined;
+  consentToContact: boolean;
+}
+
+export interface SubmitReferenceResponseResponse {
+  respondedAt: string;
+}
+
 function createBaseApplication(): Application {
   return {
     applicationId: "",
@@ -14073,6 +14099,391 @@ export const GetPetApplicationCapacityResponse: MessageFns<GetPetApplicationCapa
   },
 };
 
+function createBaseGetReferenceRequestRequest(): GetReferenceRequestRequest {
+  return { token: "" };
+}
+
+export const GetReferenceRequestRequest: MessageFns<GetReferenceRequestRequest> = {
+  encode(message: GetReferenceRequestRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.token !== "") {
+      writer.uint32(10).string(message.token);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetReferenceRequestRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetReferenceRequestRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.token = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetReferenceRequestRequest {
+    return { token: isSet(object.token) ? globalThis.String(object.token) : "" };
+  },
+
+  toJSON(message: GetReferenceRequestRequest): unknown {
+    const obj: any = {};
+    if (message.token !== "") {
+      obj.token = message.token;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetReferenceRequestRequest>, I>>(base?: I): GetReferenceRequestRequest {
+    return GetReferenceRequestRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetReferenceRequestRequest>, I>>(object: I): GetReferenceRequestRequest {
+    const message = createBaseGetReferenceRequestRequest();
+    message.token = object.token ?? "";
+    return message;
+  },
+};
+
+function createBaseGetReferenceRequestResponse(): GetReferenceRequestResponse {
+  return { expiresAt: "" };
+}
+
+export const GetReferenceRequestResponse: MessageFns<GetReferenceRequestResponse> = {
+  encode(message: GetReferenceRequestResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.expiresAt !== "") {
+      writer.uint32(10).string(message.expiresAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetReferenceRequestResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetReferenceRequestResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.expiresAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetReferenceRequestResponse {
+    return {
+      expiresAt: isSet(object.expiresAt)
+        ? globalThis.String(object.expiresAt)
+        : isSet(object.expires_at)
+        ? globalThis.String(object.expires_at)
+        : "",
+    };
+  },
+
+  toJSON(message: GetReferenceRequestResponse): unknown {
+    const obj: any = {};
+    if (message.expiresAt !== "") {
+      obj.expiresAt = message.expiresAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetReferenceRequestResponse>, I>>(base?: I): GetReferenceRequestResponse {
+    return GetReferenceRequestResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetReferenceRequestResponse>, I>>(object: I): GetReferenceRequestResponse {
+    const message = createBaseGetReferenceRequestResponse();
+    message.expiresAt = object.expiresAt ?? "";
+    return message;
+  },
+};
+
+function createBaseSubmitReferenceResponseRequest(): SubmitReferenceResponseRequest {
+  return {
+    token: "",
+    knownForMonths: 0,
+    relationship: "",
+    suitabilityRating: 0,
+    concerns: undefined,
+    consentToContact: false,
+  };
+}
+
+export const SubmitReferenceResponseRequest: MessageFns<SubmitReferenceResponseRequest> = {
+  encode(message: SubmitReferenceResponseRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.token !== "") {
+      writer.uint32(10).string(message.token);
+    }
+    if (message.knownForMonths !== 0) {
+      writer.uint32(16).uint32(message.knownForMonths);
+    }
+    if (message.relationship !== "") {
+      writer.uint32(26).string(message.relationship);
+    }
+    if (message.suitabilityRating !== 0) {
+      writer.uint32(32).uint32(message.suitabilityRating);
+    }
+    if (message.concerns !== undefined) {
+      writer.uint32(42).string(message.concerns);
+    }
+    if (message.consentToContact !== false) {
+      writer.uint32(48).bool(message.consentToContact);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SubmitReferenceResponseRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSubmitReferenceResponseRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.token = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.knownForMonths = reader.uint32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.relationship = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.suitabilityRating = reader.uint32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.concerns = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.consentToContact = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SubmitReferenceResponseRequest {
+    return {
+      token: isSet(object.token) ? globalThis.String(object.token) : "",
+      knownForMonths: isSet(object.knownForMonths)
+        ? globalThis.Number(object.knownForMonths)
+        : isSet(object.known_for_months)
+        ? globalThis.Number(object.known_for_months)
+        : 0,
+      relationship: isSet(object.relationship) ? globalThis.String(object.relationship) : "",
+      suitabilityRating: isSet(object.suitabilityRating)
+        ? globalThis.Number(object.suitabilityRating)
+        : isSet(object.suitability_rating)
+        ? globalThis.Number(object.suitability_rating)
+        : 0,
+      concerns: isSet(object.concerns) ? globalThis.String(object.concerns) : undefined,
+      consentToContact: isSet(object.consentToContact)
+        ? globalThis.Boolean(object.consentToContact)
+        : isSet(object.consent_to_contact)
+        ? globalThis.Boolean(object.consent_to_contact)
+        : false,
+    };
+  },
+
+  toJSON(message: SubmitReferenceResponseRequest): unknown {
+    const obj: any = {};
+    if (message.token !== "") {
+      obj.token = message.token;
+    }
+    if (message.knownForMonths !== 0) {
+      obj.knownForMonths = Math.round(message.knownForMonths);
+    }
+    if (message.relationship !== "") {
+      obj.relationship = message.relationship;
+    }
+    if (message.suitabilityRating !== 0) {
+      obj.suitabilityRating = Math.round(message.suitabilityRating);
+    }
+    if (message.concerns !== undefined) {
+      obj.concerns = message.concerns;
+    }
+    if (message.consentToContact !== false) {
+      obj.consentToContact = message.consentToContact;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SubmitReferenceResponseRequest>, I>>(base?: I): SubmitReferenceResponseRequest {
+    return SubmitReferenceResponseRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SubmitReferenceResponseRequest>, I>>(
+    object: I,
+  ): SubmitReferenceResponseRequest {
+    const message = createBaseSubmitReferenceResponseRequest();
+    message.token = object.token ?? "";
+    message.knownForMonths = object.knownForMonths ?? 0;
+    message.relationship = object.relationship ?? "";
+    message.suitabilityRating = object.suitabilityRating ?? 0;
+    message.concerns = object.concerns ?? undefined;
+    message.consentToContact = object.consentToContact ?? false;
+    return message;
+  },
+};
+
+function createBaseSubmitReferenceResponseResponse(): SubmitReferenceResponseResponse {
+  return { respondedAt: "" };
+}
+
+export const SubmitReferenceResponseResponse: MessageFns<SubmitReferenceResponseResponse> = {
+  encode(message: SubmitReferenceResponseResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.respondedAt !== "") {
+      writer.uint32(10).string(message.respondedAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SubmitReferenceResponseResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSubmitReferenceResponseResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.respondedAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SubmitReferenceResponseResponse {
+    return {
+      respondedAt: isSet(object.respondedAt)
+        ? globalThis.String(object.respondedAt)
+        : isSet(object.responded_at)
+        ? globalThis.String(object.responded_at)
+        : "",
+    };
+  },
+
+  toJSON(message: SubmitReferenceResponseResponse): unknown {
+    const obj: any = {};
+    if (message.respondedAt !== "") {
+      obj.respondedAt = message.respondedAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SubmitReferenceResponseResponse>, I>>(base?: I): SubmitReferenceResponseResponse {
+    return SubmitReferenceResponseResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SubmitReferenceResponseResponse>, I>>(
+    object: I,
+  ): SubmitReferenceResponseResponse {
+    const message = createBaseSubmitReferenceResponseResponse();
+    message.respondedAt = object.respondedAt ?? "";
+    return message;
+  },
+};
+
 /**
  * ApplicationService is the gRPC contract for the applications
  * vertical — the EVENT-SOURCED extraction. Owns the `applications.*`
@@ -14824,6 +15235,31 @@ export const ApplicationServiceService = {
     responseDeserialize: (value: Buffer): GetPetApplicationCapacityResponse =>
       GetPetApplicationCapacityResponse.decode(value),
   },
+  /** Whether a token can still be answered. Read-only; returns when it expires. */
+  getReferenceRequest: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/GetReferenceRequest" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetReferenceRequestRequest): Buffer =>
+      Buffer.from(GetReferenceRequestRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetReferenceRequestRequest => GetReferenceRequestRequest.decode(value),
+    responseSerialize: (value: GetReferenceRequestResponse): Buffer =>
+      Buffer.from(GetReferenceRequestResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetReferenceRequestResponse => GetReferenceRequestResponse.decode(value),
+  },
+  /** Record the referee's answers. A token works exactly once. */
+  submitReferenceResponse: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/SubmitReferenceResponse" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: SubmitReferenceResponseRequest): Buffer =>
+      Buffer.from(SubmitReferenceResponseRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SubmitReferenceResponseRequest => SubmitReferenceResponseRequest.decode(value),
+    responseSerialize: (value: SubmitReferenceResponseResponse): Buffer =>
+      Buffer.from(SubmitReferenceResponseResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SubmitReferenceResponseResponse =>
+      SubmitReferenceResponseResponse.decode(value),
+  },
 } as const;
 
 export interface ApplicationServiceServer extends UntypedServiceImplementation {
@@ -15071,6 +15507,10 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
    * Never exposes counts or the cap.
    */
   getPetApplicationCapacity: handleUnaryCall<GetPetApplicationCapacityRequest, GetPetApplicationCapacityResponse>;
+  /** Whether a token can still be answered. Read-only; returns when it expires. */
+  getReferenceRequest: handleUnaryCall<GetReferenceRequestRequest, GetReferenceRequestResponse>;
+  /** Record the referee's answers. A token works exactly once. */
+  submitReferenceResponse: handleUnaryCall<SubmitReferenceResponseRequest, SubmitReferenceResponseResponse>;
 }
 
 export interface ApplicationServiceClient extends Client {
@@ -16008,6 +16448,38 @@ export interface ApplicationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: GetPetApplicationCapacityResponse) => void,
+  ): ClientUnaryCall;
+  /** Whether a token can still be answered. Read-only; returns when it expires. */
+  getReferenceRequest(
+    request: GetReferenceRequestRequest,
+    callback: (error: ServiceError | null, response: GetReferenceRequestResponse) => void,
+  ): ClientUnaryCall;
+  getReferenceRequest(
+    request: GetReferenceRequestRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetReferenceRequestResponse) => void,
+  ): ClientUnaryCall;
+  getReferenceRequest(
+    request: GetReferenceRequestRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetReferenceRequestResponse) => void,
+  ): ClientUnaryCall;
+  /** Record the referee's answers. A token works exactly once. */
+  submitReferenceResponse(
+    request: SubmitReferenceResponseRequest,
+    callback: (error: ServiceError | null, response: SubmitReferenceResponseResponse) => void,
+  ): ClientUnaryCall;
+  submitReferenceResponse(
+    request: SubmitReferenceResponseRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SubmitReferenceResponseResponse) => void,
+  ): ClientUnaryCall;
+  submitReferenceResponse(
+    request: SubmitReferenceResponseRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SubmitReferenceResponseResponse) => void,
   ): ClientUnaryCall;
 }
 

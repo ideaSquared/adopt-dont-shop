@@ -48,6 +48,7 @@ import { createRescueClient, type RescueClient } from './rescue-client.js';
 import { addDocument, listDocuments, removeDocument } from './document-handlers.js';
 import { getLandlordConsent, updateLandlordConsent } from './landlord-consent-handlers.js';
 import { updateReferenceCheck } from './reference-check-handlers.js';
+import { getReferenceRequest, submitReferenceResponse } from './reference-response-handlers.js';
 import { listCheckIns } from './rescue-check-in-handlers.js';
 import { getApplication, listApplications } from './read-handlers.js';
 import { getStats } from './stats-handlers.js';
@@ -160,9 +161,12 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     getMyWaitlistPosition: adapt(waitlist.getMyWaitlistPosition, { deps, logger }),
     listWaitlist: adapt(waitlist.listWaitlist, { deps, logger }),
     getPetApplicationCapacity: adaptUnauth(waitlist.getPetApplicationCapacity, { deps, logger }),
+    // Referee answers through an emailed token link, no account (reference-response-handlers.ts)
+    getReferenceRequest: adaptUnauth(getReferenceRequest, { deps, logger }),
+    submitReferenceResponse: adaptUnauth(submitReferenceResponse, { deps, logger }),
   });
 
-  logger.info('gRPC ApplicationService registered', { count: 43, grpcPort: config.grpcPort });
+  logger.info('gRPC ApplicationService registered', { count: 45, grpcPort: config.grpcPort });
 
   return server;
 };

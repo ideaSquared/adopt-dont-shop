@@ -61,8 +61,15 @@ const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 // (e.g. /v1/) or numbers inside hostnames.
 const NUMERIC_ID_PATTERN = /\/\d+(?=\/|\?|#|$)/g;
 
+// A referee answers a reference request through a bearer token that sits in the URL path
+// (routes/reference-responses.ts), so it is dropped here rather than shipped to Sentry.
+const REFERENCE_RESPONSE_TOKEN_PATTERN = /(\/api\/v1\/reference-responses\/)[^/?#]+/g;
+
 const redactUrlIds = (url: string): string =>
-  url.replace(UUID_PATTERN, ':id').replace(NUMERIC_ID_PATTERN, '/:id');
+  url
+    .replace(UUID_PATTERN, ':id')
+    .replace(NUMERIC_ID_PATTERN, '/:id')
+    .replace(REFERENCE_RESPONSE_TOKEN_PATTERN, '$1:token');
 
 // Redact every header whose name is secret-shaped (authorization, cookie,
 // set-cookie, x-principal-token, x-csrf-token, x-api-key, x-client-location

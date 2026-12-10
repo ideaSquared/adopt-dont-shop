@@ -24330,6 +24330,97 @@
         }
       }
     },
+    "/api/v1/reference-responses/{token}": {
+      "get": {
+        "summary": "Check that a reference request link can still be answered",
+        "tags": [
+          "reference-responses"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "in": "path",
+            "name": "token",
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      },
+      "post": {
+        "summary": "Answer a reference request (once)",
+        "tags": [
+          "reference-responses"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "knownForMonths": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1200
+                  },
+                  "relationship": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "suitabilityRating": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "concerns": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "consentToContact": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "knownForMonths",
+                  "relationship",
+                  "suitabilityRating",
+                  "consentToContact"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "in": "path",
+            "name": "token",
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/applications/{id}/documents": {
       "post": {
         "summary": "Upload a document for an application (multipart/form-data)",

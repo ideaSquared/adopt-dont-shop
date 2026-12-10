@@ -316,6 +316,23 @@ service ApplicationService {
   // Public-safe: only whether the pet has stopped accepting applications.
   // Never exposes counts or the cap.
   rpc GetPetApplicationCapacity(GetPetApplicationCapacityRequest) returns (GetPetApplicationCapacityResponse);
+
+  // --- Reference responses (issue #1936, parent #1754) ------------------
+  //
+  // The referee on an application answers once through an emailed token link and has no account,
+  // so both RPCs are public: no principal is required, the token IS the credential. Only the
+  // SHA-256 hash of the token is stored. Failures are told apart by the status message:
+  //   NOT_FOUND           reference_request_invalid        no such token
+  //   FAILED_PRECONDITION reference_request_expired        past expires_at
+  //   ALREADY_EXISTS      reference_request_already_used   already answered
+  // Submit sets the matching application_reference_checks row to completed and publishes an
+  // applications.actionTaken audit event on commit.
+
+  // Whether a token can still be answered. Read-only; returns when it expires.
+  rpc GetReferenceRequest(GetReferenceRequestRequest) returns (GetReferenceRequestResponse);
+
+  // Record the referee's answers. A token works exactly once.
+  rpc SubmitReferenceResponse(SubmitReferenceResponseRequest) returns (SubmitReferenceResponseResponse);
 }
 
 // --- ENUMs — value lists mirror the Postgres types verbatim ----------
@@ -1253,4 +1270,32 @@ message GetPetApplicationCapacityRequest {
 
 message GetPetApplicationCapacityResponse {
   bool applications_paused = 1;
+}
+
+// --- Reference responses (#1936) ----------------------------------------
+
+message GetReferenceRequestRequest {
+  // The raw token from the emailed link. A credential: never logged, only hashed for lookup.
+  string token = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+}
+
+message GetReferenceRequestResponse {
+  string expires_at = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message SubmitReferenceResponseRequest {
+  string token = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  // How long the referee has known the applicant, in whole months.
+  uint32 known_for_months = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // The referee's own description of their relationship to the applicant.
+  string relationship = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // 1 (not suitable) to 5 (highly suitable).
+  uint32 suitability_rating = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // Free text; blank means no concerns were given.
+  optional string concerns = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  bool consent_to_contact = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+}
+
+message SubmitReferenceResponseResponse {
+  string responded_at = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
