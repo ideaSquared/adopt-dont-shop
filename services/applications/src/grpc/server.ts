@@ -40,7 +40,7 @@ import { countAdoptedAdopters } from './attribution-handlers.js';
 import { getCheckInSettings, updateCheckInSettings } from './check-in-handlers.js';
 import { listMyPendingCheckIns, respondToCheckIn } from './check-in-response-handlers.js';
 import { makeStartDraft, makeSubmitDraft, saveDraftAnswers } from './handlers.js';
-import { listHomeVisits, updateHomeVisit } from './home-visit-handlers.js';
+import { listHomeVisits, listMyHomeVisits, updateHomeVisit } from './home-visit-handlers.js';
 import { makeSignAgreement } from './agreement-sign-handlers.js';
 import { createPetsClient, type PetsClient } from './pets-client.js';
 import { createRescueClient, type RescueClient } from './rescue-client.js';
@@ -73,7 +73,8 @@ export type CreateGrpcServerOptions = {
   // client is built from config.petsGrpcUrl. startGrpcServer always
   // builds + owns one so it can close it on shutdown.
   petsClient?: PetsClient;
-  // Injected for SignAgreement's rescue name lookup; same lazy-default rule as petsClient.
+  // Injected for UpdateHomeVisit's check that an assigned checker is staff of the rescue, and for
+  // SignAgreement's rescue name lookup. Same optional-with-lazy-default shape as petsClient.
   rescueClient?: RescueClient;
 };
 
@@ -122,7 +123,8 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     deleteApplicationDraft: adapt(deleteApplicationDraft, { deps, logger }),
     // Home visit scheduling detail (home-visit-handlers.ts)
     listHomeVisits: adapt(listHomeVisits, { deps, logger }),
-    updateHomeVisit: adapt(updateHomeVisit, { deps, logger }),
+    updateHomeVisit: adapt((d, p, r) => updateHomeVisit(d, p, r, rescueClient), { deps, logger }),
+    listMyHomeVisits: adapt(listMyHomeVisits, { deps, logger }),
     // Applicant application preferences (application-preferences-handlers.ts)
     getApplicationPreferences: adapt(getApplicationPreferences, { deps, logger }),
     updateApplicationPreferences: adapt(updateApplicationPreferences, { deps, logger }),

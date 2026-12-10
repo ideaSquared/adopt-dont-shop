@@ -1,15 +1,31 @@
 // Service-to-service gRPC client for service.rescue.
 //
-// SignAgreement (#1952) prints the rescue's name on the signed PDF, and the rescue name lives in
-// the rescue service (no cross-schema copy). Only RescueService.Get is wrapped. Same retry and
-// deadline behaviour as pets-client.ts; the caller supplies the metadata (a service principal).
+// UpdateHomeVisit needs one cross-vertical lookup: before a checker is assigned to a visit, the
+// handler confirms they are staff of the application's rescue. Staff membership lives in the
+// rescue schema, so it is asked of RescueService.ListStaffMembers under the caller's principal
+// (no cross-schema reads).
+//
+// SignAgreement (#1952) also reads the rescue's name for the signed PDF, so Get is wrapped too.
+//
+// Only ListStaffMembers and Get are wrapped. The interface is exported so the gRPC server boot can inject
+// a real client and tests can substitute a stub. Same shape as ./pets-client.ts.
 
 import { credentials, status, type CallOptions, type Metadata } from '@grpc/grpc-js';
 
-import { RescueV1, type GetRescueRequest, type GetRescueResponse } from '@adopt-dont-shop/proto';
+import {
+  RescueV1,
+  type GetRescueRequest,
+  type GetRescueResponse,
+  type ListStaffMembersRequest,
+  type ListStaffMembersResponse,
+} from '@adopt-dont-shop/proto';
 
 export type RescueClient = {
   getRescue(req: GetRescueRequest, metadata: Metadata): Promise<GetRescueResponse>;
+  listStaffMembers(
+    req: ListStaffMembersRequest,
+    metadata: Metadata
+  ): Promise<ListStaffMembersResponse>;
   close(): void;
 };
 
@@ -87,6 +103,7 @@ export const createRescueClient = (opts: CreateRescueClientOptions): RescueClien
 
   return {
     getRescue: (req, metadata) => callWithRetry(stub.get, req, metadata),
+    listStaffMembers: (req, metadata) => callWithRetry(stub.listStaffMembers, req, metadata),
     close: () => stub.close(),
   };
 };

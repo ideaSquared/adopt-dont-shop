@@ -51,6 +51,7 @@ function makeClient(): {
     'saveApplicationDraft',
     'deleteApplicationDraft',
     'listHomeVisits',
+    'listMyHomeVisits',
     'updateHomeVisit',
     'getApplicationPreferences',
     'updateApplicationPreferences',
@@ -914,6 +915,75 @@ describe('applications routes', () => {
       const body = res.json() as { success: boolean; visits: Array<{ id: string }> };
       expect(body.success).toBe(true);
       expect(body.visits[0].id).toBe('visit-1');
+    });
+
+    it("GET /home-visits/mine lists the caller's visits as views (#1929)", async () => {
+      mocks.listMyHomeVisits.mockResolvedValue({
+        visits: [
+          {
+            visitId: 'visit-1',
+            applicationId: 'app-1',
+            rescueId: 'rsc-1',
+            scheduledDate: '2026-06-10',
+            scheduledTime: '14:00:00',
+            status: 'scheduled',
+            visitType: 'home_check',
+            mode: 'in_person',
+            applicantName: 'Sam Adopter',
+            address: '1 High Street, Leeds, LS1 1AA',
+          },
+        ],
+      });
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/home-visits/mine',
+        headers: STAFF,
+      });
+      expect(res.statusCode).toBe(200);
+      expect(mocks.listMyHomeVisits.mock.calls[0][0]).toEqual({});
+      expect(res.json()).toEqual({
+        success: true,
+        visits: [
+          {
+            id: 'visit-1',
+            applicationId: 'app-1',
+            rescueId: 'rsc-1',
+            scheduledDate: '2026-06-10',
+            scheduledTime: '14:00:00',
+            status: 'scheduled',
+            visitType: 'home_check',
+            mode: 'in_person',
+            applicantName: 'Sam Adopter',
+            address: '1 High Street, Leeds, LS1 1AA',
+          },
+        ],
+      });
+    });
+
+    it('GET /home-visits/mine maps a denied caller to 403 (#1929)', async () => {
+      mocks.listMyHomeVisits.mockRejectedValue(
+        Object.assign(new Error('denied'), { code: grpcStatus.PERMISSION_DENIED })
+      );
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/home-visits/mine',
+        headers: STAFF,
+      });
+      expect(res.statusCode).toBe(403);
+    });
+
+    it("PUT forwards a checker's outcome_notes as outcomeNotes (#1929)", async () => {
+      mocks.updateHomeVisit.mockResolvedValue({ visit: { ...VISIT, status: 'completed' } });
+      await app.inject({
+        method: 'PUT',
+        url: '/api/v1/applications/app-1/home-visits/visit-1',
+        headers: STAFF,
+        payload: { status: 'completed', outcome: 'approved', outcome_notes: 'secure garden' },
+      });
+      expect(mocks.updateHomeVisit.mock.calls[0][0]).toMatchObject({
+        outcome: 'approved',
+        outcomeNotes: 'secure garden',
+      });
     });
 
     it('PUT /:id/home-visits/:visitId translates snake_case body → the gRPC request', async () => {

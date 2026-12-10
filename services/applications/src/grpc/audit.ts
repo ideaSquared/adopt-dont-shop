@@ -231,3 +231,29 @@ export function waitlistActionTaken(entryId: string, audit: WaitlistAudit): Publ
     details: audit.details,
   });
 }
+
+// Home-visit checker assignment and outcome (#1929). One event per change, staged inside the
+// write's transaction so it only fires on commit. `key` must be unique per logical change (the
+// caller passes a fresh uuid): it is the JetStream de-dup id and the outbox row keeps it, so
+// relay retries reuse it. Ids, the status and the outcome value only: the notes and the
+// adopter's details are personal data and never go in here.
+export type HomeVisitAudit = {
+  action: 'assign' | 'record_outcome';
+  actorUserId: string;
+  details: Record<string, unknown>;
+};
+
+export function homeVisitActionTaken(
+  visitId: string,
+  key: string,
+  audit: HomeVisitAudit
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.home_visit.${audit.action}.${visitId}:${key}`,
+    aggregateType: 'home_visit',
+    aggregateId: visitId,
+    actorUserId: audit.actorUserId,
+    action: audit.action,
+    details: audit.details,
+  });
+}

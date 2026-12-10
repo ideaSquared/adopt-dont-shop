@@ -102,6 +102,7 @@ import { registerBillingWebhookRoutes } from './routes/billing-webhook.js';
 import { registerSearchRoutes } from './routes/search.js';
 import { registerSecurityRoutes } from './routes/security.js';
 import { registerSessionsRoutes } from './routes/sessions.js';
+import { registerFosterProfileRoutes } from './routes/foster-profile.js';
 import { registerRecruitmentRoutes } from './routes/recruitment.js';
 import { registerStaffFosterRoutes } from './routes/staff-foster.js';
 import { registerTestTokenPeekRoutes } from './routes/test-token-peek.js';
@@ -723,6 +724,8 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
     });
     // Foster / volunteer recruitment applications.
     await registerRecruitmentRoutes(server, { client: opts.rescueClient });
+    // Foster profile and availability.
+    await registerFosterProfileRoutes(server, { client: opts.rescueClient });
     // Admin rescue detail surface — plan / analytics / send-email /
     // bulk-update + plural verify/reject + StaffTab (staff + invitations).
     // authClient enriches staff members with name/email from auth.users.

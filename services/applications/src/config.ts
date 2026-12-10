@@ -33,7 +33,9 @@ export type ApplicationsConfig = {
   // the database can't enforce). Defaults to the same service-pets:6003
   // address the gateway uses.
   petsGrpcUrl: string;
-  // service.rescue gRPC URL — SignAgreement (#1952) reads the rescue's name for the signed PDF.
+  // service.rescue gRPC URL — UpdateHomeVisit confirms an assigned checker is staff of the
+  // application's rescue via RescueService.ListStaffMembers (#1929) and SignAgreement reads
+  // the rescue's name for the signed PDF (#1952).
   rescueGrpcUrl: string;
   // Application-drafts retention purge (ADS-1320) — see
   // src/jobs/application-draft-retention.ts and migrations/

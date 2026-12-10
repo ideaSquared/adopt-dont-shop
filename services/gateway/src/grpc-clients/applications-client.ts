@@ -53,6 +53,8 @@ import {
   type ListDocumentsResponse,
   type ListHomeVisitsRequest,
   type ListHomeVisitsResponse,
+  type ListMyHomeVisitsRequest,
+  type ListMyHomeVisitsResponse,
   type ListTimelineNotesRequest,
   type ListTimelineNotesResponse,
   type MarkAdoptedRequest,
@@ -144,6 +146,10 @@ export type ApplicationsClient = {
     req: UpdateHomeVisitRequest,
     metadata: Metadata
   ): Promise<UpdateHomeVisitResponse>;
+  listMyHomeVisits(
+    req: ListMyHomeVisitsRequest,
+    metadata: Metadata
+  ): Promise<ListMyHomeVisitsResponse>;
   getApplicationPreferences(
     req: GetApplicationPreferencesRequest,
     metadata: Metadata
@@ -353,6 +359,7 @@ export const createApplicationsClient = (
     deleteApplicationDraft: (req, metadata) =>
       callUnary(stub.deleteApplicationDraft, req, metadata, true),
     listHomeVisits: (req, metadata) => callUnary(stub.listHomeVisits, req, metadata, true),
+    listMyHomeVisits: (req, metadata) => callUnary(stub.listMyHomeVisits, req, metadata, true),
     getApplicationPreferences: (req, metadata) =>
       callUnary(stub.getApplicationPreferences, req, metadata, true),
     listTimelineNotes: (req, metadata) => callUnary(stub.listTimelineNotes, req, metadata, true),

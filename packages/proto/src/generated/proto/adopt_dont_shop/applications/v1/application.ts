@@ -727,6 +727,45 @@ export interface UpdateHomeVisitResponse {
   visit?: HomeVisitRecord | undefined;
 }
 
+/**
+ * MyHomeVisitRecord — a home visit as its assigned checker sees it (#1929). The adopter fields
+ * come from the application's snapshot, and only the ones needed to turn up and talk to them:
+ * no email, date of birth, occupation or answers. The address is withheld for video visits.
+ */
+export interface MyHomeVisitRecord {
+  visitId: string;
+  applicationId: string;
+  rescueId: string;
+  /** ISO date (YYYY-MM-DD). */
+  scheduledDate: string;
+  /** ISO time (HH:MM:SS). */
+  scheduledTime: string;
+  scheduledAt?: string | undefined;
+  status: string;
+  visitType: string;
+  mode: string;
+  videoLink?: string | undefined;
+  notes?: string | undefined;
+  outcome?: string | undefined;
+  outcomeNotes?: string | undefined;
+  completedAt?: string | undefined;
+  applicantName?: string | undefined;
+  applicantPhone?:
+    | string
+    | undefined;
+  /** One line, address then city then postcode. Absent for video visits. */
+  address?: string | undefined;
+  petType?: string | undefined;
+  petBreed?: string | undefined;
+}
+
+export interface ListMyHomeVisitsRequest {
+}
+
+export interface ListMyHomeVisitsResponse {
+  visits: MyHomeVisitRecord[];
+}
+
 export interface GetApplicationPreferencesRequest {
 }
 
@@ -7202,6 +7241,562 @@ export const UpdateHomeVisitResponse: MessageFns<UpdateHomeVisitResponse> = {
   },
 };
 
+function createBaseMyHomeVisitRecord(): MyHomeVisitRecord {
+  return {
+    visitId: "",
+    applicationId: "",
+    rescueId: "",
+    scheduledDate: "",
+    scheduledTime: "",
+    scheduledAt: undefined,
+    status: "",
+    visitType: "",
+    mode: "",
+    videoLink: undefined,
+    notes: undefined,
+    outcome: undefined,
+    outcomeNotes: undefined,
+    completedAt: undefined,
+    applicantName: undefined,
+    applicantPhone: undefined,
+    address: undefined,
+    petType: undefined,
+    petBreed: undefined,
+  };
+}
+
+export const MyHomeVisitRecord: MessageFns<MyHomeVisitRecord> = {
+  encode(message: MyHomeVisitRecord, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.visitId !== "") {
+      writer.uint32(10).string(message.visitId);
+    }
+    if (message.applicationId !== "") {
+      writer.uint32(18).string(message.applicationId);
+    }
+    if (message.rescueId !== "") {
+      writer.uint32(26).string(message.rescueId);
+    }
+    if (message.scheduledDate !== "") {
+      writer.uint32(34).string(message.scheduledDate);
+    }
+    if (message.scheduledTime !== "") {
+      writer.uint32(42).string(message.scheduledTime);
+    }
+    if (message.scheduledAt !== undefined) {
+      writer.uint32(50).string(message.scheduledAt);
+    }
+    if (message.status !== "") {
+      writer.uint32(58).string(message.status);
+    }
+    if (message.visitType !== "") {
+      writer.uint32(66).string(message.visitType);
+    }
+    if (message.mode !== "") {
+      writer.uint32(74).string(message.mode);
+    }
+    if (message.videoLink !== undefined) {
+      writer.uint32(82).string(message.videoLink);
+    }
+    if (message.notes !== undefined) {
+      writer.uint32(90).string(message.notes);
+    }
+    if (message.outcome !== undefined) {
+      writer.uint32(98).string(message.outcome);
+    }
+    if (message.outcomeNotes !== undefined) {
+      writer.uint32(106).string(message.outcomeNotes);
+    }
+    if (message.completedAt !== undefined) {
+      writer.uint32(114).string(message.completedAt);
+    }
+    if (message.applicantName !== undefined) {
+      writer.uint32(122).string(message.applicantName);
+    }
+    if (message.applicantPhone !== undefined) {
+      writer.uint32(130).string(message.applicantPhone);
+    }
+    if (message.address !== undefined) {
+      writer.uint32(138).string(message.address);
+    }
+    if (message.petType !== undefined) {
+      writer.uint32(146).string(message.petType);
+    }
+    if (message.petBreed !== undefined) {
+      writer.uint32(154).string(message.petBreed);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MyHomeVisitRecord {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMyHomeVisitRecord();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.visitId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.scheduledDate = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.scheduledTime = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.scheduledAt = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.status = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.visitType = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.mode = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.videoLink = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.notes = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.outcome = reader.string();
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.outcomeNotes = reader.string();
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.completedAt = reader.string();
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.applicantName = reader.string();
+            continue;
+          }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.applicantPhone = reader.string();
+            continue;
+          }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.address = reader.string();
+            continue;
+          }
+          case 18: {
+            if (tag !== 146) {
+              break;
+            }
+
+            message.petType = reader.string();
+            continue;
+          }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.petBreed = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MyHomeVisitRecord {
+    return {
+      visitId: isSet(object.visitId)
+        ? globalThis.String(object.visitId)
+        : isSet(object.visit_id)
+        ? globalThis.String(object.visit_id)
+        : "",
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      scheduledDate: isSet(object.scheduledDate)
+        ? globalThis.String(object.scheduledDate)
+        : isSet(object.scheduled_date)
+        ? globalThis.String(object.scheduled_date)
+        : "",
+      scheduledTime: isSet(object.scheduledTime)
+        ? globalThis.String(object.scheduledTime)
+        : isSet(object.scheduled_time)
+        ? globalThis.String(object.scheduled_time)
+        : "",
+      scheduledAt: isSet(object.scheduledAt)
+        ? globalThis.String(object.scheduledAt)
+        : isSet(object.scheduled_at)
+        ? globalThis.String(object.scheduled_at)
+        : undefined,
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      visitType: isSet(object.visitType)
+        ? globalThis.String(object.visitType)
+        : isSet(object.visit_type)
+        ? globalThis.String(object.visit_type)
+        : "",
+      mode: isSet(object.mode) ? globalThis.String(object.mode) : "",
+      videoLink: isSet(object.videoLink)
+        ? globalThis.String(object.videoLink)
+        : isSet(object.video_link)
+        ? globalThis.String(object.video_link)
+        : undefined,
+      notes: isSet(object.notes) ? globalThis.String(object.notes) : undefined,
+      outcome: isSet(object.outcome) ? globalThis.String(object.outcome) : undefined,
+      outcomeNotes: isSet(object.outcomeNotes)
+        ? globalThis.String(object.outcomeNotes)
+        : isSet(object.outcome_notes)
+        ? globalThis.String(object.outcome_notes)
+        : undefined,
+      completedAt: isSet(object.completedAt)
+        ? globalThis.String(object.completedAt)
+        : isSet(object.completed_at)
+        ? globalThis.String(object.completed_at)
+        : undefined,
+      applicantName: isSet(object.applicantName)
+        ? globalThis.String(object.applicantName)
+        : isSet(object.applicant_name)
+        ? globalThis.String(object.applicant_name)
+        : undefined,
+      applicantPhone: isSet(object.applicantPhone)
+        ? globalThis.String(object.applicantPhone)
+        : isSet(object.applicant_phone)
+        ? globalThis.String(object.applicant_phone)
+        : undefined,
+      address: isSet(object.address) ? globalThis.String(object.address) : undefined,
+      petType: isSet(object.petType)
+        ? globalThis.String(object.petType)
+        : isSet(object.pet_type)
+        ? globalThis.String(object.pet_type)
+        : undefined,
+      petBreed: isSet(object.petBreed)
+        ? globalThis.String(object.petBreed)
+        : isSet(object.pet_breed)
+        ? globalThis.String(object.pet_breed)
+        : undefined,
+    };
+  },
+
+  toJSON(message: MyHomeVisitRecord): unknown {
+    const obj: any = {};
+    if (message.visitId !== "") {
+      obj.visitId = message.visitId;
+    }
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.scheduledDate !== "") {
+      obj.scheduledDate = message.scheduledDate;
+    }
+    if (message.scheduledTime !== "") {
+      obj.scheduledTime = message.scheduledTime;
+    }
+    if (message.scheduledAt !== undefined) {
+      obj.scheduledAt = message.scheduledAt;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.visitType !== "") {
+      obj.visitType = message.visitType;
+    }
+    if (message.mode !== "") {
+      obj.mode = message.mode;
+    }
+    if (message.videoLink !== undefined) {
+      obj.videoLink = message.videoLink;
+    }
+    if (message.notes !== undefined) {
+      obj.notes = message.notes;
+    }
+    if (message.outcome !== undefined) {
+      obj.outcome = message.outcome;
+    }
+    if (message.outcomeNotes !== undefined) {
+      obj.outcomeNotes = message.outcomeNotes;
+    }
+    if (message.completedAt !== undefined) {
+      obj.completedAt = message.completedAt;
+    }
+    if (message.applicantName !== undefined) {
+      obj.applicantName = message.applicantName;
+    }
+    if (message.applicantPhone !== undefined) {
+      obj.applicantPhone = message.applicantPhone;
+    }
+    if (message.address !== undefined) {
+      obj.address = message.address;
+    }
+    if (message.petType !== undefined) {
+      obj.petType = message.petType;
+    }
+    if (message.petBreed !== undefined) {
+      obj.petBreed = message.petBreed;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MyHomeVisitRecord>, I>>(base?: I): MyHomeVisitRecord {
+    return MyHomeVisitRecord.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MyHomeVisitRecord>, I>>(object: I): MyHomeVisitRecord {
+    const message = createBaseMyHomeVisitRecord();
+    message.visitId = object.visitId ?? "";
+    message.applicationId = object.applicationId ?? "";
+    message.rescueId = object.rescueId ?? "";
+    message.scheduledDate = object.scheduledDate ?? "";
+    message.scheduledTime = object.scheduledTime ?? "";
+    message.scheduledAt = object.scheduledAt ?? undefined;
+    message.status = object.status ?? "";
+    message.visitType = object.visitType ?? "";
+    message.mode = object.mode ?? "";
+    message.videoLink = object.videoLink ?? undefined;
+    message.notes = object.notes ?? undefined;
+    message.outcome = object.outcome ?? undefined;
+    message.outcomeNotes = object.outcomeNotes ?? undefined;
+    message.completedAt = object.completedAt ?? undefined;
+    message.applicantName = object.applicantName ?? undefined;
+    message.applicantPhone = object.applicantPhone ?? undefined;
+    message.address = object.address ?? undefined;
+    message.petType = object.petType ?? undefined;
+    message.petBreed = object.petBreed ?? undefined;
+    return message;
+  },
+};
+
+function createBaseListMyHomeVisitsRequest(): ListMyHomeVisitsRequest {
+  return {};
+}
+
+export const ListMyHomeVisitsRequest: MessageFns<ListMyHomeVisitsRequest> = {
+  encode(_: ListMyHomeVisitsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListMyHomeVisitsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListMyHomeVisitsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): ListMyHomeVisitsRequest {
+    return {};
+  },
+
+  toJSON(_: ListMyHomeVisitsRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListMyHomeVisitsRequest>, I>>(base?: I): ListMyHomeVisitsRequest {
+    return ListMyHomeVisitsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListMyHomeVisitsRequest>, I>>(_: I): ListMyHomeVisitsRequest {
+    const message = createBaseListMyHomeVisitsRequest();
+    return message;
+  },
+};
+
+function createBaseListMyHomeVisitsResponse(): ListMyHomeVisitsResponse {
+  return { visits: [] };
+}
+
+export const ListMyHomeVisitsResponse: MessageFns<ListMyHomeVisitsResponse> = {
+  encode(message: ListMyHomeVisitsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.visits) {
+      MyHomeVisitRecord.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListMyHomeVisitsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListMyHomeVisitsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.visits.push(MyHomeVisitRecord.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListMyHomeVisitsResponse {
+    return {
+      visits: globalThis.Array.isArray(object?.visits)
+        ? object.visits.map((e: any) => MyHomeVisitRecord.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListMyHomeVisitsResponse): unknown {
+    const obj: any = {};
+    if (message.visits?.length) {
+      obj.visits = message.visits.map((e) => MyHomeVisitRecord.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListMyHomeVisitsResponse>, I>>(base?: I): ListMyHomeVisitsResponse {
+    return ListMyHomeVisitsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListMyHomeVisitsResponse>, I>>(object: I): ListMyHomeVisitsResponse {
+    const message = createBaseListMyHomeVisitsResponse();
+    message.visits = object.visits?.map((e) => MyHomeVisitRecord.fromPartial(e)) || [];
+    return message;
+  },
+};
+
 function createBaseGetApplicationPreferencesRequest(): GetApplicationPreferencesRequest {
   return {};
 }
@@ -13544,6 +14139,22 @@ export const ApplicationServiceService = {
       Buffer.from(UpdateHomeVisitResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): UpdateHomeVisitResponse => UpdateHomeVisitResponse.decode(value),
   },
+  /**
+   * List the home visits assigned to the caller, soonest first (#1929). Caller MUST hold
+   * home_visits.conduct. Returns a trimmed MyHomeVisitRecord: only what a checker needs to carry
+   * out the visit, never the full application. Draft and withdrawn applications are skipped.
+   */
+  listMyHomeVisits: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/ListMyHomeVisits" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListMyHomeVisitsRequest): Buffer =>
+      Buffer.from(ListMyHomeVisitsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListMyHomeVisitsRequest => ListMyHomeVisitsRequest.decode(value),
+    responseSerialize: (value: ListMyHomeVisitsResponse): Buffer =>
+      Buffer.from(ListMyHomeVisitsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListMyHomeVisitsResponse => ListMyHomeVisitsResponse.decode(value),
+  },
   getApplicationPreferences: {
     path: "/adopt_dont_shop.applications.v1.ApplicationService/GetApplicationPreferences" as const,
     requestStream: false as const,
@@ -14006,6 +14617,12 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
    * hold applications.review scoped to the application's rescue.
    */
   updateHomeVisit: handleUnaryCall<UpdateHomeVisitRequest, UpdateHomeVisitResponse>;
+  /**
+   * List the home visits assigned to the caller, soonest first (#1929). Caller MUST hold
+   * home_visits.conduct. Returns a trimmed MyHomeVisitRecord: only what a checker needs to carry
+   * out the visit, never the full application. Draft and withdrawn applications are skipped.
+   */
+  listMyHomeVisits: handleUnaryCall<ListMyHomeVisitsRequest, ListMyHomeVisitsResponse>;
   getApplicationPreferences: handleUnaryCall<GetApplicationPreferencesRequest, GetApplicationPreferencesResponse>;
   updateApplicationPreferences: handleUnaryCall<
     UpdateApplicationPreferencesRequest,
@@ -14574,6 +15191,26 @@ export interface ApplicationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: UpdateHomeVisitResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * List the home visits assigned to the caller, soonest first (#1929). Caller MUST hold
+   * home_visits.conduct. Returns a trimmed MyHomeVisitRecord: only what a checker needs to carry
+   * out the visit, never the full application. Draft and withdrawn applications are skipped.
+   */
+  listMyHomeVisits(
+    request: ListMyHomeVisitsRequest,
+    callback: (error: ServiceError | null, response: ListMyHomeVisitsResponse) => void,
+  ): ClientUnaryCall;
+  listMyHomeVisits(
+    request: ListMyHomeVisitsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListMyHomeVisitsResponse) => void,
+  ): ClientUnaryCall;
+  listMyHomeVisits(
+    request: ListMyHomeVisitsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListMyHomeVisitsResponse) => void,
   ): ClientUnaryCall;
   getApplicationPreferences(
     request: GetApplicationPreferencesRequest,

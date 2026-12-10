@@ -64,6 +64,7 @@ import {
   buildTimeline,
   buildTimelineStats,
   homeVisitToView,
+  myHomeVisitToView,
   landlordConsentToView,
   referenceCheckToView,
   statsToView,
@@ -1500,6 +1501,7 @@ export const registerApplicationsRoutes = async (
             notes: BODY_BOUNDS.longText,
             outcome: BODY_BOUNDS.token,
             conditions: BODY_BOUNDS.longText,
+            outcome_notes: BODY_BOUNDS.longText,
             reschedule_reason: BODY_BOUNDS.longText,
             cancelled_reason: BODY_BOUNDS.longText,
             cancelled_at: BODY_BOUNDS.token,
@@ -1523,8 +1525,9 @@ export const registerApplicationsRoutes = async (
         outcome: b.outcome as string | undefined,
         // conditions has no dedicated home_visits column; it's a
         // rescue-supplied elaboration of a 'conditional' outcome, so it
-        // folds into outcome_notes.
-        outcomeNotes: b.conditions as string | undefined,
+        // folds into outcome_notes. A checker's plain outcome notes arrive as
+        // outcome_notes (#1929); `conditions` wins when both are sent.
+        outcomeNotes: (b.conditions ?? b.outcome_notes) as string | undefined,
         rescheduleReason: b.reschedule_reason as string | undefined,
         cancelledReason: b.cancelled_reason as string | undefined,
         completedAt: b.completed_at as string | undefined,
@@ -1541,6 +1544,21 @@ export const registerApplicationsRoutes = async (
           message: 'Home visit updated',
           visit: homeVisitToView(res.visit),
         });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  // The visits assigned to the caller, for volunteer checkers (#1929). Registered outside the
+  // /applications/:id tree: it is the checker's own list, not part of any one application.
+  app.get(
+    '/api/v1/home-visits/mine',
+    { config: { rateLimit: RL_READ }, schema: { tags: ['applications'] } },
+    async (req, reply) => {
+      try {
+        const res = await client.listMyHomeVisits({}, buildMetadata(req));
+        return reply.send({ success: true, visits: res.visits.map(myHomeVisitToView) });
       } catch (err) {
         return handleGrpcError(err, reply);
       }
