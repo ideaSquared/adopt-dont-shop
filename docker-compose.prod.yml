@@ -581,6 +581,7 @@ services:
     environment:
       <<: *service-env
       PETS_GRPC_URL: service-pets:6003
+      RESCUE_GRPC_URL: service-rescue:6004
     expose:
       - "5005"
     healthcheck:

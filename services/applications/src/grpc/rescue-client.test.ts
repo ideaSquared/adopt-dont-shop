@@ -6,6 +6,7 @@ import { createRescueClient } from './rescue-client';
 type StubCallback = (err: unknown, res?: unknown) => void;
 
 const stub = vi.hoisted(() => ({
+  get: vi.fn(),
   listStaffMembers: vi.fn(),
   close: vi.fn(),
 }));
@@ -24,12 +25,23 @@ const grpcError = (code: number) => Object.assign(new Error(`grpc ${code}`), { c
 describe('createRescueClient', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    stub.get.mockReset();
     stub.listStaffMembers.mockReset();
     stub.close.mockReset();
   });
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('resolves with the rescue from Get', async () => {
+    const response = { rescue: { name: 'Happy Tails Rescue' } };
+    stub.get.mockImplementation((_req, _md, _opts, cb: StubCallback) => cb(null, response));
+
+    const client = createRescueClient({ address: 'rescue:6004' });
+
+    await expect(client.getRescue({ rescueId: 'r1' }, metadata)).resolves.toBe(response);
+    expect(stub.get).toHaveBeenCalledTimes(1);
   });
 
   it('resolves with the staff list from rescue', async () => {

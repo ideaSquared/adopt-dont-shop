@@ -102,7 +102,7 @@ export function checkInResponded(
 
 // Adoption agreement template changes (issue #1951). Carry ids and the version number only:
 // never the template body or title, which are rescue-authored text and live in the versions table.
-export type AgreementAuditAction = 'templatePublished' | 'settingChanged';
+export type AgreementAuditAction = 'templatePublished' | 'settingChanged' | 'agreementSigned';
 
 export function agreementTemplatePublished(args: {
   rescueId: string;
@@ -139,6 +139,33 @@ export function agreementSettingChanged(args: {
     actorUserId: args.actorUserId,
     action: 'settingChanged' satisfies AgreementAuditAction,
     details: { rescueId: args.rescueId, enabled: args.enabled },
+  });
+}
+
+// An adopter signed their adoption agreement (#1952). Ids and the PDF hash only: audit rows
+// outlive erasure, so the typed name, the agreement text and the PDF bytes never go in here.
+// An application is signed at most once, and the agreement id is unique, so the id alone is a
+// deterministic de-dup key.
+export function agreementSigned(args: {
+  agreementId: string;
+  applicationId: string;
+  rescueId: string;
+  templateVersionId: string;
+  pdfSha256: string;
+  actorUserId: string;
+}): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.agreementSigned.${args.agreementId}`,
+    aggregateType: 'adoption_agreement',
+    aggregateId: args.agreementId,
+    actorUserId: args.actorUserId,
+    action: 'agreementSigned' satisfies AgreementAuditAction,
+    details: {
+      applicationId: args.applicationId,
+      rescueId: args.rescueId,
+      templateVersionId: args.templateVersionId,
+      pdfSha256: args.pdfSha256,
+    },
   });
 }
 

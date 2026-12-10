@@ -620,6 +620,7 @@ services:
     environment:
       <<: *ms-env
       PETS_GRPC_URL: service-pets:6003
+      RESCUE_GRPC_URL: service-rescue:6004
     ports:
       - '127.0.0.1:5005:5005'
     healthcheck:

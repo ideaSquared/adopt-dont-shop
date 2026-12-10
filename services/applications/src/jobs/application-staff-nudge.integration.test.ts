@@ -170,7 +170,7 @@ describe.skipIf(!process.env.DATABASE_URL)('sendApplicationStaffNudges (real Pos
               rescheduleReason: 'adopter asked to move it',
             },
             // A reschedule assigns no checker, so the rescue lookup is never reached.
-            { listStaffMembers: vi.fn(), close: vi.fn() }
+            { getRescue: vi.fn(), listStaffMembers: vi.fn(), close: vi.fn() }
           );
         },
       ],

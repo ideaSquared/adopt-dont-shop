@@ -5,18 +5,23 @@
 // rescue schema, so it is asked of RescueService.ListStaffMembers under the caller's principal
 // (no cross-schema reads).
 //
-// Only ListStaffMembers is wrapped. The interface is exported so the gRPC server boot can inject
+// SignAgreement (#1952) also reads the rescue's name for the signed PDF, so Get is wrapped too.
+//
+// Only ListStaffMembers and Get are wrapped. The interface is exported so the gRPC server boot can inject
 // a real client and tests can substitute a stub. Same shape as ./pets-client.ts.
 
 import { credentials, status, type CallOptions, type Metadata } from '@grpc/grpc-js';
 
 import {
   RescueV1,
+  type GetRescueRequest,
+  type GetRescueResponse,
   type ListStaffMembersRequest,
   type ListStaffMembersResponse,
 } from '@adopt-dont-shop/proto';
 
 export type RescueClient = {
+  getRescue(req: GetRescueRequest, metadata: Metadata): Promise<GetRescueResponse>;
   listStaffMembers(
     req: ListStaffMembersRequest,
     metadata: Metadata
@@ -97,6 +102,7 @@ export const createRescueClient = (opts: CreateRescueClientOptions): RescueClien
   };
 
   return {
+    getRescue: (req, metadata) => callWithRetry(stub.get, req, metadata),
     listStaffMembers: (req, metadata) => callWithRetry(stub.listStaffMembers, req, metadata),
     close: () => stub.close(),
   };

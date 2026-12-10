@@ -22,6 +22,8 @@ import {
   type ListAgreementTemplateVersionsResponse,
   type SaveAgreementTemplateVersionRequest,
   type SaveAgreementTemplateVersionResponse,
+  type SignAgreementRequest,
+  type SignAgreementResponse,
   type UpdateAgreementSettingsRequest,
   type UpdateAgreementSettingsResponse,
   type AddTimelineNoteResponse,
@@ -204,6 +206,7 @@ export type ApplicationsClient = {
     req: GetAgreementSettingsRequest,
     metadata: Metadata
   ): Promise<GetAgreementSettingsResponse>;
+  signAgreement(req: SignAgreementRequest, metadata: Metadata): Promise<SignAgreementResponse>;
   updateAgreementSettings(
     req: UpdateAgreementSettingsRequest,
     metadata: Metadata
@@ -333,6 +336,8 @@ export const createApplicationsClient = (
     // Saving inserts a new version each call, so it is not retried.
     saveAgreementTemplateVersion: (req, metadata) =>
       callUnary(stub.saveAgreementTemplateVersion, req, metadata, false),
+    // Signing writes a row once; a retried duplicate would be refused, so it is not retried.
+    signAgreement: (req, metadata) => callUnary(stub.signAgreement, req, metadata, false),
     // Setting the flag to a value is idempotent, so it is safe to retry.
     updateAgreementSettings: (req, metadata) =>
       callUnary(stub.updateAgreementSettings, req, metadata, true),
