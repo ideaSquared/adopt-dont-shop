@@ -219,13 +219,27 @@ async function ensureHomeVisitRow(
   if (rows.length > 0) {
     // scheduled_date/time here are the UTC split of the incoming instant, so
     // scheduled_at is rebuilt as UTC to keep it the exact instant requested.
+    // One statement, so the move and its timeline row land together: the visit row is locked
+    // first (the order UpdateHomeVisit and the booking handlers use) and a reschedule row is
+    // written only when the instant really changes.
     await deps.pool.query(
-      `UPDATE home_visits
-          SET scheduled_date = $1, scheduled_time = $2, notes = COALESCE($3, notes),
-              scheduled_at = ($1::date + $2::time) AT TIME ZONE 'UTC',
-              updated_by = $4, updated_at = now()
-        WHERE visit_id = $5`,
-      [date, time, note, actorUserId, rows[0].visit_id]
+      `WITH prev AS (
+         SELECT visit_id, scheduled_at FROM home_visits WHERE visit_id = $5 FOR UPDATE
+       ), moved AS (
+         UPDATE home_visits h
+            SET scheduled_date = $1, scheduled_time = $2, notes = COALESCE($3, h.notes),
+                scheduled_at = ($1::date + $2::time) AT TIME ZONE 'UTC',
+                updated_by = $4, updated_at = now()
+           FROM prev
+          WHERE h.visit_id = prev.visit_id
+        RETURNING h.visit_id, h.scheduled_at
+       )
+       INSERT INTO home_visit_reschedules
+         (reschedule_id, visit_id, rescheduled_by, from_scheduled_at, to_scheduled_at)
+       SELECT $6, moved.visit_id, $4, prev.scheduled_at, moved.scheduled_at
+         FROM moved JOIN prev ON prev.visit_id = moved.visit_id
+        WHERE prev.scheduled_at IS DISTINCT FROM moved.scheduled_at`,
+      [date, time, note, actorUserId, rows[0].visit_id, randomUUID()]
     );
     await writeVisitFormat(deps, rows[0].visit_id, format);
     return;

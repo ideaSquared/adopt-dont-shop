@@ -36,8 +36,10 @@ type VisitEntryRow = {
 };
 
 // Booking is the transition into 'scheduled' from nothing. A visit is booked for the time it
-// first had, so a booking keeps its original slot time after later reschedules. An outcome is the
-// transition into 'completed', and only when an outcome was recorded.
+// first had, so a booking keeps its original slot time after later reschedules. Each outcome row
+// is one write of a changed outcome, so it carries its own writer and time. Entries at the same
+// instant sort by what happened first (a request that moves a visit and then cancels it), then
+// by id so the order is stable.
 const VISIT_ENTRIES_SQL = `
   SELECT entry_id, visit_id, visit_type, kind, occurred_at, actor_user_id, scheduled_at, outcome
     FROM (
@@ -45,7 +47,6 @@ const VISIT_ENTRIES_SQL = `
              CASE
                WHEN t.from_status IS NULL AND t.to_status = 'scheduled' THEN 'booked'
                WHEN t.to_status = 'cancelled' THEN 'cancelled'
-               WHEN t.to_status = 'completed' AND v.outcome IS NOT NULL THEN 'outcome'
              END AS kind,
              t.transitioned_at AS occurred_at, t.transitioned_by AS actor_user_id,
              CASE
@@ -57,7 +58,7 @@ const VISIT_ENTRIES_SQL = `
                    v.scheduled_at)
                ELSE v.scheduled_at
              END AS scheduled_at,
-             CASE WHEN t.to_status = 'completed' THEN v.outcome::text END AS outcome
+             NULL::text AS outcome
         FROM home_visit_status_transitions t
         JOIN home_visits v ON v.visit_id = t.visit_id
        WHERE v.application_id = $1
@@ -67,9 +68,17 @@ const VISIT_ENTRIES_SQL = `
         FROM home_visit_reschedules r
         JOIN home_visits v ON v.visit_id = r.visit_id
        WHERE v.application_id = $1
+      UNION ALL
+      SELECT o.outcome_event_id::text, v.visit_id, v.visit_type, 'outcome',
+             o.recorded_at, o.recorded_by, v.scheduled_at, o.outcome::text
+        FROM home_visit_outcomes o
+        JOIN home_visits v ON v.visit_id = o.visit_id
+       WHERE v.application_id = $1
     ) entries
    WHERE kind IS NOT NULL
-   ORDER BY occurred_at, entry_id`;
+   ORDER BY occurred_at,
+            CASE kind WHEN 'booked' THEN 1 WHEN 'rescheduled' THEN 2 WHEN 'outcome' THEN 3 ELSE 4 END,
+            entry_id`;
 
 function toEntry(applicationId: string, row: VisitEntryRow): TimelineEntry {
   const entry: TimelineEntry = {

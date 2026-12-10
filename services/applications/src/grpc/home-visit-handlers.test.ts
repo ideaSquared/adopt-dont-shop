@@ -355,6 +355,7 @@ describe('updateHomeVisit', () => {
       .mockResolvedValueOnce({ rows: [{ ...visitRow, status: 'in_progress' }] })
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({
         rows: [
           {
@@ -660,6 +661,7 @@ describe('home visit checkers (#1929)', () => {
         .mockResolvedValueOnce({ rows: [{ ...assignedRow, status: 'in_progress' }] })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
           rows: [{ ...assignedRow, status: 'completed', outcome: 'approved' }],
         });
@@ -760,6 +762,7 @@ describe('home visit checkers (#1929)', () => {
         .mockResolvedValueOnce({ rows: [ownerRow()] })
         .mockResolvedValueOnce({ rows: [{ ...assignedRow, status: 'completed' }] })
         .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [{ ...assignedRow, status: 'completed' }] });
       await expect(
         updateHomeVisit(deps, staff(), { ...req, outcome: 'conditional' })
@@ -771,6 +774,7 @@ describe('home visit checkers (#1929)', () => {
       query
         .mockResolvedValueOnce({ rows: [ownerRow()] })
         .mockResolvedValueOnce({ rows: [{ ...assignedRow, status: 'in_progress' }] })
+        .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [{ ...assignedRow, status: 'completed' }] });

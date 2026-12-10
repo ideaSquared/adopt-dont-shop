@@ -533,6 +533,16 @@ export async function updateHomeVisit(
       );
     }
 
+    // Each change of outcome is its own timeline entry, credited to whoever wrote it and when.
+    // Resending the current outcome records nothing.
+    if (req.outcome !== undefined && req.outcome !== current.outcome) {
+      await client.query(
+        `INSERT INTO home_visit_outcomes (outcome_event_id, visit_id, recorded_by, outcome)
+         VALUES ($1, $2, $3, $4)`,
+        [randomUUID(), visitId, principal.userId, req.outcome]
+      );
+    }
+
     // A status transition is logged via the append-only transitions table
     // — the AFTER INSERT trigger (migration 006) propagates it onto
     // home_visits.status. Omitting `status` (a plain reschedule) or

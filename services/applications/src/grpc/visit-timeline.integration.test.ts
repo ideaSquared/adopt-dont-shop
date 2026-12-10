@@ -6,9 +6,10 @@ import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  APPLICATIONS_CREATE,
   APPLICATIONS_PROCESS,
   APPLICATIONS_UPDATE,
   APPLICATIONS_VIEW,
@@ -24,8 +25,11 @@ import {
 } from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from './adapter.js';
+import { makeStartDraft, makeSubmitDraft } from './handlers.js';
 import { updateHomeVisit } from './home-visit-handlers.js';
+import type { PetsClient } from './pets-client.js';
 import type { RescueClient } from './rescue-client.js';
+import { scheduleHomeVisit, startReview } from './review-handlers.js';
 import {
   bookVisitSlot,
   cancelVisitBooking,
@@ -44,6 +48,8 @@ const K = ApplicationsV1.TimelineEntryKind;
 const S = ApplicationsV1.ApplicationStatus;
 const RESCUE_ID = randomUUID();
 
+// randomUUID() returns a plain string; UserId and RescueId are branded strings with no runtime
+// form, so a cast is the only way to build one.
 const staffId = randomUUID();
 const staff = testPrincipal({
   userId: staffId as UserId,
@@ -55,8 +61,10 @@ const adopterId = randomUUID();
 const adopter = testPrincipal({
   userId: adopterId as UserId,
   roles: ['adopter'],
-  permissions: [APPLICATIONS_VIEW, APPLICATIONS_UPDATE],
+  permissions: [APPLICATIONS_CREATE, APPLICATIONS_VIEW, APPLICATIONS_UPDATE],
 });
+// A bare stub: only listStaffMembers is ever called, so the rest of the gRPC client surface is
+// cast away.
 const rescueClient = {
   listStaffMembers: async () => ({ staffMembers: [{ userId: staffId }] }),
 } as unknown as RescueClient;
@@ -71,7 +79,7 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
   });
   beforeEach(async () => {
     await db.pool.query(
-      'TRUNCATE applications, home_visits, visit_slots, home_visit_status_transitions, home_visit_reschedules, event_outbox CASCADE'
+      'TRUNCATE applications, home_visits, visit_slots, home_visit_status_transitions, home_visit_reschedules, home_visit_outcomes, event_outbox CASCADE'
     );
   });
 
@@ -219,22 +227,7 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
     expect(JSON.stringify(cancelled)).not.toContain('Family emergency');
   });
 
-  it('shows a system cancellation (no actor) and a staff cancellation with its actor', async () => {
-    const applicationId = await seedApplication();
-    const visitId = await book(applicationId);
-    await db.pool.query(
-      `INSERT INTO home_visit_status_transitions
-         (transition_id, visit_id, from_status, to_status, transitioned_by)
-       VALUES ($1, $2, 'scheduled', 'cancelled', NULL)`,
-      [randomUUID(), visitId]
-    );
-
-    const [, cancelled] = await loadVisitTimeline(db.pool, applicationId);
-    expect(cancelled).toMatchObject({
-      kind: K.TIMELINE_ENTRY_KIND_VISIT_CANCELLED,
-      actorUserId: '',
-    });
-
+  it('shows a staff cancellation with its actor and none of the reason', async () => {
     const other = await seedApplication();
     const otherVisit = await book(other);
     await updateHomeVisit(
@@ -310,5 +303,177 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
     const mine = await seedApplication();
     await book(await seedApplication());
     expect(await loadVisitTimeline(db.pool, mine)).toEqual([]);
+  });
+
+  describe('outcome attribution', () => {
+    const otherStaffId = randomUUID();
+    const otherStaff = testPrincipal({
+      userId: otherStaffId as UserId,
+      roles: ['rescue_staff'],
+      rescueId: RESCUE_ID as RescueId,
+      permissions: [APPLICATIONS_PROCESS, APPLICATIONS_UPDATE, APPLICATIONS_VIEW],
+    });
+    const outcomes = async (applicationId: string) =>
+      (await loadVisitTimeline(db.pool, applicationId)).filter(
+        e => e.kind === K.TIMELINE_ENTRY_KIND_VISIT_OUTCOME
+      );
+
+    it('credits an outcome set after completion to whoever set it, at that time', async () => {
+      const applicationId = await seedApplication();
+      const visitId = await book(applicationId);
+      await startVisit(applicationId, visitId);
+      await updateHomeVisit(
+        deps(),
+        staff,
+        { applicationId, visitId, status: 'completed' },
+        rescueClient
+      );
+      expect(await outcomes(applicationId)).toEqual([]);
+      const before = Date.now();
+
+      await updateHomeVisit(
+        deps(),
+        otherStaff,
+        { applicationId, visitId, outcome: 'rejected' },
+        rescueClient
+      );
+
+      const [entry, ...rest] = await outcomes(applicationId);
+      expect(rest).toEqual([]);
+      expect(entry).toMatchObject({ visitOutcome: 'rejected', actorUserId: otherStaffId });
+      expect(Date.parse(entry.occurredAt)).toBeGreaterThanOrEqual(before - 1000);
+    });
+
+    it('adds a new entry for a corrected outcome and keeps the first under its writer', async () => {
+      const applicationId = await seedApplication();
+      const visitId = await book(applicationId, 72, 'home_check');
+      await startVisit(applicationId, visitId);
+      await updateHomeVisit(
+        deps(),
+        staff,
+        { applicationId, visitId, status: 'completed', outcome: 'conditional' },
+        rescueClient
+      );
+      await updateHomeVisit(
+        deps(),
+        otherStaff,
+        { applicationId, visitId, outcome: 'approved' },
+        rescueClient
+      );
+      // Resending the current outcome changes nothing, so it adds nothing.
+      await updateHomeVisit(
+        deps(),
+        staff,
+        { applicationId, visitId, outcome: 'approved' },
+        rescueClient
+      );
+
+      const entries = await outcomes(applicationId);
+      expect(entries.map(e => [e.visitOutcome, e.actorUserId])).toEqual([
+        ['conditional', staffId],
+        ['approved', otherStaffId],
+      ]);
+    });
+  });
+
+  describe('staff scheduling through ScheduleHomeVisit', () => {
+    const FIRST = '2031-07-01T13:00:00.000Z';
+    const SECOND = '2031-07-09T13:00:00.000Z';
+    const petsClient = { getPet: vi.fn().mockResolvedValue({ pet: { rescueId: RESCUE_ID } }) };
+    // Only getPet is used by StartDraft and SubmitDraft; the cast drops the unused client surface.
+    const pets = petsClient as unknown as PetsClient;
+    const underReviewApplication = async (): Promise<string> => {
+      const draft = await makeStartDraft(pets)(deps(), adopter, {
+        adopterId: adopterId,
+        petId: randomUUID(),
+      });
+      const applicationId = draft.application?.applicationId ?? '';
+      await makeSubmitDraft(pets)(deps(), adopter, {
+        applicationId,
+        expectedVersion: draft.application?.version ?? 0,
+      });
+      await startReview(deps(), staff, { applicationId });
+      return applicationId;
+    };
+
+    it('shows a second schedule of the same visit as a reschedule, and keeps the booked time', async () => {
+      const applicationId = await underReviewApplication();
+      await scheduleHomeVisit(deps(), staff, {
+        applicationId,
+        scheduledAt: FIRST,
+        visitType: 'meet_and_greet',
+      });
+      await scheduleHomeVisit(deps(), staff, {
+        applicationId,
+        scheduledAt: SECOND,
+        visitType: 'meet_and_greet',
+      });
+      // Scheduling the same time again is not a move.
+      await scheduleHomeVisit(deps(), staff, {
+        applicationId,
+        scheduledAt: SECOND,
+        visitType: 'meet_and_greet',
+      });
+
+      const visitEntries = (await loadVisitTimeline(db.pool, applicationId)).filter(
+        e => e.kind !== undefined && e.kind !== K.TIMELINE_ENTRY_KIND_UNSPECIFIED
+      );
+      expect(visitEntries.map(e => [e.kind, e.visitScheduledAt, e.actorUserId])).toEqual([
+        [K.TIMELINE_ENTRY_KIND_VISIT_BOOKED, FIRST, staffId],
+        [K.TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED, SECOND, staffId],
+      ]);
+    });
+  });
+
+  it('puts a reschedule before the cancellation made in the same request', async () => {
+    const applicationId = await seedApplication();
+    const visitId = await book(applicationId);
+    await updateHomeVisit(
+      deps(),
+      staff,
+      {
+        applicationId,
+        visitId,
+        scheduledDate: '2031-03-04',
+        scheduledTime: '10:30:00',
+        status: 'cancelled',
+      },
+      rescueClient
+    );
+
+    const kinds = (await loadVisitTimeline(db.pool, applicationId)).map(e => e.kind);
+    expect(kinds).toEqual([
+      K.TIMELINE_ENTRY_KIND_VISIT_BOOKED,
+      K.TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED,
+      K.TIMELINE_ENTRY_KIND_VISIT_CANCELLED,
+    ]);
+  });
+
+  it('shows the system cancellation made when another adopter claims a closed application slot', async () => {
+    const applicationId = await seedApplication();
+    const slotId = await seedSlot(72);
+    await bookVisitSlot(deps(), adopter, { applicationId, slotId });
+    await db.pool.query(`UPDATE applications SET status = 'withdrawn' WHERE application_id = $1`, [
+      applicationId,
+    ]);
+    const newcomerId = randomUUID();
+    const newcomer = testPrincipal({
+      userId: newcomerId as UserId,
+      roles: ['adopter'],
+      permissions: [APPLICATIONS_VIEW, APPLICATIONS_UPDATE],
+    });
+    const newcomerApplication = randomUUID();
+    await db.pool.query(
+      `INSERT INTO applications (application_id, user_id, pet_id, rescue_id, status)
+       VALUES ($1, $2, $3, $4, 'submitted')`,
+      [newcomerApplication, newcomerId, randomUUID(), RESCUE_ID]
+    );
+
+    await bookVisitSlot(deps(), newcomer, { applicationId: newcomerApplication, slotId });
+
+    const cancelled = (await loadVisitTimeline(db.pool, applicationId)).find(
+      e => e.kind === K.TIMELINE_ENTRY_KIND_VISIT_CANCELLED
+    );
+    expect(cancelled).toMatchObject({ actorUserId: '' });
   });
 });
