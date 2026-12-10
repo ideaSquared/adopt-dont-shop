@@ -88,6 +88,15 @@ describe('reference response routes', () => {
       expect(res.json()).toEqual({ error: details });
     });
 
+    it('does not treat an Object.prototype key in the error details as a reference error', async () => {
+      getReferenceRequest.mockRejectedValue(grpcError(grpcStatus.INTERNAL, 'toString'));
+
+      const res = await app.inject({ method: 'GET', url: URL });
+
+      expect(res.statusCode).toBe(500);
+      expect(res.json()).toEqual({ error: 'internal_error' });
+    });
+
     it('hides internal faults behind a generic 5xx', async () => {
       getReferenceRequest.mockRejectedValue(grpcError(grpcStatus.INTERNAL, 'pg: relation missing'));
 
@@ -145,6 +154,17 @@ describe('reference response routes', () => {
       ['a missing consent answer', { ...ANSWER, consentToContact: undefined }],
     ])('rejects %s with 400 before calling the service', async (_name, payload) => {
       const res = await app.inject({ method: 'POST', url: URL, payload });
+
+      expect(res.statusCode).toBe(400);
+      expect(submitReferenceResponse).not.toHaveBeenCalled();
+    });
+
+    it('rejects unknown body fields with 400 instead of silently dropping them', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: URL,
+        payload: { ...ANSWER, email: 'pat@example.com' },
+      });
 
       expect(res.statusCode).toBe(400);
       expect(submitReferenceResponse).not.toHaveBeenCalled();

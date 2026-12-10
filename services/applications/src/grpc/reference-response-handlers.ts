@@ -35,10 +35,26 @@ type RequestRow = {
   rescue_id: string;
   expires_at: Date;
   responded_at: Date | null;
+  application_status: string;
+  check_status: string;
 };
 
 const REQUEST_COLUMNS = `r.request_id, r.application_id, r.reference_id, a.rescue_id,
-       r.expires_at, r.responded_at`;
+       r.expires_at, r.responded_at, a.status::text AS application_status,
+       c.status::text AS check_status`;
+
+// Joins shared by both lookups: the application (for its rescue and status) and the tracked
+// referee (for the status staff have set on it).
+const REQUEST_JOINS = `FROM application_reference_requests r
+       JOIN applications a ON a.application_id = r.application_id
+       JOIN application_reference_checks c
+         ON c.application_id = r.application_id AND c.reference_id = r.reference_id`;
+
+// A request on a closed application, or one staff have already marked failed, no longer takes
+// an answer: it reads as invalid, and an answer must never overwrite the staff-set status.
+const CLOSED_APPLICATION_STATUSES = new Set(['withdrawn', 'rejected']);
+const isClosed = (row: RequestRow): boolean =>
+  CLOSED_APPLICATION_STATUSES.has(row.application_status) || row.check_status === 'failed';
 
 // A malformed token cannot match any stored hash, so skip the lookup.
 const requireWellFormedToken = (token: string): void => {
@@ -49,6 +65,10 @@ const requireWellFormedToken = (token: string): void => {
 
 function requireAnswerable(row: RequestRow | undefined, now: Date): RequestRow {
   if (row === undefined) {
+    throw new HandlerError('NOT_FOUND', REFERENCE_REQUEST_INVALID);
+  }
+  // An answered request keeps reading as used, so only unanswered ones are closed off.
+  if (row.responded_at === null && isClosed(row)) {
     throw new HandlerError('NOT_FOUND', REFERENCE_REQUEST_INVALID);
   }
   if (row.responded_at !== null) {
@@ -69,8 +89,7 @@ export async function getReferenceRequest(
 
   const { rows } = await deps.pool.query<RequestRow>(
     `SELECT ${REQUEST_COLUMNS}
-       FROM application_reference_requests r
-       JOIN applications a ON a.application_id = r.application_id
+       ${REQUEST_JOINS}
       WHERE r.token_hash = $1 AND a.deleted_at IS NULL`,
     [hashReferenceToken(req.token)]
   );
@@ -103,8 +122,7 @@ export async function submitReferenceResponse(
     // Lock the row so two simultaneous answers serialise and the second sees responded_at set.
     const { rows } = await client.query<RequestRow>(
       `SELECT ${REQUEST_COLUMNS}
-         FROM application_reference_requests r
-         JOIN applications a ON a.application_id = r.application_id
+         ${REQUEST_JOINS}
         WHERE r.token_hash = $1 AND a.deleted_at IS NULL
           FOR UPDATE OF r`,
       [hashReferenceToken(req.token)]

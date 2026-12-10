@@ -53,18 +53,27 @@ describe.skipIf(!process.env.DATABASE_URL)('reference responses (real Postgres)'
   };
 
   // An application with one tracked referee and one issued request.
-  const seedRequest = async (opts: { now?: Date; deleted?: boolean } = {}) => {
+  const seedRequest = async (
+    opts: { now?: Date; deleted?: boolean; applicationStatus?: string; checkStatus?: string } = {}
+  ) => {
     const applicationId = randomUUID();
     const rescueId = randomUUID();
     await db.pool.query(
       `INSERT INTO applications (application_id, user_id, pet_id, rescue_id, status, deleted_at)
-       VALUES ($1, $2, $3, $4, 'submitted', CASE WHEN $5::boolean THEN now() END)`,
-      [applicationId, randomUUID(), randomUUID(), rescueId, opts.deleted ?? false]
+       VALUES ($1, $2, $3, $4, $6::application_status, CASE WHEN $5::boolean THEN now() END)`,
+      [
+        applicationId,
+        randomUUID(),
+        randomUUID(),
+        rescueId,
+        opts.deleted ?? false,
+        opts.applicationStatus ?? 'submitted',
+      ]
     );
     await db.pool.query(
       `INSERT INTO application_reference_checks (application_id, reference_id, name, email, status)
-       VALUES ($1, 'ref-0', 'Pat Referee', 'pat@example.com', 'contacted')`,
-      [applicationId]
+       VALUES ($1, 'ref-0', 'Pat Referee', 'pat@example.com', $2::reference_check_status)`,
+      [applicationId, opts.checkStatus ?? 'contacted']
     );
     const client = await db.pool.connect();
     try {
@@ -210,6 +219,29 @@ describe.skipIf(!process.env.DATABASE_URL)('reference responses (real Postgres)'
         submitReferenceResponse(deps, null, { token: t, ...ANSWER })
       ).rejects.toMatchObject({ code: 'NOT_FOUND', message: 'reference_request_invalid' });
     }
+  });
+
+  it('reads a request on a withdrawn or rejected application as invalid', async () => {
+    const { deps } = depsFor();
+    for (const applicationStatus of ['withdrawn', 'rejected']) {
+      const { token } = await seedRequest({ applicationStatus });
+      await expect(submitReferenceResponse(deps, null, { token, ...ANSWER })).rejects.toMatchObject(
+        { code: 'NOT_FOUND', message: 'reference_request_invalid' }
+      );
+    }
+  });
+
+  it('does not overwrite a check staff have marked failed', async () => {
+    const { token, applicationId } = await seedRequest({ checkStatus: 'failed' });
+
+    await expect(
+      submitReferenceResponse(depsFor().deps, null, { token, ...ANSWER })
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const { rows } = await db.pool.query<{ status: string }>(
+      `SELECT status FROM application_reference_checks WHERE application_id = $1`,
+      [applicationId]
+    );
+    expect(rows[0].status).toBe('failed');
   });
 
   it('rejects invalid answers without consuming the token', async () => {

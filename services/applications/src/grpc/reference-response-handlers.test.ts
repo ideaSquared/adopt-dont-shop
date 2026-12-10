@@ -147,6 +147,9 @@ describe('submitReferenceResponse', () => {
     ['unknown', undefined, 'NOT_FOUND'],
     ['answered', requestRow({ responded_at: PAST }), 'ALREADY_EXISTS'],
     ['expired', requestRow({ expires_at: PAST }), 'FAILED_PRECONDITION'],
+    ['withdrawn-application', requestRow({ application_status: 'withdrawn' }), 'NOT_FOUND'],
+    ['rejected-application', requestRow({ application_status: 'rejected' }), 'NOT_FOUND'],
+    ['failed-check', requestRow({ check_status: 'failed' }), 'NOT_FOUND'],
   ])('refuses a %s token without writing', async (_name, row, code) => {
     const { deps, client } = makeDeps(row);
 

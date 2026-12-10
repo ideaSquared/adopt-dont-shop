@@ -56,22 +56,37 @@ const ANSWER_BODY = requestSchema(ReferenceResponseSchema);
 
 // The service reports why a token cannot be answered in the gRPC status message. Used and
 // expired links are "gone" rather than "not found", so the form can tell them apart.
-const REFERENCE_ERROR_STATUS: Readonly<Record<string, number>> = {
-  reference_request_invalid: 404,
-  reference_request_expired: 410,
-  reference_request_already_used: 410,
-};
+const REFERENCE_ERROR_STATUS: ReadonlyMap<string, number> = new Map([
+  ['reference_request_invalid', 404],
+  ['reference_request_expired', 410],
+  ['reference_request_already_used', 410],
+]);
 
-const referenceErrorCode = (err: unknown): string | undefined => {
-  const details = (err as { details?: unknown } | null)?.details;
-  return typeof details === 'string' && details in REFERENCE_ERROR_STATUS ? details : undefined;
-};
+const grpcDetails = (err: unknown): unknown =>
+  typeof err === 'object' && err !== null && 'details' in err ? err.details : undefined;
 
 const sendError = (err: unknown, reply: FastifyReply): FastifyReply => {
-  const code = referenceErrorCode(err);
-  return code === undefined
+  const details = grpcDetails(err);
+  const httpStatus = typeof details === 'string' ? REFERENCE_ERROR_STATUS.get(details) : undefined;
+  return httpStatus === undefined
     ? handleGrpcError(err, reply)
-    : reply.code(REFERENCE_ERROR_STATUS[code]).send({ error: code });
+    : reply.code(httpStatus).send({ error: details });
+};
+
+// Fastify's ajv strips unknown body properties rather than rejecting them, which would let
+// extra fields through silently. Reject them before validation so the answer stays exactly the
+// five approved fields.
+const ANSWER_FIELDS: ReadonlySet<string> = new Set(Object.keys(ReferenceResponseSchema.shape));
+
+const rejectUnknownFields = async (req: FastifyRequest, reply: FastifyReply) => {
+  const body: unknown = req.body;
+  if (typeof body !== 'object' || body === null) {
+    return undefined;
+  }
+  const unknown = Object.keys(body).filter(key => !ANSWER_FIELDS.has(key));
+  return unknown.length === 0
+    ? undefined
+    : reply.code(400).send({ error: `unknown fields: ${unknown.join(', ')}` });
 };
 
 const hashForLimiter = (token: string): string => createHash('sha256').update(token).digest('hex');
@@ -122,6 +137,7 @@ export function registerReferenceResponsesRoutes(
     {
       config: { public: true, csrfExempt: true, rateLimit: RL_WRITE },
       bodyLimit: BODY_LIMIT_BYTES,
+      preValidation: rejectUnknownFields,
       preHandler: tokenRateLimit,
       schema: {
         tags: ['reference-responses'],
