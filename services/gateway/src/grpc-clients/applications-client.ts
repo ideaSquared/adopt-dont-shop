@@ -239,6 +239,14 @@ export type ApplicationsClient = {
     req: ApplicationsV1.GetPetApplicationCapacityRequest,
     metadata: Metadata
   ): Promise<ApplicationsV1.GetPetApplicationCapacityResponse>;
+  getReferenceRequest(
+    req: ApplicationsV1.GetReferenceRequestRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.GetReferenceRequestResponse>;
+  submitReferenceResponse(
+    req: ApplicationsV1.SubmitReferenceResponseRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.SubmitReferenceResponseResponse>;
   close(): void;
 };
 
@@ -345,6 +353,9 @@ export const createApplicationsClient = (
       callUnary(stub.updateLandlordConsent, req, metadata, false),
     // Joining is idempotent server-side but inserts a row, so it is not retried.
     joinWaitlist: (req, metadata) => callUnary(stub.joinWaitlist, req, metadata, false),
+    // A token works once; a retried duplicate would be refused, so the answer is not retried.
+    submitReferenceResponse: (req, metadata) =>
+      callUnary(stub.submitReferenceResponse, req, metadata, false),
     // ── Idempotent (reads + idempotent deletes) ──────────────────────
     get: (req, metadata) => callUnary(stub.get, req, metadata, true),
     list: (req, metadata) => callUnary(stub.list, req, metadata, true),
@@ -381,6 +392,8 @@ export const createApplicationsClient = (
     listWaitlist: (req, metadata) => callUnary(stub.listWaitlist, req, metadata, true),
     getPetApplicationCapacity: (req, metadata) =>
       callUnary(stub.getPetApplicationCapacity, req, metadata, true),
+    getReferenceRequest: (req, metadata) =>
+      callUnary(stub.getReferenceRequest, req, metadata, true),
     close: () => stub.close(),
   };
 };

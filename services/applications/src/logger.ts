@@ -5,6 +5,7 @@ export const LOG_FIELDS = [
   ...BASE_LOG_FIELDS,
   'applicationId',
   'applicationsProcessed',
+  'clearedCount',
   'eventsInserted',
   'expiredCount',
   'invitedCount',
