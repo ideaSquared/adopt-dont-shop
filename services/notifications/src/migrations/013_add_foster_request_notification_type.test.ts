@@ -8,7 +8,7 @@ describe('013_add_foster_request_notification_type', () => {
     await up(pgm as never);
     expect(pgm.sql).toHaveBeenCalledTimes(1);
     expect(pgm.sql.mock.calls[0]?.[0]).toBe(
-      "ALTER TYPE notifications.notification_type ADD VALUE IF NOT EXISTS 'foster_request'"
+      "ALTER TYPE notification_type ADD VALUE IF NOT EXISTS 'foster_request'"
     );
   });
 
