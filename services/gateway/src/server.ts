@@ -671,6 +671,7 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
     });
     await registerUsersExportRoutes(server, {
       client: opts.authClient,
+      applicationsClient: opts.applicationsClient,
       exportUserRateLimiter,
     });
     // /api/v1/privacy/{consent,cookies-consent} + /api/v1/legal/
