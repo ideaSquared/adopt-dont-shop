@@ -664,31 +664,39 @@ describe('login', () => {
   });
 
   it('completes the login when a valid 2FA code is supplied', async () => {
-    const secret = generateSecret();
-    const code = generateSync({ secret });
-    mocks.poolMock.query.mockResolvedValueOnce({
-      rows: [
-        userRowFixture({
-          two_factor_enabled: true,
-          two_factor_secret: encryptTotpSecret(ENCRYPTION_KEY, secret),
-        }),
-      ],
-    });
-    mocks.hasherMock.compare.mockResolvedValueOnce(true);
-    mocks.issuerMock.mint.mockResolvedValueOnce(mintedFixture());
-    mocks.clientMock.query.mockResolvedValue({ rows: [] });
-    mocks.poolMock.query
-      // Replay-guard UPDATE (two_factor_last_step) fired by verifyAndConsumeTotp.
-      .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [{ user_type: 'adopter' }] })
-      .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [{ name: 'pets.read' }] });
+    // Pin the clock: the code is only valid in the 30 s step it was generated in, so a real
+    // clock that crosses a step boundary between generating and verifying fails the login.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    try {
+      const secret = generateSecret();
+      const code = generateSync({ secret });
+      mocks.poolMock.query.mockResolvedValueOnce({
+        rows: [
+          userRowFixture({
+            two_factor_enabled: true,
+            two_factor_secret: encryptTotpSecret(ENCRYPTION_KEY, secret),
+          }),
+        ],
+      });
+      mocks.hasherMock.compare.mockResolvedValueOnce(true);
+      mocks.issuerMock.mint.mockResolvedValueOnce(mintedFixture());
+      mocks.clientMock.query.mockResolvedValue({ rows: [] });
+      mocks.poolMock.query
+        // Replay-guard UPDATE (two_factor_last_step) fired by verifyAndConsumeTotp.
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ user_type: 'adopter' }] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ name: 'pets.read' }] });
 
-    const res = await login(mocks.deps, null, { ...BASE_LOGIN_REQ, twoFactorToken: code });
+      const res = await login(mocks.deps, null, { ...BASE_LOGIN_REQ, twoFactorToken: code });
 
-    expect(res.twoFactorRequired).toBe(false);
-    expect(res.tokens?.accessToken).toBe('access.jwt.token');
-    expect(mocks.issuerMock.mint).toHaveBeenCalledTimes(1);
+      expect(res.twoFactorRequired).toBe(false);
+      expect(res.tokens?.accessToken).toBe('access.jwt.token');
+      expect(mocks.issuerMock.mint).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('rejects a replayed 2FA code on a second login attempt (ADS-914c)', async () => {
