@@ -69,7 +69,11 @@ import {
   setRecruitmentAcceptance,
   submitRecruitmentApplication,
 } from './recruitment-handlers.js';
-import { getEmbedSettings, updateEmbedSettings } from './embed-settings-handlers.js';
+import {
+  getEmbedSettings,
+  getPublicEmbedConfig,
+  updateEmbedSettings,
+} from './embed-settings-handlers.js';
 import { checkSelfErasure } from './self-erasure-handlers.js';
 import { createPetsClient, type PetsClient } from './pets-client.js';
 
@@ -154,6 +158,8 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     getDonationClickCounts: adapt(getDonationClickCounts, { deps, logger }),
     getEmbedSettings: adapt(getEmbedSettings, { deps, logger }),
     updateEmbedSettings: adapt(updateEmbedSettings, { deps, logger }),
+    // Public and anonymous: the widget feed reads the theme of an opted-in rescue.
+    getPublicEmbedConfig: adaptUnauth(getPublicEmbedConfig, { deps, logger }),
   });
 
   logger.info('gRPC RescueService registered', { count: 42, grpcPort: config.grpcPort });

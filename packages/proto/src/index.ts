@@ -399,6 +399,8 @@ export type {
   EmbedSettings,
   GetEmbedSettingsRequest,
   GetEmbedSettingsResponse,
+  GetPublicEmbedConfigRequest,
+  GetPublicEmbedConfigResponse,
   UpdateEmbedSettingsRequest,
   UpdateEmbedSettingsResponse,
   GetRescueStatisticsRequest,

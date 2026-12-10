@@ -1368,6 +1368,15 @@ export interface UpdateEmbedSettingsResponse {
   settings?: EmbedSettings | undefined;
 }
 
+export interface GetPublicEmbedConfigRequest {
+  rescueId: string;
+}
+
+export interface GetPublicEmbedConfigResponse {
+  /** Unset until the rescue first chooses colours; the widget then uses its defaults. */
+  embedTheme?: EmbedTheme | undefined;
+}
+
 function createBaseRescue(): Rescue {
   return {
     rescueId: "",
@@ -13546,6 +13555,154 @@ export const UpdateEmbedSettingsResponse: MessageFns<UpdateEmbedSettingsResponse
   },
 };
 
+function createBaseGetPublicEmbedConfigRequest(): GetPublicEmbedConfigRequest {
+  return { rescueId: "" };
+}
+
+export const GetPublicEmbedConfigRequest: MessageFns<GetPublicEmbedConfigRequest> = {
+  encode(message: GetPublicEmbedConfigRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPublicEmbedConfigRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPublicEmbedConfigRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetPublicEmbedConfigRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetPublicEmbedConfigRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetPublicEmbedConfigRequest>, I>>(base?: I): GetPublicEmbedConfigRequest {
+    return GetPublicEmbedConfigRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetPublicEmbedConfigRequest>, I>>(object: I): GetPublicEmbedConfigRequest {
+    const message = createBaseGetPublicEmbedConfigRequest();
+    message.rescueId = object.rescueId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetPublicEmbedConfigResponse(): GetPublicEmbedConfigResponse {
+  return { embedTheme: undefined };
+}
+
+export const GetPublicEmbedConfigResponse: MessageFns<GetPublicEmbedConfigResponse> = {
+  encode(message: GetPublicEmbedConfigResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.embedTheme !== undefined) {
+      EmbedTheme.encode(message.embedTheme, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPublicEmbedConfigResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPublicEmbedConfigResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.embedTheme = EmbedTheme.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetPublicEmbedConfigResponse {
+    return {
+      embedTheme: isSet(object.embedTheme)
+        ? EmbedTheme.fromJSON(object.embedTheme)
+        : isSet(object.embed_theme)
+        ? EmbedTheme.fromJSON(object.embed_theme)
+        : undefined,
+    };
+  },
+
+  toJSON(message: GetPublicEmbedConfigResponse): unknown {
+    const obj: any = {};
+    if (message.embedTheme !== undefined) {
+      obj.embedTheme = EmbedTheme.toJSON(message.embedTheme);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetPublicEmbedConfigResponse>, I>>(base?: I): GetPublicEmbedConfigResponse {
+    return GetPublicEmbedConfigResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetPublicEmbedConfigResponse>, I>>(object: I): GetPublicEmbedConfigResponse {
+    const message = createBaseGetPublicEmbedConfigResponse();
+    message.embedTheme = (object.embedTheme !== undefined && object.embedTheme !== null)
+      ? EmbedTheme.fromPartial(object.embedTheme)
+      : undefined;
+    return message;
+  },
+};
+
 /**
  * RescueService is the gRPC contract for the rescue vertical. It owns
  * the `rescue.*` schema (Rescue, RescueSettings, StaffMember, Invitation,
@@ -14362,6 +14519,25 @@ export const RescueServiceService = {
       Buffer.from(UpdateEmbedSettingsResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): UpdateEmbedSettingsResponse => UpdateEmbedSettingsResponse.decode(value),
   },
+  /**
+   * Public, anonymous read behind the widget feed. Returns the colour theme
+   * only for a live, VERIFIED rescue that has turned embedding on. For any
+   * other rescue (unknown, malformed id, deleted, unverified, embedding off)
+   * the answer is the same NOT_FOUND, so the call does not reveal which
+   * rescues exist or which have opted in. Returns nothing else about the
+   * rescue. Not audited: a read.
+   */
+  getPublicEmbedConfig: {
+    path: "/adopt_dont_shop.rescue.v1.RescueService/GetPublicEmbedConfig" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetPublicEmbedConfigRequest): Buffer =>
+      Buffer.from(GetPublicEmbedConfigRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetPublicEmbedConfigRequest => GetPublicEmbedConfigRequest.decode(value),
+    responseSerialize: (value: GetPublicEmbedConfigResponse): Buffer =>
+      Buffer.from(GetPublicEmbedConfigResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetPublicEmbedConfigResponse => GetPublicEmbedConfigResponse.decode(value),
+  },
 } as const;
 
 export interface RescueServiceServer extends UntypedServiceImplementation {
@@ -14690,6 +14866,15 @@ export interface RescueServiceServer extends UntypedServiceImplementation {
    * `rescue.actionTaken` after commit.
    */
   updateEmbedSettings: handleUnaryCall<UpdateEmbedSettingsRequest, UpdateEmbedSettingsResponse>;
+  /**
+   * Public, anonymous read behind the widget feed. Returns the colour theme
+   * only for a live, VERIFIED rescue that has turned embedding on. For any
+   * other rescue (unknown, malformed id, deleted, unverified, embedding off)
+   * the answer is the same NOT_FOUND, so the call does not reveal which
+   * rescues exist or which have opted in. Returns nothing else about the
+   * rescue. Not audited: a read.
+   */
+  getPublicEmbedConfig: handleUnaryCall<GetPublicEmbedConfigRequest, GetPublicEmbedConfigResponse>;
 }
 
 export interface RescueServiceClient extends Client {
@@ -15669,6 +15854,29 @@ export interface RescueServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: UpdateEmbedSettingsResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Public, anonymous read behind the widget feed. Returns the colour theme
+   * only for a live, VERIFIED rescue that has turned embedding on. For any
+   * other rescue (unknown, malformed id, deleted, unverified, embedding off)
+   * the answer is the same NOT_FOUND, so the call does not reveal which
+   * rescues exist or which have opted in. Returns nothing else about the
+   * rescue. Not audited: a read.
+   */
+  getPublicEmbedConfig(
+    request: GetPublicEmbedConfigRequest,
+    callback: (error: ServiceError | null, response: GetPublicEmbedConfigResponse) => void,
+  ): ClientUnaryCall;
+  getPublicEmbedConfig(
+    request: GetPublicEmbedConfigRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetPublicEmbedConfigResponse) => void,
+  ): ClientUnaryCall;
+  getPublicEmbedConfig(
+    request: GetPublicEmbedConfigRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetPublicEmbedConfigResponse) => void,
   ): ClientUnaryCall;
 }
 

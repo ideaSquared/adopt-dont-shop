@@ -137,6 +137,12 @@ export type GatewayConfig = {
   cors: {
     origins: string[];
   };
+  // Public origins the widget feed builds absolute URLs from: the client app (card links) and the
+  // host serving /uploads (pet images). Both optional; unset, the feed returns bare paths.
+  publicUrls?: {
+    clientBaseUrl?: string;
+    apiBaseUrl?: string;
+  };
   // Whether an X-Forwarded-For header on an inbound connection may be trusted
   // to carry the real client IP (ADS-1021). True only when a trusted proxy
   // (nginx) sits in front and overwrites XFF with the peer address — then the
@@ -249,6 +255,10 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): GatewayConfig 
     testTokenPeek: buildTestTokenPeekConfig(env),
     billing: buildBillingConfig(env),
     cors: buildCorsConfig(env, environment),
+    publicUrls: {
+      clientBaseUrl: env.FRONTEND_URL?.trim() || undefined,
+      apiBaseUrl: env.API_URL?.trim() || undefined,
+    },
     trustProxy: buildTrustProxy(env, environment),
     rateLimit: buildRateLimitConfig(env),
     enquiryRateLimit: buildEnquiryRateLimitConfig(env, environment),

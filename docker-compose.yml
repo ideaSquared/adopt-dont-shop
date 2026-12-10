@@ -462,6 +462,10 @@ services:
       # ADS-1273: same shared token as the *ms-env services — see the nats
       # service's --auth flag below.
       NATS_AUTH_TOKEN: '${NATS_AUTH_TOKEN:?Error: NATS_AUTH_TOKEN required}'
+      # Widget feed (#1944): absolute card links and image URLs. Optional; unset, the feed
+      # returns bare paths.
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      API_URL: ${API_URL:-http://localhost:4000}
       # ADS-1041: logs → Loki, traces → Tempo when the observability profile is
       # up. Inert unless set in .env (see the *ms-env anchor above).
       LOKI_URL: ${LOKI_URL:-}
