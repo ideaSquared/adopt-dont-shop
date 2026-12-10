@@ -15,6 +15,8 @@ const RESCUE_ID = '3f1f1a52-6d0c-4a3b-9a3e-0d8c8d0b6a11';
 const URL_ = `/api/v1/public/rescues/${RESCUE_ID}/widget-pets`;
 const THEME = { primary: '#1A2B3C', background: '#ffffff', text: '#000000' };
 
+// The Pet message has many fields this route never reads; the fixture sets only the ones it uses,
+// so the object literal is asserted to Pet.
 const makePet = (overrides: Partial<Pet> = {}): Pet =>
   ({
     petId: 'pet-1',
@@ -244,6 +246,17 @@ describe('GET /api/v1/public/rescues/:rescueId/widget-pets', () => {
 
     expect(statuses.slice(0, 60).every(code => code === 200)).toBe(true);
     expect(statuses[60]).toBe(429);
+  });
+
+  it('lets a cross-origin page read the 429 too, without credentials', async () => {
+    let limited = await get({ origin: 'https://app.example.org' });
+    for (let i = 0; i < 60 && limited.statusCode !== 429; i++) {
+      limited = await get({ origin: 'https://app.example.org' });
+    }
+
+    expect(limited.statusCode).toBe(429);
+    expect(limited.headers['access-control-allow-origin']).toBe('*');
+    expect(limited.headers['access-control-allow-credentials']).toBeUndefined();
   });
 
   it('omits an image that is not a safe URL and keeps the pet', async () => {

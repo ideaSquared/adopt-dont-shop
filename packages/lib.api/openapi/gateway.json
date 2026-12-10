@@ -15379,11 +15379,21 @@
             "schema": {
               "type": "string"
             },
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Pets to return, 1 to 24 (default 12)."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
             "in": "path",
             "name": "rescueId",
             "required": true
           }
         ],
+        "security": [],
         "responses": {
           "200": {
             "description": "Default Response"

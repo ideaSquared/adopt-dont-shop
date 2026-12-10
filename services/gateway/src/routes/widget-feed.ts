@@ -57,9 +57,12 @@ const toThemeView = (theme: EmbedTheme | undefined) =>
 const absolutise = (url: string, base: string | undefined): string =>
   base && url.startsWith('/') ? `${trimSlash(base)}${url}` : url;
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
 const firstImageUrl = (view: Record<string, unknown>, assetBase: string | undefined) => {
-  const images = Array.isArray(view.images) ? (view.images as Array<{ url?: unknown }>) : [];
-  const url = images[0]?.url;
+  const first: unknown = Array.isArray(view.images) ? view.images[0] : undefined;
+  const url = isRecord(first) ? first.url : undefined;
   return typeof url === 'string' && url !== '' && isSafeImageUrl(url)
     ? absolutise(url, assetBase)
     : null;
@@ -87,14 +90,16 @@ const toCard = (
   };
 };
 
-// Open CORS for this response only. @fastify/cors has already stamped the credentialed allow-list
-// (and `Vary: Origin`) by the time the handler runs; undo that, since the body is the same for
-// every origin.
-const openCors = (reply: FastifyReply): void => {
+// Open CORS for every response from this route, errors and rate-limit 429s included (those are
+// sent before the handler runs, so a handler-side header would miss them). @fastify/cors has
+// already stamped the credentialed allow-list (and `Vary: Origin`) by the time this runs; undo that,
+// since the body is the same for every origin.
+const openCors = async (_req: FastifyRequest, reply: FastifyReply, payload: unknown) => {
   reply.header('access-control-allow-origin', '*');
   reply.removeHeader('access-control-allow-credentials');
   reply.removeHeader('vary');
   reply.header('cross-origin-resource-policy', 'cross-origin');
+  return payload;
 };
 
 const etagOf = (body: string): string =>
@@ -124,48 +129,62 @@ export const registerWidgetFeedRoutes = async (
 
   await app.register(rateLimit, { global: false });
 
-  app.get<{ Params: { rescueId: string }; Querystring: { limit?: string } }>(
-    '/api/v1/public/rescues/:rescueId/widget-pets',
-    {
-      config: { public: true, rateLimit: RL_FEED },
-      schema: {
-        tags: ['pets'],
-        summary: "Public widget feed: a verified, opted-in rescue's available pets",
+  // Its own scope, so the onSend hook applies to this route and no other.
+  await app.register(async scope => {
+    scope.addHook('onSend', openCors);
+    scope.get<{ Params: { rescueId: string }; Querystring: { limit?: string } }>(
+      '/api/v1/public/rescues/:rescueId/widget-pets',
+      {
+        config: { public: true, rateLimit: RL_FEED },
+        schema: {
+          tags: ['pets'],
+          summary: "Public widget feed: a verified, opted-in rescue's available pets",
+          // Public: no Bearer token (the document default applies one to every route).
+          security: [],
+          querystring: {
+            type: 'object',
+            properties: {
+              limit: {
+                type: 'string',
+                description: `Pets to return, 1 to ${MAX_LIMIT} (default ${DEFAULT_LIMIT}).`,
+              },
+            },
+          },
+        },
       },
-    },
-    async (req, reply) => {
-      openCors(reply);
-      const meta = anonymousMetadata(req);
-      try {
-        const config = await client.getPublicEmbedConfig({ rescueId: req.params.rescueId }, meta);
-        const pets = await petsClient.list(
-          {
-            limit: parseLimit(req.query.limit),
-            statusFilter: PetsV1.PetStatus.PET_STATUS_AVAILABLE,
-            typeFilter: PetsV1.PetType.PET_TYPE_UNSPECIFIED,
-            sizeFilter: PetsV1.PetSize.PET_SIZE_UNSPECIFIED,
-            rescueIdFilter: req.params.rescueId,
-            featuredFilter: false,
-          },
-          meta
-        );
-        const body = JSON.stringify({
-          success: true,
-          data: {
-            theme: toThemeView(config.embedTheme),
-            pets: pets.pets.map(pet => toCard(pet, opts)),
-          },
-        });
-        const etag = etagOf(body);
-        reply.header('cache-control', CACHE_CONTROL).header('etag', etag);
-        if (matchesEtag(req.headers['if-none-match'], etag)) {
-          return reply.code(304).send();
+      async (req, reply) => {
+        const meta = anonymousMetadata(req);
+        try {
+          const config = await client.getPublicEmbedConfig({ rescueId: req.params.rescueId }, meta);
+          const pets = await petsClient.list(
+            {
+              limit: parseLimit(req.query.limit),
+              statusFilter: PetsV1.PetStatus.PET_STATUS_AVAILABLE,
+              typeFilter: PetsV1.PetType.PET_TYPE_UNSPECIFIED,
+              sizeFilter: PetsV1.PetSize.PET_SIZE_UNSPECIFIED,
+              rescueIdFilter: req.params.rescueId,
+              featuredFilter: false,
+            },
+            meta
+          );
+          const body = JSON.stringify({
+            success: true,
+            data: {
+              theme: toThemeView(config.embedTheme),
+              pets: pets.pets.map(pet => toCard(pet, opts)),
+            },
+          });
+          const etag = etagOf(body);
+          reply.header('cache-control', CACHE_CONTROL).header('etag', etag);
+          if (matchesEtag(req.headers['if-none-match'], etag)) {
+            return reply.code(304).send();
+          }
+          return reply.type('application/json; charset=utf-8').send(body);
+        } catch (err) {
+          reply.header('cache-control', 'no-store');
+          return handleGrpcError(err, reply);
         }
-        return reply.type('application/json; charset=utf-8').send(body);
-      } catch (err) {
-        reply.header('cache-control', 'no-store');
-        return handleGrpcError(err, reply);
       }
-    }
-  );
+    );
+  });
 };

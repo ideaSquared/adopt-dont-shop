@@ -10101,7 +10101,10 @@ export interface paths {
         /** Public widget feed: a verified, opted-in rescue's available pets */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Pets to return, 1 to 24 (default 12). */
+                    limit?: string;
+                };
                 header?: never;
                 path: {
                     rescueId: string;

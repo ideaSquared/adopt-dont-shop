@@ -10,6 +10,8 @@ const THEME = { primary: '#1A2B3C', background: '#ffffff', text: '#000000' };
 
 // The handler answers from one query that only yields a row for a live,
 // verified, embed-enabled rescue; the mock plays the database's side of that.
+// Only `pool.query` is used by the handler, so the Pool and NatsConnection stand-ins are asserted
+// to their full types rather than implemented.
 const makeDeps = (rows: Array<Record<string, unknown>>) => {
   const query = vi.fn().mockResolvedValue({ rows });
   const deps = { pool: { query } as unknown as Pool, nats: {} as NatsConnection } as HandlerDeps;
