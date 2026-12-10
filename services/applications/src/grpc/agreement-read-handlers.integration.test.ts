@@ -148,6 +148,24 @@ describe.skipIf(!process.env.DATABASE_URL)(
       ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     });
 
+    it('refuses staff without APPLICATIONS_VIEW on download too', async () => {
+      await expect(
+        downloadAgreement(deps, staffOf(RESCUE_ID, []), { applicationId })
+      ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    });
+
+    it('returns NOT_FOUND once the application is soft-deleted', async () => {
+      await db.pool.query('UPDATE applications SET deleted_at = now() WHERE application_id = $1', [
+        applicationId,
+      ]);
+      await expect(
+        getAgreement(deps, adopter(ADOPTER_ID), { applicationId })
+      ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      await expect(
+        downloadAgreement(deps, adopter(ADOPTER_ID), { applicationId })
+      ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    });
+
     it('denies staff of another rescue', async () => {
       const other = staffOf(OTHER_RESCUE_ID);
       await expect(getAgreement(deps, other, { applicationId })).rejects.toMatchObject({

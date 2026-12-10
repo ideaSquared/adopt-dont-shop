@@ -253,7 +253,9 @@ describe('adoption agreement routes', () => {
       expect(res.statusCode).toBe(200);
       expect(res.rawPayload.equals(PDF)).toBe(true);
       expect(res.headers['content-type']).toBe('application/pdf');
-      expect(res.headers['content-disposition']).toMatch(/^attachment; filename="[^"]+\.pdf"$/);
+      expect(res.headers['content-disposition']).toBe(
+        'attachment; filename="adoption-agreement.pdf"'
+      );
       expect(res.headers['cache-control']).toBe('private, no-store');
       expect(res.headers['x-content-type-options']).toBe('nosniff');
     });

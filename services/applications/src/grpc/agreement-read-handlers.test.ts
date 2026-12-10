@@ -27,8 +27,14 @@ const row = (overrides = {}) => ({
   pdf: PDF,
   ...overrides,
 });
+// First query is the metadata row; a second (download only) returns the stored bytes.
 const makeDeps = (rows: unknown[]): HandlerDeps => ({
-  pool: { query: vi.fn().mockResolvedValue({ rows }) } as never,
+  pool: {
+    query: vi
+      .fn()
+      .mockResolvedValueOnce({ rows })
+      .mockResolvedValue({ rows: rows.map(r => ({ pdf: (r as { pdf: Buffer }).pdf })) }),
+  } as never,
   nats: makeNatsDouble().connection,
 });
 // UserId is a branded string with no runtime form, so a cast is the only way to build one.
@@ -52,6 +58,14 @@ describe('agreement read handlers', () => {
     await expect(
       downloadAgreement(deps, adopter(ADOPTER_ID), { applicationId: APPLICATION_ID })
     ).rejects.toMatchObject({ code: 'INTERNAL' });
+  });
+
+  it('does not read the PDF bytes for a refused caller', async () => {
+    const deps = makeDeps([row()]);
+    await downloadAgreement(deps, adopter(randomUUID()), { applicationId: APPLICATION_ID }).catch(
+      () => undefined
+    );
+    expect(deps.pool.query).toHaveBeenCalledTimes(1);
   });
 
   it('answers a stranger exactly as it answers a missing agreement', async () => {

@@ -239,13 +239,10 @@ export function registerAdoptionAgreementRoutes(
           { applicationId: req.params.applicationId },
           buildMetadata(req)
         );
-        // A success means the service accepted the id as a UUID, so it is safe in a header.
+        // A fixed name: nothing from the request path goes into a response header.
         return reply
           .header('Content-Type', 'application/pdf')
-          .header(
-            'Content-Disposition',
-            `attachment; filename="adoption-agreement-${req.params.applicationId}.pdf"`
-          )
+          .header('Content-Disposition', 'attachment; filename="adoption-agreement.pdf"')
           .header('Cache-Control', 'private, no-store')
           .header('X-Content-Type-Options', 'nosniff')
           .send(Buffer.from(res.pdf));

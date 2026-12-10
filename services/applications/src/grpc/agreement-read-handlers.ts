@@ -40,8 +40,6 @@ type AgreementRow = {
   adopter_id: string;
 };
 
-type AgreementWithPdfRow = AgreementRow & { pdf: Buffer };
-
 const NOT_SIGNED = () => new HandlerError('NOT_FOUND', 'agreement not found');
 
 function requireApplicationId(applicationId: string): void {
@@ -63,15 +61,16 @@ const COLUMNS = `g.agreement_id, g.application_id, g.rescue_id, g.signer_user_id
                  g.template_version_id, g.template_version_number, g.pdf_sha256,
                  a.user_id AS adopter_id`;
 
-async function loadAgreement<T extends AgreementRow>(
+// Access is decided on the small metadata row alone; the PDF bytes are read only afterwards, so
+// a refused caller costs the same read as a missing agreement (no timing oracle).
+async function loadAgreement(
   deps: HandlerDeps,
   principal: Principal,
-  applicationId: string,
-  withPdf: boolean
-): Promise<T> {
+  applicationId: string
+): Promise<AgreementRow> {
   requireApplicationId(applicationId);
-  const { rows } = await deps.pool.query<T>(
-    `SELECT ${COLUMNS}${withPdf ? ', g.pdf' : ''}
+  const { rows } = await deps.pool.query<AgreementRow>(
+    `SELECT ${COLUMNS}
        FROM adoption_agreements g
        JOIN applications a ON a.application_id = g.application_id
       WHERE g.application_id = $1 AND a.deleted_at IS NULL`,
@@ -102,7 +101,7 @@ export async function getAgreement(
   principal: Principal,
   req: GetAgreementRequest
 ): Promise<GetAgreementResponse> {
-  const row = await loadAgreement<AgreementRow>(deps, principal, req.applicationId, false);
+  const row = await loadAgreement(deps, principal, req.applicationId);
   return { agreement: toProto(row) };
 }
 
@@ -117,9 +116,17 @@ export async function downloadAgreement(
   principal: Principal,
   req: DownloadAgreementRequest
 ): Promise<DownloadAgreementResponse> {
-  const row = await loadAgreement<AgreementWithPdfRow>(deps, principal, req.applicationId, true);
-  if (!hashMatches(row.pdf, row.pdf_sha256)) {
+  const row = await loadAgreement(deps, principal, req.applicationId);
+  const { rows } = await deps.pool.query<{ pdf: Buffer }>(
+    `SELECT pdf FROM adoption_agreements WHERE agreement_id = $1`,
+    [row.agreement_id]
+  );
+  const pdf = rows[0]?.pdf;
+  if (pdf === undefined) {
+    throw NOT_SIGNED();
+  }
+  if (!hashMatches(pdf, row.pdf_sha256)) {
     throw new HandlerError('INTERNAL', 'stored agreement failed its integrity check');
   }
-  return { pdf: row.pdf, pdfSha256: row.pdf_sha256 };
+  return { pdf, pdfSha256: row.pdf_sha256 };
 }
