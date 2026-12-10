@@ -19,6 +19,11 @@ import { createDbClient, runMigrations } from '@adopt-dont-shop/db';
 const MIGRATIONS_DIR = dirname(fileURLToPath(import.meta.url));
 const LAST_LEGACY_MIGRATION = 18;
 
+// The first test applies every migration (twice over, in two passes), which
+// overran Vitest's 10 s default on a loaded CI runner. The second test reuses
+// the schema it leaves behind, so a timeout there fails both.
+const MIGRATE_TIMEOUT_MS = 120_000;
+
 const copyMigrations = async (keep: (n: number) => boolean): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), 'applications-migrations-'));
   const files = (await readdir(MIGRATIONS_DIR)).filter(f => /^\d{3}_[a-z0-9_]+\.ts$/.test(f));
@@ -42,61 +47,65 @@ describe.skipIf(!process.env.DATABASE_URL)('migration 019 backfill (real Postgre
     await Promise.all(dirs.map(d => rm(d, { recursive: true, force: true })));
   });
 
-  it('defaults existing visits to an in-person home_check and backfills scheduled_at as Europe/London', async () => {
-    const legacyDir = await copyMigrations(n => n <= LAST_LEGACY_MIGRATION);
-    const fullDir = await copyMigrations(() => true);
-    dirs.push(legacyDir, fullDir);
+  it(
+    'defaults existing visits to an in-person home_check and backfills scheduled_at as Europe/London',
+    async () => {
+      const legacyDir = await copyMigrations(n => n <= LAST_LEGACY_MIGRATION);
+      const fullDir = await copyMigrations(() => true);
+      dirs.push(legacyDir, fullDir);
 
-    await runMigrations({ databaseUrl, schema, migrationsDir: legacyDir });
+      await runMigrations({ databaseUrl, schema, migrationsDir: legacyDir });
 
-    const pool = createDbClient({ connectionString: databaseUrl, schema });
-    try {
-      const applicationId = randomUUID();
-      await pool.query(
-        `INSERT INTO applications (application_id, user_id, rescue_id, pet_id, status)
+      const pool = createDbClient({ connectionString: databaseUrl, schema });
+      try {
+        const applicationId = randomUUID();
+        await pool.query(
+          `INSERT INTO applications (application_id, user_id, rescue_id, pet_id, status)
          VALUES ($1, $2, $3, $4, 'under_review')`,
-        [applicationId, randomUUID(), randomUUID(), randomUUID()]
-      );
-      const summerVisit = randomUUID();
-      const winterVisit = randomUUID();
-      await pool.query(
-        `INSERT INTO home_visits (visit_id, application_id, scheduled_date, scheduled_time, notes)
+          [applicationId, randomUUID(), randomUUID(), randomUUID()]
+        );
+        const summerVisit = randomUUID();
+        const winterVisit = randomUUID();
+        await pool.query(
+          `INSERT INTO home_visits (visit_id, application_id, scheduled_date, scheduled_time, notes)
          VALUES ($1, $3, '2026-07-01', '14:00:00', 'bring a leash'),
                 ($2, $3, '2026-01-15', '09:30:00', NULL)`,
-        [summerVisit, winterVisit, applicationId]
-      );
+          [summerVisit, winterVisit, applicationId]
+        );
 
-      await runMigrations({ databaseUrl, schema, migrationsDir: fullDir });
+        await runMigrations({ databaseUrl, schema, migrationsDir: fullDir });
 
-      const { rows } = await pool.query<{
-        visit_id: string;
-        visit_type: string;
-        mode: string;
-        video_link: string | null;
-        scheduled_at: Date;
-        notes: string | null;
-        status: string;
-      }>(
-        `SELECT visit_id, visit_type, mode, video_link, scheduled_at, notes, status
+        const { rows } = await pool.query<{
+          visit_id: string;
+          visit_type: string;
+          mode: string;
+          video_link: string | null;
+          scheduled_at: Date;
+          notes: string | null;
+          status: string;
+        }>(
+          `SELECT visit_id, visit_type, mode, video_link, scheduled_at, notes, status
            FROM home_visits WHERE application_id = $1`,
-        [applicationId]
-      );
-      const byId = new Map(rows.map(r => [r.visit_id, r]));
+          [applicationId]
+        );
+        const byId = new Map(rows.map(r => [r.visit_id, r]));
 
-      expect(byId.get(summerVisit)).toMatchObject({
-        visit_type: 'home_check',
-        mode: 'in_person',
-        video_link: null,
-        notes: 'bring a leash',
-        status: 'scheduled',
-      });
-      // 14:00 BST (UTC+1) in July; 09:30 GMT in January.
-      expect(byId.get(summerVisit)?.scheduled_at.toISOString()).toBe('2026-07-01T13:00:00.000Z');
-      expect(byId.get(winterVisit)?.scheduled_at.toISOString()).toBe('2026-01-15T09:30:00.000Z');
-    } finally {
-      await pool.end();
-    }
-  });
+        expect(byId.get(summerVisit)).toMatchObject({
+          visit_type: 'home_check',
+          mode: 'in_person',
+          video_link: null,
+          notes: 'bring a leash',
+          status: 'scheduled',
+        });
+        // 14:00 BST (UTC+1) in July; 09:30 GMT in January.
+        expect(byId.get(summerVisit)?.scheduled_at.toISOString()).toBe('2026-07-01T13:00:00.000Z');
+        expect(byId.get(winterVisit)?.scheduled_at.toISOString()).toBe('2026-01-15T09:30:00.000Z');
+      } finally {
+        await pool.end();
+      }
+    },
+    MIGRATE_TIMEOUT_MS
+  );
 
   it('refuses a video link on an in-person visit and an unknown type or mode', async () => {
     const pool = createDbClient({ connectionString: databaseUrl, schema });
