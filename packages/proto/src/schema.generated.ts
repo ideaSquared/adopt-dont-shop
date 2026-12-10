@@ -23971,6 +23971,36 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.rescue.v1.GetPublicEmbedConfigRequest': {
+      fullName: 'adopt_dont_shop.rescue.v1.GetPublicEmbedConfigRequest',
+      fields: [
+        {
+          name: 'rescue_id',
+          jsonName: 'rescueId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.rescue.v1.GetPublicEmbedConfigResponse': {
+      fullName: 'adopt_dont_shop.rescue.v1.GetPublicEmbedConfigResponse',
+      fields: [
+        {
+          name: 'embed_theme',
+          jsonName: 'embedTheme',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.rescue.v1.EmbedTheme',
+          repeated: false,
+          optional: true,
+          sensitivity: null,
+          comment:
+            'Unset until the rescue first chooses colours; the widget then uses its defaults.',
+        },
+      ],
+    },
     'adopt_dont_shop.rescue.v1.GetRescueLocationsRequest': {
       fullName: 'adopt_dont_shop.rescue.v1.GetRescueLocationsRequest',
       fields: [
@@ -29243,6 +29273,13 @@ export const PROTO_SCHEMA: ProtoSchema = {
           outputType: 'adopt_dont_shop.rescue.v1.UpdateEmbedSettingsResponse',
           comment:
             'Turn website embedding on or off and/or set its colour theme. Caller MUST\nhave `rescues.update` for the rescue. Enabling fails with\nFAILED_PRECONDITION unless the rescue is VERIFIED; disabling is always\nallowed. Colours must be `#RRGGBB`, else INVALID_ARGUMENT. Publishes\n`rescue.actionTaken` after commit.',
+        },
+        {
+          name: 'GetPublicEmbedConfig',
+          inputType: 'adopt_dont_shop.rescue.v1.GetPublicEmbedConfigRequest',
+          outputType: 'adopt_dont_shop.rescue.v1.GetPublicEmbedConfigResponse',
+          comment:
+            'Public, anonymous read behind the widget feed. Returns the colour theme\nonly for a live, VERIFIED rescue that has turned embedding on. For any\nother rescue (unknown, malformed id, deleted, unverified, embedding off)\nthe answer is the same NOT_FOUND, so the call does not reveal which\nrescues exist or which have opted in. Returns nothing else about the\nrescue. Not audited: a read.',
         },
       ],
     },

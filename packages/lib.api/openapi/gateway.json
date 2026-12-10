@@ -15599,6 +15599,39 @@
         }
       }
     },
+    "/api/v1/public/rescues/{rescueId}/widget-pets": {
+      "get": {
+        "summary": "Public widget feed: a verified, opted-in rescue's available pets",
+        "tags": [
+          "pets"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Pets to return, 1 to 24 (default 12)."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "rescueId",
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/rescues/register": {
       "post": {
         "summary": "Register a new rescue organisation and its owner account (public)",

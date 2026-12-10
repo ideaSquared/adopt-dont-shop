@@ -23,6 +23,8 @@ import type {
   EmbedSettings,
   GetEmbedSettingsRequest,
   GetEmbedSettingsResponse,
+  GetPublicEmbedConfigRequest,
+  GetPublicEmbedConfigResponse,
   UpdateEmbedSettingsRequest,
   UpdateEmbedSettingsResponse,
 } from '@adopt-dont-shop/proto';
@@ -176,4 +178,35 @@ export async function updateEmbedSettings(
     throw new HandlerError('INTERNAL', 'embed settings update returned no rows');
   }
   return { settings: toProto(saved) };
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Public and anonymous (the widget feed). One query that yields a row only for
+// a live, verified rescue with embedding on, so every other case (unknown,
+// malformed id, deleted, unverified, embedding off) takes the same NOT_FOUND
+// path and the caller cannot tell them apart. Only the theme leaves here.
+export async function getPublicEmbedConfig(
+  deps: HandlerDeps,
+  _principal: Principal | null,
+  req: GetPublicEmbedConfigRequest
+): Promise<GetPublicEmbedConfigResponse> {
+  const notFound = new HandlerError('NOT_FOUND', 'not found');
+  if (!UUID_PATTERN.test(req.rescueId)) {
+    throw notFound;
+  }
+  const { rows } = await deps.pool.query<Pick<EmbedSettingsRow, 'embed_theme'>>(
+    `SELECT s.embed_theme
+       FROM rescue.rescues r
+       JOIN rescue.rescue_settings s ON s.rescue_id = r.rescue_id
+      WHERE r.rescue_id = $1::uuid
+        AND r.deleted_at IS NULL
+        AND r.status = 'verified'
+        AND s.embed_enabled`,
+    [req.rescueId]
+  );
+  if (!rows[0]) {
+    throw notFound;
+  }
+  return { embedTheme: rows[0].embed_theme ?? undefined };
 }

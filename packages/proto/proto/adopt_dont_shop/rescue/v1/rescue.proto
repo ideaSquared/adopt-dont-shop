@@ -349,6 +349,14 @@ service RescueService {
   // allowed. Colours must be `#RRGGBB`, else INVALID_ARGUMENT. Publishes
   // `rescue.actionTaken` after commit.
   rpc UpdateEmbedSettings(UpdateEmbedSettingsRequest) returns (UpdateEmbedSettingsResponse);
+
+  // Public, anonymous read behind the widget feed. Returns the colour theme
+  // only for a live, VERIFIED rescue that has turned embedding on. For any
+  // other rescue (unknown, malformed id, deleted, unverified, embedding off)
+  // the answer is the same NOT_FOUND, so the call does not reveal which
+  // rescues exist or which have opted in. Returns nothing else about the
+  // rescue. Not audited: a read.
+  rpc GetPublicEmbedConfig(GetPublicEmbedConfigRequest) returns (GetPublicEmbedConfigResponse);
 }
 
 // --- ENUMs — value lists mirror the Postgres types verbatim ----------
@@ -1334,4 +1342,13 @@ message UpdateEmbedSettingsRequest {
 
 message UpdateEmbedSettingsResponse {
   EmbedSettings settings = 1;
+}
+
+message GetPublicEmbedConfigRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetPublicEmbedConfigResponse {
+  // Unset until the rescue first chooses colours; the widget then uses its defaults.
+  optional EmbedTheme embed_theme = 1;
 }

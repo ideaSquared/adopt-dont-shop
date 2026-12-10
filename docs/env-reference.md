@@ -48,6 +48,7 @@ Beyond `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` (in `.env.example`):
 `.env.example` carries `VITE_API_BASE_URL`, `VITE_WS_BASE_URL`, `FRONTEND_URL`, `RESCUE_FRONTEND_URL`, `ADMIN_FRONTEND_URL`, `API_URL` and `CORS_ORIGIN` with working local defaults.
 
 - `FRONTEND_URL` and `RESCUE_FRONTEND_URL` are required in production by `packages/lib.validation/src/schemas/env.ts` ("used to build email links"). `ADMIN_FRONTEND_URL` is optional (see [Email](#email-servicesnotificationssrcconfigts)).
+- The gateway also reads `FRONTEND_URL` and `API_URL` (both optional) for the public widget feed (`GET /api/v1/public/rescues/:rescueId/widget-pets`): `FRONTEND_URL` is the origin of each card's `/pets/:id` link, `API_URL` the origin that serves `/uploads/...` pet images. Unset, the feed returns bare paths, which only work same-origin, so set both on any deploy that serves the widget.
 - `CORS_ORIGIN` is read by `services/gateway/src/config.ts` (comma-separated list for `@fastify/cors`). It must include every SPA origin that calls the gateway directly.
 - `TRUST_PROXY` (`services/gateway/src/config.ts`, ADS-1021, ADS-1365): `true`/`1` or `false`/`0`. Gates whether `X-Forwarded-For` is believed, for both the HTTP server (`req.ip`, which feeds the per-IP rate limiters) and the WebSocket handshake. When on, exactly one proxy hop is trusted; when off, the raw socket address is used. Unset defaults to on in `production`/`staging` (behind nginx) and off everywhere else. `docker-compose.prod.yml` and `docker-compose.staging.yml` set it to `true` explicitly.
 
