@@ -14,6 +14,10 @@ import {
   type AddDocumentRequest,
   type AddDocumentResponse,
   type AddTimelineNoteRequest,
+  type DownloadAgreementRequest,
+  type DownloadAgreementResponse,
+  type GetAgreementRequest,
+  type GetAgreementResponse,
   type GetAgreementSettingsRequest,
   type GetAgreementSettingsResponse,
   type GetCurrentAgreementTemplateRequest,
@@ -207,6 +211,11 @@ export type ApplicationsClient = {
     metadata: Metadata
   ): Promise<GetAgreementSettingsResponse>;
   signAgreement(req: SignAgreementRequest, metadata: Metadata): Promise<SignAgreementResponse>;
+  getAgreement(req: GetAgreementRequest, metadata: Metadata): Promise<GetAgreementResponse>;
+  downloadAgreement(
+    req: DownloadAgreementRequest,
+    metadata: Metadata
+  ): Promise<DownloadAgreementResponse>;
   updateAgreementSettings(
     req: UpdateAgreementSettingsRequest,
     metadata: Metadata
@@ -346,6 +355,8 @@ export const createApplicationsClient = (
       callUnary(stub.saveAgreementTemplateVersion, req, metadata, false),
     // Signing writes a row once; a retried duplicate would be refused, so it is not retried.
     signAgreement: (req, metadata) => callUnary(stub.signAgreement, req, metadata, false),
+    getAgreement: (req, metadata) => callUnary(stub.getAgreement, req, metadata, true),
+    downloadAgreement: (req, metadata) => callUnary(stub.downloadAgreement, req, metadata, true),
     // Setting the flag to a value is idempotent, so it is safe to retry.
     updateAgreementSettings: (req, metadata) =>
       callUnary(stub.updateAgreementSettings, req, metadata, true),
