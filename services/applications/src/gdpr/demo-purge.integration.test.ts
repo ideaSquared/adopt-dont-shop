@@ -69,9 +69,18 @@ describe.skipIf(!process.env.DATABASE_URL)('applications demo purge', () => {
       );
     }
     await db.pool.query(`INSERT INTO application_preferences (user_id) VALUES ($1)`, [demoUser]);
+    const realRescue = randomUUID();
+    const slotValues = `now() + interval '3 days', 60, 'home_check', 'in_person', gen_random_uuid()`;
+    await db.pool.query(
+      `INSERT INTO visit_slots (slot_id, rescue_id, starts_at, duration_minutes, visit_type, mode, created_by)
+       VALUES ($1, $2, ${slotValues}), ($3, $4, ${slotValues})`,
+      [randomUUID(), demoRescue, randomUUID(), realRescue]
+    );
 
     await run(client => purgeDemoUsers(client, { userIds: [demoUser], emails: [] }));
     await run(client => purgeDemoRescues(client, { rescueIds: [demoRescue] }));
+
+    expect(await ids('SELECT rescue_id AS id FROM visit_slots')).toEqual([realRescue]);
 
     expect(await ids('SELECT application_id AS id FROM applications')).toEqual([real]);
     expect(await ids('SELECT application_id AS id FROM application_documents')).toEqual([real]);

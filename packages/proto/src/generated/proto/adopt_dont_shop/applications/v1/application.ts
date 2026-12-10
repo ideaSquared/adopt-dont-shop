@@ -685,7 +685,15 @@ export interface HomeVisitRecord {
     | string
     | undefined;
   /** ISO-8601 instant derived from scheduled_date + scheduled_time. */
-  scheduledAt?: string | undefined;
+  scheduledAt?:
+    | string
+    | undefined;
+  /** The visit_slots row the visit was booked from (#1930); unset for a visit staff scheduled by hand. */
+  slotId?:
+    | string
+    | undefined;
+  /** How many times the adopter has rescheduled this booking (#1930); at most two are allowed. */
+  rescheduleCount?: number | undefined;
 }
 
 export interface ListHomeVisitsRequest {
@@ -1210,6 +1218,99 @@ export interface GetPetApplicationCapacityRequest {
 
 export interface GetPetApplicationCapacityResponse {
   applicationsPaused: boolean;
+}
+
+export interface VisitSlot {
+  slotId: string;
+  rescueId: string;
+  /** ISO-8601 instant. */
+  startsAt: string;
+  durationMinutes: number;
+  /** visit_type ∈ {home_check, meet_and_greet}; mode ∈ {in_person, video}. */
+  visitType: string;
+  mode: string;
+  videoLink?: string | undefined;
+  checkerUserId?: string | undefined;
+  booked: boolean;
+}
+
+export interface CreateVisitSlotRequest {
+  rescueId: string;
+  /** ISO-8601 instant, in the future. */
+  startsAt: string;
+  /** 15 to 240. */
+  durationMinutes: number;
+  visitType: string;
+  mode: string;
+  /** Absolute https URL; only for mode 'video'. */
+  videoLink?:
+    | string
+    | undefined;
+  /** Must be staff of the rescue. */
+  checkerUserId?: string | undefined;
+}
+
+export interface CreateVisitSlotResponse {
+  slot?: VisitSlot | undefined;
+}
+
+export interface ListVisitSlotsRequest {
+  rescueId: string;
+  /** ISO-8601 instant; defaults to now. */
+  from?: string | undefined;
+}
+
+export interface ListVisitSlotsResponse {
+  slots: VisitSlot[];
+}
+
+export interface DeleteVisitSlotRequest {
+  rescueId: string;
+  slotId: string;
+}
+
+export interface DeleteVisitSlotResponse {
+}
+
+export interface ListAvailableVisitSlotsRequest {
+  applicationId: string;
+  /** Narrow to one visit type. */
+  visitType?: string | undefined;
+}
+
+export interface ListAvailableVisitSlotsResponse {
+  slots: VisitSlot[];
+}
+
+export interface BookVisitSlotRequest {
+  applicationId: string;
+  slotId: string;
+}
+
+export interface BookVisitSlotResponse {
+  visit?: HomeVisitRecord | undefined;
+}
+
+export interface RescheduleVisitBookingRequest {
+  applicationId: string;
+  visitId: string;
+  /** The new slot; must be the same visit type as the booking. */
+  slotId: string;
+  reason: string;
+}
+
+export interface RescheduleVisitBookingResponse {
+  visit?: HomeVisitRecord | undefined;
+}
+
+export interface CancelVisitBookingRequest {
+  applicationId: string;
+  visitId: string;
+  reason: string;
+}
+
+export interface CancelVisitBookingResponse {
+  visit?: HomeVisitRecord | undefined;
 }
 
 export interface GetReferenceRequestRequest {
@@ -6363,6 +6464,8 @@ function createBaseHomeVisitRecord(): HomeVisitRecord {
     mode: undefined,
     videoLink: undefined,
     scheduledAt: undefined,
+    slotId: undefined,
+    rescheduleCount: undefined,
   };
 }
 
@@ -6421,6 +6524,12 @@ export const HomeVisitRecord: MessageFns<HomeVisitRecord> = {
     }
     if (message.scheduledAt !== undefined) {
       writer.uint32(146).string(message.scheduledAt);
+    }
+    if (message.slotId !== undefined) {
+      writer.uint32(154).string(message.slotId);
+    }
+    if (message.rescheduleCount !== undefined) {
+      writer.uint32(160).int32(message.rescheduleCount);
     }
     return writer;
   },
@@ -6582,6 +6691,22 @@ export const HomeVisitRecord: MessageFns<HomeVisitRecord> = {
             message.scheduledAt = reader.string();
             continue;
           }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.slotId = reader.string();
+            continue;
+          }
+          case 20: {
+            if (tag !== 160) {
+              break;
+            }
+
+            message.rescheduleCount = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6670,6 +6795,16 @@ export const HomeVisitRecord: MessageFns<HomeVisitRecord> = {
         : isSet(object.scheduled_at)
         ? globalThis.String(object.scheduled_at)
         : undefined,
+      slotId: isSet(object.slotId)
+        ? globalThis.String(object.slotId)
+        : isSet(object.slot_id)
+        ? globalThis.String(object.slot_id)
+        : undefined,
+      rescheduleCount: isSet(object.rescheduleCount)
+        ? globalThis.Number(object.rescheduleCount)
+        : isSet(object.reschedule_count)
+        ? globalThis.Number(object.reschedule_count)
+        : undefined,
     };
   },
 
@@ -6729,6 +6864,12 @@ export const HomeVisitRecord: MessageFns<HomeVisitRecord> = {
     if (message.scheduledAt !== undefined) {
       obj.scheduledAt = message.scheduledAt;
     }
+    if (message.slotId !== undefined) {
+      obj.slotId = message.slotId;
+    }
+    if (message.rescheduleCount !== undefined) {
+      obj.rescheduleCount = Math.round(message.rescheduleCount);
+    }
     return obj;
   },
 
@@ -6755,6 +6896,8 @@ export const HomeVisitRecord: MessageFns<HomeVisitRecord> = {
     message.mode = object.mode ?? undefined;
     message.videoLink = object.videoLink ?? undefined;
     message.scheduledAt = object.scheduledAt ?? undefined;
+    message.slotId = object.slotId ?? undefined;
+    message.rescheduleCount = object.rescheduleCount ?? undefined;
     return message;
   },
 };
@@ -14340,6 +14483,1516 @@ export const GetPetApplicationCapacityResponse: MessageFns<GetPetApplicationCapa
   },
 };
 
+function createBaseVisitSlot(): VisitSlot {
+  return {
+    slotId: "",
+    rescueId: "",
+    startsAt: "",
+    durationMinutes: 0,
+    visitType: "",
+    mode: "",
+    videoLink: undefined,
+    checkerUserId: undefined,
+    booked: false,
+  };
+}
+
+export const VisitSlot: MessageFns<VisitSlot> = {
+  encode(message: VisitSlot, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.slotId !== "") {
+      writer.uint32(10).string(message.slotId);
+    }
+    if (message.rescueId !== "") {
+      writer.uint32(18).string(message.rescueId);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(26).string(message.startsAt);
+    }
+    if (message.durationMinutes !== 0) {
+      writer.uint32(32).int32(message.durationMinutes);
+    }
+    if (message.visitType !== "") {
+      writer.uint32(42).string(message.visitType);
+    }
+    if (message.mode !== "") {
+      writer.uint32(50).string(message.mode);
+    }
+    if (message.videoLink !== undefined) {
+      writer.uint32(58).string(message.videoLink);
+    }
+    if (message.checkerUserId !== undefined) {
+      writer.uint32(66).string(message.checkerUserId);
+    }
+    if (message.booked !== false) {
+      writer.uint32(72).bool(message.booked);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): VisitSlot {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseVisitSlot();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.slotId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.durationMinutes = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.visitType = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.mode = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.videoLink = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.checkerUserId = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.booked = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): VisitSlot {
+    return {
+      slotId: isSet(object.slotId)
+        ? globalThis.String(object.slotId)
+        : isSet(object.slot_id)
+        ? globalThis.String(object.slot_id)
+        : "",
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
+      durationMinutes: isSet(object.durationMinutes)
+        ? globalThis.Number(object.durationMinutes)
+        : isSet(object.duration_minutes)
+        ? globalThis.Number(object.duration_minutes)
+        : 0,
+      visitType: isSet(object.visitType)
+        ? globalThis.String(object.visitType)
+        : isSet(object.visit_type)
+        ? globalThis.String(object.visit_type)
+        : "",
+      mode: isSet(object.mode) ? globalThis.String(object.mode) : "",
+      videoLink: isSet(object.videoLink)
+        ? globalThis.String(object.videoLink)
+        : isSet(object.video_link)
+        ? globalThis.String(object.video_link)
+        : undefined,
+      checkerUserId: isSet(object.checkerUserId)
+        ? globalThis.String(object.checkerUserId)
+        : isSet(object.checker_user_id)
+        ? globalThis.String(object.checker_user_id)
+        : undefined,
+      booked: isSet(object.booked) ? globalThis.Boolean(object.booked) : false,
+    };
+  },
+
+  toJSON(message: VisitSlot): unknown {
+    const obj: any = {};
+    if (message.slotId !== "") {
+      obj.slotId = message.slotId;
+    }
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
+    if (message.durationMinutes !== 0) {
+      obj.durationMinutes = Math.round(message.durationMinutes);
+    }
+    if (message.visitType !== "") {
+      obj.visitType = message.visitType;
+    }
+    if (message.mode !== "") {
+      obj.mode = message.mode;
+    }
+    if (message.videoLink !== undefined) {
+      obj.videoLink = message.videoLink;
+    }
+    if (message.checkerUserId !== undefined) {
+      obj.checkerUserId = message.checkerUserId;
+    }
+    if (message.booked !== false) {
+      obj.booked = message.booked;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<VisitSlot>, I>>(base?: I): VisitSlot {
+    return VisitSlot.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<VisitSlot>, I>>(object: I): VisitSlot {
+    const message = createBaseVisitSlot();
+    message.slotId = object.slotId ?? "";
+    message.rescueId = object.rescueId ?? "";
+    message.startsAt = object.startsAt ?? "";
+    message.durationMinutes = object.durationMinutes ?? 0;
+    message.visitType = object.visitType ?? "";
+    message.mode = object.mode ?? "";
+    message.videoLink = object.videoLink ?? undefined;
+    message.checkerUserId = object.checkerUserId ?? undefined;
+    message.booked = object.booked ?? false;
+    return message;
+  },
+};
+
+function createBaseCreateVisitSlotRequest(): CreateVisitSlotRequest {
+  return {
+    rescueId: "",
+    startsAt: "",
+    durationMinutes: 0,
+    visitType: "",
+    mode: "",
+    videoLink: undefined,
+    checkerUserId: undefined,
+  };
+}
+
+export const CreateVisitSlotRequest: MessageFns<CreateVisitSlotRequest> = {
+  encode(message: CreateVisitSlotRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(18).string(message.startsAt);
+    }
+    if (message.durationMinutes !== 0) {
+      writer.uint32(24).int32(message.durationMinutes);
+    }
+    if (message.visitType !== "") {
+      writer.uint32(34).string(message.visitType);
+    }
+    if (message.mode !== "") {
+      writer.uint32(42).string(message.mode);
+    }
+    if (message.videoLink !== undefined) {
+      writer.uint32(50).string(message.videoLink);
+    }
+    if (message.checkerUserId !== undefined) {
+      writer.uint32(58).string(message.checkerUserId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateVisitSlotRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateVisitSlotRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.durationMinutes = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.visitType = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.mode = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.videoLink = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.checkerUserId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateVisitSlotRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
+      durationMinutes: isSet(object.durationMinutes)
+        ? globalThis.Number(object.durationMinutes)
+        : isSet(object.duration_minutes)
+        ? globalThis.Number(object.duration_minutes)
+        : 0,
+      visitType: isSet(object.visitType)
+        ? globalThis.String(object.visitType)
+        : isSet(object.visit_type)
+        ? globalThis.String(object.visit_type)
+        : "",
+      mode: isSet(object.mode) ? globalThis.String(object.mode) : "",
+      videoLink: isSet(object.videoLink)
+        ? globalThis.String(object.videoLink)
+        : isSet(object.video_link)
+        ? globalThis.String(object.video_link)
+        : undefined,
+      checkerUserId: isSet(object.checkerUserId)
+        ? globalThis.String(object.checkerUserId)
+        : isSet(object.checker_user_id)
+        ? globalThis.String(object.checker_user_id)
+        : undefined,
+    };
+  },
+
+  toJSON(message: CreateVisitSlotRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
+    if (message.durationMinutes !== 0) {
+      obj.durationMinutes = Math.round(message.durationMinutes);
+    }
+    if (message.visitType !== "") {
+      obj.visitType = message.visitType;
+    }
+    if (message.mode !== "") {
+      obj.mode = message.mode;
+    }
+    if (message.videoLink !== undefined) {
+      obj.videoLink = message.videoLink;
+    }
+    if (message.checkerUserId !== undefined) {
+      obj.checkerUserId = message.checkerUserId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateVisitSlotRequest>, I>>(base?: I): CreateVisitSlotRequest {
+    return CreateVisitSlotRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateVisitSlotRequest>, I>>(object: I): CreateVisitSlotRequest {
+    const message = createBaseCreateVisitSlotRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.startsAt = object.startsAt ?? "";
+    message.durationMinutes = object.durationMinutes ?? 0;
+    message.visitType = object.visitType ?? "";
+    message.mode = object.mode ?? "";
+    message.videoLink = object.videoLink ?? undefined;
+    message.checkerUserId = object.checkerUserId ?? undefined;
+    return message;
+  },
+};
+
+function createBaseCreateVisitSlotResponse(): CreateVisitSlotResponse {
+  return { slot: undefined };
+}
+
+export const CreateVisitSlotResponse: MessageFns<CreateVisitSlotResponse> = {
+  encode(message: CreateVisitSlotResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.slot !== undefined) {
+      VisitSlot.encode(message.slot, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateVisitSlotResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateVisitSlotResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.slot = VisitSlot.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateVisitSlotResponse {
+    return { slot: isSet(object.slot) ? VisitSlot.fromJSON(object.slot) : undefined };
+  },
+
+  toJSON(message: CreateVisitSlotResponse): unknown {
+    const obj: any = {};
+    if (message.slot !== undefined) {
+      obj.slot = VisitSlot.toJSON(message.slot);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateVisitSlotResponse>, I>>(base?: I): CreateVisitSlotResponse {
+    return CreateVisitSlotResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateVisitSlotResponse>, I>>(object: I): CreateVisitSlotResponse {
+    const message = createBaseCreateVisitSlotResponse();
+    message.slot = (object.slot !== undefined && object.slot !== null) ? VisitSlot.fromPartial(object.slot) : undefined;
+    return message;
+  },
+};
+
+function createBaseListVisitSlotsRequest(): ListVisitSlotsRequest {
+  return { rescueId: "", from: undefined };
+}
+
+export const ListVisitSlotsRequest: MessageFns<ListVisitSlotsRequest> = {
+  encode(message: ListVisitSlotsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.from !== undefined) {
+      writer.uint32(18).string(message.from);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListVisitSlotsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListVisitSlotsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.from = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListVisitSlotsRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      from: isSet(object.from) ? globalThis.String(object.from) : undefined,
+    };
+  },
+
+  toJSON(message: ListVisitSlotsRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.from !== undefined) {
+      obj.from = message.from;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListVisitSlotsRequest>, I>>(base?: I): ListVisitSlotsRequest {
+    return ListVisitSlotsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListVisitSlotsRequest>, I>>(object: I): ListVisitSlotsRequest {
+    const message = createBaseListVisitSlotsRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.from = object.from ?? undefined;
+    return message;
+  },
+};
+
+function createBaseListVisitSlotsResponse(): ListVisitSlotsResponse {
+  return { slots: [] };
+}
+
+export const ListVisitSlotsResponse: MessageFns<ListVisitSlotsResponse> = {
+  encode(message: ListVisitSlotsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.slots) {
+      VisitSlot.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListVisitSlotsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListVisitSlotsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.slots.push(VisitSlot.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListVisitSlotsResponse {
+    return {
+      slots: globalThis.Array.isArray(object?.slots) ? object.slots.map((e: any) => VisitSlot.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: ListVisitSlotsResponse): unknown {
+    const obj: any = {};
+    if (message.slots?.length) {
+      obj.slots = message.slots.map((e) => VisitSlot.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListVisitSlotsResponse>, I>>(base?: I): ListVisitSlotsResponse {
+    return ListVisitSlotsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListVisitSlotsResponse>, I>>(object: I): ListVisitSlotsResponse {
+    const message = createBaseListVisitSlotsResponse();
+    message.slots = object.slots?.map((e) => VisitSlot.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseDeleteVisitSlotRequest(): DeleteVisitSlotRequest {
+  return { rescueId: "", slotId: "" };
+}
+
+export const DeleteVisitSlotRequest: MessageFns<DeleteVisitSlotRequest> = {
+  encode(message: DeleteVisitSlotRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.slotId !== "") {
+      writer.uint32(18).string(message.slotId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteVisitSlotRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteVisitSlotRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.slotId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteVisitSlotRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      slotId: isSet(object.slotId)
+        ? globalThis.String(object.slotId)
+        : isSet(object.slot_id)
+        ? globalThis.String(object.slot_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DeleteVisitSlotRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.slotId !== "") {
+      obj.slotId = message.slotId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteVisitSlotRequest>, I>>(base?: I): DeleteVisitSlotRequest {
+    return DeleteVisitSlotRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteVisitSlotRequest>, I>>(object: I): DeleteVisitSlotRequest {
+    const message = createBaseDeleteVisitSlotRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.slotId = object.slotId ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteVisitSlotResponse(): DeleteVisitSlotResponse {
+  return {};
+}
+
+export const DeleteVisitSlotResponse: MessageFns<DeleteVisitSlotResponse> = {
+  encode(_: DeleteVisitSlotResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteVisitSlotResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteVisitSlotResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): DeleteVisitSlotResponse {
+    return {};
+  },
+
+  toJSON(_: DeleteVisitSlotResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteVisitSlotResponse>, I>>(base?: I): DeleteVisitSlotResponse {
+    return DeleteVisitSlotResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteVisitSlotResponse>, I>>(_: I): DeleteVisitSlotResponse {
+    const message = createBaseDeleteVisitSlotResponse();
+    return message;
+  },
+};
+
+function createBaseListAvailableVisitSlotsRequest(): ListAvailableVisitSlotsRequest {
+  return { applicationId: "", visitType: undefined };
+}
+
+export const ListAvailableVisitSlotsRequest: MessageFns<ListAvailableVisitSlotsRequest> = {
+  encode(message: ListAvailableVisitSlotsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.visitType !== undefined) {
+      writer.uint32(18).string(message.visitType);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListAvailableVisitSlotsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListAvailableVisitSlotsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.visitType = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListAvailableVisitSlotsRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      visitType: isSet(object.visitType)
+        ? globalThis.String(object.visitType)
+        : isSet(object.visit_type)
+        ? globalThis.String(object.visit_type)
+        : undefined,
+    };
+  },
+
+  toJSON(message: ListAvailableVisitSlotsRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.visitType !== undefined) {
+      obj.visitType = message.visitType;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListAvailableVisitSlotsRequest>, I>>(base?: I): ListAvailableVisitSlotsRequest {
+    return ListAvailableVisitSlotsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListAvailableVisitSlotsRequest>, I>>(
+    object: I,
+  ): ListAvailableVisitSlotsRequest {
+    const message = createBaseListAvailableVisitSlotsRequest();
+    message.applicationId = object.applicationId ?? "";
+    message.visitType = object.visitType ?? undefined;
+    return message;
+  },
+};
+
+function createBaseListAvailableVisitSlotsResponse(): ListAvailableVisitSlotsResponse {
+  return { slots: [] };
+}
+
+export const ListAvailableVisitSlotsResponse: MessageFns<ListAvailableVisitSlotsResponse> = {
+  encode(message: ListAvailableVisitSlotsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.slots) {
+      VisitSlot.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListAvailableVisitSlotsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListAvailableVisitSlotsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.slots.push(VisitSlot.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListAvailableVisitSlotsResponse {
+    return {
+      slots: globalThis.Array.isArray(object?.slots) ? object.slots.map((e: any) => VisitSlot.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: ListAvailableVisitSlotsResponse): unknown {
+    const obj: any = {};
+    if (message.slots?.length) {
+      obj.slots = message.slots.map((e) => VisitSlot.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListAvailableVisitSlotsResponse>, I>>(base?: I): ListAvailableVisitSlotsResponse {
+    return ListAvailableVisitSlotsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListAvailableVisitSlotsResponse>, I>>(
+    object: I,
+  ): ListAvailableVisitSlotsResponse {
+    const message = createBaseListAvailableVisitSlotsResponse();
+    message.slots = object.slots?.map((e) => VisitSlot.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseBookVisitSlotRequest(): BookVisitSlotRequest {
+  return { applicationId: "", slotId: "" };
+}
+
+export const BookVisitSlotRequest: MessageFns<BookVisitSlotRequest> = {
+  encode(message: BookVisitSlotRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.slotId !== "") {
+      writer.uint32(18).string(message.slotId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): BookVisitSlotRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseBookVisitSlotRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.slotId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): BookVisitSlotRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      slotId: isSet(object.slotId)
+        ? globalThis.String(object.slotId)
+        : isSet(object.slot_id)
+        ? globalThis.String(object.slot_id)
+        : "",
+    };
+  },
+
+  toJSON(message: BookVisitSlotRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.slotId !== "") {
+      obj.slotId = message.slotId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<BookVisitSlotRequest>, I>>(base?: I): BookVisitSlotRequest {
+    return BookVisitSlotRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<BookVisitSlotRequest>, I>>(object: I): BookVisitSlotRequest {
+    const message = createBaseBookVisitSlotRequest();
+    message.applicationId = object.applicationId ?? "";
+    message.slotId = object.slotId ?? "";
+    return message;
+  },
+};
+
+function createBaseBookVisitSlotResponse(): BookVisitSlotResponse {
+  return { visit: undefined };
+}
+
+export const BookVisitSlotResponse: MessageFns<BookVisitSlotResponse> = {
+  encode(message: BookVisitSlotResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.visit !== undefined) {
+      HomeVisitRecord.encode(message.visit, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): BookVisitSlotResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseBookVisitSlotResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.visit = HomeVisitRecord.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): BookVisitSlotResponse {
+    return { visit: isSet(object.visit) ? HomeVisitRecord.fromJSON(object.visit) : undefined };
+  },
+
+  toJSON(message: BookVisitSlotResponse): unknown {
+    const obj: any = {};
+    if (message.visit !== undefined) {
+      obj.visit = HomeVisitRecord.toJSON(message.visit);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<BookVisitSlotResponse>, I>>(base?: I): BookVisitSlotResponse {
+    return BookVisitSlotResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<BookVisitSlotResponse>, I>>(object: I): BookVisitSlotResponse {
+    const message = createBaseBookVisitSlotResponse();
+    message.visit = (object.visit !== undefined && object.visit !== null)
+      ? HomeVisitRecord.fromPartial(object.visit)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseRescheduleVisitBookingRequest(): RescheduleVisitBookingRequest {
+  return { applicationId: "", visitId: "", slotId: "", reason: "" };
+}
+
+export const RescheduleVisitBookingRequest: MessageFns<RescheduleVisitBookingRequest> = {
+  encode(message: RescheduleVisitBookingRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.visitId !== "") {
+      writer.uint32(18).string(message.visitId);
+    }
+    if (message.slotId !== "") {
+      writer.uint32(26).string(message.slotId);
+    }
+    if (message.reason !== "") {
+      writer.uint32(34).string(message.reason);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RescheduleVisitBookingRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRescheduleVisitBookingRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.visitId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.slotId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.reason = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RescheduleVisitBookingRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      visitId: isSet(object.visitId)
+        ? globalThis.String(object.visitId)
+        : isSet(object.visit_id)
+        ? globalThis.String(object.visit_id)
+        : "",
+      slotId: isSet(object.slotId)
+        ? globalThis.String(object.slotId)
+        : isSet(object.slot_id)
+        ? globalThis.String(object.slot_id)
+        : "",
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+    };
+  },
+
+  toJSON(message: RescheduleVisitBookingRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.visitId !== "") {
+      obj.visitId = message.visitId;
+    }
+    if (message.slotId !== "") {
+      obj.slotId = message.slotId;
+    }
+    if (message.reason !== "") {
+      obj.reason = message.reason;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RescheduleVisitBookingRequest>, I>>(base?: I): RescheduleVisitBookingRequest {
+    return RescheduleVisitBookingRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RescheduleVisitBookingRequest>, I>>(
+    object: I,
+  ): RescheduleVisitBookingRequest {
+    const message = createBaseRescheduleVisitBookingRequest();
+    message.applicationId = object.applicationId ?? "";
+    message.visitId = object.visitId ?? "";
+    message.slotId = object.slotId ?? "";
+    message.reason = object.reason ?? "";
+    return message;
+  },
+};
+
+function createBaseRescheduleVisitBookingResponse(): RescheduleVisitBookingResponse {
+  return { visit: undefined };
+}
+
+export const RescheduleVisitBookingResponse: MessageFns<RescheduleVisitBookingResponse> = {
+  encode(message: RescheduleVisitBookingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.visit !== undefined) {
+      HomeVisitRecord.encode(message.visit, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RescheduleVisitBookingResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRescheduleVisitBookingResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.visit = HomeVisitRecord.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RescheduleVisitBookingResponse {
+    return { visit: isSet(object.visit) ? HomeVisitRecord.fromJSON(object.visit) : undefined };
+  },
+
+  toJSON(message: RescheduleVisitBookingResponse): unknown {
+    const obj: any = {};
+    if (message.visit !== undefined) {
+      obj.visit = HomeVisitRecord.toJSON(message.visit);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RescheduleVisitBookingResponse>, I>>(base?: I): RescheduleVisitBookingResponse {
+    return RescheduleVisitBookingResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RescheduleVisitBookingResponse>, I>>(
+    object: I,
+  ): RescheduleVisitBookingResponse {
+    const message = createBaseRescheduleVisitBookingResponse();
+    message.visit = (object.visit !== undefined && object.visit !== null)
+      ? HomeVisitRecord.fromPartial(object.visit)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseCancelVisitBookingRequest(): CancelVisitBookingRequest {
+  return { applicationId: "", visitId: "", reason: "" };
+}
+
+export const CancelVisitBookingRequest: MessageFns<CancelVisitBookingRequest> = {
+  encode(message: CancelVisitBookingRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.visitId !== "") {
+      writer.uint32(18).string(message.visitId);
+    }
+    if (message.reason !== "") {
+      writer.uint32(26).string(message.reason);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CancelVisitBookingRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCancelVisitBookingRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.visitId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.reason = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CancelVisitBookingRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      visitId: isSet(object.visitId)
+        ? globalThis.String(object.visitId)
+        : isSet(object.visit_id)
+        ? globalThis.String(object.visit_id)
+        : "",
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+    };
+  },
+
+  toJSON(message: CancelVisitBookingRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.visitId !== "") {
+      obj.visitId = message.visitId;
+    }
+    if (message.reason !== "") {
+      obj.reason = message.reason;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CancelVisitBookingRequest>, I>>(base?: I): CancelVisitBookingRequest {
+    return CancelVisitBookingRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CancelVisitBookingRequest>, I>>(object: I): CancelVisitBookingRequest {
+    const message = createBaseCancelVisitBookingRequest();
+    message.applicationId = object.applicationId ?? "";
+    message.visitId = object.visitId ?? "";
+    message.reason = object.reason ?? "";
+    return message;
+  },
+};
+
+function createBaseCancelVisitBookingResponse(): CancelVisitBookingResponse {
+  return { visit: undefined };
+}
+
+export const CancelVisitBookingResponse: MessageFns<CancelVisitBookingResponse> = {
+  encode(message: CancelVisitBookingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.visit !== undefined) {
+      HomeVisitRecord.encode(message.visit, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CancelVisitBookingResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCancelVisitBookingResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.visit = HomeVisitRecord.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CancelVisitBookingResponse {
+    return { visit: isSet(object.visit) ? HomeVisitRecord.fromJSON(object.visit) : undefined };
+  },
+
+  toJSON(message: CancelVisitBookingResponse): unknown {
+    const obj: any = {};
+    if (message.visit !== undefined) {
+      obj.visit = HomeVisitRecord.toJSON(message.visit);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CancelVisitBookingResponse>, I>>(base?: I): CancelVisitBookingResponse {
+    return CancelVisitBookingResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CancelVisitBookingResponse>, I>>(object: I): CancelVisitBookingResponse {
+    const message = createBaseCancelVisitBookingResponse();
+    message.visit = (object.visit !== undefined && object.visit !== null)
+      ? HomeVisitRecord.fromPartial(object.visit)
+      : undefined;
+    return message;
+  },
+};
+
 function createBaseGetReferenceRequestRequest(): GetReferenceRequestRequest {
   return { token: "" };
 }
@@ -15493,6 +17146,103 @@ export const ApplicationServiceService = {
     responseDeserialize: (value: Buffer): GetPetApplicationCapacityResponse =>
       GetPetApplicationCapacityResponse.decode(value),
   },
+  /** Publish a slot. Caller MUST hold applications.review scoped to the rescue. */
+  createVisitSlot: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/CreateVisitSlot" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CreateVisitSlotRequest): Buffer =>
+      Buffer.from(CreateVisitSlotRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateVisitSlotRequest => CreateVisitSlotRequest.decode(value),
+    responseSerialize: (value: CreateVisitSlotResponse): Buffer =>
+      Buffer.from(CreateVisitSlotResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateVisitSlotResponse => CreateVisitSlotResponse.decode(value),
+  },
+  /**
+   * List a rescue's slots from a point in time, booked or not. Caller MUST hold
+   * applications.review scoped to the rescue.
+   */
+  listVisitSlots: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/ListVisitSlots" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListVisitSlotsRequest): Buffer =>
+      Buffer.from(ListVisitSlotsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListVisitSlotsRequest => ListVisitSlotsRequest.decode(value),
+    responseSerialize: (value: ListVisitSlotsResponse): Buffer =>
+      Buffer.from(ListVisitSlotsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListVisitSlotsResponse => ListVisitSlotsResponse.decode(value),
+  },
+  /**
+   * Withdraw a slot that nobody has booked. Caller MUST hold applications.review scoped to the
+   * rescue. A booked slot is refused (FAILED_PRECONDITION).
+   */
+  deleteVisitSlot: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/DeleteVisitSlot" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DeleteVisitSlotRequest): Buffer =>
+      Buffer.from(DeleteVisitSlotRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteVisitSlotRequest => DeleteVisitSlotRequest.decode(value),
+    responseSerialize: (value: DeleteVisitSlotResponse): Buffer =>
+      Buffer.from(DeleteVisitSlotResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteVisitSlotResponse => DeleteVisitSlotResponse.decode(value),
+  },
+  /** The future, unbooked slots of the application's rescue. Owner of a non-draft application only. */
+  listAvailableVisitSlots: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/ListAvailableVisitSlots" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListAvailableVisitSlotsRequest): Buffer =>
+      Buffer.from(ListAvailableVisitSlotsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListAvailableVisitSlotsRequest => ListAvailableVisitSlotsRequest.decode(value),
+    responseSerialize: (value: ListAvailableVisitSlotsResponse): Buffer =>
+      Buffer.from(ListAvailableVisitSlotsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListAvailableVisitSlotsResponse =>
+      ListAvailableVisitSlotsResponse.decode(value),
+  },
+  /** Book a slot for the caller's own non-draft application. Owner only. */
+  bookVisitSlot: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/BookVisitSlot" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: BookVisitSlotRequest): Buffer => Buffer.from(BookVisitSlotRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): BookVisitSlotRequest => BookVisitSlotRequest.decode(value),
+    responseSerialize: (value: BookVisitSlotResponse): Buffer =>
+      Buffer.from(BookVisitSlotResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): BookVisitSlotResponse => BookVisitSlotResponse.decode(value),
+  },
+  /**
+   * Move a booking to another slot, freeing the old one. Owner only; at least 24 hours before the
+   * visit; at most two reschedules per booking. A reason is required.
+   */
+  rescheduleVisitBooking: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/RescheduleVisitBooking" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: RescheduleVisitBookingRequest): Buffer =>
+      Buffer.from(RescheduleVisitBookingRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): RescheduleVisitBookingRequest => RescheduleVisitBookingRequest.decode(value),
+    responseSerialize: (value: RescheduleVisitBookingResponse): Buffer =>
+      Buffer.from(RescheduleVisitBookingResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): RescheduleVisitBookingResponse =>
+      RescheduleVisitBookingResponse.decode(value),
+  },
+  /**
+   * Cancel a booking, freeing its slot. Owner only; at least 24 hours before the visit. A reason
+   * is required.
+   */
+  cancelVisitBooking: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/CancelVisitBooking" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CancelVisitBookingRequest): Buffer =>
+      Buffer.from(CancelVisitBookingRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CancelVisitBookingRequest => CancelVisitBookingRequest.decode(value),
+    responseSerialize: (value: CancelVisitBookingResponse): Buffer =>
+      Buffer.from(CancelVisitBookingResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CancelVisitBookingResponse => CancelVisitBookingResponse.decode(value),
+  },
   /** Whether a token can still be answered. Read-only; returns when it expires. */
   getReferenceRequest: {
     path: "/adopt_dont_shop.applications.v1.ApplicationService/GetReferenceRequest" as const,
@@ -15772,6 +17522,32 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
    * Never exposes counts or the cap.
    */
   getPetApplicationCapacity: handleUnaryCall<GetPetApplicationCapacityRequest, GetPetApplicationCapacityResponse>;
+  /** Publish a slot. Caller MUST hold applications.review scoped to the rescue. */
+  createVisitSlot: handleUnaryCall<CreateVisitSlotRequest, CreateVisitSlotResponse>;
+  /**
+   * List a rescue's slots from a point in time, booked or not. Caller MUST hold
+   * applications.review scoped to the rescue.
+   */
+  listVisitSlots: handleUnaryCall<ListVisitSlotsRequest, ListVisitSlotsResponse>;
+  /**
+   * Withdraw a slot that nobody has booked. Caller MUST hold applications.review scoped to the
+   * rescue. A booked slot is refused (FAILED_PRECONDITION).
+   */
+  deleteVisitSlot: handleUnaryCall<DeleteVisitSlotRequest, DeleteVisitSlotResponse>;
+  /** The future, unbooked slots of the application's rescue. Owner of a non-draft application only. */
+  listAvailableVisitSlots: handleUnaryCall<ListAvailableVisitSlotsRequest, ListAvailableVisitSlotsResponse>;
+  /** Book a slot for the caller's own non-draft application. Owner only. */
+  bookVisitSlot: handleUnaryCall<BookVisitSlotRequest, BookVisitSlotResponse>;
+  /**
+   * Move a booking to another slot, freeing the old one. Owner only; at least 24 hours before the
+   * visit; at most two reschedules per booking. A reason is required.
+   */
+  rescheduleVisitBooking: handleUnaryCall<RescheduleVisitBookingRequest, RescheduleVisitBookingResponse>;
+  /**
+   * Cancel a booking, freeing its slot. Owner only; at least 24 hours before the visit. A reason
+   * is required.
+   */
+  cancelVisitBooking: handleUnaryCall<CancelVisitBookingRequest, CancelVisitBookingResponse>;
   /** Whether a token can still be answered. Read-only; returns when it expires. */
   getReferenceRequest: handleUnaryCall<GetReferenceRequestRequest, GetReferenceRequestResponse>;
   /** Record the referee's answers. A token works exactly once. */
@@ -16734,6 +18510,130 @@ export interface ApplicationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: GetPetApplicationCapacityResponse) => void,
+  ): ClientUnaryCall;
+  /** Publish a slot. Caller MUST hold applications.review scoped to the rescue. */
+  createVisitSlot(
+    request: CreateVisitSlotRequest,
+    callback: (error: ServiceError | null, response: CreateVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  createVisitSlot(
+    request: CreateVisitSlotRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  createVisitSlot(
+    request: CreateVisitSlotRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * List a rescue's slots from a point in time, booked or not. Caller MUST hold
+   * applications.review scoped to the rescue.
+   */
+  listVisitSlots(
+    request: ListVisitSlotsRequest,
+    callback: (error: ServiceError | null, response: ListVisitSlotsResponse) => void,
+  ): ClientUnaryCall;
+  listVisitSlots(
+    request: ListVisitSlotsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListVisitSlotsResponse) => void,
+  ): ClientUnaryCall;
+  listVisitSlots(
+    request: ListVisitSlotsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListVisitSlotsResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Withdraw a slot that nobody has booked. Caller MUST hold applications.review scoped to the
+   * rescue. A booked slot is refused (FAILED_PRECONDITION).
+   */
+  deleteVisitSlot(
+    request: DeleteVisitSlotRequest,
+    callback: (error: ServiceError | null, response: DeleteVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  deleteVisitSlot(
+    request: DeleteVisitSlotRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  deleteVisitSlot(
+    request: DeleteVisitSlotRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  /** The future, unbooked slots of the application's rescue. Owner of a non-draft application only. */
+  listAvailableVisitSlots(
+    request: ListAvailableVisitSlotsRequest,
+    callback: (error: ServiceError | null, response: ListAvailableVisitSlotsResponse) => void,
+  ): ClientUnaryCall;
+  listAvailableVisitSlots(
+    request: ListAvailableVisitSlotsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListAvailableVisitSlotsResponse) => void,
+  ): ClientUnaryCall;
+  listAvailableVisitSlots(
+    request: ListAvailableVisitSlotsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListAvailableVisitSlotsResponse) => void,
+  ): ClientUnaryCall;
+  /** Book a slot for the caller's own non-draft application. Owner only. */
+  bookVisitSlot(
+    request: BookVisitSlotRequest,
+    callback: (error: ServiceError | null, response: BookVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  bookVisitSlot(
+    request: BookVisitSlotRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: BookVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  bookVisitSlot(
+    request: BookVisitSlotRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: BookVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Move a booking to another slot, freeing the old one. Owner only; at least 24 hours before the
+   * visit; at most two reschedules per booking. A reason is required.
+   */
+  rescheduleVisitBooking(
+    request: RescheduleVisitBookingRequest,
+    callback: (error: ServiceError | null, response: RescheduleVisitBookingResponse) => void,
+  ): ClientUnaryCall;
+  rescheduleVisitBooking(
+    request: RescheduleVisitBookingRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: RescheduleVisitBookingResponse) => void,
+  ): ClientUnaryCall;
+  rescheduleVisitBooking(
+    request: RescheduleVisitBookingRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: RescheduleVisitBookingResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Cancel a booking, freeing its slot. Owner only; at least 24 hours before the visit. A reason
+   * is required.
+   */
+  cancelVisitBooking(
+    request: CancelVisitBookingRequest,
+    callback: (error: ServiceError | null, response: CancelVisitBookingResponse) => void,
+  ): ClientUnaryCall;
+  cancelVisitBooking(
+    request: CancelVisitBookingRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CancelVisitBookingResponse) => void,
+  ): ClientUnaryCall;
+  cancelVisitBooking(
+    request: CancelVisitBookingRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CancelVisitBookingResponse) => void,
   ): ClientUnaryCall;
   /** Whether a token can still be answered. Read-only; returns when it expires. */
   getReferenceRequest(

@@ -236,6 +236,8 @@ export type HomeVisitView = {
   mode?: string;
   videoLink?: string;
   scheduledAt?: string;
+  slotId?: string;
+  rescheduleCount?: number;
 };
 
 export function homeVisitToView(v: HomeVisitRecord): HomeVisitView {
@@ -273,6 +275,12 @@ export function homeVisitToView(v: HomeVisitRecord): HomeVisitView {
   }
   if (v.scheduledAt !== undefined) {
     view.scheduledAt = v.scheduledAt;
+  }
+  if (v.slotId !== undefined) {
+    view.slotId = v.slotId;
+  }
+  if (v.rescheduleCount !== undefined) {
+    view.rescheduleCount = v.rescheduleCount;
   }
   return view;
 }

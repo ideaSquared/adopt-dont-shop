@@ -63,6 +63,7 @@ describe('applications migrations', () => {
     '022_create_application_waitlist_entries.ts',
     '023_create_adoption_agreements.ts',
     '024_create_application_reference_requests.ts',
+    '025_create_visit_slots.ts',
   ])('%s exports `up` and `down` functions', async filename => {
     const mod = (await import(`./${filename}`)) as {
       up: unknown;

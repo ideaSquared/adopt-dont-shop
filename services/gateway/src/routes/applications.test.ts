@@ -67,6 +67,13 @@ function makeClient(): {
     'listCheckIns',
     'getLandlordConsent',
     'updateLandlordConsent',
+    'createVisitSlot',
+    'listVisitSlots',
+    'deleteVisitSlot',
+    'listAvailableVisitSlots',
+    'bookVisitSlot',
+    'rescheduleVisitBooking',
+    'cancelVisitBooking',
   ]) {
     mocks[m] = vi.fn();
   }
@@ -85,6 +92,8 @@ const ADOPTER = {
   'x-user-roles': 'adopter',
   'x-user-permissions': 'applications.read,applications.update',
 };
+
+const SLOT_START = '2026-06-10T10:00:00.000Z';
 
 const STAFF = {
   'x-user-id': 'staff-1',
@@ -1321,6 +1330,250 @@ describe('applications routes', () => {
         payload: { mood: 'going_well' },
       });
       expect(res.statusCode).toBe(httpStatus);
+    });
+  });
+
+  describe('visit slots and booking (#1930)', () => {
+    const RESCUE_ID = '11111111-1111-4111-8111-111111111111';
+    const SLOT_ID = '22222222-2222-4222-8222-222222222222';
+    const VISIT_ID = '33333333-3333-4333-8333-333333333333';
+    const APPLICATION_ID = '44444444-4444-4444-8444-444444444444';
+    const SLOT = {
+      slotId: SLOT_ID,
+      rescueId: RESCUE_ID,
+      startsAt: '2026-06-10T10:00:00.000Z',
+      durationMinutes: 60,
+      visitType: 'meet_and_greet',
+      mode: 'in_person',
+      booked: false,
+    };
+    const VISIT = {
+      visitId: VISIT_ID,
+      applicationId: APPLICATION_ID,
+      scheduledDate: '2026-06-10',
+      scheduledTime: '11:00:00',
+      status: 'scheduled',
+      visitType: 'meet_and_greet',
+      mode: 'in_person',
+      slotId: SLOT_ID,
+      rescheduleCount: 1,
+      createdAt: '2026-06-01T00:00:00.000Z',
+      updatedAt: '2026-06-01T00:00:00.000Z',
+    };
+
+    it('POST /rescues/:rescueId/visit-slots forwards the slot and returns 201', async () => {
+      mocks.createVisitSlot.mockResolvedValue({ slot: SLOT });
+      const res = await app.inject({
+        method: 'POST',
+        url: `/api/v1/rescues/${RESCUE_ID}/visit-slots`,
+        headers: STAFF,
+        payload: {
+          startsAt: SLOT.startsAt,
+          durationMinutes: 60,
+          visitType: 'meet_and_greet',
+          mode: 'video',
+          videoLink: 'https://meet.example.org/abc',
+          checkerUserId: 'chk-1',
+        },
+      });
+      expect(res.statusCode).toBe(201);
+      expect(res.json().data).toMatchObject({ slotId: SLOT_ID, booked: false });
+      expect(mocks.createVisitSlot.mock.calls[0][0]).toEqual({
+        rescueId: RESCUE_ID,
+        startsAt: SLOT.startsAt,
+        durationMinutes: 60,
+        visitType: 'meet_and_greet',
+        mode: 'video',
+        videoLink: 'https://meet.example.org/abc',
+        checkerUserId: 'chk-1',
+      });
+    });
+
+    it.each([
+      ['a missing start', { durationMinutes: 60, visitType: 'home_check', mode: 'in_person' }],
+      [
+        'an unknown visit type',
+        { startsAt: SLOT_START, durationMinutes: 60, visitType: 'party', mode: 'in_person' },
+      ],
+      [
+        'a non-integer duration',
+        {
+          startsAt: SLOT_START,
+          durationMinutes: 'long',
+          visitType: 'home_check',
+          mode: 'in_person',
+        },
+      ],
+    ])('POST /visit-slots rejects %s with 400', async (_label, payload) => {
+      const res = await app.inject({
+        method: 'POST',
+        url: `/api/v1/rescues/${RESCUE_ID}/visit-slots`,
+        headers: STAFF,
+        payload,
+      });
+      expect(res.statusCode).toBe(400);
+      expect(mocks.createVisitSlot).not.toHaveBeenCalled();
+    });
+
+    it('GET /rescues/:rescueId/visit-slots lists the slots, passing from along', async () => {
+      mocks.listVisitSlots.mockResolvedValue({ slots: [SLOT] });
+      const res = await app.inject({
+        method: 'GET',
+        url: `/api/v1/rescues/${RESCUE_ID}/visit-slots?from=2026-06-01T00:00:00.000Z`,
+        headers: STAFF,
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().data).toEqual([SLOT]);
+      expect(mocks.listVisitSlots.mock.calls[0][0]).toEqual({
+        rescueId: RESCUE_ID,
+        from: '2026-06-01T00:00:00.000Z',
+      });
+    });
+
+    it('DELETE /rescues/:rescueId/visit-slots/:slotId returns 204', async () => {
+      mocks.deleteVisitSlot.mockResolvedValue({});
+      const res = await app.inject({
+        method: 'DELETE',
+        url: `/api/v1/rescues/${RESCUE_ID}/visit-slots/${SLOT_ID}`,
+        headers: STAFF,
+      });
+      expect(res.statusCode).toBe(204);
+      expect(mocks.deleteVisitSlot.mock.calls[0][0]).toEqual({
+        rescueId: RESCUE_ID,
+        slotId: SLOT_ID,
+      });
+    });
+
+    it('maps a booked slot refusal to 409', async () => {
+      mocks.deleteVisitSlot.mockRejectedValue(
+        Object.assign(new Error('slot is booked'), { code: grpcStatus.FAILED_PRECONDITION })
+      );
+      const res = await app.inject({
+        method: 'DELETE',
+        url: `/api/v1/rescues/${RESCUE_ID}/visit-slots/${SLOT_ID}`,
+        headers: STAFF,
+      });
+      expect(res.statusCode).toBe(409);
+    });
+
+    it('GET /applications/:id/visit-slots lists the available slots, narrowed by type', async () => {
+      mocks.listAvailableVisitSlots.mockResolvedValue({ slots: [SLOT] });
+      const res = await app.inject({
+        method: 'GET',
+        url: `/api/v1/applications/${APPLICATION_ID}/visit-slots?visitType=home_check`,
+        headers: ADOPTER,
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().data).toEqual([SLOT]);
+      expect(mocks.listAvailableVisitSlots.mock.calls[0][0]).toEqual({
+        applicationId: APPLICATION_ID,
+        visitType: 'home_check',
+      });
+    });
+
+    it('POST /applications/:id/visit-booking books the slot and returns the visit', async () => {
+      mocks.bookVisitSlot.mockResolvedValue({ visit: VISIT });
+      const res = await app.inject({
+        method: 'POST',
+        url: `/api/v1/applications/${APPLICATION_ID}/visit-booking`,
+        headers: ADOPTER,
+        payload: { slotId: SLOT_ID },
+      });
+      expect(res.statusCode).toBe(201);
+      expect(res.json().data).toMatchObject({
+        id: VISIT_ID,
+        slotId: SLOT_ID,
+        rescheduleCount: 1,
+        status: 'scheduled',
+      });
+      expect(mocks.bookVisitSlot.mock.calls[0][0]).toEqual({
+        applicationId: APPLICATION_ID,
+        slotId: SLOT_ID,
+      });
+    });
+
+    it('POST /visit-booking rejects a missing slot with 400', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: `/api/v1/applications/${APPLICATION_ID}/visit-booking`,
+        headers: ADOPTER,
+        payload: {},
+      });
+      expect(res.statusCode).toBe(400);
+      expect(mocks.bookVisitSlot).not.toHaveBeenCalled();
+    });
+
+    it('maps a lost race to 409', async () => {
+      mocks.bookVisitSlot.mockRejectedValue(
+        Object.assign(new Error('just booked'), { code: grpcStatus.FAILED_PRECONDITION })
+      );
+      const res = await app.inject({
+        method: 'POST',
+        url: `/api/v1/applications/${APPLICATION_ID}/visit-booking`,
+        headers: ADOPTER,
+        payload: { slotId: SLOT_ID },
+      });
+      expect(res.statusCode).toBe(409);
+    });
+
+    it('PUT /visit-booking/:visitId reschedules with a reason', async () => {
+      mocks.rescheduleVisitBooking.mockResolvedValue({ visit: VISIT });
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/api/v1/applications/${APPLICATION_ID}/visit-booking/${VISIT_ID}`,
+        headers: ADOPTER,
+        payload: { slotId: SLOT_ID, reason: 'Work shift changed' },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().data.id).toBe(VISIT_ID);
+      expect(mocks.rescheduleVisitBooking.mock.calls[0][0]).toEqual({
+        applicationId: APPLICATION_ID,
+        visitId: VISIT_ID,
+        slotId: SLOT_ID,
+        reason: 'Work shift changed',
+      });
+    });
+
+    it('PUT /visit-booking/:visitId rejects a missing or over-long reason with 400', async () => {
+      for (const payload of [{ slotId: SLOT_ID }, { slotId: SLOT_ID, reason: 'x'.repeat(1001) }]) {
+        const res = await app.inject({
+          method: 'PUT',
+          url: `/api/v1/applications/${APPLICATION_ID}/visit-booking/${VISIT_ID}`,
+          headers: ADOPTER,
+          payload,
+        });
+        expect(res.statusCode).toBe(400);
+      }
+      expect(mocks.rescheduleVisitBooking).not.toHaveBeenCalled();
+    });
+
+    it('POST /visit-booking/:visitId/cancel cancels with a reason', async () => {
+      mocks.cancelVisitBooking.mockResolvedValue({ visit: { ...VISIT, status: 'cancelled' } });
+      const res = await app.inject({
+        method: 'POST',
+        url: `/api/v1/applications/${APPLICATION_ID}/visit-booking/${VISIT_ID}/cancel`,
+        headers: ADOPTER,
+        payload: { reason: 'Moved house' },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().data.status).toBe('cancelled');
+      expect(mocks.cancelVisitBooking.mock.calls[0][0]).toEqual({
+        applicationId: APPLICATION_ID,
+        visitId: VISIT_ID,
+        reason: 'Moved house',
+      });
+    });
+
+    it('does not echo a rejected reason back', async () => {
+      const reason = `private-detail ${'x'.repeat(1001)}`;
+      const res = await app.inject({
+        method: 'POST',
+        url: `/api/v1/applications/${APPLICATION_ID}/visit-booking/${VISIT_ID}/cancel`,
+        headers: ADOPTER,
+        payload: { reason },
+      });
+      expect(res.statusCode).toBe(400);
+      expect(res.body).not.toContain('private-detail');
     });
   });
 
