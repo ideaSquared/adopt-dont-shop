@@ -574,6 +574,150 @@ describe('openChat', () => {
     expect(res.created).toBe(true);
     expect(stubs.listStaffMembers).not.toHaveBeenCalled();
   });
+
+  // #1911: an adopter who is struggling after adoption asks the rescue for
+  // help. The client app cannot learn a staff user id, so the adopter opens a
+  // chat on their application without naming anyone: a rescue-inbox chat the
+  // whole rescue's staff can read and answer.
+  describe('without other_user_id (adopter asks the rescue)', () => {
+    const INBOX_OPEN: OpenChatRequest = { ...BASE_OPEN, otherUserId: '' };
+    const RESCUE_STAFF: Principal = {
+      userId: 'usr-rescue' as UserId,
+      roles: ['rescue_staff'],
+      permissions: ['chats.create' as Permission, 'chats.read' as Permission],
+      rescueId: APP_RESCUE_ID as RescueId,
+    };
+    const findInsert = (m: ReturnType<typeof makeMocks>) =>
+      (m.clientMock.query.mock.calls as Array<[string, unknown[]]>).find(([sql]) =>
+        sql.includes('INSERT INTO chats ')
+      );
+
+    it('creates a rescue-inbox chat on the application with the adopter as its only participant', async () => {
+      // existing-chat lookup → none
+      mocks.poolScript.push({ rows: [] });
+      mocks.clientScript.push({
+        rows: [chatRowFixture({ chat_id: 'inbox-chat', rescue_id: APP_RESCUE_ID })],
+      });
+      mocks.clientScript.push({ rows: [] });
+      mocks.poolScript.push({ rows: [{ participant_id: 'usr-adopter' }] });
+      mocks.poolScript.push({ rows: [] });
+
+      const res = await openChat(mocks.deps, ADOPTER_PRINCIPAL, {
+        ...INBOX_OPEN,
+        rescueId: 'rsc-victim',
+      });
+
+      expect(res.created).toBe(true);
+      expect(res.chat?.chatId).toBe('inbox-chat');
+      const insert = findInsert(mocks);
+      expect(insert?.[0]).toMatch(/rescue_inbox/);
+      expect(insert?.[0]).toMatch(/ON CONFLICT/);
+      // The rescue comes from the application, never from the request.
+      expect(insert?.[1]).toContain(APP_RESCUE_ID);
+      expect(insert?.[1]).not.toContain('rsc-victim');
+      const participantsInsert = (
+        mocks.clientMock.query.mock.calls as Array<[string, unknown[]]>
+      ).find(([sql]) => sql.includes('INSERT INTO chat_participants'));
+      expect(participantsInsert?.[1]).toContain('usr-adopter');
+      expect(participantsInsert?.[1]).toHaveLength(3);
+      expect(mocks.natsMock.publish).toHaveBeenCalledTimes(1);
+      expect(mocks.natsMock.publish.mock.calls[0][0]).toBe('chat.created');
+      // No staff member is named, so there is no staff list to check.
+      expect(stubs.listStaffMembers).not.toHaveBeenCalled();
+    });
+
+    it('keys the inbox chat on the adopter alone, lower-cased, so repeat opens collide', async () => {
+      const upperAdopter: Principal = { ...ADOPTER_PRINCIPAL, userId: 'USR-Adopter' as UserId };
+      stubs.getApplication.mockResolvedValueOnce({
+        application: ApplicationsV1.Application.fromPartial({
+          applicationId: 'app-1',
+          adopterId: 'USR-Adopter',
+          rescueId: APP_RESCUE_ID,
+        }),
+        timeline: [],
+      });
+      mocks.poolScript.push({ rows: [] });
+      mocks.clientScript.push({ rows: [chatRowFixture({ chat_id: 'inbox-chat' })] });
+      mocks.clientScript.push({ rows: [] });
+
+      await openChat(mocks.deps, upperAdopter, INBOX_OPEN);
+
+      expect(findInsert(mocks)?.[1]).toContain('usr-adopter');
+    });
+
+    it('returns a chat staff already opened with the adopter for the application', async () => {
+      mocks.poolScript.push({ rows: [chatRowFixture({ chat_id: 'staff-chat' })] });
+      mocks.poolScript.push({
+        rows: [{ participant_id: 'usr-rescue' }, { participant_id: 'usr-adopter' }],
+      });
+      mocks.poolScript.push({ rows: [] });
+
+      const res = await openChat(mocks.deps, ADOPTER_PRINCIPAL, INBOX_OPEN);
+
+      expect(res.created).toBe(false);
+      expect(res.chat?.chatId).toBe('staff-chat');
+      const [lookupSql, lookupParams] = mocks.poolMock.query.mock.calls[0] as [string, unknown[]];
+      expect(lookupSql).toContain('application_id = $1');
+      expect(lookupParams).toEqual(['app-1', 'usr-adopter']);
+      expect(mocks.clientMock.query).not.toHaveBeenCalled();
+      expect(mocks.natsMock.publish).not.toHaveBeenCalled();
+    });
+
+    it('returns the winner’s chat, with no event, when a concurrent open wins the race', async () => {
+      mocks.poolScript.push({ rows: [] });
+      mocks.clientScript.push({ rows: [] });
+      mocks.poolScript.push({ rows: [chatRowFixture({ chat_id: 'winner-inbox' })] });
+      mocks.poolScript.push({ rows: [{ participant_id: 'usr-adopter' }] });
+      mocks.poolScript.push({ rows: [] });
+
+      const res = await openChat(mocks.deps, ADOPTER_PRINCIPAL, INBOX_OPEN);
+
+      expect(res.created).toBe(false);
+      expect(res.chat?.chatId).toBe('winner-inbox');
+      expect(realClientQueries(mocks)).toEqual(['INSERT']);
+      expect(mocks.natsMock.publish).not.toHaveBeenCalled();
+    });
+
+    it('rejects rescue staff, who must name the adopter', async () => {
+      await expect(openChat(mocks.deps, RESCUE_STAFF, INBOX_OPEN)).rejects.toMatchObject({
+        code: 'INVALID_ARGUMENT',
+      });
+      expect(mocks.poolMock.query).not.toHaveBeenCalled();
+    });
+
+    it('rejects a caller who is not the application’s adopter', async () => {
+      const otherAdopter: Principal = { ...ADOPTER_PRINCIPAL, userId: 'usr-other' as UserId };
+      await expect(openChat(mocks.deps, otherAdopter, INBOX_OPEN)).rejects.toMatchObject({
+        code: 'INVALID_ARGUMENT',
+      });
+      expect(mocks.poolMock.query).not.toHaveBeenCalled();
+    });
+
+    it('rejects a caller without chats.create before resolving the application', async () => {
+      await expect(openChat(mocks.deps, UNPRIVILEGED_PRINCIPAL, INBOX_OPEN)).rejects.toMatchObject({
+        code: 'PERMISSION_DENIED',
+      });
+      expect(stubs.getApplication).not.toHaveBeenCalled();
+    });
+
+    it('hands staff the adopter’s rescue-inbox chat instead of starting a second chat', async () => {
+      // The pair lookup also matches the application's inbox chat.
+      mocks.poolScript.push({ rows: [chatRowFixture({ chat_id: 'inbox-chat' })] });
+      mocks.poolScript.push({ rows: [{ participant_id: 'usr-adopter' }] });
+      mocks.poolScript.push({ rows: [] });
+
+      const res = await openChat(mocks.deps, RESCUE_STAFF, {
+        ...BASE_OPEN,
+        otherUserId: 'usr-adopter',
+      });
+
+      expect(res.created).toBe(false);
+      expect(res.chat?.chatId).toBe('inbox-chat');
+      const [lookupSql] = mocks.poolMock.query.mock.calls[0] as [string, unknown[]];
+      expect(lookupSql).toContain('rescue_inbox');
+      expect(mocks.clientMock.query).not.toHaveBeenCalled();
+    });
+  });
 });
 
 // --- SendMessage ----------------------------------------------------
@@ -2501,6 +2645,60 @@ describe('pet enquiries as a shared rescue inbox', () => {
     expect(res.message?.messageId).toBe('msg-1');
     expect(decodePayload(mocks.natsMock.publish.mock.calls[0]).participantUserIds).toEqual([
       'usr-adopter',
+    ]);
+  });
+
+  it('lets the rescue’s staff use its rescue-inbox application chats', async () => {
+    mocks.poolScript.push({ rows: [{ ok: 1 }] });
+    mocks.poolScript.push({ rows: [] });
+
+    await listMessages(mocks.deps, RESCUE_STAFF_PRINCIPAL, { chatId: 'chat-1', limit: 0 });
+
+    const [accessSql, accessParams] = mocks.poolMock.query.mock.calls[0] as [string, unknown[]];
+    expect(accessSql).toContain('c.rescue_inbox');
+    expect(accessParams).toEqual(['chat-1', 'usr-staff', RESCUE_ID]);
+  });
+
+  it('lists the rescue’s rescue-inbox application chats to its staff', async () => {
+    mocks.poolScript.push({ rows: [chatRowFixture()] });
+
+    await listChats(mocks.deps, RESCUE_STAFF_PRINCIPAL, { limit: 0, unreadOnly: false });
+
+    const [listSql, listParams] = mocks.poolMock.query.mock.calls[0] as [string, unknown[]];
+    expect(listSql).toContain('c.rescue_inbox');
+    expect(listParams.slice(0, 2)).toEqual(['usr-staff', RESCUE_ID]);
+  });
+
+  it('delivers a message in a rescue-inbox application chat to every staff member of the rescue', async () => {
+    const rescueStaffIds = vi.fn().mockResolvedValue(['usr-staff', 'usr-staff-2']);
+    mocks.poolScript.push({ rows: [{ ok: 1 }] });
+    mocks.poolScript.push({
+      rows: [
+        {
+          status: 'active',
+          deleted_at: null,
+          application_id: 'app-1',
+          pet_id: null,
+          rescue_id: 'rsc-1',
+          rescue_inbox: true,
+        },
+      ],
+    });
+    mocks.clientScript.push({ rows: [messageRowFixture()] });
+    mocks.clientScript.push({ rows: [] });
+    mocks.clientScript.push({ rows: [{ participant_id: 'usr-adopter' }] });
+
+    await sendMessage({ ...mocks.deps, rescueStaffIds }, ADOPTER_PRINCIPAL, {
+      chatId: 'chat-1',
+      body: 'We are finding the first week hard',
+      attachments: [],
+    });
+
+    expect(rescueStaffIds).toHaveBeenCalledWith('rsc-1');
+    expect(decodePayload(mocks.natsMock.publish.mock.calls[0]).participantUserIds).toEqual([
+      'usr-adopter',
+      'usr-staff',
+      'usr-staff-2',
     ]);
   });
 
