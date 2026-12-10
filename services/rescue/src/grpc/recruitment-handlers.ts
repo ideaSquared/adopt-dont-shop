@@ -38,6 +38,7 @@ import {
 import { z } from 'zod';
 
 import { rescueActionTaken } from './audit.js';
+import { createFosterProfileOnApproval } from './foster-profile-handlers.js';
 import { HandlerError, type HandlerDeps } from './handlers.js';
 import { parseRecruitmentAnswers } from './recruitment-answers.js';
 
@@ -311,6 +312,27 @@ export async function decideRecruitmentApplication(
         details: { rescueId: decided.rescue_id, kind: decided.kind, status: decision },
       })
     );
+
+    // Approving a foster is what gives them a profile; no one else has one.
+    if (
+      decision === 'approved' &&
+      decided.kind === 'foster' &&
+      (await createFosterProfileOnApproval(client, {
+        rescueId: decided.rescue_id,
+        userId: decided.user_id,
+        answers: decided.answers,
+      }))
+    ) {
+      publish(
+        rescueActionTaken(applicationId, {
+          aggregateType: 'foster_profile',
+          aggregateId: decided.user_id,
+          action: 'create',
+          actorUserId: principal.userId,
+          details: { rescueId: decided.rescue_id, applicationId },
+        })
+      );
+    }
     return decided;
   });
 
