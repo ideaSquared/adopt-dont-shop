@@ -32,6 +32,8 @@ import {
   type GetRescueNamesResponse,
   type GetRescueRequest,
   type GetRescueResponse,
+  type CreateFosterRequestRequest,
+  type CreateFosterRequestResponse,
   type ListFosterProfilesRequest,
   type ListFosterProfilesResponse,
   type UpdateMyFosterProfileRequest,
@@ -288,6 +290,55 @@ describe('rescue-client — gRPC contract', () => {
         availableFrom: '2026-07-01',
         contactable: false,
       });
+      expect(result).toEqual(want);
+    } finally {
+      client.close();
+    }
+  });
+
+  it('createFosterRequest — the request arrives and the recipient count round-trips', async () => {
+    let received: CreateFosterRequestRequest | undefined;
+    const want: CreateFosterRequestResponse = {
+      request: {
+        requestId: 'req-001',
+        rescueId: 'rescue-001',
+        petId: 'pet-001',
+        message: 'Who can take her?',
+        species: 'cat',
+        size: 'small',
+        neededBy: '2026-07-10',
+        status: RescueV1.FosterRequestStatus.FOSTER_REQUEST_STATUS_OPEN,
+        createdBy: 'usr-001',
+        createdAt: '2026-07-01T10:00:00Z',
+        recipientCount: 4,
+        responses: [],
+      },
+    };
+
+    port = await startServer(
+      makeHandlers({
+        createFosterRequest: (
+          call: ServerUnaryCall<CreateFosterRequestRequest, CreateFosterRequestResponse>,
+          cb: sendUnaryData<CreateFosterRequestResponse>
+        ) => {
+          received = call.request;
+          cb(null, want);
+        },
+      })
+    );
+
+    const client = createRescueClient({ address: `127.0.0.1:${port}` });
+    try {
+      const result = await client.createFosterRequest(
+        {
+          rescueId: 'rescue-001',
+          petId: 'pet-001',
+          message: 'Who can take her?',
+          neededBy: '2026-07-10',
+        },
+        new Metadata()
+      );
+      expect(received).toMatchObject({ rescueId: 'rescue-001', petId: 'pet-001' });
       expect(result).toEqual(want);
     } finally {
       client.close();

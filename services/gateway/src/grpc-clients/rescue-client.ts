@@ -101,6 +101,16 @@ import {
   type UpdateRescuePlanResponse,
   type GetRescueStatisticsRequest,
   type GetRescueStatisticsResponse,
+  type CloseFosterRequestRequest,
+  type CloseFosterRequestResponse,
+  type CreateFosterRequestRequest,
+  type CreateFosterRequestResponse,
+  type GetFosterRequestRequest,
+  type GetFosterRequestResponse,
+  type ListFosterRequestsRequest,
+  type ListFosterRequestsResponse,
+  type RespondToFosterRequestRequest,
+  type RespondToFosterRequestResponse,
   type GetMyFosterProfileRequest,
   type GetMyFosterProfileResponse,
   type ListFosterProfilesRequest,
@@ -306,6 +316,26 @@ export type RescueClient = {
     req: ListFosterProfilesRequest,
     metadata: Metadata
   ): Promise<ListFosterProfilesResponse>;
+  createFosterRequest(
+    req: CreateFosterRequestRequest,
+    metadata: Metadata
+  ): Promise<CreateFosterRequestResponse>;
+  respondToFosterRequest(
+    req: RespondToFosterRequestRequest,
+    metadata: Metadata
+  ): Promise<RespondToFosterRequestResponse>;
+  getFosterRequest(
+    req: GetFosterRequestRequest,
+    metadata: Metadata
+  ): Promise<GetFosterRequestResponse>;
+  listFosterRequests(
+    req: ListFosterRequestsRequest,
+    metadata: Metadata
+  ): Promise<ListFosterRequestsResponse>;
+  closeFosterRequest(
+    req: CloseFosterRequestRequest,
+    metadata: Metadata
+  ): Promise<CloseFosterRequestResponse>;
   close(): void;
 };
 
@@ -421,6 +451,12 @@ export const createRescueClient = (opts: CreateRescueClientOptions): RescueClien
       callUnary(stub.setRecruitmentAcceptance, req, metadata, false),
     updateMyFosterProfile: (req, metadata) =>
       callUnary(stub.updateMyFosterProfile, req, metadata, false),
+    // Not idempotent: a retry would send the broadcast twice.
+    createFosterRequest: (req, metadata) =>
+      callUnary(stub.createFosterRequest, req, metadata, false),
+    respondToFosterRequest: (req, metadata) =>
+      callUnary(stub.respondToFosterRequest, req, metadata, false),
+    closeFosterRequest: (req, metadata) => callUnary(stub.closeFosterRequest, req, metadata, false),
     // Not idempotent: a retry would count the same click twice.
     recordDonationClick: (req, metadata) =>
       callUnary(stub.recordDonationClick, req, metadata, false),
@@ -455,6 +491,8 @@ export const createRescueClient = (opts: CreateRescueClientOptions): RescueClien
       callUnary(stub.listRecruitmentApplications, req, metadata, true),
     getMyFosterProfile: (req, metadata) => callUnary(stub.getMyFosterProfile, req, metadata, true),
     listFosterProfiles: (req, metadata) => callUnary(stub.listFosterProfiles, req, metadata, true),
+    getFosterRequest: (req, metadata) => callUnary(stub.getFosterRequest, req, metadata, true),
+    listFosterRequests: (req, metadata) => callUnary(stub.listFosterRequests, req, metadata, true),
     close: () => stub.close(),
   };
 };

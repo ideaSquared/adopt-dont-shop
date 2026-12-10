@@ -50,6 +50,8 @@ const EMAIL_WORTHY_TYPES = new Set<string>([
   'reminder',
   // #1907: post-adoption check-in prompts, gated by applicationUpdates.
   'follow_up',
+  // #1925: a rescue asking its fosters who can take an animal, gated by rescueUpdates.
+  'foster_request',
 ]);
 
 export type Recipient = { email: string; name?: string };

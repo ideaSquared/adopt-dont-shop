@@ -41,6 +41,7 @@ export enum NotificationType {
   NOTIFICATION_TYPE_STAFF_ASSIGNMENT = 14,
   NOTIFICATION_TYPE_PET_UPDATE = 15,
   NOTIFICATION_TYPE_FOLLOW_UP = 16,
+  NOTIFICATION_TYPE_FOSTER_REQUEST = 17,
   UNRECOGNIZED = -1,
 }
 
@@ -97,6 +98,9 @@ export function notificationTypeFromJSON(object: any): NotificationType {
     case 16:
     case "NOTIFICATION_TYPE_FOLLOW_UP":
       return NotificationType.NOTIFICATION_TYPE_FOLLOW_UP;
+    case 17:
+    case "NOTIFICATION_TYPE_FOSTER_REQUEST":
+      return NotificationType.NOTIFICATION_TYPE_FOSTER_REQUEST;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -140,6 +144,8 @@ export function notificationTypeToJSON(object: NotificationType): string {
       return "NOTIFICATION_TYPE_PET_UPDATE";
     case NotificationType.NOTIFICATION_TYPE_FOLLOW_UP:
       return "NOTIFICATION_TYPE_FOLLOW_UP";
+    case NotificationType.NOTIFICATION_TYPE_FOSTER_REQUEST:
+      return "NOTIFICATION_TYPE_FOSTER_REQUEST";
     case NotificationType.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

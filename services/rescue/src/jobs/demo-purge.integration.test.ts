@@ -127,5 +127,43 @@ describe.skipIf(!process.env.DATABASE_URL)('rescue demo purge', () => {
       const invites = await db.pool.query<{ email: string }>('SELECT email FROM invitations');
       expect(invites.rows.map(r => r.email)).toEqual(['person@example.org']);
     });
+
+    it("removes a purged user's placement request replies and detaches requests they sent", async () => {
+      const real = await insertRescue('hello@realrescue.org', 400);
+      const demoUser = randomUUID();
+      const realUser = randomUUID();
+      const requestId = randomUUID();
+      await db.pool.query(
+        `INSERT INTO foster_requests (request_id, rescue_id, pet_id, message, species, size, needed_by, created_by)
+         VALUES ($1, $2, $3, 'Who can take her?', 'cat', 'small', '2026-07-10', $4)`,
+        [requestId, real, randomUUID(), demoUser]
+      );
+      for (const userId of [demoUser, realUser]) {
+        await db.pool.query(
+          `INSERT INTO foster_request_recipients (request_id, user_id) VALUES ($1, $2)`,
+          [requestId, userId]
+        );
+        await db.pool.query(
+          `INSERT INTO foster_request_responses (request_id, user_id, answer) VALUES ($1, $2, 'cannot')`,
+          [requestId, userId]
+        );
+      }
+
+      const client = await db.pool.connect();
+      try {
+        await purgeDemoUsers(client, { userIds: [demoUser], emails: [] });
+      } finally {
+        client.release();
+      }
+
+      const replies = await db.pool.query<{ user_id: string }>(
+        'SELECT user_id FROM foster_request_responses'
+      );
+      expect(replies.rows.map(r => r.user_id)).toEqual([realUser]);
+      const sent = await db.pool.query<{ created_by: string | null }>(
+        'SELECT created_by FROM foster_requests'
+      );
+      expect(sent.rows[0]?.created_by).toBeNull();
+    });
   });
 });

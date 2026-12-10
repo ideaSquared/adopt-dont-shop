@@ -35,6 +35,7 @@ const _TYPE_DB_VALUES = [
   'staff_assignment',
   'pet_update',
   'follow_up',
+  'foster_request',
 ] as const;
 
 export type NotificationTypeDb = (typeof _TYPE_DB_VALUES)[number];
@@ -56,6 +57,7 @@ const TYPE_DB_TO_PROTO: Record<NotificationTypeDb, NotificationsV1.NotificationT
   staff_assignment: NotificationType.NOTIFICATION_TYPE_STAFF_ASSIGNMENT,
   pet_update: NotificationType.NOTIFICATION_TYPE_PET_UPDATE,
   follow_up: NotificationType.NOTIFICATION_TYPE_FOLLOW_UP,
+  foster_request: NotificationType.NOTIFICATION_TYPE_FOSTER_REQUEST,
 };
 
 const TYPE_PROTO_TO_DB = invert(TYPE_DB_TO_PROTO);

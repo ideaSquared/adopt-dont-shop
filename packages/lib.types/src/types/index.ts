@@ -176,6 +176,7 @@ export type Permission =
   | 'foster.create'
   | 'foster.read'
   | 'foster.update'
+  | 'foster.request.send'
   | 'notifications.device-tokens.read'
   | 'notifications.device-tokens.read:any'
   | 'notifications.device-tokens.write'
