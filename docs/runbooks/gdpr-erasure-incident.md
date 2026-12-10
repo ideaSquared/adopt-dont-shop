@@ -50,6 +50,20 @@ The `gdpr_sagas{state=…}` gauge
 the count in each state (`in_progress` / `completed` / `failed` / `timed_out`)
 and is what the alerts watch.
 
+### Signed adoption agreements are kept on purpose
+
+`applications` anonymises an adopter's application and deletes some related rows, but **does not** erase
+their signed adoption agreement (`applications.adoption_agreements`). This is
+an owner decision (#1954), under UK GDPR Art 17(3)(e) (legal claims): the
+agreement is retained for 6 years after the application was approved, then the
+daily `agreement-retention-purge` job deletes the row and its PDF (stored in
+the row). So after a completed saga, a remaining agreement for that user is
+expected, not a failed erasure. Do not delete it by hand: the table is
+append-only and the escape hatch (`applications.allow_agreement_mutation`) is
+for the purge job only. If a data subject objects, send it to the DPO; the
+retention basis is documented in section 2a of
+[`GDPR-ROPA.md`](../GDPR-ROPA.md).
+
 The expected services (must all ack):
 
 ```
