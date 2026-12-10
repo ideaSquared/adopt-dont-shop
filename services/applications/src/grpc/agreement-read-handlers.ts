@@ -1,0 +1,125 @@
+// gRPC handlers: GetAgreement and DownloadAgreement (issue #1953, step 3 of #1758).
+//
+// Read access to the signed adoption agreement of an application: the owning adopter, rescue
+// staff of the application's rescue holding APPLICATIONS_VIEW, and admins (requirePermission's
+// own bypass). The check lives here, not at the gateway.
+//
+// Every refusal is NOT_FOUND, identical to "no such application" and "not signed yet", so a
+// caller cannot probe which applications exist or carry an agreement. This is stricter than
+// getApplication, which answers PERMISSION_DENIED.
+//
+// DownloadAgreement recomputes the SHA-256 of the stored bytes and fails with INTERNAL when it
+// differs from the recorded pdf_sha256: a tampered row is never returned. Downloads are not
+// audited in v1 (issue #1953).
+
+import { createHash, timingSafeEqual } from 'node:crypto';
+
+import { requirePermission, type Principal } from '@adopt-dont-shop/authz';
+import { APPLICATIONS_VIEW, type RescueId, type UserId } from '@adopt-dont-shop/lib.types';
+import type {
+  DownloadAgreementRequest,
+  DownloadAgreementResponse,
+  GetAgreementRequest,
+  GetAgreementResponse,
+  SignedAgreement,
+} from '@adopt-dont-shop/proto';
+
+import { HandlerError, type HandlerDeps } from './adapter.js';
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type AgreementRow = {
+  agreement_id: string;
+  application_id: string;
+  rescue_id: string;
+  signer_user_id: string;
+  signed_at: Date;
+  template_version_id: string;
+  template_version_number: number;
+  pdf_sha256: string;
+  adopter_id: string;
+};
+
+type AgreementWithPdfRow = AgreementRow & { pdf: Buffer };
+
+const NOT_SIGNED = () => new HandlerError('NOT_FOUND', 'agreement not found');
+
+function requireApplicationId(applicationId: string): void {
+  if (!UUID_PATTERN.test(applicationId)) {
+    throw new HandlerError('INVALID_ARGUMENT', 'application_id must be a UUID');
+  }
+}
+
+// UserId / RescueId are branded strings with no runtime form; the values are the row's uuids,
+// so a cast is the only way to scope the check.
+function canRead(principal: Principal, row: AgreementRow): boolean {
+  return (
+    requirePermission(principal, APPLICATIONS_VIEW, { userId: row.adopter_id as UserId }) ||
+    requirePermission(principal, APPLICATIONS_VIEW, { rescueId: row.rescue_id as RescueId })
+  );
+}
+
+const COLUMNS = `g.agreement_id, g.application_id, g.rescue_id, g.signer_user_id, g.signed_at,
+                 g.template_version_id, g.template_version_number, g.pdf_sha256,
+                 a.user_id AS adopter_id`;
+
+async function loadAgreement<T extends AgreementRow>(
+  deps: HandlerDeps,
+  principal: Principal,
+  applicationId: string,
+  withPdf: boolean
+): Promise<T> {
+  requireApplicationId(applicationId);
+  const { rows } = await deps.pool.query<T>(
+    `SELECT ${COLUMNS}${withPdf ? ', g.pdf' : ''}
+       FROM adoption_agreements g
+       JOIN applications a ON a.application_id = g.application_id
+      WHERE g.application_id = $1 AND a.deleted_at IS NULL`,
+    [applicationId]
+  );
+  const row = rows[0];
+  if (row === undefined || !canRead(principal, row)) {
+    throw NOT_SIGNED();
+  }
+  return row;
+}
+
+function toProto(row: AgreementRow): SignedAgreement {
+  return {
+    agreementId: row.agreement_id,
+    applicationId: row.application_id,
+    rescueId: row.rescue_id,
+    templateVersionId: row.template_version_id,
+    templateVersionNumber: row.template_version_number,
+    signedAt: row.signed_at.toISOString(),
+    pdfSha256: row.pdf_sha256,
+    signerUserId: row.signer_user_id,
+  };
+}
+
+export async function getAgreement(
+  deps: HandlerDeps,
+  principal: Principal,
+  req: GetAgreementRequest
+): Promise<GetAgreementResponse> {
+  const row = await loadAgreement<AgreementRow>(deps, principal, req.applicationId, false);
+  return { agreement: toProto(row) };
+}
+
+function hashMatches(pdf: Buffer, expectedHex: string): boolean {
+  const actual = createHash('sha256').update(pdf).digest();
+  const expected = Buffer.from(expectedHex, 'hex');
+  return expected.length === actual.length && timingSafeEqual(actual, expected);
+}
+
+export async function downloadAgreement(
+  deps: HandlerDeps,
+  principal: Principal,
+  req: DownloadAgreementRequest
+): Promise<DownloadAgreementResponse> {
+  const row = await loadAgreement<AgreementWithPdfRow>(deps, principal, req.applicationId, true);
+  if (!hashMatches(row.pdf, row.pdf_sha256)) {
+    throw new HandlerError('INTERNAL', 'stored agreement failed its integrity check');
+  }
+  return { pdf: row.pdf, pdfSha256: row.pdf_sha256 };
+}

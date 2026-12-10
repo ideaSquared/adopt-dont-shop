@@ -23985,6 +23985,52 @@
         }
       }
     },
+    "/api/v1/applications/{applicationId}/agreement": {
+      "get": {
+        "summary": "Get the signed agreement metadata",
+        "tags": [
+          "adoption-agreements"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "applicationId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{applicationId}/agreement/download": {
+      "get": {
+        "summary": "Download the signed agreement PDF",
+        "tags": [
+          "adoption-agreements"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "applicationId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/pets/{id}/application-capacity": {
       "get": {
         "summary": "Whether a pet has stopped accepting applications",

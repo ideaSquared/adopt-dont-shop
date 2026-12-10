@@ -868,6 +868,71 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.applications.v1.DownloadAgreementRequest': {
+      fullName: 'adopt_dont_shop.applications.v1.DownloadAgreementRequest',
+      fields: [
+        {
+          name: 'application_id',
+          jsonName: 'applicationId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.DownloadAgreementResponse': {
+      fullName: 'adopt_dont_shop.applications.v1.DownloadAgreementResponse',
+      fields: [
+        {
+          name: 'pdf',
+          jsonName: 'pdf',
+          kind: 'scalar',
+          scalarType: 'bytes',
+          repeated: false,
+          optional: false,
+          sensitivity: 'PII',
+        },
+        {
+          name: 'pdf_sha256',
+          jsonName: 'pdfSha256',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.GetAgreementRequest': {
+      fullName: 'adopt_dont_shop.applications.v1.GetAgreementRequest',
+      fields: [
+        {
+          name: 'application_id',
+          jsonName: 'applicationId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.GetAgreementResponse': {
+      fullName: 'adopt_dont_shop.applications.v1.GetAgreementResponse',
+      fields: [
+        {
+          name: 'agreement',
+          jsonName: 'agreement',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.applications.v1.SignedAgreement',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+      ],
+    },
     'adopt_dont_shop.applications.v1.GetAgreementSettingsRequest': {
       fullName: 'adopt_dont_shop.applications.v1.GetAgreementSettingsRequest',
       fields: [
@@ -2938,6 +3003,16 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: false,
           sensitivity: 'INTERNAL',
           comment: 'Lower-case hex SHA-256 of the stored PDF bytes.',
+        },
+        {
+          name: 'signer_user_id',
+          jsonName: 'signerUserId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment: 'The adopter who signed. Set by GetAgreement; the typed name is never exposed.',
         },
       ],
     },
@@ -27488,6 +27563,18 @@ export const PROTO_SCHEMA: ProtoSchema = {
           outputType: 'adopt_dont_shop.applications.v1.SignAgreementResponse',
           comment:
             "Issue #1952, step 2 of #1758. The owning adopter signs the rescue's current\nagreement for an approved application by typing their name and consenting.\nWrites the immutable signed PDF and publishes the audit and domain events\nin one transaction. Rescue staff and admins cannot sign on an adopter's behalf.",
+        },
+        {
+          name: 'GetAgreement',
+          inputType: 'adopt_dont_shop.applications.v1.GetAgreementRequest',
+          outputType: 'adopt_dont_shop.applications.v1.GetAgreementResponse',
+          comment:
+            "Issue #1953, step 3 of #1758. Metadata of the signed agreement and the stored PDF bytes.\nReadable by the owning adopter, rescue staff of the application's rescue with\nAPPLICATIONS_VIEW, and admins. Anyone else gets NOT_FOUND, the same as an unsigned\napplication, so the RPCs are not an existence oracle. Downloads are not audited in v1.",
+        },
+        {
+          name: 'DownloadAgreement',
+          inputType: 'adopt_dont_shop.applications.v1.DownloadAgreementRequest',
+          outputType: 'adopt_dont_shop.applications.v1.DownloadAgreementResponse',
         },
         {
           name: 'JoinWaitlist',
