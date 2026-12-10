@@ -736,7 +736,7 @@ describe('registerSubscribers', () => {
     const subs = registerSubscribers({ nats, deps, logger });
     await flush();
 
-    expect(subs).toHaveLength(26);
+    expect(subs).toHaveLength(27);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toEqual([
       'applications.submitted',
@@ -757,6 +757,7 @@ describe('registerSubscribers', () => {
       'applications.staffNudgeDue',
       'applications.waitlistInvited',
       'applications.checkInDue',
+      'applications.visitReminderDue',
       'applications.checkInStruggling',
       'applications.agreementReady',
       'applications.agreementSigned',
@@ -785,7 +786,7 @@ describe('registerSubscribers', () => {
     });
     await flush();
 
-    expect(subs).toHaveLength(31);
+    expect(subs).toHaveLength(32);
     const subjects = consumersAdded.map(c => c.filter_subject);
     expect(subjects).toContain('auth.userRegistered');
     expect(subjects).toContain('auth.passwordResetRequested');
@@ -2024,5 +2025,182 @@ describe('adoption agreement subscribers (#1957)', () => {
         expect.any(Error)
       );
     });
+  });
+});
+
+describe('applications.visitReminderDue subscriber', () => {
+  const mockedCreate = vi.mocked(createNotification);
+
+  const deps = {
+    pool: {},
+    nats: {} as NatsConnection,
+  } as unknown as Parameters<typeof registerSubscribers>[0]['deps'];
+
+  const logger = {
+    info: () => undefined,
+    error: () => undefined,
+    warn: () => undefined,
+    debug: () => undefined,
+    silly: () => undefined,
+  } as unknown as Parameters<typeof registerSubscribers>[0]['logger'];
+
+  const flush = async (): Promise<void> => {
+    for (let i = 0; i < 20; i++) {
+      await new Promise(r => setImmediate(r));
+    }
+  };
+
+  const encoder = new TextEncoder();
+
+  const makeNats = (envelopes: unknown[]): NatsConnection => {
+    const jsm = { consumers: { add: vi.fn(async (_s: string, cfg: unknown) => cfg) } };
+    const js = {
+      consumers: {
+        get: vi.fn(async (_s: string, durable: string) => ({
+          consume: vi.fn(async () => {
+            const msgs =
+              durable === 'notifications-workers-applications-visitReminderDue' ? envelopes : [];
+            return {
+              async *[Symbol.asyncIterator]() {
+                for (const data of msgs) {
+                  yield {
+                    subject: 'applications.visitReminderDue',
+                    data: encoder.encode(JSON.stringify(data)),
+                    ack: vi.fn(),
+                    nak: vi.fn(),
+                    term: vi.fn(),
+                  };
+                }
+              },
+              close: vi.fn(),
+            };
+          }),
+        })),
+      },
+    };
+    return {
+      jetstreamManager: vi.fn(async () => jsm),
+      jetstream: vi.fn(() => js),
+    } as unknown as NatsConnection;
+  };
+
+  const envelope = (id: string, payload: Record<string, unknown> = {}) => ({
+    id,
+    occurredAt: '2026-12-10T10:00:00Z',
+    payload: {
+      visitId: 'visit-1',
+      applicationId: 'app-1',
+      adopterId: 'usr-a',
+      rescueId: 'res-1',
+      checkerUserId: 'usr-c',
+      visitType: 'meet_and_greet',
+      mode: 'video',
+      videoLink: 'https://meet.example.com/abc',
+      // 14:30 in London in December (GMT).
+      scheduledAt: '2026-12-11T14:30:00.000Z',
+      ...payload,
+    },
+  });
+
+  const authClient = (inactive: string[] = []) => ({
+    adminGetUser: vi.fn(async ({ userId }: { userId: string }) => ({
+      user: {
+        userId,
+        email: `${userId}@example.com`,
+        status: inactive.includes(userId)
+          ? AuthV1.UserStatus.USER_STATUS_SUSPENDED
+          : AuthV1.UserStatus.USER_STATUS_ACTIVE,
+      } as AuthV1.User,
+    })),
+  });
+
+  const rescueClientWith = (staff: string[]) => ({
+    listStaffMembers: vi.fn(async () => staff),
+    getRescueName: vi.fn(async () => 'Happy Paws'),
+    close: vi.fn(),
+  });
+
+  const run = async (
+    envelopes: unknown[],
+    auth = authClient(),
+    rescueClient: ReturnType<typeof rescueClientWith> | null = rescueClientWith(['usr-c'])
+  ) => {
+    registerSubscribers({
+      nats: makeNats(envelopes),
+      deps,
+      logger,
+      authClient: auth,
+      rescueClient: rescueClient ?? undefined,
+    });
+    await flush();
+  };
+
+  beforeEach(() => {
+    mockedCreate.mockClear();
+  });
+
+  it('notifies the adopter and the checker, each once, with the date, time, type and video link', async () => {
+    await run([envelope('applications.visitReminderDue.visit-1.1')]);
+
+    expect(mockedCreate).toHaveBeenCalledTimes(2);
+    const byUser = new Map(mockedCreate.mock.calls.map(c => [c[2].userId, c]));
+    for (const userId of ['usr-a', 'usr-c']) {
+      const [, , req, opts] = byUser.get(userId) ?? [];
+      expect(req?.type).toBe(
+        NotificationsV1.NotificationType.NOTIFICATION_TYPE_HOME_VISIT_SCHEDULED
+      );
+      expect(req?.message).toContain('Friday 11 December 2026');
+      expect(req?.message).toContain('14:30');
+      expect(req?.message).toContain('meet and greet');
+      expect(req?.message).toContain('https://meet.example.com/abc');
+      expect(opts?.dedup).toEqual({
+        consumer: 'applications.visitReminderDue',
+        eventId: `applications.visitReminderDue.visit-1.1:${userId}`,
+      });
+    }
+    expect(byUser.get('usr-a')?.[2].message).toMatch(/^Your meet and greet/);
+    expect(byUser.get('usr-c')?.[2].message).toMatch(/^You are due to carry out a meet and greet/);
+  });
+
+  it('never puts the video link or any address in the title, which becomes the email subject', async () => {
+    await run([envelope('evt-1')]);
+
+    for (const [, , req] of mockedCreate.mock.calls) {
+      expect(req.title).toBe('Reminder: your visit is coming up');
+    }
+  });
+
+  it('says where an in-person visit is held without inventing a link', async () => {
+    await run([envelope('evt-1', { mode: 'in_person', videoLink: null, checkerUserId: null })]);
+
+    expect(mockedCreate).toHaveBeenCalledTimes(1);
+    const req = mockedCreate.mock.calls[0][2];
+    expect(req.userId).toBe('usr-a');
+    expect(req.message).toContain('in person');
+    expect(req.message).not.toContain('http');
+  });
+
+  it('skips a recipient whose account is no longer active and still notifies the other', async () => {
+    await run([envelope('evt-1')], authClient(['usr-c']));
+
+    expect(mockedCreate.mock.calls.map(c => c[2].userId)).toEqual(['usr-a']);
+  });
+
+  it('does not send the video link to an assigned checker who is no longer on the rescue staff', async () => {
+    await run([envelope('evt-1')], authClient(), rescueClientWith(['someone-else']));
+
+    expect(mockedCreate.mock.calls.map(c => c[2].userId)).toEqual(['usr-a']);
+  });
+
+  it('sends the adopter alone when the rescue staff list is not configured', async () => {
+    await run([envelope('evt-1')], authClient(), null);
+
+    expect(mockedCreate.mock.calls.map(c => c[2].userId)).toEqual(['usr-a']);
+  });
+
+  it('sends the adopter one reminder when the checker is the adopter', async () => {
+    await run([envelope('evt-1', { checkerUserId: 'usr-a' })]);
+
+    expect(mockedCreate).toHaveBeenCalledTimes(1);
   });
 });

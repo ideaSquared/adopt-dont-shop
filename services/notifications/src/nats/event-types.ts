@@ -136,6 +136,22 @@ export type ApplicationCheckInDueEvent = {
   dueAt: string; // RFC 3339
 };
 
+// applications.visitReminderDue — service.applications' visit reminder job (#1933) emits this
+// once per visit, 24 hours before it starts (and again if the visit is moved). The adopter and
+// the assigned checker are both told. The video link rides here because the email must show it;
+// the visit's address never does, and the recipients' accounts are resolved here.
+export type ApplicationVisitReminderDueEvent = {
+  visitId: string;
+  applicationId: string;
+  adopterId: UserId;
+  rescueId: string;
+  checkerUserId: UserId | null;
+  visitType: string;
+  mode: string;
+  videoLink: string | null;
+  scheduledAt: string; // RFC 3339
+};
+
 // applications.checkInStruggling — service.applications emits this when an
 // adopter answers a check-in "struggling" (#1908). Fanned out to the rescue's
 // staff (#1909). Ids only: the adopter's note never rides on the event.

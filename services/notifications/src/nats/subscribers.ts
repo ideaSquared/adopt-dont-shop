@@ -47,6 +47,7 @@ import type {
   ApplicationHomeVisitScheduledEvent,
   ApplicationRejectedEvent,
   ApplicationStaffNudgeDueEvent,
+  ApplicationVisitReminderDueEvent,
   ApplicationSubmittedEvent,
   ApplicationWaitlistInvitedEvent,
   AuthAccountDeletionRequestedEvent,
@@ -459,6 +460,92 @@ export const registerSubscribers = (opts: RegisterSubscribersOptions): Subscript
           buildApplicationCheckInDueCreate(payload, petName ?? null, frontendUrl),
           dedupFor('applications.checkInDue', meta)
         );
+      }
+    )
+  );
+
+  // applications.visitReminderDue — a visit is 24 hours away (#1933). The adopter and the
+  // assigned checker each get an in-app notification; home_visit_scheduled is email-worthy and
+  // gated by the application-updates preference, so the email channel adapter mails it when their
+  // preferences allow. An account that is gone or no longer active is skipped. The producer has
+  // already stamped the visit and will not send another, so a failed recipient throws after all
+  // were tried and JetStream redelivers; the per-recipient dedup keys make the replay a no-op for
+  // recipients that already succeeded.
+  subscriptions.push(
+    subscribe<ApplicationVisitReminderDueEvent>(
+      nats,
+      {
+        subject: 'applications.visitReminderDue',
+        durable: durableFor('applications.visitReminderDue'),
+        onError,
+      },
+      async (payload, meta) => {
+        if (!payload.visitId || !payload.adopterId || !formatVisitWhen(payload.scheduledAt)) {
+          throw new Error('applications.visitReminderDue: malformed payload');
+        }
+        if (!authClient) {
+          logger.warn('applications.visitReminderDue skipped — no AUTH_GRPC_URL configured', {
+            applicationId: payload.applicationId,
+          });
+          return;
+        }
+        // The checker's reminder carries the video link, so it only goes to someone who is still
+        // on the rescue's staff. Without a rescue client the staff list cannot be checked and the
+        // checker is left out; the adopter is still reminded.
+        const checkerId =
+          payload.checkerUserId && payload.checkerUserId !== payload.adopterId
+            ? payload.checkerUserId
+            : null;
+        let checkerIsStaff = false;
+        let failed = 0;
+        if (checkerId && rescueClient) {
+          try {
+            checkerIsStaff = (await rescueClient.listStaffMembers(payload.rescueId)).includes(
+              checkerId
+            );
+          } catch (err) {
+            failed += 1;
+            logger.warn(
+              'applications.visitReminderDue staff lookup failed',
+              { applicationId: payload.applicationId },
+              err
+            );
+          }
+        } else if (checkerId) {
+          logger.warn('applications.visitReminderDue checker skipped — no RESCUE_GRPC_URL', {
+            applicationId: payload.applicationId,
+          });
+        }
+        const recipients: Array<{ userId: string; role: 'adopter' | 'checker' }> = [
+          { userId: payload.adopterId, role: 'adopter' },
+          ...(checkerId && checkerIsStaff ? [{ userId: checkerId, role: 'checker' as const }] : []),
+        ];
+        for (const { userId, role } of recipients) {
+          try {
+            if (!(await isActiveAccount(authClient, userId))) {
+              logger.info('applications.visitReminderDue skipped — account not active', {
+                applicationId: payload.applicationId,
+              });
+              continue;
+            }
+            await createNotification(
+              deps,
+              SYSTEM_PRINCIPAL,
+              buildApplicationVisitReminderDueCreate(payload, userId, role),
+              perRecipientDedup('applications.visitReminderDue', meta, userId)
+            );
+          } catch (err) {
+            failed += 1;
+            logger.warn(
+              'applications.visitReminderDue notification create failed',
+              { applicationId: payload.applicationId, recipientUserId: userId },
+              err
+            );
+          }
+        }
+        if (failed > 0) {
+          throw new Error('applications.visitReminderDue: notification create failed');
+        }
       }
     )
   );
@@ -1147,6 +1234,79 @@ export const buildApplicationCheckInDueCreate = (
     templateVariablesJson: '{}',
     relatedEntityType:
       NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_ADOPTION,
+    relatedEntityId: event.applicationId,
+  };
+};
+
+// "Friday 11 December 2026" and "14:30", in the UK zone the rescue schedules in, so the wording
+// never depends on the server's clock. null for an unparseable instant.
+const formatVisitWhen = (iso: string): { day: string; time: string } | null => {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) {
+    return null;
+  }
+  const zone = { timeZone: 'Europe/London' } as const;
+  return {
+    day: at
+      .toLocaleDateString('en-GB', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        ...zone,
+      })
+      // en-GB writes "Friday, 11 December 2026"; the comma is dropped for plain reading.
+      .replace(',', ''),
+    time: at.toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      ...zone,
+    }),
+  };
+};
+
+const VISIT_TYPE_LABELS: Readonly<Record<string, string>> = {
+  home_check: 'home check',
+  meet_and_greet: 'meet and greet',
+};
+
+// applications.visitReminderDue — one recipient (the adopter or the checker) per call. The title
+// is the email subject, so it names neither the link nor any address; the date, time, type and
+// video link are in the message. The visit's address is never on the event, so it cannot leak here.
+export const buildApplicationVisitReminderDueCreate = (
+  event: ApplicationVisitReminderDueEvent,
+  recipientUserId: string,
+  role: 'adopter' | 'checker'
+): CreateNotificationRequest => {
+  const when = formatVisitWhen(event.scheduledAt);
+  const type = VISIT_TYPE_LABELS[event.visitType] ?? 'visit';
+  const where =
+    event.mode === 'video'
+      ? event.videoLink
+        ? `It is by video: ${event.videoLink}`
+        : 'It is by video. The rescue will send you the link.'
+      : 'It is in person.';
+  const lead = role === 'checker' ? `You are due to carry out a ${type}` : `Your ${type} is`;
+  return {
+    userId: recipientUserId,
+    type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_HOME_VISIT_SCHEDULED,
+    channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+    priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_HIGH,
+    // Neutral on purpose: the job reminds any visit inside the next 24 hours, which may be today.
+    title: 'Reminder: your visit is coming up',
+    message: `${lead} on ${when?.day ?? ''} at ${when?.time ?? ''} (UK time). ${where}`,
+    dataJson: JSON.stringify({
+      visitId: event.visitId,
+      applicationId: event.applicationId,
+      rescueId: event.rescueId,
+      scheduledAt: event.scheduledAt,
+      visitType: event.visitType,
+      mode: event.mode,
+    }),
+    templateVariablesJson: '{}',
+    relatedEntityType:
+      NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_APPLICATION,
     relatedEntityId: event.applicationId,
   };
 };
