@@ -177,6 +177,11 @@ service ApplicationService {
   // hold applications.review scoped to the application's rescue.
   rpc UpdateHomeVisit(UpdateHomeVisitRequest) returns (UpdateHomeVisitResponse);
 
+  // List the home visits assigned to the caller, soonest first (#1929). Caller MUST hold
+  // home_visits.conduct. Returns a trimmed MyHomeVisitRecord: only what a checker needs to carry
+  // out the visit, never the full application. Draft and withdrawn applications are skipped.
+  rpc ListMyHomeVisits(ListMyHomeVisitsRequest) returns (ListMyHomeVisitsResponse);
+
   // --- Applicant application preferences (ADS-1140) -------------------
   //
   // Feature-toggle preferences (auto-populate, quick-apply, reminders) —
@@ -271,6 +276,12 @@ service ApplicationService {
   rpc GetAgreementSettings(GetAgreementSettingsRequest) returns (GetAgreementSettingsResponse);
 
   rpc UpdateAgreementSettings(UpdateAgreementSettingsRequest) returns (UpdateAgreementSettingsResponse);
+
+  // Issue #1952, step 2 of #1758. The owning adopter signs the rescue's current
+  // agreement for an approved application by typing their name and consenting.
+  // Writes the immutable signed PDF and publishes the audit and domain events
+  // in one transaction. Rescue staff and admins cannot sign on an adopter's behalf.
+  rpc SignAgreement(SignAgreementRequest) returns (SignAgreementResponse);
 
   // --- Application cap waitlist (issue #1916, parent #1760) -------------
   //
@@ -800,6 +811,40 @@ message UpdateHomeVisitResponse {
   HomeVisitRecord visit = 1;
 }
 
+// MyHomeVisitRecord — a home visit as its assigned checker sees it (#1929). The adopter fields
+// come from the application's snapshot, and only the ones needed to turn up and talk to them:
+// no email, date of birth, occupation or answers. The address is withheld for video visits.
+message MyHomeVisitRecord {
+  string visit_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string application_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // ISO date (YYYY-MM-DD).
+  string scheduled_date = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // ISO time (HH:MM:SS).
+  string scheduled_time = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string scheduled_at = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string status = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string visit_type = 8 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string mode = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string video_link = 10 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string notes = 11 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string outcome = 12 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string outcome_notes = 13 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string completed_at = 14 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string applicant_name = 15 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string applicant_phone = 16 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // One line, address then city then postcode. Absent for video visits.
+  optional string address = 17 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string pet_type = 18 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string pet_breed = 19 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ListMyHomeVisitsRequest {}
+
+message ListMyHomeVisitsResponse {
+  repeated MyHomeVisitRecord visits = 1;
+}
+
 // --- Application preferences (ADS-1140) --------------------------------
 
 message GetApplicationPreferencesRequest {}
@@ -1093,6 +1138,37 @@ message UpdateAgreementSettingsRequest {
 
 message UpdateAgreementSettingsResponse {
   AgreementSettings settings = 1;
+}
+
+// --- Adoption agreement signing ------------------------------------------
+
+message SignAgreementRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The template version the adopter was shown. Rejected with FAILED_PRECONDITION
+  // when it is no longer the rescue's current version.
+  string template_version_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Exactly what the adopter typed, trimmed. At least 2 characters.
+  string typed_name = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // Must be true: the adopter explicitly agreed to sign.
+  bool consent = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+// The signed record, without the PDF bytes (download is a separate step, #1953).
+// The typed name is not echoed back.
+message SignedAgreement {
+  string agreement_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string application_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string template_version_id = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  int32 template_version_number = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Server clock, never client-supplied.
+  string signed_at = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Lower-case hex SHA-256 of the stored PDF bytes.
+  string pdf_sha256 = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message SignAgreementResponse {
+  SignedAgreement agreement = 1;
 }
 
 // --- Application cap waitlist ------------------------------------------

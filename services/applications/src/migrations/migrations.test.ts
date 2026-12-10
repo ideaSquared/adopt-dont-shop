@@ -30,13 +30,12 @@ describe('applications migrations', () => {
     }
   });
 
-  // Gaps are allowed: concurrent branches reserve prefixes ahead of merging (023 was reserved
-  // while 024 shipped first). What must never happen is two migrations sharing a prefix.
-  it('gives every migration its own, ascending number', async () => {
+  it('numbers migrations sequentially without gaps', async () => {
     const files = await listMigrationFiles();
     const numbers = files.map(f => Number.parseInt(f.slice(0, 3), 10));
-    expect(new Set(numbers).size).toBe(numbers.length);
-    expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+    for (let i = 0; i < numbers.length; i++) {
+      expect(numbers[i]).toBe(i + 1);
+    }
   });
 
   it.each([
@@ -62,6 +61,7 @@ describe('applications migrations', () => {
     '020_create_adoption_agreement_templates.ts',
     '021_create_application_landlord_consents.ts',
     '022_create_application_waitlist_entries.ts',
+    '023_create_adoption_agreements.ts',
     '024_create_application_reference_requests.ts',
   ])('%s exports `up` and `down` functions', async filename => {
     const mod = (await import(`./${filename}`)) as {

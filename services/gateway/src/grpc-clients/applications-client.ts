@@ -22,6 +22,8 @@ import {
   type ListAgreementTemplateVersionsResponse,
   type SaveAgreementTemplateVersionRequest,
   type SaveAgreementTemplateVersionResponse,
+  type SignAgreementRequest,
+  type SignAgreementResponse,
   type UpdateAgreementSettingsRequest,
   type UpdateAgreementSettingsResponse,
   type AddTimelineNoteResponse,
@@ -51,6 +53,8 @@ import {
   type ListDocumentsResponse,
   type ListHomeVisitsRequest,
   type ListHomeVisitsResponse,
+  type ListMyHomeVisitsRequest,
+  type ListMyHomeVisitsResponse,
   type ListTimelineNotesRequest,
   type ListTimelineNotesResponse,
   type MarkAdoptedRequest,
@@ -142,6 +146,10 @@ export type ApplicationsClient = {
     req: UpdateHomeVisitRequest,
     metadata: Metadata
   ): Promise<UpdateHomeVisitResponse>;
+  listMyHomeVisits(
+    req: ListMyHomeVisitsRequest,
+    metadata: Metadata
+  ): Promise<ListMyHomeVisitsResponse>;
   getApplicationPreferences(
     req: GetApplicationPreferencesRequest,
     metadata: Metadata
@@ -198,6 +206,7 @@ export type ApplicationsClient = {
     req: GetAgreementSettingsRequest,
     metadata: Metadata
   ): Promise<GetAgreementSettingsResponse>;
+  signAgreement(req: SignAgreementRequest, metadata: Metadata): Promise<SignAgreementResponse>;
   updateAgreementSettings(
     req: UpdateAgreementSettingsRequest,
     metadata: Metadata
@@ -335,6 +344,8 @@ export const createApplicationsClient = (
     // Saving inserts a new version each call, so it is not retried.
     saveAgreementTemplateVersion: (req, metadata) =>
       callUnary(stub.saveAgreementTemplateVersion, req, metadata, false),
+    // Signing writes a row once; a retried duplicate would be refused, so it is not retried.
+    signAgreement: (req, metadata) => callUnary(stub.signAgreement, req, metadata, false),
     // Setting the flag to a value is idempotent, so it is safe to retry.
     updateAgreementSettings: (req, metadata) =>
       callUnary(stub.updateAgreementSettings, req, metadata, true),
@@ -359,6 +370,7 @@ export const createApplicationsClient = (
     deleteApplicationDraft: (req, metadata) =>
       callUnary(stub.deleteApplicationDraft, req, metadata, true),
     listHomeVisits: (req, metadata) => callUnary(stub.listHomeVisits, req, metadata, true),
+    listMyHomeVisits: (req, metadata) => callUnary(stub.listMyHomeVisits, req, metadata, true),
     getApplicationPreferences: (req, metadata) =>
       callUnary(stub.getApplicationPreferences, req, metadata, true),
     listTimelineNotes: (req, metadata) => callUnary(stub.listTimelineNotes, req, metadata, true),

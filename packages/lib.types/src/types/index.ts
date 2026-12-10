@@ -91,6 +91,8 @@ export type Permission =
   | 'admin.dashboard'
   | 'admin.reports'
   | 'admin.audit_logs'
+  // Visit checkers (#1929): list and complete the home visits assigned to you.
+  | 'home_visits.conduct'
   | 'admin.system_settings'
   // Rescue billing (#2357). Derived per rescue for rescue admins; no auth role grants either, and
   // a platform-admin permission does not imply them.

@@ -395,6 +395,10 @@ services:
       # service's --auth flag.
       NATS_AUTH_TOKEN_FILE: /run/secrets/nats_auth_token
       CORS_ORIGIN: "${CORS_ORIGIN:?Error: CORS_ORIGIN required}"
+      # Widget feed (#1944): absolute card links and image URLs. Optional; unset, the feed
+      # returns bare paths.
+      FRONTEND_URL: "${FRONTEND_URL:-}"
+      API_URL: "${API_URL:-}"
       # Frontend error tracking: the DSN the gateway forwards the SPAs' Sentry
       # envelopes to (POST /api/v1/monitoring/errors). Empty leaves the route off.
       SENTRY_TUNNEL_DSN: ${SENTRY_TUNNEL_DSN:-}
@@ -554,6 +558,7 @@ services:
     environment:
       <<: *service-env
       PETS_GRPC_URL: service-pets:6003
+      RESCUE_GRPC_URL: service-rescue:6004
     expose:
       - "5005"
     healthcheck:

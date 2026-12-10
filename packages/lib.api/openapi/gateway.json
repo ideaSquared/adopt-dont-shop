@@ -13967,6 +13967,237 @@
         }
       }
     },
+    "/api/v1/foster/profile": {
+      "get": {
+        "summary": "Get the signed-in foster's own profile at a rescue",
+        "tags": [
+          "foster"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "in": "query",
+            "name": "rescueId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Set or pause the signed-in foster's availability at a rescue",
+        "tags": [
+          "foster"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rescueId": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "available",
+                      "paused"
+                    ]
+                  },
+                  "capacity": {
+                    "type": "integer"
+                  },
+                  "species": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 50
+                    },
+                    "maxItems": 20
+                  },
+                  "sizes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 50
+                    },
+                    "maxItems": 20
+                  },
+                  "availableFrom": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "availableUntil": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "contactable": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "rescueId",
+                  "status",
+                  "capacity",
+                  "species",
+                  "sizes",
+                  "contactable"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foster/profiles": {
+      "get": {
+        "summary": "List a rescue's foster profiles, filterable by species, size and date window",
+        "tags": [
+          "foster"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "in": "query",
+            "name": "rescueId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "available",
+                "paused"
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 50
+            },
+            "in": "query",
+            "name": "species",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 50
+            },
+            "in": "query",
+            "name": "size",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "in": "query",
+            "name": "windowStart",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "in": "query",
+            "name": "windowEnd",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "withCapacity",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/rescues": {
       "get": {
         "summary": "List rescues for the admin dashboard",
@@ -15364,6 +15595,39 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/public/rescues/{rescueId}/widget-pets": {
+      "get": {
+        "summary": "Public widget feed: a verified, opted-in rescue's available pets",
+        "tags": [
+          "pets"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Pets to return, 1 to 24 (default 12)."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "rescueId",
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Default Response"
           }
         }
       }
@@ -22897,6 +23161,10 @@
                     "type": "string",
                     "maxLength": 10000
                   },
+                  "outcome_notes": {
+                    "type": "string",
+                    "maxLength": 10000
+                  },
                   "reschedule_reason": {
                     "type": "string",
                     "maxLength": 10000
@@ -22943,6 +23211,18 @@
             "name": "visitId",
             "required": true
           }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/home-visits/mine": {
+      "get": {
+        "tags": [
+          "applications"
         ],
         "responses": {
           "200": {
@@ -23644,6 +23924,57 @@
             },
             "in": "path",
             "name": "rescueId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{applicationId}/agreement/sign": {
+      "post": {
+        "summary": "Sign the rescue adoption agreement for an approved application",
+        "tags": [
+          "adoption-agreements"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "templateVersionId",
+                  "typedName",
+                  "consent"
+                ],
+                "properties": {
+                  "templateVersionId": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "typedName": {
+                    "type": "string",
+                    "maxLength": 400
+                  },
+                  "consent": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "applicationId",
             "required": true
           }
         ],

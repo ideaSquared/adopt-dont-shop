@@ -65,11 +65,12 @@ describe('RescuePermissionGroups', () => {
     expect(staff).toBeGreaterThan(volunteer);
   });
 
-  it('gives the volunteer role only read-style permissions', () => {
+  it('gives the volunteer role only read-style permissions plus conducting assigned home visits', () => {
     expect(RescuePermissionGroups.VOLUNTEER).toEqual([
       'pets.read',
       'admin.reports',
       'notifications.read',
+      'home_visits.conduct',
     ]);
   });
 

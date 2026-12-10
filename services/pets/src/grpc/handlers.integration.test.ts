@@ -38,6 +38,7 @@ import {
   createPet,
   deletePet,
   getAdoptionImpact,
+  getSimilarPets,
   updatePet,
   updatePetStatus,
   type HandlerDeps,
@@ -567,5 +568,47 @@ describe.skipIf(!process.env.DATABASE_URL)('deletePet (real Postgres)', () => {
       [petId]
     );
     expect(rows).toEqual([{ deletion_reason: null }]);
+  });
+});
+
+// #1919: a declined adopter is shown "Pets you might like" from this list, so
+// it must only ever hold pets they could actually apply for.
+describe.skipIf(!process.env.DATABASE_URL)('getSimilarPets (real Postgres)', () => {
+  const insertDog = async (
+    pool: HandlerDeps['pool'],
+    name: string,
+    status: string,
+    archived = false
+  ): Promise<string> => {
+    const petId = randomUUID();
+    await pool.query(
+      `INSERT INTO pets.pets (pet_id, name, rescue_id, type, status, archived)
+       VALUES ($1, $2, $3, 'dog', $4, $5)`,
+      [petId, name, RESCUE_ID, status, archived]
+    );
+    return petId;
+  };
+
+  it('suggests only available pets, never adopted, held, off-market or archived ones', async () => {
+    const { pool } = db;
+    const deps: HandlerDeps = {
+      pool,
+      nats: makeNatsDouble().connection,
+      rescueClient: RESCUE_CLIENT,
+    };
+    const sourceId = await insertDog(pool, 'Source', 'available');
+    const availableId = await insertDog(pool, 'Available', 'available');
+    await insertDog(pool, 'Adopted', 'adopted');
+    await insertDog(pool, 'Pending', 'pending');
+    await insertDog(pool, 'Fostered', 'foster');
+    await insertDog(pool, 'Medical hold', 'medical_hold');
+    await insertDog(pool, 'Behavioural hold', 'behavioral_hold');
+    await insertDog(pool, 'Off market', 'not_available');
+    await insertDog(pool, 'Deceased', 'deceased');
+    await insertDog(pool, 'Archived', 'available', true);
+
+    const res = await getSimilarPets(deps, null, { petId: sourceId, limit: 0 });
+
+    expect(res.pets.map(pet => pet.petId)).toEqual([availableId]);
   });
 });

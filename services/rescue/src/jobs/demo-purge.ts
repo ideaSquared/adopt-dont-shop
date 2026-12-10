@@ -74,6 +74,7 @@ export async function purgeDemoUsers(
   await client.query(`DELETE FROM recruitment_applications WHERE user_id = ANY($1::uuid[])`, [
     userIds,
   ]);
+  await client.query(`DELETE FROM foster_profiles WHERE user_id = ANY($1::uuid[])`, [userIds]);
   await client.query(`DELETE FROM foster_placements WHERE foster_user_id = ANY($1::uuid[])`, [
     userIds,
   ]);

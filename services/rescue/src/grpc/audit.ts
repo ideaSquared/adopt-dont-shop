@@ -6,7 +6,11 @@ import { randomUUID } from 'node:crypto';
 
 export type RescueAudit = {
   aggregateType:
-    'rescue' | 'staff_member' | 'recruitment_application' | 'recruitment_retention_run';
+    | 'rescue'
+    | 'staff_member'
+    | 'recruitment_application'
+    | 'recruitment_retention_run'
+    | 'foster_profile';
   aggregateId: string;
   action:
     | 'delete'

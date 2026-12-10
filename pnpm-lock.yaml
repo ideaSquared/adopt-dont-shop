@@ -2142,6 +2142,9 @@ importers:
       fastify:
         specifier: ^5.12.6
         version: 5.12.8
+      jspdf:
+        specifier: ^4.2.1
+        version: 4.2.1
       nats:
         specifier: 'catalog:'
         version: 2.29.3

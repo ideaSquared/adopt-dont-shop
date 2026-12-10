@@ -97,12 +97,14 @@ import { registerDonationClickRoutes } from './routes/donation-clicks.js';
 import { registerRescuesPublicRoutes } from './routes/rescues-public.js';
 import { registerRescueAdminRoutes } from './routes/rescue-admin.js';
 import { registerRescueEmbedRoutes } from './routes/rescue-embed.js';
+import { registerWidgetFeedRoutes } from './routes/widget-feed.js';
 import { registerBillingCheckoutRoutes } from './routes/billing-checkout.js';
 import { registerBillingStatusRoutes } from './routes/billing-status.js';
 import { registerBillingWebhookRoutes } from './routes/billing-webhook.js';
 import { registerSearchRoutes } from './routes/search.js';
 import { registerSecurityRoutes } from './routes/security.js';
 import { registerSessionsRoutes } from './routes/sessions.js';
+import { registerFosterProfileRoutes } from './routes/foster-profile.js';
 import { registerRecruitmentRoutes } from './routes/recruitment.js';
 import { registerStaffFosterRoutes } from './routes/staff-foster.js';
 import { registerTestTokenPeekRoutes } from './routes/test-token-peek.js';
@@ -724,6 +726,8 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
     });
     // Foster / volunteer recruitment applications.
     await registerRecruitmentRoutes(server, { client: opts.rescueClient });
+    // Foster profile and availability.
+    await registerFosterProfileRoutes(server, { client: opts.rescueClient });
     // Admin rescue detail surface — plan / analytics / send-email /
     // bulk-update + plural verify/reject + StaffTab (staff + invitations).
     // authClient enriches staff members with name/email from auth.users.
@@ -733,6 +737,15 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
     });
     // Per-rescue website-embed settings (off by default, verified rescues only).
     await registerRescueEmbedRoutes(server, { client: opts.rescueClient });
+    // Public widget feed for a rescue's own site. Needs the pets client too.
+    if (opts.petsClient) {
+      await registerWidgetFeedRoutes(server, {
+        client: opts.rescueClient,
+        petsClient: opts.petsClient,
+        clientBaseUrl: config.publicUrls?.clientBaseUrl,
+        assetBaseUrl: config.publicUrls?.apiBaseUrl,
+      });
+    }
     // Placeholder billing webhook (#2354). Only when BILLING_ENABLED=true; off, the
     // path 404s like any unknown /api/* path.
     if (config.billing.enabled && config.billing.webhookSecret) {

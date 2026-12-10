@@ -102,7 +102,7 @@ export function checkInResponded(
 
 // Adoption agreement template changes (issue #1951). Carry ids and the version number only:
 // never the template body or title, which are rescue-authored text and live in the versions table.
-export type AgreementAuditAction = 'templatePublished' | 'settingChanged';
+export type AgreementAuditAction = 'templatePublished' | 'settingChanged' | 'agreementSigned';
 
 export function agreementTemplatePublished(args: {
   rescueId: string;
@@ -139,6 +139,33 @@ export function agreementSettingChanged(args: {
     actorUserId: args.actorUserId,
     action: 'settingChanged' satisfies AgreementAuditAction,
     details: { rescueId: args.rescueId, enabled: args.enabled },
+  });
+}
+
+// An adopter signed their adoption agreement (#1952). Ids and the PDF hash only: audit rows
+// outlive erasure, so the typed name, the agreement text and the PDF bytes never go in here.
+// An application is signed at most once, and the agreement id is unique, so the id alone is a
+// deterministic de-dup key.
+export function agreementSigned(args: {
+  agreementId: string;
+  applicationId: string;
+  rescueId: string;
+  templateVersionId: string;
+  pdfSha256: string;
+  actorUserId: string;
+}): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.agreementSigned.${args.agreementId}`,
+    aggregateType: 'adoption_agreement',
+    aggregateId: args.agreementId,
+    actorUserId: args.actorUserId,
+    action: 'agreementSigned' satisfies AgreementAuditAction,
+    details: {
+      applicationId: args.applicationId,
+      rescueId: args.rescueId,
+      templateVersionId: args.templateVersionId,
+      pdfSha256: args.pdfSha256,
+    },
   });
 }
 
@@ -234,5 +261,31 @@ export function referenceRequestRetentionPurged(
     aggregateId: runId,
     action: 'retention_purge',
     details: { runId, ...counts },
+  });
+}
+
+// Home-visit checker assignment and outcome (#1929). One event per change, staged inside the
+// write's transaction so it only fires on commit. `key` must be unique per logical change (the
+// caller passes a fresh uuid): it is the JetStream de-dup id and the outbox row keeps it, so
+// relay retries reuse it. Ids, the status and the outcome value only: the notes and the
+// adopter's details are personal data and never go in here.
+export type HomeVisitAudit = {
+  action: 'assign' | 'record_outcome';
+  actorUserId: string;
+  details: Record<string, unknown>;
+};
+
+export function homeVisitActionTaken(
+  visitId: string,
+  key: string,
+  audit: HomeVisitAudit
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.home_visit.${audit.action}.${visitId}:${key}`,
+    aggregateType: 'home_visit',
+    aggregateId: visitId,
+    actorUserId: audit.actorUserId,
+    action: audit.action,
+    details: audit.details,
   });
 }

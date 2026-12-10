@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { purgeDemoRescues, purgeDemoUsers } from './demo-purge.js';
+import { eraseApplications } from './erase.js';
 import { createTestDatabase, type TestDatabase } from '@adopt-dont-shop/test-utils';
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
@@ -76,5 +77,106 @@ describe.skipIf(!process.env.DATABASE_URL)('applications demo purge', () => {
     expect(await ids('SELECT application_id AS id FROM application_documents')).toEqual([real]);
     expect(await ids('SELECT aggregate_id AS id FROM application_events')).toEqual([real]);
     expect(await ids('SELECT user_id AS id FROM application_preferences')).toEqual([]);
+  });
+
+  // Inserts an application plus its template version and signed agreement; returns the ids.
+  const seedSignedApplication = async (userId: string, rescueId: string) => {
+    const applicationId = randomUUID();
+    const templateId = randomUUID();
+    const versionId = randomUUID();
+    await db.pool.query(
+      `INSERT INTO applications (application_id, user_id, pet_id, rescue_id, status)
+       VALUES ($1, $2, gen_random_uuid(), $3, 'approved')`,
+      [applicationId, userId, rescueId]
+    );
+    await db.pool.query(
+      `INSERT INTO adoption_agreement_templates (template_id, rescue_id) VALUES ($1, $2)
+       ON CONFLICT (rescue_id) DO NOTHING`,
+      [templateId, rescueId]
+    );
+    await db.pool.query(
+      `INSERT INTO adoption_agreement_template_versions
+         (version_id, template_id, version_number, title, body, body_sha256, created_by)
+       SELECT $1, template_id, 1, 'T', 'B', repeat('a', 64), gen_random_uuid()
+         FROM adoption_agreement_templates WHERE rescue_id = $2`,
+      [versionId, rescueId]
+    );
+    await db.pool.query(
+      `INSERT INTO adoption_agreements
+         (agreement_id, application_id, rescue_id, signer_user_id, typed_name, signed_at,
+          template_version_id, template_version_number, template_body_sha256, pdf, pdf_sha256)
+       VALUES (gen_random_uuid(), $1, $2, $3, 'Jamie Rivers', now(), $4, 1, repeat('a', 64),
+               '\\x25504446', repeat('b', 64))`,
+      [applicationId, rescueId, userId, versionId]
+    );
+    return applicationId;
+  };
+
+  const agreementApplicationIds = async (): Promise<string[]> =>
+    ids('SELECT application_id AS id FROM adoption_agreements');
+
+  it('removes the signed agreement of a purged demo adopter and leaves real ones', async () => {
+    const demoUser = randomUUID();
+    const demoSigned = await seedSignedApplication(demoUser, randomUUID());
+    const realSigned = await seedSignedApplication(randomUUID(), randomUUID());
+
+    await run(client => purgeDemoUsers(client, { userIds: [demoUser], emails: [] }));
+
+    expect(await agreementApplicationIds()).toContain(realSigned);
+    expect(await agreementApplicationIds()).not.toContain(demoSigned);
+    expect(await ids('SELECT application_id AS id FROM applications')).not.toContain(demoSigned);
+  });
+
+  it('removes the signed agreement of an application to a purged demo rescue', async () => {
+    const demoRescue = randomUUID();
+    const demoSigned = await seedSignedApplication(randomUUID(), demoRescue);
+    const realSigned = await seedSignedApplication(randomUUID(), randomUUID());
+
+    await run(client => purgeDemoRescues(client, { rescueIds: [demoRescue] }));
+
+    expect(await agreementApplicationIds()).toContain(realSigned);
+    expect(await agreementApplicationIds()).not.toContain(demoSigned);
+  });
+
+  it('still refuses a plain UPDATE or DELETE of a signed agreement after a purge ran', async () => {
+    const realSigned = await seedSignedApplication(randomUUID(), randomUUID());
+    await run(client => purgeDemoUsers(client, { userIds: [randomUUID()], emails: [] }));
+
+    await expect(
+      db.pool.query(`UPDATE adoption_agreements SET typed_name = 'X Y'`)
+    ).rejects.toThrow(/append-only/);
+    await expect(db.pool.query('DELETE FROM adoption_agreements')).rejects.toThrow(/append-only/);
+    expect(await agreementApplicationIds()).toContain(realSigned);
+  });
+
+  it('does not leave the escape hatch open for the rest of the purge transaction', async () => {
+    const demoUser = randomUUID();
+    const realSigned = await seedSignedApplication(randomUUID(), randomUUID());
+
+    const client = await db.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await purgeDemoUsers(client, { userIds: [demoUser], emails: [] });
+      await expect(client.query('DELETE FROM adoption_agreements')).rejects.toThrow(/append-only/);
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+    }
+    expect(await agreementApplicationIds()).toContain(realSigned);
+  });
+
+  it('lets GDPR erasure succeed for an adopter who signed, and keeps the signed agreement', async () => {
+    const adopter = randomUUID();
+    const signed = await seedSignedApplication(adopter, randomUUID());
+
+    await run(async client => {
+      await eraseApplications(client, {
+        userId: adopter,
+        correlationId: randomUUID(),
+        requestedAt: new Date().toISOString(),
+      });
+    });
+
+    expect(await agreementApplicationIds()).toContain(signed);
   });
 });
