@@ -516,6 +516,9 @@ export type {
   GetAgreementSettingsResponse,
   UpdateAgreementSettingsRequest,
   UpdateAgreementSettingsResponse,
+  SignAgreementRequest,
+  SignAgreementResponse,
+  SignedAgreement,
   ApplicationServiceServer,
   ApplicationServiceClient,
 } from './generated/proto/adopt_dont_shop/applications/v1/application.js';

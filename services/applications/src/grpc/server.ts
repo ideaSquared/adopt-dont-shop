@@ -41,7 +41,9 @@ import { getCheckInSettings, updateCheckInSettings } from './check-in-handlers.j
 import { listMyPendingCheckIns, respondToCheckIn } from './check-in-response-handlers.js';
 import { makeStartDraft, makeSubmitDraft, saveDraftAnswers } from './handlers.js';
 import { listHomeVisits, updateHomeVisit } from './home-visit-handlers.js';
+import { makeSignAgreement } from './agreement-sign-handlers.js';
 import { createPetsClient, type PetsClient } from './pets-client.js';
+import { createRescueClient, type RescueClient } from './rescue-client.js';
 import { addDocument, listDocuments, removeDocument } from './document-handlers.js';
 import { getLandlordConsent, updateLandlordConsent } from './landlord-consent-handlers.js';
 import { updateReferenceCheck } from './reference-check-handlers.js';
@@ -71,6 +73,8 @@ export type CreateGrpcServerOptions = {
   // client is built from config.petsGrpcUrl. startGrpcServer always
   // builds + owns one so it can close it on shutdown.
   petsClient?: PetsClient;
+  // Injected for SignAgreement's rescue name lookup; same lazy-default rule as petsClient.
+  rescueClient?: RescueClient;
 };
 
 export type { RunningGrpcServer };
@@ -79,6 +83,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
   const { config, pool, nats, logger } = opts;
   const deps = { pool, nats };
   const petsClient = opts.petsClient ?? createPetsClient({ address: config.petsGrpcUrl });
+  const rescueClient = opts.rescueClient ?? createRescueClient({ address: config.rescueGrpcUrl });
   const waitlist = makeWaitlistHandlers(petsClient, logger);
   const slotFreed = { petsClient, logger };
   const server = new Server();
@@ -140,6 +145,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     listAgreementTemplateVersions: adapt(listAgreementTemplateVersions, { deps, logger }),
     getAgreementSettings: adapt(getAgreementSettings, { deps, logger }),
     updateAgreementSettings: adapt(updateAgreementSettings, { deps, logger }),
+    signAgreement: adapt(makeSignAgreement({ petsClient, rescueClient }), { deps, logger }),
     // Landlord consent (landlord-consent-handlers.ts)
     getLandlordConsent: adapt(getLandlordConsent, { deps, logger }),
     updateLandlordConsent: adapt(updateLandlordConsent, { deps, logger }),
@@ -162,7 +168,8 @@ export const startGrpcServer = async (
   const { config, logger } = opts;
   // Build + own the pets client here so it's closed on shutdown.
   const petsClient = opts.petsClient ?? createPetsClient({ address: config.petsGrpcUrl });
-  const server = createGrpcServer({ ...opts, petsClient });
+  const rescueClient = opts.rescueClient ?? createRescueClient({ address: config.rescueGrpcUrl });
+  const server = createGrpcServer({ ...opts, petsClient, rescueClient });
   const running = await startGrpcServerShared(server, config, logger);
 
   return {
@@ -177,6 +184,11 @@ export const startGrpcServer = async (
             petsClient.close();
           } catch (closeErr) {
             logger.error('pets client close error', {}, closeErr);
+          }
+          try {
+            rescueClient.close();
+          } catch (closeErr) {
+            logger.error('rescue client close error', {}, closeErr);
           }
           resolve();
         });

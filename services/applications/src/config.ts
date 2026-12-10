@@ -33,6 +33,8 @@ export type ApplicationsConfig = {
   // the database can't enforce). Defaults to the same service-pets:6003
   // address the gateway uses.
   petsGrpcUrl: string;
+  // service.rescue gRPC URL — SignAgreement (#1952) reads the rescue's name for the signed PDF.
+  rescueGrpcUrl: string;
   // Application-drafts retention purge (ADS-1320) — see
   // src/jobs/application-draft-retention.ts and migrations/
   // 007_create_application_drafts.ts (the 30-day TTL this job enforces is
@@ -82,6 +84,7 @@ const DEFAULT_HOST = '0.0.0.0';
 const DEFAULT_SCHEMA = 'applications';
 const DEFAULT_NATS_URL = 'nats://nats:4222';
 const DEFAULT_PETS_GRPC_URL = 'service-pets:6003';
+const DEFAULT_RESCUE_GRPC_URL = 'service-rescue:6004';
 const DEFAULT_APPLICATION_DRAFT_PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_APPLICATION_DRAFT_PURGE_BATCH_SIZE = 500;
 const DEFAULT_APPLICATION_STAFF_NUDGE_INTERVAL_MS = 60 * 60 * 1000;
@@ -154,6 +157,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ApplicationsCo
     schema: env.APPLICATIONS_SCHEMA?.trim() || DEFAULT_SCHEMA,
     natsUrl: env.NATS_URL?.trim() || DEFAULT_NATS_URL,
     petsGrpcUrl: env.PETS_GRPC_URL?.trim() || DEFAULT_PETS_GRPC_URL,
+    rescueGrpcUrl: env.RESCUE_GRPC_URL?.trim() || DEFAULT_RESCUE_GRPC_URL,
     applicationDraftPurge: {
       intervalMs: applicationDraftPurgeIntervalMs,
       batchSize: applicationDraftPurgeBatchSize,

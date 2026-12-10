@@ -23654,6 +23654,57 @@
         }
       }
     },
+    "/api/v1/applications/{applicationId}/agreement/sign": {
+      "post": {
+        "summary": "Sign the rescue adoption agreement for an approved application",
+        "tags": [
+          "adoption-agreements"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "templateVersionId",
+                  "typedName",
+                  "consent"
+                ],
+                "properties": {
+                  "templateVersionId": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "typedName": {
+                    "type": "string",
+                    "maxLength": 400
+                  },
+                  "consent": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "applicationId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/pets/{id}/application-capacity": {
       "get": {
         "summary": "Whether a pet has stopped accepting applications",

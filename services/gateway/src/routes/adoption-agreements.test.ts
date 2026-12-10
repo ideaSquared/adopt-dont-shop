@@ -12,6 +12,7 @@ const METHODS = [
   'listAgreementTemplateVersions',
   'getAgreementSettings',
   'updateAgreementSettings',
+  'signAgreement',
 ] as const;
 
 const BASE = '/api/v1/rescues/rsc-1/adoption-agreement';
@@ -159,5 +160,71 @@ describe('adoption agreement routes', () => {
 
     expect(write.statusCode).toBe(http);
     expect(read.statusCode).toBe(http);
+  });
+
+  describe('POST /api/v1/applications/:applicationId/agreement/sign', () => {
+    const URL = '/api/v1/applications/app-1/agreement/sign';
+    const ADOPTER = { 'x-user-id': 'adopter-1', 'x-user-roles': 'adopter' };
+    const PAYLOAD = { templateVersionId: 'ver-1', typedName: 'Jamie Rivers', consent: true };
+    const SIGNED = {
+      agreementId: 'agr-1',
+      applicationId: 'app-1',
+      rescueId: 'rsc-1',
+      templateVersionId: 'ver-1',
+      templateVersionNumber: 1,
+      signedAt: '2026-06-01T00:00:00.000Z',
+      pdfSha256: 'b'.repeat(64),
+    };
+
+    it('returns 201 with the signed record and forwards exactly what the adopter sent', async () => {
+      mocks.signAgreement.mockResolvedValue({ agreement: SIGNED });
+
+      const res = await app.inject({
+        method: 'POST',
+        url: URL,
+        headers: ADOPTER,
+        payload: PAYLOAD,
+      });
+
+      expect(res.statusCode).toBe(201);
+      expect(res.json()).toEqual({ success: true, data: SIGNED });
+      expect(mocks.signAgreement.mock.calls[0][0]).toEqual({
+        applicationId: 'app-1',
+        ...PAYLOAD,
+      });
+    });
+
+    it.each([
+      [grpcStatus.UNAUTHENTICATED, 401],
+      [grpcStatus.PERMISSION_DENIED, 403],
+      [grpcStatus.NOT_FOUND, 404],
+      [grpcStatus.ALREADY_EXISTS, 409],
+      [grpcStatus.FAILED_PRECONDITION, 409],
+      [grpcStatus.INVALID_ARGUMENT, 400],
+    ])('maps gRPC status %i to HTTP %i', async (code, http) => {
+      mocks.signAgreement.mockRejectedValue({ code, details: 'nope' });
+
+      const res = await app.inject({
+        method: 'POST',
+        url: URL,
+        headers: ADOPTER,
+        payload: PAYLOAD,
+      });
+
+      expect(res.statusCode).toBe(http);
+    });
+
+    it.each([
+      ['no typed name', { templateVersionId: 'ver-1', consent: true }],
+      ['no consent flag', { templateVersionId: 'ver-1', typedName: 'Jamie Rivers' }],
+      ['no template version', { typedName: 'Jamie Rivers', consent: true }],
+      ['consent that is not a boolean', { ...PAYLOAD, consent: 'yes' }],
+      ['an oversized typed name', { ...PAYLOAD, typedName: 'x'.repeat(401) }],
+    ])('rejects %s without calling the service', async (_label, payload) => {
+      const res = await app.inject({ method: 'POST', url: URL, headers: ADOPTER, payload });
+
+      expect(res.statusCode).toBe(400);
+      expect(mocks.signAgreement).not.toHaveBeenCalled();
+    });
   });
 });

@@ -1040,6 +1040,39 @@ export interface UpdateAgreementSettingsResponse {
   settings?: AgreementSettings | undefined;
 }
 
+export interface SignAgreementRequest {
+  applicationId: string;
+  /**
+   * The template version the adopter was shown. Rejected with FAILED_PRECONDITION
+   * when it is no longer the rescue's current version.
+   */
+  templateVersionId: string;
+  /** Exactly what the adopter typed, trimmed. At least 2 characters. */
+  typedName: string;
+  /** Must be true: the adopter explicitly agreed to sign. */
+  consent: boolean;
+}
+
+/**
+ * The signed record, without the PDF bytes (download is a separate step, #1953).
+ * The typed name is not echoed back.
+ */
+export interface SignedAgreement {
+  agreementId: string;
+  applicationId: string;
+  rescueId: string;
+  templateVersionId: string;
+  templateVersionNumber: number;
+  /** Server clock, never client-supplied. */
+  signedAt: string;
+  /** Lower-case hex SHA-256 of the stored PDF bytes. */
+  pdfSha256: string;
+}
+
+export interface SignAgreementResponse {
+  agreement?: SignedAgreement | undefined;
+}
+
 export interface WaitlistEntry {
   entryId: string;
   petId: string;
@@ -11698,6 +11731,405 @@ export const UpdateAgreementSettingsResponse: MessageFns<UpdateAgreementSettings
   },
 };
 
+function createBaseSignAgreementRequest(): SignAgreementRequest {
+  return { applicationId: "", templateVersionId: "", typedName: "", consent: false };
+}
+
+export const SignAgreementRequest: MessageFns<SignAgreementRequest> = {
+  encode(message: SignAgreementRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.templateVersionId !== "") {
+      writer.uint32(18).string(message.templateVersionId);
+    }
+    if (message.typedName !== "") {
+      writer.uint32(26).string(message.typedName);
+    }
+    if (message.consent !== false) {
+      writer.uint32(32).bool(message.consent);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SignAgreementRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSignAgreementRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.templateVersionId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.typedName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.consent = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SignAgreementRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      templateVersionId: isSet(object.templateVersionId)
+        ? globalThis.String(object.templateVersionId)
+        : isSet(object.template_version_id)
+        ? globalThis.String(object.template_version_id)
+        : "",
+      typedName: isSet(object.typedName)
+        ? globalThis.String(object.typedName)
+        : isSet(object.typed_name)
+        ? globalThis.String(object.typed_name)
+        : "",
+      consent: isSet(object.consent) ? globalThis.Boolean(object.consent) : false,
+    };
+  },
+
+  toJSON(message: SignAgreementRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.templateVersionId !== "") {
+      obj.templateVersionId = message.templateVersionId;
+    }
+    if (message.typedName !== "") {
+      obj.typedName = message.typedName;
+    }
+    if (message.consent !== false) {
+      obj.consent = message.consent;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SignAgreementRequest>, I>>(base?: I): SignAgreementRequest {
+    return SignAgreementRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SignAgreementRequest>, I>>(object: I): SignAgreementRequest {
+    const message = createBaseSignAgreementRequest();
+    message.applicationId = object.applicationId ?? "";
+    message.templateVersionId = object.templateVersionId ?? "";
+    message.typedName = object.typedName ?? "";
+    message.consent = object.consent ?? false;
+    return message;
+  },
+};
+
+function createBaseSignedAgreement(): SignedAgreement {
+  return {
+    agreementId: "",
+    applicationId: "",
+    rescueId: "",
+    templateVersionId: "",
+    templateVersionNumber: 0,
+    signedAt: "",
+    pdfSha256: "",
+  };
+}
+
+export const SignedAgreement: MessageFns<SignedAgreement> = {
+  encode(message: SignedAgreement, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.agreementId !== "") {
+      writer.uint32(10).string(message.agreementId);
+    }
+    if (message.applicationId !== "") {
+      writer.uint32(18).string(message.applicationId);
+    }
+    if (message.rescueId !== "") {
+      writer.uint32(26).string(message.rescueId);
+    }
+    if (message.templateVersionId !== "") {
+      writer.uint32(34).string(message.templateVersionId);
+    }
+    if (message.templateVersionNumber !== 0) {
+      writer.uint32(40).int32(message.templateVersionNumber);
+    }
+    if (message.signedAt !== "") {
+      writer.uint32(50).string(message.signedAt);
+    }
+    if (message.pdfSha256 !== "") {
+      writer.uint32(58).string(message.pdfSha256);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SignedAgreement {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSignedAgreement();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.agreementId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.templateVersionId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.templateVersionNumber = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.signedAt = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.pdfSha256 = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SignedAgreement {
+    return {
+      agreementId: isSet(object.agreementId)
+        ? globalThis.String(object.agreementId)
+        : isSet(object.agreement_id)
+        ? globalThis.String(object.agreement_id)
+        : "",
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      templateVersionId: isSet(object.templateVersionId)
+        ? globalThis.String(object.templateVersionId)
+        : isSet(object.template_version_id)
+        ? globalThis.String(object.template_version_id)
+        : "",
+      templateVersionNumber: isSet(object.templateVersionNumber)
+        ? globalThis.Number(object.templateVersionNumber)
+        : isSet(object.template_version_number)
+        ? globalThis.Number(object.template_version_number)
+        : 0,
+      signedAt: isSet(object.signedAt)
+        ? globalThis.String(object.signedAt)
+        : isSet(object.signed_at)
+        ? globalThis.String(object.signed_at)
+        : "",
+      pdfSha256: isSet(object.pdfSha256)
+        ? globalThis.String(object.pdfSha256)
+        : isSet(object.pdf_sha256)
+        ? globalThis.String(object.pdf_sha256)
+        : "",
+    };
+  },
+
+  toJSON(message: SignedAgreement): unknown {
+    const obj: any = {};
+    if (message.agreementId !== "") {
+      obj.agreementId = message.agreementId;
+    }
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.templateVersionId !== "") {
+      obj.templateVersionId = message.templateVersionId;
+    }
+    if (message.templateVersionNumber !== 0) {
+      obj.templateVersionNumber = Math.round(message.templateVersionNumber);
+    }
+    if (message.signedAt !== "") {
+      obj.signedAt = message.signedAt;
+    }
+    if (message.pdfSha256 !== "") {
+      obj.pdfSha256 = message.pdfSha256;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SignedAgreement>, I>>(base?: I): SignedAgreement {
+    return SignedAgreement.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SignedAgreement>, I>>(object: I): SignedAgreement {
+    const message = createBaseSignedAgreement();
+    message.agreementId = object.agreementId ?? "";
+    message.applicationId = object.applicationId ?? "";
+    message.rescueId = object.rescueId ?? "";
+    message.templateVersionId = object.templateVersionId ?? "";
+    message.templateVersionNumber = object.templateVersionNumber ?? 0;
+    message.signedAt = object.signedAt ?? "";
+    message.pdfSha256 = object.pdfSha256 ?? "";
+    return message;
+  },
+};
+
+function createBaseSignAgreementResponse(): SignAgreementResponse {
+  return { agreement: undefined };
+}
+
+export const SignAgreementResponse: MessageFns<SignAgreementResponse> = {
+  encode(message: SignAgreementResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.agreement !== undefined) {
+      SignedAgreement.encode(message.agreement, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SignAgreementResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSignAgreementResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.agreement = SignedAgreement.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SignAgreementResponse {
+    return { agreement: isSet(object.agreement) ? SignedAgreement.fromJSON(object.agreement) : undefined };
+  },
+
+  toJSON(message: SignAgreementResponse): unknown {
+    const obj: any = {};
+    if (message.agreement !== undefined) {
+      obj.agreement = SignedAgreement.toJSON(message.agreement);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SignAgreementResponse>, I>>(base?: I): SignAgreementResponse {
+    return SignAgreementResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SignAgreementResponse>, I>>(object: I): SignAgreementResponse {
+    const message = createBaseSignAgreementResponse();
+    message.agreement = (object.agreement !== undefined && object.agreement !== null)
+      ? SignedAgreement.fromPartial(object.agreement)
+      : undefined;
+    return message;
+  },
+};
+
 function createBaseWaitlistEntry(): WaitlistEntry {
   return {
     entryId: "",
@@ -13324,6 +13756,22 @@ export const ApplicationServiceService = {
       UpdateAgreementSettingsResponse.decode(value),
   },
   /**
+   * Issue #1952, step 2 of #1758. The owning adopter signs the rescue's current
+   * agreement for an approved application by typing their name and consenting.
+   * Writes the immutable signed PDF and publishes the audit and domain events
+   * in one transaction. Rescue staff and admins cannot sign on an adopter's behalf.
+   */
+  signAgreement: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/SignAgreement" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: SignAgreementRequest): Buffer => Buffer.from(SignAgreementRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SignAgreementRequest => SignAgreementRequest.decode(value),
+    responseSerialize: (value: SignAgreementResponse): Buffer =>
+      Buffer.from(SignAgreementResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SignAgreementResponse => SignAgreementResponse.decode(value),
+  },
+  /**
    * Caller joins the waitlist for a pet at its cap. Idempotent for an
    * adopter already waiting or invited. FAILED_PRECONDITION when the pet is
    * not at its cap, the caller has an open application for it, or the
@@ -13598,6 +14046,13 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
   >;
   getAgreementSettings: handleUnaryCall<GetAgreementSettingsRequest, GetAgreementSettingsResponse>;
   updateAgreementSettings: handleUnaryCall<UpdateAgreementSettingsRequest, UpdateAgreementSettingsResponse>;
+  /**
+   * Issue #1952, step 2 of #1758. The owning adopter signs the rescue's current
+   * agreement for an approved application by typing their name and consenting.
+   * Writes the immutable signed PDF and publishes the audit and domain events
+   * in one transaction. Rescue staff and admins cannot sign on an adopter's behalf.
+   */
+  signAgreement: handleUnaryCall<SignAgreementRequest, SignAgreementResponse>;
   /**
    * Caller joins the waitlist for a pet at its cap. Idempotent for an
    * adopter already waiting or invited. FAILED_PRECONDITION when the pet is
@@ -14388,6 +14843,27 @@ export interface ApplicationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: UpdateAgreementSettingsResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Issue #1952, step 2 of #1758. The owning adopter signs the rescue's current
+   * agreement for an approved application by typing their name and consenting.
+   * Writes the immutable signed PDF and publishes the audit and domain events
+   * in one transaction. Rescue staff and admins cannot sign on an adopter's behalf.
+   */
+  signAgreement(
+    request: SignAgreementRequest,
+    callback: (error: ServiceError | null, response: SignAgreementResponse) => void,
+  ): ClientUnaryCall;
+  signAgreement(
+    request: SignAgreementRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SignAgreementResponse) => void,
+  ): ClientUnaryCall;
+  signAgreement(
+    request: SignAgreementRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SignAgreementResponse) => void,
   ): ClientUnaryCall;
   /**
    * Caller joins the waitlist for a pet at its cap. Idempotent for an
