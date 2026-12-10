@@ -23,6 +23,7 @@ import {
 } from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from './adapter.js';
+import { updateHomeVisit } from './home-visit-handlers.js';
 import type { RescueClient } from './rescue-client.js';
 import {
   bookVisitSlot,
@@ -807,6 +808,141 @@ describe.skipIf(!process.env.DATABASE_URL)('visit slots and booking (real Postgr
       });
       expect(inPerson.visit?.videoLink).toBeUndefined();
       expect(inPerson.visit?.mode).toBe('in_person');
+    });
+  });
+
+  describe('second review follow-ups', () => {
+    const book = async (me: ReturnType<typeof adopter>, applicationId: string, slot: string) =>
+      (await bookVisitSlot(depsFor().deps, me, { applicationId, slotId: slot })).visit?.visitId ??
+      '';
+    const isHandlerError = (reason: unknown): boolean =>
+      typeof reason === 'object' &&
+      reason !== null &&
+      (reason as { name?: string }).name === 'HandlerError';
+
+    // A withdrawn application's visit still points at the slot. Staff cancelling that visit
+    // through UpdateHomeVisit (visit row, then slot) races whatever claims or deletes the slot
+    // (which must take its locks in the same order). Any raw database error, a deadlock above all,
+    // is a failure.
+    const staleHolder = async () => {
+      const first = adopter();
+      const applicationId = await seedApplication(first.userId);
+      const slotId = await seedSlot();
+      const visitId = await book(first, applicationId, slotId);
+      await db.pool.query(
+        `UPDATE applications SET status = 'withdrawn' WHERE application_id = $1`,
+        [applicationId]
+      );
+      return { applicationId, slotId, visitId };
+    };
+    const staffCancel = (applicationId: string, visitId: string) =>
+      updateHomeVisit(
+        depsFor().deps,
+        staffOf(RESCUE_ID),
+        { applicationId, visitId, status: 'cancelled', cancelledReason: 'Staff' },
+        rescueClient
+      );
+    const expectNoRawErrors = (results: PromiseSettledResult<unknown>[]) =>
+      results.forEach(r => {
+        if (r.status === 'rejected') {
+          expect(isHandlerError(r.reason), String(r.reason)).toBe(true);
+        }
+      });
+
+    it.each([
+      [
+        'a new booking',
+        async (slotId: string) => {
+          const other = adopter();
+          return bookVisitSlot(depsFor().deps, other, {
+            applicationId: await seedApplication(other.userId),
+            slotId,
+          });
+        },
+      ],
+      [
+        'a reschedule into the slot',
+        async (slotId: string) => {
+          const other = adopter();
+          const applicationId = await seedApplication(other.userId);
+          const visitId = await book(other, applicationId, await seedSlot({ hoursAhead: 96 }));
+          return rescheduleVisitBooking(depsFor().deps, other, {
+            applicationId,
+            visitId,
+            slotId,
+            reason: 'Move',
+          });
+        },
+      ],
+      [
+        'staff deleting the slot',
+        async (slotId: string) =>
+          deleteVisitSlot(depsFor().deps, staffOf(RESCUE_ID), { rescueId: RESCUE_ID, slotId }),
+      ],
+    ])('never deadlocks staff cancelling a stale visit against %s', async (_label, contender) => {
+      for (let i = 0; i < 12; i++) {
+        const { applicationId, slotId, visitId } = await staleHolder();
+        expectNoRawErrors(
+          await Promise.allSettled([staffCancel(applicationId, visitId), contender(slotId)])
+        );
+      }
+    });
+
+    it('cancels a closed application’s visit properly when its slot is claimed', async () => {
+      const { deps, nats } = depsFor();
+      const { slotId, visitId } = await staleHolder();
+      const other = adopter();
+      await bookVisitSlot(deps, other, {
+        applicationId: await seedApplication(other.userId),
+        slotId,
+      });
+
+      const { rows } = await db.pool.query<{ status: string; adopter_cancelled: boolean }>(
+        `SELECT status, adopter_cancelled FROM home_visits WHERE visit_id = $1`,
+        [visitId]
+      );
+      expect(rows[0]).toEqual({ status: 'cancelled', adopter_cancelled: false });
+      const transitions = await db.pool.query(
+        `SELECT to_status, reason, transitioned_by FROM home_visit_status_transitions
+          WHERE visit_id = $1 ORDER BY transitioned_at`,
+        [visitId]
+      );
+      expect(transitions.rows.map(r => r.to_status)).toEqual(['scheduled', 'cancelled']);
+      expect(transitions.rows[1]).toMatchObject({ reason: null, transitioned_by: null });
+      expect(subjects(nats)).toContain('applications.visitCancelled');
+    });
+
+    it('does not hand one adopter’s preset video link to another through a reschedule', async () => {
+      const { deps } = depsFor();
+      const a = adopter();
+      const applicationId = await seedApplication(a.userId);
+      const s1 = await seedSlot({ mode: 'video' });
+      await db.pool.query(`UPDATE visit_slots SET video_link = $2 WHERE slot_id = $1`, [
+        s1,
+        'https://meet.example.org/s1',
+      ]);
+      const s2 = await seedSlot({ mode: 'video', hoursAhead: 96 });
+      const visitId = await book(a, applicationId, s1);
+
+      const moved = await rescheduleVisitBooking(deps, a, {
+        applicationId,
+        visitId,
+        slotId: s2,
+        reason: 'Move',
+      });
+      expect(moved.visit?.videoLink).toBeUndefined();
+
+      const b = adopter();
+      const booked = await bookVisitSlot(deps, b, {
+        applicationId: await seedApplication(b.userId),
+        slotId: s1,
+      });
+      expect(booked.visit?.videoLink).toBe('https://meet.example.org/s1');
+      const { rows } = await db.pool.query<{ video_link: string | null }>(
+        `SELECT video_link FROM home_visits WHERE visit_id = $1`,
+        [visitId]
+      );
+      expect(rows[0].video_link).toBeNull();
     });
   });
 

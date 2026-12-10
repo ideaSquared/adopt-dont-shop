@@ -301,23 +301,14 @@ export async function deleteVisitSlot(
   requireStaff(principal, rescueId);
 
   await withTransaction(deps, async ({ client, publish }) => {
-    const { rows } = await client.query<{ slot_id: string; visit_type: string; mode: string }>(
-      `SELECT slot_id, visit_type, mode FROM visit_slots
-        WHERE slot_id = $1 AND rescue_id = $2
-          FOR UPDATE`,
-      [slotId, rescueId]
-    );
-    const slot = rows[0];
+    const slot = await lockSlot(client, slotId, rescueId);
     if (slot === undefined) {
       throw new HandlerError('NOT_FOUND', 'slot not found');
     }
-    const { rows: held } = await client.query<{ held: boolean }>(
-      `SELECT ${SLOT_HELD} AS held FROM visit_slots s WHERE s.slot_id = $1`,
-      [slotId]
-    );
-    if (held[0]?.held === true) {
+    if (await isHeld(client, slotId)) {
       throw new HandlerError('FAILED_PRECONDITION', 'slot is booked and cannot be deleted');
     }
+    await cancelClosedHolders(client, publish, slotId);
     await client.query(`DELETE FROM visit_slots WHERE slot_id = $1`, [slotId]);
     publish(
       visitSlotActionTaken(slotId, {
@@ -391,15 +382,33 @@ export async function listAvailableVisitSlots(
   return { slots: rows.map(toAdopterSlot) };
 }
 
-// Locks and validates a slot an adopter wants: it must belong to the application's rescue, be in
-// the future and be free. Returns the locked row.
-async function claimableSlot(
+type Publish = (event: { type: string; id: string; payload: unknown }) => void;
+
+// Takes the locks a claim or a delete needs, in the order UpdateHomeVisit takes them (the visit
+// row, then the slot, which the status-propagation trigger and the slot_id foreign key touch
+// next): every open visit holding the slot first, then the slot. Any other order deadlocks with
+// staff changing one of those visits. Returns undefined when the rescue has no such slot.
+async function lockSlot(
   client: { query: HandlerDeps['pool']['query'] },
   slotId: string,
   rescueId: string
-): Promise<SlotRow> {
-  // Lock first, then ask whether it is held in a second statement: under READ COMMITTED the
-  // second statement sees what the slot's previous holder committed while this one waited on the
+): Promise<Omit<SlotRow, 'booked'> | undefined> {
+  const { rowCount } = await client.query(
+    `SELECT 1 FROM visit_slots WHERE slot_id = $1 AND rescue_id = $2`,
+    [slotId, rescueId]
+  );
+  if ((rowCount ?? 0) === 0) {
+    return undefined;
+  }
+  await client.query(
+    `SELECT visit_id FROM home_visits
+      WHERE slot_id = $1 AND status IN ('scheduled', 'in_progress')
+      ORDER BY visit_id
+        FOR UPDATE`,
+    [slotId]
+  );
+  // Lock the slot, then ask whether it is held in a separate statement: under READ COMMITTED
+  // that statement sees what the slot's previous holder committed while this one waited on the
   // lock, which a subquery in the locking SELECT would not.
   const { rows } = await client.query<Omit<SlotRow, 'booked'>>(
     `SELECT s.slot_id, s.rescue_id, s.starts_at, s.duration_minutes, s.visit_type, s.mode,
@@ -409,28 +418,99 @@ async function claimableSlot(
         FOR UPDATE OF s`,
     [slotId, rescueId]
   );
-  const locked = rows[0];
+  return rows[0];
+}
+
+async function isHeld(client: { query: HandlerDeps['pool']['query'] }, slotId: string) {
+  const { rows } = await client.query<{ held: boolean }>(
+    `SELECT ${SLOT_HELD} AS held FROM visit_slots s WHERE s.slot_id = $1`,
+    [slotId]
+  );
+  return rows[0]?.held === true;
+}
+
+// Once a slot is known to be free of live holders, whatever open visit still points at it belongs
+// to a withdrawn or rejected application that can no longer cancel it. Cancel those visits the
+// way staff would (a status transition, an event and an audit row) so they do not linger as
+// scheduled. This is a system action: no actor, no reason, and it is not an adopter change.
+async function cancelClosedHolders(
+  client: { query: HandlerDeps['pool']['query'] },
+  publish: Publish,
+  slotId: string
+): Promise<void> {
+  const { rows } = await client.query<{
+    visit_id: string;
+    application_id: string;
+    status: string;
+    visit_type: string;
+    mode: string;
+    scheduled_at: Date | null;
+    user_id: string;
+    rescue_id: string;
+  }>(
+    `SELECT v.visit_id, v.application_id, v.status, v.visit_type, v.mode, v.scheduled_at,
+            a.user_id, a.rescue_id
+       FROM home_visits v
+       JOIN applications a ON a.application_id = v.application_id
+      WHERE v.slot_id = $1 AND v.status IN ('scheduled', 'in_progress')
+      ORDER BY v.visit_id`,
+    [slotId]
+  );
+  for (const visit of rows) {
+    await client.query(
+      `INSERT INTO home_visit_status_transitions
+         (transition_id, visit_id, from_status, to_status, transitioned_by, reason)
+       VALUES ($1, $2, $3, 'cancelled', NULL, NULL)`,
+      [randomUUID(), visit.visit_id, visit.status]
+    );
+    publish({
+      type: 'applications.visitCancelled',
+      id: `applications.visitCancelled.${visit.visit_id}`,
+      payload: {
+        visitId: visit.visit_id,
+        applicationId: visit.application_id,
+        adopterId: visit.user_id,
+        rescueId: visit.rescue_id,
+        slotId,
+        visitType: visit.visit_type,
+        mode: visit.mode,
+        scheduledAt: visit.scheduled_at?.toISOString() ?? null,
+      },
+    });
+    publish(
+      homeVisitActionTaken(visit.visit_id, randomUUID(), {
+        action: 'cancel',
+        details: {
+          applicationId: visit.application_id,
+          rescueId: visit.rescue_id,
+          slotId,
+          reason: 'application_closed',
+        },
+      })
+    );
+  }
+}
+
+// Locks and validates a slot an adopter wants: it must belong to the application's rescue, be in
+// the future and be free. Returns the locked row.
+async function claimableSlot(
+  client: { query: HandlerDeps['pool']['query'] },
+  publish: Publish,
+  slotId: string,
+  rescueId: string
+): Promise<SlotRow> {
+  const locked = await lockSlot(client, slotId, rescueId);
   if (locked === undefined) {
     throw new HandlerError('NOT_FOUND', 'slot not found');
   }
   if (locked.starts_at.getTime() <= Date.now()) {
     throw new HandlerError('FAILED_PRECONDITION', 'that slot is in the past');
   }
-  const { rows: held } = await client.query<{ held: boolean }>(
-    `SELECT ${SLOT_HELD} AS held FROM visit_slots s WHERE s.slot_id = $1`,
-    [slotId]
-  );
-  if (held[0]?.held === true) {
+  if (await isHeld(client, slotId)) {
     throw slotTaken();
   }
-  const slot: SlotRow = { ...locked, booked: false };
-  // Whatever still points at the slot now belongs to a closed application; let go of it so the
-  // unique index admits the new booking.
-  await client.query(
-    `UPDATE home_visits SET slot_id = NULL WHERE slot_id = $1 AND status <> 'cancelled'`,
-    [slotId]
-  );
-  return slot;
+  await cancelClosedHolders(client, publish, slotId);
+  return { ...locked, booked: false };
 }
 
 // The wall-clock date and time the legacy home_visits columns carry, in the same zone migration
@@ -468,7 +548,7 @@ export async function bookVisitSlot(
   const visit = await mapSlotConflict(() =>
     withTransaction(deps, async ({ client, publish }) => {
       const application = await loadOwnApplication(client, principal, applicationId, true);
-      const slot = await claimableSlot(client, slotId, application.rescue_id);
+      const slot = await claimableSlot(client, publish, slotId, application.rescue_id);
 
       const { rowCount } = await client.query(
         `SELECT 1 FROM home_visits
@@ -609,21 +689,29 @@ export async function rescheduleVisitBooking(
       if (slotId === current.slot_id) {
         throw new HandlerError('INVALID_ARGUMENT', 'pick a different slot');
       }
-      const slot = await claimableSlot(client, slotId, application.rescue_id);
+      const slot = await claimableSlot(client, publish, slotId, application.rescue_id);
       if (slot.visit_type !== current.visit_type) {
         throw new HandlerError('INVALID_ARGUMENT', 'the new slot must be the same type of visit');
       }
 
       // The old slot's preset checker leaves with the old slot; one staff assigned by hand stays.
-      const { rows: old } = await client.query<{ checker_user_id: string | null }>(
-        `SELECT checker_user_id FROM visit_slots WHERE slot_id = $1`,
-        [current.slot_id]
-      );
+      const { rows: old } = await client.query<{
+        checker_user_id: string | null;
+        video_link: string | null;
+      }>(`SELECT checker_user_id, video_link FROM visit_slots WHERE slot_id = $1`, [
+        current.slot_id,
+      ]);
       const keepsChecker =
         current.assigned_staff !== null && current.assigned_staff !== old[0]?.checker_user_id;
       const checker = slot.checker_user_id ?? (keepsChecker ? current.assigned_staff : null);
-      // A hand-set link survives a slot that has none; an in-person slot carries no link.
-      const videoLink = slot.mode === 'video' ? (slot.video_link ?? current.video_link) : null;
+      // A link staff set by hand (one that is not the old slot's own) survives a slot that has
+      // none; the old slot's link never travels, or it would be shared with whoever books that
+      // slot next. An in-person slot carries no link.
+      const handSetLink =
+        current.video_link !== null && current.video_link !== old[0]?.video_link
+          ? current.video_link
+          : null;
+      const videoLink = slot.mode === 'video' ? (slot.video_link ?? handSetLink) : null;
 
       const { rows } = await client.query<VisitRow>(
         `UPDATE home_visits

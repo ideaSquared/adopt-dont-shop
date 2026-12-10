@@ -271,7 +271,8 @@ export function referenceRequestRetentionPurged(
 // adopter's details are personal data and never go in here.
 export type HomeVisitAudit = {
   action: 'assign' | 'record_outcome' | 'book' | 'reschedule' | 'cancel';
-  actorUserId: string;
+  // Omitted for a system action (a visit released because its application closed).
+  actorUserId?: string;
   details: Record<string, unknown>;
 };
 
