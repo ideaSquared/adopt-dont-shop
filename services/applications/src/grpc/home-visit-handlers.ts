@@ -65,7 +65,7 @@ const ALLOWED_NEXT: Record<string, ReadonlyArray<string>> = {
   cancelled: [],
 };
 
-type VisitRow = {
+export type VisitRow = {
   visit_id: string;
   application_id: string;
   scheduled_date: string;
@@ -82,6 +82,8 @@ type VisitRow = {
   mode: string;
   video_link: string | null;
   scheduled_at: Date | null;
+  slot_id: string | null;
+  reschedule_count: number;
   created_at: Date;
   updated_at: Date;
 };
@@ -92,7 +94,7 @@ type OwnerRow = {
   status: string;
 };
 
-function toHomeVisitRecord(row: VisitRow): HomeVisitRecord {
+export function toHomeVisitRecord(row: VisitRow): HomeVisitRecord {
   const record: HomeVisitRecord = {
     visitId: row.visit_id,
     applicationId: row.application_id,
@@ -130,6 +132,12 @@ function toHomeVisitRecord(row: VisitRow): HomeVisitRecord {
   }
   if (row.scheduled_at instanceof Date) {
     record.scheduledAt = row.scheduled_at.toISOString();
+  }
+  if (typeof row.slot_id === 'string') {
+    record.slotId = row.slot_id;
+  }
+  if (typeof row.reschedule_count === 'number') {
+    record.rescheduleCount = row.reschedule_count;
   }
   return record;
 }
@@ -177,7 +185,8 @@ export async function listHomeVisits(
   const { rows } = await deps.pool.query<VisitRow>(
     `SELECT visit_id, application_id, scheduled_date, scheduled_time, assigned_staff, status,
             notes, outcome, outcome_notes, reschedule_reason, cancelled_reason, completed_at,
-            visit_type, mode, video_link, scheduled_at, created_at, updated_at
+            visit_type, mode, video_link, scheduled_at, slot_id, reschedule_count,
+            created_at, updated_at
        FROM home_visits
       WHERE application_id = $1
       ORDER BY created_at DESC
@@ -338,7 +347,7 @@ const touchesStaffOnlyFields = (req: UpdateHomeVisitRequest): boolean =>
 
 // The checker must be staff of the application's rescue. Membership lives in service.rescue, so
 // it is asked there under the caller's principal (no cross-schema reads).
-async function requireRescueStaffMember(
+export async function requireRescueStaffMember(
   rescueClient: RescueClient,
   principal: Principal,
   rescueId: string,
@@ -367,9 +376,10 @@ const GRPC_PERMISSION_DENIED = 7;
 const GRPC_DEADLINE_EXCEEDED = 4;
 const GRPC_UNAVAILABLE = 14;
 
-const VISIT_COLUMNS = `visit_id, application_id, scheduled_date, scheduled_time, assigned_staff, status,
+export const VISIT_COLUMNS = `visit_id, application_id, scheduled_date, scheduled_time, assigned_staff, status,
             notes, outcome, outcome_notes, reschedule_reason, cancelled_reason, completed_at,
-            visit_type, mode, video_link, scheduled_at, created_at, updated_at`;
+            visit_type, mode, video_link, scheduled_at, slot_id, reschedule_count,
+            created_at, updated_at`;
 
 export async function updateHomeVisit(
   deps: HandlerDeps,

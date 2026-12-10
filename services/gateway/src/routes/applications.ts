@@ -51,6 +51,7 @@ import {
   type UpdateHomeVisitRequest,
   type UpdateLandlordConsentRequest,
   type UpdateReferenceCheckRequest,
+  type VisitSlot,
   type WithdrawRequest,
 } from '@adopt-dont-shop/proto';
 
@@ -1544,6 +1545,253 @@ export const registerApplicationsRoutes = async (
           message: 'Home visit updated',
           visit: homeVisitToView(res.visit),
         });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  // ---------- Visit slots and adopter booking (#1930) ----------
+  //
+  // Rescue staff publish slots under /rescues/:rescueId/visit-slots. The adopter who owns the
+  // application lists the free slots, books one, and reschedules or cancels it until 24 hours
+  // before the visit. All the rules (ownership, the 24-hour and two-reschedule limits, one booking
+  // per slot) live in the service. Reasons are personal data: forwarded, never logged.
+
+  const visitSlotView = (s: VisitSlot) => ({
+    slotId: s.slotId,
+    rescueId: s.rescueId,
+    startsAt: s.startsAt,
+    durationMinutes: s.durationMinutes,
+    visitType: s.visitType,
+    mode: s.mode,
+    booked: s.booked,
+    ...(s.videoLink !== undefined ? { videoLink: s.videoLink } : {}),
+    ...(s.checkerUserId !== undefined ? { checkerUserId: s.checkerUserId } : {}),
+  });
+
+  app.post<{
+    Params: { rescueId: string };
+    Body: {
+      startsAt: string;
+      durationMinutes: number;
+      visitType: 'home_check' | 'meet_and_greet';
+      mode: 'in_person' | 'video';
+      videoLink?: string;
+      checkerUserId?: string;
+    };
+  }>(
+    '/api/v1/rescues/:rescueId/visit-slots',
+    {
+      config: { rateLimit: RL_WRITE },
+      schema: {
+        tags: ['applications'],
+        summary: 'Publish a visit slot',
+        body: {
+          type: 'object',
+          required: ['startsAt', 'durationMinutes', 'visitType', 'mode'],
+          properties: {
+            startsAt: { type: 'string', maxLength: 40 },
+            durationMinutes: { type: 'integer', minimum: 15, maximum: 240 },
+            visitType: { type: 'string', enum: ['home_check', 'meet_and_greet'] },
+            mode: { type: 'string', enum: ['in_person', 'video'] },
+            videoLink: BODY_BOUNDS.url,
+            checkerUserId: BODY_BOUNDS.token,
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.createVisitSlot(
+          {
+            rescueId: req.params.rescueId,
+            startsAt: req.body.startsAt,
+            durationMinutes: req.body.durationMinutes,
+            visitType: req.body.visitType,
+            mode: req.body.mode,
+            ...(req.body.videoLink !== undefined ? { videoLink: req.body.videoLink } : {}),
+            ...(req.body.checkerUserId !== undefined
+              ? { checkerUserId: req.body.checkerUserId }
+              : {}),
+          },
+          buildMetadata(req)
+        );
+        return reply.code(201).send({ data: res.slot ? visitSlotView(res.slot) : null });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  app.get<{ Params: { rescueId: string }; Querystring: { from?: string } }>(
+    '/api/v1/rescues/:rescueId/visit-slots',
+    {
+      config: { rateLimit: RL_READ },
+      schema: {
+        tags: ['applications'],
+        summary: "List a rescue's visit slots, booked or not",
+        querystring: {
+          type: 'object',
+          properties: { from: { type: 'string', maxLength: 40 } },
+        },
+      },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.listVisitSlots(
+          {
+            rescueId: req.params.rescueId,
+            ...(req.query.from !== undefined ? { from: req.query.from } : {}),
+          },
+          buildMetadata(req)
+        );
+        return reply.send({ data: res.slots.map(visitSlotView) });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  app.delete<{ Params: { rescueId: string; slotId: string } }>(
+    '/api/v1/rescues/:rescueId/visit-slots/:slotId',
+    {
+      config: { rateLimit: RL_WRITE },
+      schema: { tags: ['applications'], summary: 'Withdraw an unbooked visit slot' },
+    },
+    async (req, reply) => {
+      try {
+        await client.deleteVisitSlot(
+          { rescueId: req.params.rescueId, slotId: req.params.slotId },
+          buildMetadata(req)
+        );
+        return reply.code(204).send();
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  app.get<{ Params: { id: string }; Querystring: { visitType?: string } }>(
+    '/api/v1/applications/:id/visit-slots',
+    {
+      config: { rateLimit: RL_READ },
+      schema: {
+        tags: ['applications'],
+        summary: 'List the free visit slots for an application',
+        querystring: {
+          type: 'object',
+          properties: { visitType: { type: 'string', enum: ['home_check', 'meet_and_greet'] } },
+        },
+      },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.listAvailableVisitSlots(
+          {
+            applicationId: req.params.id,
+            ...(req.query.visitType !== undefined ? { visitType: req.query.visitType } : {}),
+          },
+          buildMetadata(req)
+        );
+        return reply.send({ data: res.slots.map(visitSlotView) });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  app.post<{ Params: { id: string }; Body: { slotId: string } }>(
+    '/api/v1/applications/:id/visit-booking',
+    {
+      config: { rateLimit: RL_WRITE },
+      schema: {
+        tags: ['applications'],
+        summary: 'Book a visit slot',
+        body: {
+          type: 'object',
+          required: ['slotId'],
+          properties: { slotId: BODY_BOUNDS.token },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.bookVisitSlot(
+          { applicationId: req.params.id, slotId: req.body.slotId },
+          buildMetadata(req)
+        );
+        return reply.code(201).send({ data: res.visit ? homeVisitToView(res.visit) : null });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  app.put<{ Params: { id: string; visitId: string }; Body: { slotId: string; reason: string } }>(
+    '/api/v1/applications/:id/visit-booking/:visitId',
+    {
+      config: { rateLimit: RL_WRITE },
+      schema: {
+        tags: ['applications'],
+        summary: 'Reschedule a booked visit to another slot',
+        body: {
+          type: 'object',
+          required: ['slotId', 'reason'],
+          properties: {
+            slotId: BODY_BOUNDS.token,
+            reason: { type: 'string', minLength: 1, maxLength: 1000 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.rescheduleVisitBooking(
+          {
+            applicationId: req.params.id,
+            visitId: req.params.visitId,
+            slotId: req.body.slotId,
+            reason: req.body.reason,
+          },
+          buildMetadata(req)
+        );
+        return reply.send({ data: res.visit ? homeVisitToView(res.visit) : null });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  app.post<{ Params: { id: string; visitId: string }; Body: { reason: string } }>(
+    '/api/v1/applications/:id/visit-booking/:visitId/cancel',
+    {
+      config: { rateLimit: RL_WRITE },
+      schema: {
+        tags: ['applications'],
+        summary: 'Cancel a booked visit',
+        body: {
+          type: 'object',
+          required: ['reason'],
+          properties: { reason: { type: 'string', minLength: 1, maxLength: 1000 } },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.cancelVisitBooking(
+          {
+            applicationId: req.params.id,
+            visitId: req.params.visitId,
+            reason: req.body.reason,
+          },
+          buildMetadata(req)
+        );
+        return reply.send({ data: res.visit ? homeVisitToView(res.visit) : null });
       } catch (err) {
         return handleGrpcError(err, reply);
       }

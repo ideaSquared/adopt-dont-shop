@@ -61,6 +61,15 @@ import {
   startReview,
   withdraw,
 } from './review-handlers.js';
+import {
+  bookVisitSlot,
+  cancelVisitBooking,
+  createVisitSlot,
+  deleteVisitSlot,
+  listAvailableVisitSlots,
+  listVisitSlots,
+  rescheduleVisitBooking,
+} from './visit-booking-handlers.js';
 import { type ServiceLogger } from '../logger.js';
 
 export type CreateGrpcServerOptions = {
@@ -125,6 +134,14 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     listHomeVisits: adapt(listHomeVisits, { deps, logger }),
     updateHomeVisit: adapt((d, p, r) => updateHomeVisit(d, p, r, rescueClient), { deps, logger }),
     listMyHomeVisits: adapt(listMyHomeVisits, { deps, logger }),
+    // Visit slots and adopter booking (visit-booking-handlers.ts)
+    createVisitSlot: adapt((d, p, r) => createVisitSlot(d, p, r, rescueClient), { deps, logger }),
+    listVisitSlots: adapt(listVisitSlots, { deps, logger }),
+    deleteVisitSlot: adapt(deleteVisitSlot, { deps, logger }),
+    listAvailableVisitSlots: adapt(listAvailableVisitSlots, { deps, logger }),
+    bookVisitSlot: adapt(bookVisitSlot, { deps, logger }),
+    rescheduleVisitBooking: adapt(rescheduleVisitBooking, { deps, logger }),
+    cancelVisitBooking: adapt(cancelVisitBooking, { deps, logger }),
     // Applicant application preferences (application-preferences-handlers.ts)
     getApplicationPreferences: adapt(getApplicationPreferences, { deps, logger }),
     updateApplicationPreferences: adapt(updateApplicationPreferences, { deps, logger }),

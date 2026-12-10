@@ -238,7 +238,7 @@ export function waitlistActionTaken(entryId: string, audit: WaitlistAudit): Publ
 // relay retries reuse it. Ids, the status and the outcome value only: the notes and the
 // adopter's details are personal data and never go in here.
 export type HomeVisitAudit = {
-  action: 'assign' | 'record_outcome';
+  action: 'assign' | 'record_outcome' | 'book' | 'reschedule' | 'cancel';
   actorUserId: string;
   details: Record<string, unknown>;
 };
@@ -252,6 +252,26 @@ export function homeVisitActionTaken(
     id: `applications.actionTaken.home_visit.${audit.action}.${visitId}:${key}`,
     aggregateType: 'home_visit',
     aggregateId: visitId,
+    actorUserId: audit.actorUserId,
+    action: audit.action,
+    details: audit.details,
+  });
+}
+
+// Home-visit slot published or withdrawn by rescue staff (#1930). A slot is created once and
+// deleted once, so the slot id plus the action is a deterministic de-dup key. Ids, type and mode
+// only: the video link is never put here.
+export type VisitSlotAudit = {
+  action: 'create' | 'delete';
+  actorUserId: string;
+  details: Record<string, unknown>;
+};
+
+export function visitSlotActionTaken(slotId: string, audit: VisitSlotAudit): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.visit_slot.${audit.action}.${slotId}`,
+    aggregateType: 'visit_slot',
+    aggregateId: slotId,
     actorUserId: audit.actorUserId,
     action: audit.action,
     details: audit.details,

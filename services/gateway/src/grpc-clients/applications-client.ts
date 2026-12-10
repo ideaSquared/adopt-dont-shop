@@ -150,6 +150,34 @@ export type ApplicationsClient = {
     req: ListMyHomeVisitsRequest,
     metadata: Metadata
   ): Promise<ListMyHomeVisitsResponse>;
+  createVisitSlot(
+    req: ApplicationsV1.CreateVisitSlotRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.CreateVisitSlotResponse>;
+  listVisitSlots(
+    req: ApplicationsV1.ListVisitSlotsRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.ListVisitSlotsResponse>;
+  deleteVisitSlot(
+    req: ApplicationsV1.DeleteVisitSlotRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.DeleteVisitSlotResponse>;
+  listAvailableVisitSlots(
+    req: ApplicationsV1.ListAvailableVisitSlotsRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.ListAvailableVisitSlotsResponse>;
+  bookVisitSlot(
+    req: ApplicationsV1.BookVisitSlotRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.BookVisitSlotResponse>;
+  rescheduleVisitBooking(
+    req: ApplicationsV1.RescheduleVisitBookingRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.RescheduleVisitBookingResponse>;
+  cancelVisitBooking(
+    req: ApplicationsV1.CancelVisitBookingRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.CancelVisitBookingResponse>;
   getApplicationPreferences(
     req: GetApplicationPreferencesRequest,
     metadata: Metadata
@@ -360,6 +388,17 @@ export const createApplicationsClient = (
       callUnary(stub.deleteApplicationDraft, req, metadata, true),
     listHomeVisits: (req, metadata) => callUnary(stub.listHomeVisits, req, metadata, true),
     listMyHomeVisits: (req, metadata) => callUnary(stub.listMyHomeVisits, req, metadata, true),
+    // Slot writes and bookings are not idempotent: a retry after a lost response could book twice
+    // or fail a reschedule that already happened, so they are never retried.
+    createVisitSlot: (req, metadata) => callUnary(stub.createVisitSlot, req, metadata, false),
+    listVisitSlots: (req, metadata) => callUnary(stub.listVisitSlots, req, metadata, true),
+    deleteVisitSlot: (req, metadata) => callUnary(stub.deleteVisitSlot, req, metadata, false),
+    listAvailableVisitSlots: (req, metadata) =>
+      callUnary(stub.listAvailableVisitSlots, req, metadata, true),
+    bookVisitSlot: (req, metadata) => callUnary(stub.bookVisitSlot, req, metadata, false),
+    rescheduleVisitBooking: (req, metadata) =>
+      callUnary(stub.rescheduleVisitBooking, req, metadata, false),
+    cancelVisitBooking: (req, metadata) => callUnary(stub.cancelVisitBooking, req, metadata, false),
     getApplicationPreferences: (req, metadata) =>
       callUnary(stub.getApplicationPreferences, req, metadata, true),
     listTimelineNotes: (req, metadata) => callUnary(stub.listTimelineNotes, req, metadata, true),
