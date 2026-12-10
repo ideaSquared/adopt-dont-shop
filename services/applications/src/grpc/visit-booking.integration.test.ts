@@ -545,6 +545,27 @@ describe.skipIf(!process.env.DATABASE_URL)('visit slots and booking (real Postgr
       ).resolves.toBeDefined();
     });
 
+    it('re-arms the visit reminder for the new time', async () => {
+      const me = adopter();
+      const { deps, applicationId, visitId } = await book(me);
+      await db.pool.query(`UPDATE home_visits SET reminder_sent_at = now() WHERE visit_id = $1`, [
+        visitId,
+      ]);
+
+      await rescheduleVisitBooking(deps, me, {
+        applicationId,
+        visitId,
+        slotId: await seedSlot({ hoursAhead: 120 }),
+        reason: 'Work shift changed',
+      });
+
+      const { rows } = await db.pool.query<{ reminder_sent_at: Date | null }>(
+        `SELECT reminder_sent_at FROM home_visits WHERE visit_id = $1`,
+        [visitId]
+      );
+      expect(rows[0].reminder_sent_at).toBeNull();
+    });
+
     it('allows two reschedules and refuses the third', async () => {
       const me = adopter();
       const { deps, applicationId, visitId } = await book(me);
