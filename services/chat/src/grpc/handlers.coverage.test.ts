@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Principal } from '@adopt-dont-shop/authz';
-import type { Permission, UserId } from '@adopt-dont-shop/lib.types';
+import type { Permission, RescueId, UserId } from '@adopt-dont-shop/lib.types';
 import {
   ApplicationsV1,
   RescueV1,
@@ -159,13 +159,20 @@ describe('handler argument validation', () => {
     vi.resetAllMocks();
   });
 
-  it('openChat rejects a missing other_user_id', async () => {
+  // Only the application's adopter may leave other_user_id out (a rescue-inbox
+  // chat); staff must name the adopter.
+  it('openChat rejects a missing other_user_id from rescue staff', async () => {
+    const staff: Principal = {
+      userId: 'usr-rescue' as UserId,
+      roles: ['rescue_staff'],
+      permissions: ['chats.create' as Permission, 'chats.read' as Permission],
+      rescueId: 'rsc-1' as RescueId,
+    };
     const req: OpenChatRequest = { applicationId: 'app-1', otherUserId: '', rescueId: '' };
-    await expect(makeOpenChatWithStubs()(mocks.deps, ADOPTER_PRINCIPAL, req)).rejects.toMatchObject(
-      {
-        code: 'INVALID_ARGUMENT',
-      }
-    );
+    await expect(makeOpenChatWithStubs()(mocks.deps, staff, req)).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENT',
+    });
+    expect(mocks.poolMock.query).not.toHaveBeenCalled();
   });
 
   it('sendMessage rejects a missing chat_id', async () => {

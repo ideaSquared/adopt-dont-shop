@@ -152,15 +152,20 @@ type ReactionRow = {
 // A pet enquiry: a chat about a pet that no application anchors.
 const PET_ENQUIRY_SQL = 'c.application_id IS NULL AND c.pet_id IS NOT NULL';
 
+// A shared rescue inbox: a pet enquiry, or an application chat an adopter
+// opened without naming a staff member (rescue_inbox, migration 010). Every
+// staff member of the chat's rescue may use it.
+const RESCUE_INBOX_SQL = `((${PET_ENQUIRY_SQL}) OR c.rescue_inbox)`;
+
 // ListChats visibility, with $1 = caller user id and $2 = caller rescue id
-// (null for adopters): chats they take part in, plus their rescue's pet
-// enquiries. Always self-scoped — never widens past the caller's own rescue.
+// (null for adopters): chats they take part in, plus their rescue's shared
+// inbox chats. Always self-scoped — never widens past the caller's own rescue.
 const VISIBLE_CHATS_SQL = `c.deleted_at IS NULL AND (
       EXISTS (
         SELECT 1 FROM chat_participants p
         WHERE p.chat_id = c.chat_id AND p.participant_id = $1 AND p.deleted_at IS NULL
       )
-      OR (${PET_ENQUIRY_SQL} AND c.rescue_id = $2)
+      OR (${RESCUE_INBOX_SQL} AND c.rescue_id = $2)
     )`;
 
 // Platform staff who oversee every chat from the admin Messages page: anyone
@@ -180,9 +185,9 @@ const canManageChat = (principal: Principal, row: ChatRow): boolean =>
   // the cast only brands the DB string as a RescueId.
   requirePermission(principal, CHAT_UPDATE, { rescueId: row.rescue_id as RescueId });
 
-// Who may use a chat: its participants, super_admin, and — for a pet
-// enquiry (a chat with a pet and no application) — any staff member of the
-// rescue the enquiry belongs to, because enquiries are a shared rescue inbox.
+// Who may use a chat: its participants, super_admin, and — for a shared
+// rescue inbox (a pet enquiry, or an adopter's rescue-inbox application chat)
+// — any staff member of the rescue the chat belongs to.
 // Callers check the action's permission (chats.read / messages.create) first.
 const isParticipantOrAdmin = async (
   deps: HandlerDeps,
@@ -200,7 +205,7 @@ const isParticipantOrAdmin = async (
            SELECT 1 FROM chat_participants p
            WHERE p.chat_id = c.chat_id AND p.participant_id = $2 AND p.deleted_at IS NULL
          )
-         OR (${PET_ENQUIRY_SQL} AND c.rescue_id = $3)
+         OR (${RESCUE_INBOX_SQL} AND c.rescue_id = $3)
        )
      LIMIT 1`,
     [chatId, principal.userId, principal.rescueId ?? null]
@@ -219,11 +224,12 @@ type WritableChat = {
   application_id: string | null;
   pet_id: string | null;
   rescue_id: string;
+  rescue_inbox: boolean;
 };
 
 const ensureChatWritable = async (deps: HandlerDeps, chatId: string): Promise<WritableChat> => {
   const res = await deps.pool.query<WritableChat>(
-    `SELECT status, deleted_at, application_id, pet_id, rescue_id FROM chats
+    `SELECT status, deleted_at, application_id, pet_id, rescue_id, rescue_inbox FROM chats
      WHERE chat_id = $1 LIMIT 1`,
     [chatId]
   );
@@ -240,11 +246,12 @@ const ensureChatWritable = async (deps: HandlerDeps, chatId: string): Promise<Wr
   return row;
 };
 
-// Extra recipients for a message event: a pet enquiry reaches every staff
-// member of its rescue; any other chat reaches its participants only.
+// Extra recipients for a message event: a shared rescue inbox (pet enquiry or
+// rescue-inbox application chat) reaches every staff member of its rescue; any
+// other chat reaches its participants only.
 const rescueInboxRecipients = async (deps: HandlerDeps, chat: WritableChat): Promise<string[]> => {
   const isPetEnquiry = chat.application_id === null && chat.pet_id !== null;
-  if (!isPetEnquiry || !deps.rescueStaffIds) {
+  if (!(isPetEnquiry || chat.rescue_inbox) || !deps.rescueStaffIds) {
     return [];
   }
   // Best effort: the message is stored either way, and staff who miss the
@@ -430,14 +437,14 @@ export function makeOpenChat(
     if (!req.applicationId) {
       throw new HandlerError('INVALID_ARGUMENT', 'application_id is required');
     }
-    if (!req.otherUserId) {
-      throw new HandlerError('INVALID_ARGUMENT', 'other_user_id is required');
-    }
     if (req.otherUserId === principal.userId) {
       throw new HandlerError('INVALID_ARGUMENT', 'cannot open a chat with yourself');
     }
     if (!hasPermission(principal, CHAT_CREATE)) {
       throw new HandlerError('PERMISSION_DENIED', `'${CHAT_CREATE}' required`);
+    }
+    if (!req.otherUserId) {
+      return openRescueInboxChat(deps, applicationsClient, principal, req.applicationId);
     }
 
     // ADS-918: never trust applicationId/otherUserId/rescueId verbatim.
@@ -536,6 +543,11 @@ export function makeOpenChat(
 const participantPairKey = (userA: string, userB: string): string =>
   [userA.toLowerCase(), userB.toLowerCase()].sort().join(':');
 
+// The application's chat between the two users, or else the adopter's
+// rescue-inbox chat for it (keyed on the adopter alone), so staff answering an
+// adopter who already asked the rescue join that thread instead of starting a
+// second one. Only the adopter can create an inbox chat, so matching either id
+// against its key finds the adopter's.
 async function findApplicationChat(
   deps: HandlerDeps,
   applicationId: string,
@@ -548,14 +560,20 @@ async function findApplicationChat(
     FROM chats c
     WHERE c.application_id = $1
       AND c.deleted_at IS NULL
-      AND EXISTS (
-        SELECT 1 FROM chat_participants p1
-        WHERE p1.chat_id = c.chat_id AND p1.participant_id = $2 AND p1.deleted_at IS NULL
+      AND (
+        (
+          EXISTS (
+            SELECT 1 FROM chat_participants p1
+            WHERE p1.chat_id = c.chat_id AND p1.participant_id = $2 AND p1.deleted_at IS NULL
+          )
+          AND EXISTS (
+            SELECT 1 FROM chat_participants p2
+            WHERE p2.chat_id = c.chat_id AND p2.participant_id = $3 AND p2.deleted_at IS NULL
+          )
+        )
+        OR (c.rescue_inbox AND c.participant_pair_key IN (lower($2), lower($3)))
       )
-      AND EXISTS (
-        SELECT 1 FROM chat_participants p2
-        WHERE p2.chat_id = c.chat_id AND p2.participant_id = $3 AND p2.deleted_at IS NULL
-      )
+    ORDER BY c.rescue_inbox ASC
     LIMIT 1
     `,
     [applicationId, userId, otherUserId]
@@ -563,23 +581,105 @@ async function findApplicationChat(
   return rows[0];
 }
 
-// Resolves the application referenced by OpenChatRequest and validates
-// that other_user_id is the legitimate other party:
-//   - Caller is the application's adopter → other_user_id MUST be a
-//     staff member of the application's rescue.
-//   - Caller is staff of the application's rescue → other_user_id MUST
-//     be the application's adopter.
-//   - Caller is super_admin → trusted bypass (still pins rescue_id).
-// GetApplication's own authz (adopter-owns OR rescue-staff-of-rescue OR
-// super_admin) rejects everyone else before we get here, so the final
-// throw below is defence in depth, not the primary gate.
-async function resolveOpenChatRescueId(
+// OpenChat without other_user_id (#1911): the application's adopter asks the
+// rescue for help without naming a staff member (the client app cannot learn
+// staff user ids). Returns a chat staff already opened with the adopter for
+// this application, else the adopter's rescue-inbox chat: the adopter is its
+// only participant and every staff member of the application's rescue may
+// read and reply (RESCUE_INBOX_SQL). One per application and adopter: the
+// pair key holds the adopter id alone, so the unique index from migration 009
+// stops duplicates.
+async function openRescueInboxChat(
+  deps: HandlerDeps,
   applicationsClient: ApplicationsClient,
-  rescueClient: RescueClient,
   principal: Principal,
+  applicationId: string
+): Promise<OpenChatResponse> {
+  const app = await fetchApplication(applicationsClient, principal, applicationId);
+  if (principal.userId !== app.adopterId) {
+    throw new HandlerError('INVALID_ARGUMENT', 'other_user_id is required');
+  }
+
+  const existing = await findAdopterApplicationChat(deps, applicationId, principal.userId);
+  if (existing) {
+    return { chat: await chatRowToProto(deps, existing), created: false };
+  }
+
+  const chatId = randomUUID();
+  let inserted: ChatRow | undefined;
+  await withTransaction(deps, async ({ client, publish }) => {
+    const res = await client.query<ChatRow>(
+      `
+      INSERT INTO chats (chat_id, application_id, rescue_id, participant_pair_key, rescue_inbox, created_at, updated_at)
+      VALUES ($1, $2, $3, $4, true, now(), now())
+      ON CONFLICT (application_id, participant_pair_key)
+        WHERE application_id IS NOT NULL AND participant_pair_key IS NOT NULL AND deleted_at IS NULL
+        DO NOTHING
+      RETURNING *
+      `,
+      [chatId, applicationId, app.rescueId, principal.userId.toLowerCase()]
+    );
+    inserted = res.rows[0];
+    if (!inserted) {
+      return;
+    }
+    await client.query(
+      `
+      INSERT INTO chat_participants (chat_participant_id, chat_id, participant_id, role)
+      VALUES ($1, $2, $3, 'member')
+      `,
+      [randomUUID(), chatId, principal.userId]
+    );
+    publish({
+      type: 'chat.created',
+      id: `chat.created.${chatId}`,
+      payload: { chatId, applicationId, participantUserIds: [principal.userId] },
+    });
+  });
+
+  if (inserted) {
+    return { chat: await chatRowToProto(deps, inserted), created: true };
+  }
+  const winner = await findAdopterApplicationChat(deps, applicationId, principal.userId);
+  if (!winner) {
+    throw new HandlerError('INTERNAL', 'insert returned no rows');
+  }
+  return { chat: await chatRowToProto(deps, winner), created: false };
+}
+
+// Any live chat on the application the adopter takes part in, preferring one
+// staff opened over the adopter's own rescue-inbox chat.
+async function findAdopterApplicationChat(
+  deps: HandlerDeps,
   applicationId: string,
-  otherUserId: string
-): Promise<string> {
+  adopterId: string
+): Promise<ChatRow | undefined> {
+  const { rows } = await deps.pool.query<ChatRow>(
+    `
+    SELECT c.*
+    FROM chats c
+    WHERE c.application_id = $1
+      AND c.deleted_at IS NULL
+      AND EXISTS (
+        SELECT 1 FROM chat_participants p
+        WHERE p.chat_id = c.chat_id AND p.participant_id = $2 AND p.deleted_at IS NULL
+      )
+    ORDER BY c.rescue_inbox ASC, c.created_at ASC
+    LIMIT 1
+    `,
+    [applicationId, adopterId]
+  );
+  return rows[0];
+}
+
+// Loads the application under the caller's own principal, so
+// GetApplication's authz (adopter-owns OR rescue-staff-of-rescue OR
+// super_admin) applies.
+async function fetchApplication(
+  applicationsClient: ApplicationsClient,
+  principal: Principal,
+  applicationId: string
+): Promise<{ adopterId: string; rescueId: string }> {
   let res;
   try {
     res = await applicationsClient.getApplication(
@@ -601,6 +701,27 @@ async function resolveOpenChatRescueId(
   if (!app) {
     throw new HandlerError('INVALID_ARGUMENT', `application ${applicationId} not found`);
   }
+  return app;
+}
+
+// Resolves the application referenced by OpenChatRequest and validates
+// that other_user_id is the legitimate other party:
+//   - Caller is the application's adopter → other_user_id MUST be a
+//     staff member of the application's rescue.
+//   - Caller is staff of the application's rescue → other_user_id MUST
+//     be the application's adopter.
+//   - Caller is super_admin → trusted bypass (still pins rescue_id).
+// GetApplication's own authz (adopter-owns OR rescue-staff-of-rescue OR
+// super_admin) rejects everyone else before we get here, so the final
+// throw below is defence in depth, not the primary gate.
+async function resolveOpenChatRescueId(
+  applicationsClient: ApplicationsClient,
+  rescueClient: RescueClient,
+  principal: Principal,
+  applicationId: string,
+  otherUserId: string
+): Promise<string> {
+  const app = await fetchApplication(applicationsClient, principal, applicationId);
 
   if (principal.userId === app.adopterId) {
     let staff;

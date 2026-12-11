@@ -123,6 +123,31 @@ describe('chat migrations', () => {
     });
   });
 
+  describe('010_add_chat_rescue_inbox', () => {
+    const builder = () => {
+      const spies = { addColumns: vi.fn(), dropColumns: vi.fn(), sql: vi.fn() };
+      return { pgm: spies as unknown as MigrationBuilder, spies };
+    };
+
+    it('adds a rescue_inbox flag that leaves every existing chat private', async () => {
+      const mod = await import('./010_add_chat_rescue_inbox.js');
+      const { pgm, spies } = builder();
+      await mod.up(pgm);
+
+      expect(spies.addColumns).toHaveBeenCalledWith('chats', {
+        rescue_inbox: { type: 'boolean', notNull: true, default: false },
+      });
+      expect(spies.sql).not.toHaveBeenCalled();
+    });
+
+    it('down() drops the column', async () => {
+      const mod = await import('./010_add_chat_rescue_inbox.js');
+      const { pgm, spies } = builder();
+      await mod.down(pgm);
+      expect(spies.dropColumns).toHaveBeenCalledWith('chats', ['rescue_inbox']);
+    });
+  });
+
   it.each([
     '001_create_chats.ts',
     '002_create_chat_participants.ts',
