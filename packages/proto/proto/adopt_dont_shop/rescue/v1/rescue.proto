@@ -298,6 +298,60 @@ service RescueService {
   rpc SetRecruitmentAcceptance(SetRecruitmentAcceptanceRequest)
       returns (SetRecruitmentAcceptanceResponse);
 
+  // --- Foster profile and availability ---------------------------------
+
+  // The caller's own foster profile at a rescue. Self-scoped: any signed-in
+  // user, no permission needed. NOT_FOUND when the caller is not an approved
+  // foster there (profiles exist only for approved fosters).
+  rpc GetMyFosterProfile(GetMyFosterProfileRequest)
+      returns (GetMyFosterProfileResponse);
+
+  // Replace the caller's editable profile fields (status, capacity, species,
+  // sizes, date window, notes, contactable). Self-scoped. NOT_FOUND when the
+  // caller has no profile at that rescue. Publishes `rescue.actionTaken`.
+  rpc UpdateMyFosterProfile(UpdateMyFosterProfileRequest)
+      returns (UpdateMyFosterProfileResponse);
+
+  // List a rescue's foster profiles, filterable. Caller MUST have
+  // `foster.read` scoped to the rescue.
+  rpc ListFosterProfiles(ListFosterProfilesRequest)
+      returns (ListFosterProfilesResponse);
+
+  // --- Foster placement request broadcast --------------------------------
+
+  // Send a "who can take this animal?" request to the rescue's matching
+  // fosters (approved, available, contactable, with capacity, taking the pet's
+  // species and size, free on needed_by). Caller MUST have
+  // `foster.request.send` scoped to the rescue. The pet must belong to the
+  // rescue. FAILED_PRECONDITION past 5 requests per rescue per rolling 24
+  // hours; a foster already sent 2 in that time is skipped. Publishes
+  // `rescue.fosterRequestSent` (recipient ids only) and `rescue.actionTaken`.
+  rpc CreateFosterRequest(CreateFosterRequestRequest)
+      returns (CreateFosterRequestResponse);
+
+  // A recipient answers a request. Only fosters the request went to may
+  // answer (NOT_FOUND for anyone else), and only while it is open
+  // (FAILED_PRECONDITION otherwise). Answering
+  // again replaces the earlier answer. Publishes `rescue.actionTaken`.
+  rpc RespondToFosterRequest(RespondToFosterRequestRequest)
+      returns (RespondToFosterRequestResponse);
+
+  // One request. Staff with `foster.request.send` for the rescue get every
+  // reply, oldest first; a recipient gets the request and only their own
+  // reply. Anyone else, and a foster whose profile was removed, gets NOT_FOUND.
+  rpc GetFosterRequest(GetFosterRequestRequest)
+      returns (GetFosterRequestResponse);
+
+  // A rescue's requests, newest first, each with its replies. Caller MUST
+  // have `foster.request.send` scoped to the rescue.
+  rpc ListFosterRequests(ListFosterRequestsRequest)
+      returns (ListFosterRequestsResponse);
+
+  // Close an open request as FILLED or CANCELLED. Caller MUST have
+  // `foster.request.send` scoped to the request's rescue (NOT_FOUND otherwise). Publishes `rescue.actionTaken`.
+  rpc CloseFosterRequest(CloseFosterRequestRequest)
+      returns (CloseFosterRequestResponse);
+
   // --- Donate link click counts ---------------------------------------
 
   // Count one visitor click on a rescue's donate link. Public and
@@ -330,6 +384,14 @@ service RescueService {
   // allowed. Colours must be `#RRGGBB`, else INVALID_ARGUMENT. Publishes
   // `rescue.actionTaken` after commit.
   rpc UpdateEmbedSettings(UpdateEmbedSettingsRequest) returns (UpdateEmbedSettingsResponse);
+
+  // Public, anonymous read behind the widget feed. Returns the colour theme
+  // only for a live, VERIFIED rescue that has turned embedding on. For any
+  // other rescue (unknown, malformed id, deleted, unverified, embedding off)
+  // the answer is the same NOT_FOUND, so the call does not reveal which
+  // rescues exist or which have opted in. Returns nothing else about the
+  // rescue. Not audited: a read.
+  rpc GetPublicEmbedConfig(GetPublicEmbedConfigRequest) returns (GetPublicEmbedConfigResponse);
 }
 
 // --- ENUMs — value lists mirror the Postgres types verbatim ----------
@@ -871,6 +933,175 @@ message SetRecruitmentAcceptanceResponse {
   bool accepts_volunteer_applications = 2;
 }
 
+// --- Foster profile and availability ---------------------------------
+
+enum FosterProfileStatus {
+  FOSTER_PROFILE_STATUS_UNSPECIFIED = 0;
+  FOSTER_PROFILE_STATUS_AVAILABLE = 1;
+  FOSTER_PROFILE_STATUS_PAUSED = 2;
+}
+
+message FosterProfile {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string user_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  FosterProfileStatus status = 3;
+  int32 capacity = 4;
+  // Pet types (PET_TYPES) the foster will take.
+  repeated string species = 5;
+  // Pet sizes (PET_SIZES) the foster will take.
+  repeated string sizes = 6;
+  // YYYY-MM-DD. Unset = no start / no end to the availability window.
+  optional string available_from = 7;
+  optional string available_until = 8;
+  optional string notes = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // false = the foster has opted out of placement broadcasts.
+  bool contactable = 10;
+  string created_at = 11 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string updated_at = 12 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetMyFosterProfileRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetMyFosterProfileResponse {
+  FosterProfile profile = 1;
+}
+
+message UpdateMyFosterProfileRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Only AVAILABLE or PAUSED are accepted.
+  FosterProfileStatus status = 2;
+  int32 capacity = 3;
+  repeated string species = 4;
+  repeated string sizes = 5;
+  optional string available_from = 6;
+  optional string available_until = 7;
+  optional string notes = 8 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  bool contactable = 9;
+}
+
+message UpdateMyFosterProfileResponse {
+  FosterProfile profile = 1;
+}
+
+message ListFosterProfilesRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // UNSPECIFIED = no filter.
+  FosterProfileStatus status_filter = 2;
+  // A pet type; empty = no filter. Matches profiles that list it.
+  string species_filter = 3;
+  // A pet size; empty = no filter. Matches profiles that list it.
+  string size_filter = 4;
+  // YYYY-MM-DD. Keep fosters available for the whole window: available_from
+  // unset or on/before window_start, available_until unset or on/after
+  // window_end. window_end defaults to window_start; either alone is a day.
+  optional string window_start = 5;
+  optional string window_end = 6;
+  // true = only profiles with capacity above zero.
+  bool with_capacity = 7;
+}
+
+message ListFosterProfilesResponse {
+  repeated FosterProfile profiles = 1;
+}
+
+// --- Foster placement request broadcast --------------------------------
+
+enum FosterRequestStatus {
+  FOSTER_REQUEST_STATUS_UNSPECIFIED = 0;
+  FOSTER_REQUEST_STATUS_OPEN = 1;
+  FOSTER_REQUEST_STATUS_FILLED = 2;
+  FOSTER_REQUEST_STATUS_CANCELLED = 3;
+}
+
+enum FosterRequestAnswer {
+  FOSTER_REQUEST_ANSWER_UNSPECIFIED = 0;
+  FOSTER_REQUEST_ANSWER_CAN_TAKE = 1;
+  FOSTER_REQUEST_ANSWER_CANNOT = 2;
+}
+
+message FosterRequestResponse {
+  string request_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string user_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  FosterRequestAnswer answer = 3;
+  optional string note = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  string responded_at = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message FosterRequest {
+  string request_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string pet_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Staff's free text to the fosters.
+  string message = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Criteria copied from the pet when the request was sent.
+  string species = 5;
+  string size = 6;
+  // YYYY-MM-DD: the day the foster is needed from.
+  string needed_by = 7;
+  FosterRequestStatus status = 8;
+  string created_by = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string created_at = 10 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string closed_at = 11 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // How many fosters the request was sent to.
+  int32 recipient_count = 12;
+  // Oldest first. Staff see every reply; a recipient sees only their own.
+  repeated FosterRequestResponse responses = 13;
+}
+
+message CreateFosterRequestRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string pet_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string message = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // YYYY-MM-DD, today or later.
+  string needed_by = 4;
+}
+
+message CreateFosterRequestResponse {
+  // recipient_count is how many fosters it went to (zero is allowed).
+  FosterRequest request = 1;
+}
+
+message RespondToFosterRequestRequest {
+  string request_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Only CAN_TAKE or CANNOT are accepted.
+  FosterRequestAnswer answer = 2;
+  optional string note = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+}
+
+message RespondToFosterRequestResponse {
+  FosterRequestResponse response = 1;
+}
+
+message GetFosterRequestRequest {
+  string request_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetFosterRequestResponse {
+  FosterRequest request = 1;
+}
+
+message ListFosterRequestsRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // UNSPECIFIED = no filter.
+  FosterRequestStatus status_filter = 2;
+}
+
+message ListFosterRequestsResponse {
+  repeated FosterRequest requests = 1;
+}
+
+message CloseFosterRequestRequest {
+  string request_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Only FILLED or CANCELLED are accepted.
+  FosterRequestStatus status = 2;
+}
+
+message CloseFosterRequestResponse {
+  FosterRequest request = 1;
+}
+
 // --- GetInvitationByToken --------------------------------------------
 
 message GetInvitationByTokenRequest {
@@ -1242,4 +1473,13 @@ message UpdateEmbedSettingsRequest {
 
 message UpdateEmbedSettingsResponse {
   EmbedSettings settings = 1;
+}
+
+message GetPublicEmbedConfigRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetPublicEmbedConfigResponse {
+  // Unset until the rescue first chooses colours; the widget then uses its defaults.
+  optional EmbedTheme embed_theme = 1;
 }

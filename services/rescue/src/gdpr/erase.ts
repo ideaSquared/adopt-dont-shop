@@ -6,7 +6,9 @@
 // drop invitations linked to the user, and delete their foster / volunteer
 // recruitment applications (answers are personal data) and detach them from
 // applications they decided as staff (decided_by is nullable, so it is cleared
-// in place). Rescue rows themselves are
+// in place), and delete their foster profiles (availability and notes are
+// personal data), and their placement request recipient rows and replies (clearing created_by
+// on requests they sent). Rescue rows themselves are
 // organisation records, not user-personal data.
 //
 // Pending invitations are keyed by EMAIL, not user_id: an invitee who
@@ -32,6 +34,12 @@ export async function eraseRescue(
     // Foster / volunteer applications hold the applicant's free-text answers.
     `DELETE FROM rescue.recruitment_applications WHERE user_id = $1`,
     `UPDATE rescue.recruitment_applications SET decided_by = NULL WHERE decided_by = $1`,
+    // Foster profiles hold the foster's availability and free-text notes.
+    `DELETE FROM rescue.foster_profiles WHERE user_id = $1`,
+    // Placement request recipients (their replies go with them, by cascade). Staff who sent a
+    // request are detached in place: the request is the rescue's record.
+    `DELETE FROM rescue.foster_request_recipients WHERE user_id = $1`,
+    `UPDATE rescue.foster_requests SET created_by = NULL WHERE created_by = $1`,
   ]) {
     const res = await client.query(sql, [payload.userId]);
     total += res.rowCount ?? 0;

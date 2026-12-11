@@ -61,6 +61,12 @@ describe('applications migrations', () => {
     '020_create_adoption_agreement_templates.ts',
     '021_create_application_landlord_consents.ts',
     '022_create_application_waitlist_entries.ts',
+    '023_create_adoption_agreements.ts',
+    '024_create_application_reference_requests.ts',
+    '025_create_visit_slots.ts',
+    '027_add_reference_request_reminder_and_expiry.ts',
+    '028_create_home_visit_reschedules.ts',
+    '029_repair_home_visit_wall_clock.ts',
   ])('%s exports `up` and `down` functions', async filename => {
     const mod = (await import(`./${filename}`)) as {
       up: unknown;

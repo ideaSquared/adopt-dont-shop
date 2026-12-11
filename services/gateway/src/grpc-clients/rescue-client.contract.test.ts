@@ -32,6 +32,12 @@ import {
   type GetRescueNamesResponse,
   type GetRescueRequest,
   type GetRescueResponse,
+  type CreateFosterRequestRequest,
+  type CreateFosterRequestResponse,
+  type ListFosterProfilesRequest,
+  type ListFosterProfilesResponse,
+  type UpdateMyFosterProfileRequest,
+  type UpdateMyFosterProfileResponse,
 } from '@adopt-dont-shop/proto';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -225,6 +231,157 @@ describe('rescue-client — gRPC contract', () => {
         rescueId: 'rescue-001',
         kind: RescueV1.RecruitmentKind.RECRUITMENT_KIND_VOLUNTEER,
         answersJson: '{"reason":"help"}',
+      });
+      expect(result).toEqual(want);
+    } finally {
+      client.close();
+    }
+  });
+
+  it('updateMyFosterProfile — availability arrives and the saved profile round-trips', async () => {
+    let received: UpdateMyFosterProfileRequest | undefined;
+    const want: UpdateMyFosterProfileResponse = {
+      profile: {
+        rescueId: 'rescue-001',
+        userId: 'usr-1',
+        status: RescueV1.FosterProfileStatus.FOSTER_PROFILE_STATUS_PAUSED,
+        capacity: 3,
+        species: ['cat'],
+        sizes: ['small'],
+        availableFrom: '2026-07-01',
+        contactable: false,
+        createdAt: '2026-06-01T10:00:00Z',
+        updatedAt: '2026-06-01T10:00:00Z',
+      },
+    };
+
+    port = await startServer(
+      makeHandlers({
+        updateMyFosterProfile: (
+          call: ServerUnaryCall<UpdateMyFosterProfileRequest, UpdateMyFosterProfileResponse>,
+          cb: sendUnaryData<UpdateMyFosterProfileResponse>
+        ) => {
+          received = call.request;
+          cb(null, want);
+        },
+      })
+    );
+
+    const client = createRescueClient({ address: `127.0.0.1:${port}` });
+    try {
+      const result = await client.updateMyFosterProfile(
+        {
+          rescueId: 'rescue-001',
+          status: RescueV1.FosterProfileStatus.FOSTER_PROFILE_STATUS_PAUSED,
+          capacity: 3,
+          species: ['cat'],
+          sizes: ['small'],
+          availableFrom: '2026-07-01',
+          contactable: false,
+        },
+        new Metadata()
+      );
+      expect(received).toMatchObject({
+        rescueId: 'rescue-001',
+        status: RescueV1.FosterProfileStatus.FOSTER_PROFILE_STATUS_PAUSED,
+        capacity: 3,
+        species: ['cat'],
+        sizes: ['small'],
+        availableFrom: '2026-07-01',
+        contactable: false,
+      });
+      expect(result).toEqual(want);
+    } finally {
+      client.close();
+    }
+  });
+
+  it('createFosterRequest — the request arrives and the recipient count round-trips', async () => {
+    let received: CreateFosterRequestRequest | undefined;
+    const want: CreateFosterRequestResponse = {
+      request: {
+        requestId: 'req-001',
+        rescueId: 'rescue-001',
+        petId: 'pet-001',
+        message: 'Who can take her?',
+        species: 'cat',
+        size: 'small',
+        neededBy: '2026-07-10',
+        status: RescueV1.FosterRequestStatus.FOSTER_REQUEST_STATUS_OPEN,
+        createdBy: 'usr-001',
+        createdAt: '2026-07-01T10:00:00Z',
+        recipientCount: 4,
+        responses: [],
+      },
+    };
+
+    port = await startServer(
+      makeHandlers({
+        createFosterRequest: (
+          call: ServerUnaryCall<CreateFosterRequestRequest, CreateFosterRequestResponse>,
+          cb: sendUnaryData<CreateFosterRequestResponse>
+        ) => {
+          received = call.request;
+          cb(null, want);
+        },
+      })
+    );
+
+    const client = createRescueClient({ address: `127.0.0.1:${port}` });
+    try {
+      const result = await client.createFosterRequest(
+        {
+          rescueId: 'rescue-001',
+          petId: 'pet-001',
+          message: 'Who can take her?',
+          neededBy: '2026-07-10',
+        },
+        new Metadata()
+      );
+      expect(received).toMatchObject({ rescueId: 'rescue-001', petId: 'pet-001' });
+      expect(result).toEqual(want);
+    } finally {
+      client.close();
+    }
+  });
+
+  it('listFosterProfiles — filters arrive and the profiles round-trip', async () => {
+    let received: ListFosterProfilesRequest | undefined;
+    const want: ListFosterProfilesResponse = { profiles: [] };
+
+    port = await startServer(
+      makeHandlers({
+        listFosterProfiles: (
+          call: ServerUnaryCall<ListFosterProfilesRequest, ListFosterProfilesResponse>,
+          cb: sendUnaryData<ListFosterProfilesResponse>
+        ) => {
+          received = call.request;
+          cb(null, want);
+        },
+      })
+    );
+
+    const client = createRescueClient({ address: `127.0.0.1:${port}` });
+    try {
+      const result = await client.listFosterProfiles(
+        {
+          rescueId: 'rescue-001',
+          statusFilter: RescueV1.FosterProfileStatus.FOSTER_PROFILE_STATUS_AVAILABLE,
+          speciesFilter: 'cat',
+          sizeFilter: 'small',
+          windowStart: '2026-07-10',
+          windowEnd: '2026-07-20',
+          withCapacity: true,
+        },
+        new Metadata()
+      );
+      expect(received).toMatchObject({
+        rescueId: 'rescue-001',
+        speciesFilter: 'cat',
+        sizeFilter: 'small',
+        windowStart: '2026-07-10',
+        windowEnd: '2026-07-20',
+        withCapacity: true,
       });
       expect(result).toEqual(want);
     } finally {

@@ -29,8 +29,12 @@ import {
 
 import type { HandlerDeps } from './adapter.js';
 import { makeStartDraft, makeSubmitDraft } from './handlers.js';
-import { listHomeVisits, updateHomeVisit } from './home-visit-handlers.js';
+import {
+  listHomeVisits,
+  updateHomeVisit as updateHomeVisitHandler,
+} from './home-visit-handlers.js';
 import type { PetsClient } from './pets-client.js';
+import type { RescueClient } from './rescue-client.js';
 import { scheduleHomeVisit, startReview } from './review-handlers.js';
 
 const DB_OPTIONS = {
@@ -58,6 +62,16 @@ const rescueStaff = testPrincipal({
 
 // Only getPet is used by StartDraft; the cast is for the unused gRPC surface.
 const petsClient = { getPet: vi.fn().mockResolvedValue({ pet: { rescueId: RESCUE_ID } }) };
+// Assigning a checker is not exercised here (see home-visit-checker.integration.test.ts), so the
+// rescue lookup is a stub that must not be reached.
+// A bare stub: only the unused listStaffMembers is needed, so the rest of the gRPC client surface is
+// cast away.
+const rescueClient = { listStaffMembers: vi.fn() } as unknown as RescueClient;
+const updateHomeVisit = (
+  deps: HandlerDeps,
+  principal: typeof rescueStaff,
+  req: Parameters<typeof updateHomeVisitHandler>[2]
+) => updateHomeVisitHandler(deps, principal, req, rescueClient);
 const startDraft = makeStartDraft(petsClient as unknown as PetsClient);
 const submitDraft = makeSubmitDraft(petsClient as unknown as PetsClient);
 
@@ -78,6 +92,17 @@ const applicationStatus = async (deps: HandlerDeps, applicationId: string): Prom
     [applicationId]
   );
   return rows[0]?.status ?? '';
+};
+
+// The stored instant beside the wall-clock date and time columns of the application's visits.
+const storedSchedules = async (deps: HandlerDeps, applicationId: string): Promise<string[]> => {
+  const { rows } = await deps.pool.query<{ schedule: string }>(
+    `SELECT scheduled_date::text || ' ' || scheduled_time::text || ' = ' ||
+            to_char(scheduled_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI"Z"') AS schedule
+       FROM home_visits WHERE application_id = $1`,
+    [applicationId]
+  );
+  return rows.map(r => r.schedule);
 };
 
 describe.skipIf(!process.env.DATABASE_URL)('home-visit type, mode and link (real Postgres)', () => {
@@ -176,6 +201,56 @@ describe.skipIf(!process.env.DATABASE_URL)('home-visit type, mode and link (real
 
     // 10:00 BST is 09:00Z.
     expect(moved.visit?.scheduledAt).toBe('2026-07-02T09:00:00.000Z');
+  });
+
+  // The rescue app sends the instant the staff member picked: 10:00 on a July
+  // day in the UK arrives as 09:00Z.
+  it('scheduling in British Summer Time stores the UK wall-clock date and time beside the exact instant', async () => {
+    const deps: HandlerDeps = { pool: db.pool, nats: makeNatsDouble().connection };
+    const applicationId = await underReviewApplication(deps);
+
+    await scheduleHomeVisit(deps, rescueStaff, {
+      applicationId,
+      scheduledAt: '2027-07-01T09:00:00.000Z',
+    });
+
+    expect(await storedSchedules(deps, applicationId)).toEqual([
+      '2027-07-01 10:00:00 = 2027-07-01T09:00Z',
+    ]);
+  });
+
+  it('rescheduling through ScheduleHomeVisit stores the UK date when the instant falls after UK midnight', async () => {
+    const deps: HandlerDeps = { pool: db.pool, nats: makeNatsDouble().connection };
+    const applicationId = await underReviewApplication(deps);
+    await scheduleHomeVisit(deps, rescueStaff, { applicationId, scheduledAt: SCHEDULED_AT });
+
+    // 23:30Z on 1 July is 00:30 on 2 July in the UK.
+    await scheduleHomeVisit(deps, rescueStaff, {
+      applicationId,
+      scheduledAt: '2027-07-01T23:30:00.000Z',
+    });
+
+    expect(await storedSchedules(deps, applicationId)).toEqual([
+      '2027-07-02 00:30:00 = 2027-07-01T23:30Z',
+    ]);
+  });
+
+  it('changing only the date of a summer visit keeps its UK time of day', async () => {
+    const deps: HandlerDeps = { pool: db.pool, nats: makeNatsDouble().connection };
+    const applicationId = await underReviewApplication(deps);
+    await scheduleHomeVisit(deps, rescueStaff, {
+      applicationId,
+      scheduledAt: '2027-07-01T09:00:00.000Z',
+    });
+    const { visits } = await listHomeVisits(deps, rescueStaff, { applicationId });
+
+    const moved = await updateHomeVisit(deps, rescueStaff, {
+      applicationId,
+      visitId: visits[0]?.visitId ?? '',
+      scheduledDate: '2027-07-05',
+    });
+
+    expect(moved.visit?.scheduledAt).toBe('2027-07-05T09:00:00.000Z');
   });
 
   it('rejects an invalid link without writing a visit', async () => {

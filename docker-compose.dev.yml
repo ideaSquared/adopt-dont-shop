@@ -88,6 +88,7 @@ x-dev-volumes: &dev-volumes
   - /app/packages/lib.components/node_modules
   - /app/packages/lib.dev-tools/node_modules
   - /app/packages/lib.discovery/node_modules
+  - /app/packages/lib.embed-widget/node_modules
   - /app/packages/lib.feature-flags/node_modules
   - /app/packages/lib.invitations/node_modules
   - /app/packages/lib.legal/node_modules

@@ -6,10 +6,14 @@
 //   GET  /api/v1/rescues/:rescueId/adoption-agreement/template/versions  → ListAgreementTemplateVersions
 //   GET  /api/v1/rescues/:rescueId/adoption-agreement/settings           → GetAgreementSettings
 //   PUT  /api/v1/rescues/:rescueId/adoption-agreement/settings           → UpdateAgreementSettings
+//   POST /api/v1/applications/:applicationId/agreement/sign              → SignAgreement (#1952)
+//   GET  /api/v1/applications/:applicationId/agreement                   → GetAgreement (#1953)
+//   GET  /api/v1/applications/:applicationId/agreement/download          → DownloadAgreement (#1953)
 //
-// No business logic and no authorisation here: validation of the template text and the
-// RESCUE_SETTINGS_UPDATE gate live in the applications service handlers. The body schemas only
-// cap size so an oversized payload is a 400 before it reaches gRPC.
+// No business logic and no authorisation here: validation of the template text, the
+// RESCUE_SETTINGS_UPDATE gate and every signing rule (owner, status, template version, consent)
+// live in the applications service handlers. The body schemas only cap size so an oversized
+// payload is a 400 before it reaches gRPC.
 
 import type { FastifyInstance } from 'fastify';
 
@@ -25,6 +29,11 @@ export type AdoptionAgreementRoutesOptions = {
 
 const RL_WRITE = { max: 30, timeWindow: '1 minute' } as const;
 const RL_READ = { max: 120, timeWindow: '1 minute' } as const;
+const RL_SIGN = { max: 10, timeWindow: '1 minute' } as const;
+const RL_DOWNLOAD = { max: 30, timeWindow: '1 minute' } as const;
+
+// The service enforces 200 characters; this only stops an oversized payload early.
+const TYPED_NAME_MAX = 400;
 
 // Matches the service's 20,000 character body limit, with headroom for the title.
 const TEMPLATE_BODY_MAX = 20_000;
@@ -146,6 +155,97 @@ export function registerAdoptionAgreementRoutes(
           buildMetadata(req)
         );
         return reply.send({ success: true, data: res.settings });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  // Rate limited tighter than other writes: a signature is a one-off act, so a client hammering
+  // this route is a bug or an attack.
+  app.post<{
+    Params: { applicationId: string };
+    Body: { templateVersionId: string; typedName: string; consent: boolean };
+  }>(
+    '/api/v1/applications/:applicationId/agreement/sign',
+    {
+      config: { rateLimit: RL_SIGN },
+      schema: {
+        tags: ['adoption-agreements'],
+        summary: 'Sign the rescue adoption agreement for an approved application',
+        body: {
+          type: 'object',
+          required: ['templateVersionId', 'typedName', 'consent'],
+          properties: {
+            templateVersionId: BODY_BOUNDS.token,
+            typedName: { type: 'string', maxLength: TYPED_NAME_MAX },
+            consent: { type: 'boolean' },
+          },
+        },
+      },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.signAgreement(
+          {
+            applicationId: req.params.applicationId,
+            templateVersionId: req.body.templateVersionId,
+            typedName: req.body.typedName,
+            consent: req.body.consent,
+          },
+          buildMetadata(req)
+        );
+        return reply.code(201).send({ success: true, data: res.agreement });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  app.get<{ Params: { applicationId: string } }>(
+    '/api/v1/applications/:applicationId/agreement',
+    {
+      config: { rateLimit: RL_READ },
+      schema: { tags: ['adoption-agreements'], summary: 'Get the signed agreement metadata' },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.getAgreement(
+          { applicationId: req.params.applicationId },
+          buildMetadata(req)
+        );
+        return reply.send({ success: true, data: res.agreement });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  // Streams the stored bytes through the gateway: no storage URL, raw or signed, is ever issued.
+  // The service has already checked access and re-verified the SHA-256 by the time we reply.
+  app.get<{ Params: { applicationId: string } }>(
+    '/api/v1/applications/:applicationId/agreement/download',
+    {
+      config: { rateLimit: RL_DOWNLOAD },
+      schema: {
+        tags: ['adoption-agreements'],
+        summary: 'Download the signed agreement PDF',
+        produces: ['application/pdf'],
+      },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.downloadAgreement(
+          { applicationId: req.params.applicationId },
+          buildMetadata(req)
+        );
+        // A fixed name: nothing from the request path goes into a response header.
+        return reply
+          .header('Content-Type', 'application/pdf')
+          .header('Content-Disposition', 'attachment; filename="adoption-agreement.pdf"')
+          .header('Cache-Control', 'private, no-store')
+          .header('X-Content-Type-Options', 'nosniff')
+          .send(Buffer.from(res.pdf));
       } catch (err) {
         return handleGrpcError(err, reply);
       }

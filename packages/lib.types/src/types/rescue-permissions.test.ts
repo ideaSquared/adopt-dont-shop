@@ -8,6 +8,7 @@ import {
   ADMIN_SYSTEM_SETTINGS,
   FOSTER_CREATE,
   FOSTER_READ,
+  FOSTER_REQUEST_SEND,
   FOSTER_UPDATE,
   RESCUE_BILLING_VIEW,
   RESCUE_BILLING_MANAGE,
@@ -31,6 +32,14 @@ describe('rescue permission constants', () => {
     expect(FOSTER_READ).toBe('foster.read');
     expect(FOSTER_UPDATE).toBe('foster.update');
     expect(RescuePermissions.FOSTER_READ).toBe(FOSTER_READ);
+  });
+
+  it('gives rescue staff, but not volunteers, the placement request permission', () => {
+    expect(FOSTER_REQUEST_SEND).toBe('foster.request.send');
+    expect(RescuePermissions.FOSTER_REQUEST_SEND).toBe(FOSTER_REQUEST_SEND);
+    expect(RescuePermissionGroups.RESCUE_STAFF).toContain(FOSTER_REQUEST_SEND);
+    expect(RescuePermissionGroups.RESCUE_MANAGER).toContain(FOSTER_REQUEST_SEND);
+    expect(RescuePermissionGroups.VOLUNTEER).not.toContain(FOSTER_REQUEST_SEND);
   });
 });
 
@@ -65,11 +74,12 @@ describe('RescuePermissionGroups', () => {
     expect(staff).toBeGreaterThan(volunteer);
   });
 
-  it('gives the volunteer role only read-style permissions', () => {
+  it('gives the volunteer role only read-style permissions plus conducting assigned home visits', () => {
     expect(RescuePermissionGroups.VOLUNTEER).toEqual([
       'pets.read',
       'admin.reports',
       'notifications.read',
+      'home_visits.conduct',
     ]);
   });
 

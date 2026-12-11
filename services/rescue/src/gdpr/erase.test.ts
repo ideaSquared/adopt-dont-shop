@@ -55,7 +55,7 @@ describe('eraseRescue', () => {
     const { client, calls } = makeClient([2, 1, 3]);
     const total = await eraseRescue(client, PAYLOAD);
 
-    expect(calls).toHaveLength(5);
+    expect(calls).toHaveLength(8);
     expect(calls.every(c => c.values[0] === 'usr-erase')).toBe(true);
     expect(calls.some(c => c.text.includes('staff_members'))).toBe(true);
     expect(calls.some(c => c.text.includes('foster_placements'))).toBe(true);
@@ -73,6 +73,32 @@ describe('eraseRescue', () => {
     );
     expect(deleteCall?.values).toEqual(['usr-erase']);
     expect(total).toBe(2);
+  });
+
+  it("deletes the user's foster profiles", async () => {
+    const { client, calls } = makeClient([0, 0, 0, 0, 0, 1]);
+    const total = await eraseRescue(client, PAYLOAD);
+
+    const deleteCall = calls.find(c =>
+      /^DELETE FROM rescue\.foster_profiles WHERE user_id = \$1$/.test(c.text)
+    );
+    expect(deleteCall?.values).toEqual(['usr-erase']);
+    expect(total).toBe(1);
+  });
+
+  it("deletes the user's placement request recipient rows and detaches the requests they sent", async () => {
+    const { client, calls } = makeClient([0, 0, 0, 0, 0, 0, 3, 1]);
+    const total = await eraseRescue(client, PAYLOAD);
+
+    const recipients = calls.find(c =>
+      /^DELETE FROM rescue\.foster_request_recipients WHERE user_id = \$1$/.test(c.text)
+    );
+    const sent = calls.find(c =>
+      /^UPDATE rescue\.foster_requests SET created_by = NULL WHERE created_by = \$1$/.test(c.text)
+    );
+    expect(recipients?.values).toEqual(['usr-erase']);
+    expect(sent?.values).toEqual(['usr-erase']);
+    expect(total).toBe(4);
   });
 
   it('detaches an erased staff member from the applications they decided', async () => {
@@ -93,7 +119,7 @@ describe('eraseRescue', () => {
   it('erases email-keyed pending invitations when the payload carries an email', async () => {
     // The user_id-keyed deletes touch 0 rows (the invitee never registered);
     // the email-keyed delete catches 2 pending invitations.
-    const { client, calls } = makeClient([0, 0, 0, 0, 0, 2]);
+    const { client, calls } = makeClient([0, 0, 0, 0, 0, 0, 0, 0, 2]);
     const total = await eraseRescue(client, { ...PAYLOAD, email: 'invitee@example.com' });
 
     const emailCall = calls.find(
@@ -107,9 +133,9 @@ describe('eraseRescue', () => {
   });
 
   it('does not run an email-keyed query when the payload has no email', async () => {
-    const { client, calls } = makeClient([0, 0, 0, 0, 0]);
+    const { client, calls } = makeClient([0, 0, 0, 0, 0, 0]);
     await eraseRescue(client, PAYLOAD);
-    expect(calls).toHaveLength(5);
+    expect(calls).toHaveLength(8);
     expect(calls.some(c => c.text.toLowerCase().includes('email'))).toBe(false);
   });
 });

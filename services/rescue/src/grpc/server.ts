@@ -64,12 +64,28 @@ import {
   updateApplicationQuestion,
 } from './application-question-handlers.js';
 import {
+  closeFosterRequest,
+  getFosterRequest,
+  listFosterRequests,
+  makeCreateFosterRequest,
+  respondToFosterRequest,
+} from './foster-request-handlers.js';
+import {
+  getMyFosterProfile,
+  listFosterProfiles,
+  updateMyFosterProfile,
+} from './foster-profile-handlers.js';
+import {
   decideRecruitmentApplication,
   listRecruitmentApplications,
   setRecruitmentAcceptance,
   submitRecruitmentApplication,
 } from './recruitment-handlers.js';
-import { getEmbedSettings, updateEmbedSettings } from './embed-settings-handlers.js';
+import {
+  getEmbedSettings,
+  getPublicEmbedConfig,
+  updateEmbedSettings,
+} from './embed-settings-handlers.js';
 import { checkSelfErasure } from './self-erasure-handlers.js';
 import { createPetsClient, type PetsClient } from './pets-client.js';
 
@@ -149,14 +165,24 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     listRecruitmentApplications: adapt(listRecruitmentApplications, { deps, logger }),
     decideRecruitmentApplication: adapt(decideRecruitmentApplication, { deps, logger }),
     setRecruitmentAcceptance: adapt(setRecruitmentAcceptance, { deps, logger }),
+    getMyFosterProfile: adapt(getMyFosterProfile, { deps, logger }),
+    updateMyFosterProfile: adapt(updateMyFosterProfile, { deps, logger }),
+    listFosterProfiles: adapt(listFosterProfiles, { deps, logger }),
+    createFosterRequest: adapt(makeCreateFosterRequest(petsClient), { deps, logger }),
+    respondToFosterRequest: adapt(respondToFosterRequest, { deps, logger }),
+    getFosterRequest: adapt(getFosterRequest, { deps, logger }),
+    listFosterRequests: adapt(listFosterRequests, { deps, logger }),
+    closeFosterRequest: adapt(closeFosterRequest, { deps, logger }),
     // Public and anonymous: a visitor clicked a rescue's donate link.
     recordDonationClick: adaptUnauth(recordDonationClick, { deps, logger }),
     getDonationClickCounts: adapt(getDonationClickCounts, { deps, logger }),
     getEmbedSettings: adapt(getEmbedSettings, { deps, logger }),
     updateEmbedSettings: adapt(updateEmbedSettings, { deps, logger }),
+    // Public and anonymous: the widget feed reads the theme of an opted-in rescue.
+    getPublicEmbedConfig: adaptUnauth(getPublicEmbedConfig, { deps, logger }),
   });
 
-  logger.info('gRPC RescueService registered', { count: 42, grpcPort: config.grpcPort });
+  logger.info('gRPC RescueService registered', { count: 50, grpcPort: config.grpcPort });
 
   return server;
 };

@@ -379,6 +379,39 @@ describe('sendEmail', () => {
     expect(params[10]).toContain('href="http://localhost:3000/privacy"');
   });
 
+  it('queues a templated subject as plain text and escapes it only in the layout <title>', async () => {
+    mocks.poolScript.push({
+      rows: [
+        {
+          template_id: 'tpl-1',
+          name: 'welcome',
+          subject: 'News from {{name}}',
+          html_content: '<p>Hi {{name}}</p>',
+          text_content: null,
+          status: 'active',
+        },
+      ],
+    });
+    mocks.clientScript.push({ rows: [{ email_id: 'tpl-queued-2' }] });
+    mocks.clientScript.push({ rows: [] });
+
+    await sendEmail(mocks.deps, SYSTEM_PRINCIPAL, {
+      ...BASE_SEND_REQ,
+      subject: '',
+      htmlContent: '',
+      templateId: 'tpl-1',
+      templateDataJson: JSON.stringify({ name: 'Paws & Claws\r\nBcc: a@b.test' }),
+    });
+
+    const insertCall = mocks.clientMock.query.mock.calls.find(([sql]) =>
+      sql.includes('INSERT INTO email_queue')
+    );
+    const params = insertCall?.[1] ?? [];
+    expect(params[9]).toBe('News from Paws & Claws Bcc: a@b.test');
+    expect(params[10]).toContain('<title>News from Paws &amp; Claws Bcc: a@b.test</title>');
+    expect(params[10]).toContain('<p>Hi Paws &amp; Claws\r\nBcc: a@b.test</p>');
+  });
+
   it('returns NOT_FOUND when the referenced template is missing or inactive', async () => {
     mocks.poolScript.push({ rows: [] });
     await expect(

@@ -102,7 +102,9 @@ describe('purgeExpiredApplicationDrafts', () => {
 
     const runOnce = async () => {
       const m = makeMocks();
-      m.clientScript.push({ rows: [draftRow('d-1'), draftRow('d-2')] });
+      // Ids that cannot turn up by chance in the payload's random run id (a UUID such as
+      // "…452d-ae4d-119…" contains "d-1", which made the row-data check below fail at random).
+      m.clientScript.push({ rows: [draftRow('draft-one'), draftRow('draft-two')] });
       await purgeExpiredApplicationDrafts(m.deps, { batchSize: 500 });
       const [subject, data] = m.natsMock.publish.mock.calls[0] as [string, Uint8Array];
       const envelope = JSON.parse(new TextDecoder().decode(data)) as {
@@ -145,7 +147,9 @@ describe('purgeExpiredApplicationDrafts', () => {
     it('carries no draft ids or other row data, only counts', async () => {
       const { envelope } = await runOnce();
 
-      expect(JSON.stringify(envelope.payload.payload)).not.toContain('d-1');
+      const serialised = JSON.stringify(envelope.payload.payload);
+      expect(serialised).not.toContain('draft-one');
+      expect(serialised).not.toContain('draft-two');
     });
   });
 });

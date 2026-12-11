@@ -102,7 +102,7 @@ export function checkInResponded(
 
 // Adoption agreement template changes (issue #1951). Carry ids and the version number only:
 // never the template body or title, which are rescue-authored text and live in the versions table.
-export type AgreementAuditAction = 'templatePublished' | 'settingChanged';
+export type AgreementAuditAction = 'templatePublished' | 'settingChanged' | 'agreementSigned';
 
 export function agreementTemplatePublished(args: {
   rescueId: string;
@@ -139,6 +139,33 @@ export function agreementSettingChanged(args: {
     actorUserId: args.actorUserId,
     action: 'settingChanged' satisfies AgreementAuditAction,
     details: { rescueId: args.rescueId, enabled: args.enabled },
+  });
+}
+
+// An adopter signed their adoption agreement (#1952). Ids and the PDF hash only: audit rows
+// outlive erasure, so the typed name, the agreement text and the PDF bytes never go in here.
+// An application is signed at most once, and the agreement id is unique, so the id alone is a
+// deterministic de-dup key.
+export function agreementSigned(args: {
+  agreementId: string;
+  applicationId: string;
+  rescueId: string;
+  templateVersionId: string;
+  pdfSha256: string;
+  actorUserId: string;
+}): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.agreementSigned.${args.agreementId}`,
+    aggregateType: 'adoption_agreement',
+    aggregateId: args.agreementId,
+    actorUserId: args.actorUserId,
+    action: 'agreementSigned' satisfies AgreementAuditAction,
+    details: {
+      applicationId: args.applicationId,
+      rescueId: args.rescueId,
+      templateVersionId: args.templateVersionId,
+      pdfSha256: args.pdfSha256,
+    },
   });
 }
 
@@ -199,6 +226,149 @@ export function waitlistActionTaken(entryId: string, audit: WaitlistAudit): Publ
     id: `applications.actionTaken.waitlist.${audit.action}.${entryId}`,
     aggregateType: 'application_waitlist_entry',
     aggregateId: entryId,
+    actorUserId: audit.actorUserId,
+    action: audit.action,
+    details: audit.details,
+  });
+}
+
+// A referee answered a reference request (#1936). The referee has no account, so there is no
+// actor. A request is answered at most once, so the request id alone is a deterministic de-dup
+// key. Ids only: the answers and the referee's name and email are personal data and never go in
+// here.
+export function referenceRequestResponded(
+  requestId: string,
+  details: Record<string, unknown>
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.reference_request.respond.${requestId}`,
+    aggregateType: 'application_reference_request',
+    aggregateId: requestId,
+    action: 'respond',
+    details,
+  });
+}
+
+// Staff emailed a referee a reference request (#1937). The aggregate is the request; its id is
+// minted per send, so it is also the de-dup key. Ids and counts only: the referee's name and
+// email are personal data, and the token is a credential. Neither ever goes in here.
+export function referenceRequestSent(
+  requestId: string,
+  audit: { actorUserId: string; details: Record<string, unknown> }
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.reference_request.send.${requestId}`,
+    aggregateType: 'application_reference_request',
+    aggregateId: requestId,
+    actorUserId: audit.actorUserId,
+    action: 'send',
+    details: audit.details,
+  });
+}
+
+// The reminder job re-sent a referee their link (#1938). System action: no actor. Ids only, as
+// for the send event: the referee's details and the token never go in here.
+export function referenceRequestReminded(
+  requestId: string,
+  details: Record<string, unknown>
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.reference_request.remind.${requestId}`,
+    aggregateType: 'application_reference_request',
+    aggregateId: requestId,
+    action: 'remind',
+    details,
+  });
+}
+
+// The job marked an unanswered request expired (#1938). System action, ids only.
+export function referenceRequestExpired(
+  requestId: string,
+  details: Record<string, unknown>
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.reference_request.expire.${requestId}`,
+    aggregateType: 'application_reference_request',
+    aggregateId: requestId,
+    action: 'expire',
+    details,
+  });
+}
+
+// Reference request retention purge (#1936): one summary event per run, like the draft purge.
+// The run's own uuid is the aggregate id. Counts only, no PII.
+export function referenceRequestRetentionPurged(
+  runId: string,
+  counts: { deletedCount: number; clearedCount: number }
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.reference_request_retention_purge.${runId}`,
+    aggregateType: 'application_reference_request_retention_run',
+    aggregateId: runId,
+    action: 'retention_purge',
+    details: { runId, ...counts },
+  });
+}
+
+// Signed agreement retention purge (#1954): one event per committed batch, staged in that batch's
+// transaction, so the audit trail always equals what was actually deleted even if a later batch
+// fails. The run's own uuid is the aggregate id; `batch` makes the de-dup id unique per batch.
+// Counts only: audit rows outlive erasure, so nothing about the agreements or their signers.
+export function agreementRetentionPurged(
+  runId: string,
+  batch: number,
+  deletedCount: number
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.agreement_retention_purge.${runId}.${batch}`,
+    aggregateType: 'adoption_agreement_retention_run',
+    aggregateId: runId,
+    action: 'agreement_retention_purge',
+    details: { runId, batch, deletedCount },
+  });
+}
+
+// Home-visit checker assignment and outcome (#1929). One event per change, staged inside the
+// write's transaction so it only fires on commit. `key` must be unique per logical change (the
+// caller passes a fresh uuid): it is the JetStream de-dup id and the outbox row keeps it, so
+// relay retries reuse it. Ids, the status and the outcome value only: the notes and the
+// adopter's details are personal data and never go in here.
+export type HomeVisitAudit = {
+  action: 'assign' | 'record_outcome' | 'book' | 'reschedule' | 'cancel';
+  // Omitted for a system action (a visit released because its application closed).
+  actorUserId?: string;
+  details: Record<string, unknown>;
+};
+
+export function homeVisitActionTaken(
+  visitId: string,
+  key: string,
+  audit: HomeVisitAudit
+): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.home_visit.${audit.action}.${visitId}:${key}`,
+    aggregateType: 'home_visit',
+    aggregateId: visitId,
+    actorUserId: audit.actorUserId,
+    action: audit.action,
+    details: audit.details,
+  });
+}
+
+// Home-visit slot published or withdrawn by rescue staff (#1930). A slot is created once and
+// deleted once, so the slot id plus the action is a deterministic de-dup key. Ids, type and mode
+// only: the video link is never put here.
+export type VisitSlotAudit = {
+  action: 'create' | 'delete';
+  actorUserId: string;
+  details: Record<string, unknown>;
+};
+
+export function visitSlotActionTaken(slotId: string, audit: VisitSlotAudit): PublishEnvelope {
+  return buildActionTaken({
+    id: `applications.actionTaken.visit_slot.${audit.action}.${slotId}`,
+    aggregateType: 'visit_slot',
+    aggregateId: slotId,
     actorUserId: audit.actorUserId,
     action: audit.action,
     details: audit.details,

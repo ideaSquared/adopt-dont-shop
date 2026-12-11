@@ -6,7 +6,12 @@ import { randomUUID } from 'node:crypto';
 
 export type RescueAudit = {
   aggregateType:
-    'rescue' | 'staff_member' | 'recruitment_application' | 'recruitment_retention_run';
+    | 'rescue'
+    | 'staff_member'
+    | 'recruitment_application'
+    | 'recruitment_retention_run'
+    | 'foster_profile'
+    | 'foster_request';
   aggregateId: string;
   action:
     | 'delete'
@@ -18,7 +23,10 @@ export type RescueAudit = {
     | 'remove'
     | 'submit'
     | 'approve'
-    | 'retention_purge';
+    | 'retention_purge'
+    | 'broadcast'
+    | 'respond'
+    | 'close';
   // Omitted for system actions (scheduled jobs); the audit insert stores NULL.
   actorUserId?: string;
   details: Record<string, unknown>;

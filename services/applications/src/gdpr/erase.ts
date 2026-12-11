@@ -113,6 +113,19 @@ export async function eraseApplications(
   );
   total += consentRes.rowCount ?? 0;
 
+  // Reference requests (#1936) hold the referee's free-text answers about the applicant (and the
+  // spent token hash). The application row stays as the operational record, but the answers are
+  // the applicant's personal data, so they go with the erasure rather than outliving it. The
+  // referee's name and email sit in application_reference_checks, not here.
+  const referenceRequestsRes = await client.query(
+    `DELETE FROM applications.application_reference_requests
+       USING applications.applications a
+       WHERE applications.application_reference_requests.application_id = a.application_id
+         AND a.user_id = $1`,
+    [payload.userId]
+  );
+  total += referenceRequestsRes.rowCount ?? 0;
+
   // Waitlist entries (#1916) are the adopter's queue place for a pet: nothing to retain once
   // they ask to be erased, so the rows go outright.
   const waitlistRes = await client.query(
@@ -121,5 +134,18 @@ export async function eraseApplications(
   );
   total += waitlistRes.rowCount ?? 0;
 
+  // Signed adoption agreements (#1952) are deliberately NOT touched here. Owner decision
+  // (#1954): they are retained through erasure for AGREEMENT_RETENTION_YEARS after the
+  // application's approval, UK GDPR Art 17(3)(e) (establishment, exercise or defence of legal
+  // claims), the same period as the adopter-rescue contract row in docs/GDPR-ROPA.md. What is
+  // kept is the minimum the claim needs: the typed name, signing time, template version and the
+  // immutable PDF with its hash. The retention purge (jobs/agreement-retention.ts) deletes the
+  // row and its PDF bytes once the period ends. adoption_agreements is append-only, so an
+  // erasure that tried to scrub it would be rejected by its trigger anyway. Retained rows are
+  // not counted in the total.
+  //
+  // Not erased by this function, existing behaviour that #1954 does not change:
+  // applications.user_id, application_reference_checks (referee name and email),
+  // application_timeline_notes and application_status_transitions.
   return total;
 }

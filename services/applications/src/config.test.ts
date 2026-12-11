@@ -17,6 +17,9 @@ describe('loadConfig', () => {
     expect(config.schema).toBe('applications');
     expect(config.natsUrl).toBe('nats://nats:4222');
     expect(config.petsGrpcUrl).toBe('service-pets:6003');
+    expect(config.rescueGrpcUrl).toBe('service-rescue:6004');
+    expect(config.notificationsGrpcUrl).toBe('service-notifications:6001');
+    expect(config.frontendUrl).toBe('http://localhost:3000');
     expect(config.applicationDraftPurge).toEqual({
       intervalMs: 24 * 60 * 60 * 1000,
       batchSize: 500,
@@ -40,6 +43,9 @@ describe('loadConfig', () => {
       DATABASE_URL: 'postgres://prod:secret@db.example.com:5432/applications',
       NATS_URL: 'nats://nats.internal:4222',
       PETS_GRPC_URL: 'service-pets.internal:6003',
+      RESCUE_GRPC_URL: 'service-rescue.internal:6004',
+      NOTIFICATIONS_GRPC_URL: 'service-notifications.internal:6001',
+      FRONTEND_URL: 'https://adoptdontshop.app',
       APPLICATION_DRAFT_PURGE_INTERVAL_MS: '3600000',
       APPLICATION_DRAFT_PURGE_BATCH_SIZE: '100',
       APPLICATION_STAFF_NUDGE_INTERVAL_MS: '1800000',
@@ -57,6 +63,9 @@ describe('loadConfig', () => {
     expect(config.databaseUrl).toBe('postgres://prod:secret@db.example.com:5432/applications');
     expect(config.natsUrl).toBe('nats://nats.internal:4222');
     expect(config.petsGrpcUrl).toBe('service-pets.internal:6003');
+    expect(config.rescueGrpcUrl).toBe('service-rescue.internal:6004');
+    expect(config.notificationsGrpcUrl).toBe('service-notifications.internal:6001');
+    expect(config.frontendUrl).toBe('https://adoptdontshop.app');
     expect(config.applicationDraftPurge).toEqual({ intervalMs: 3_600_000, batchSize: 100 });
     expect(config.applicationStaffNudge).toEqual({
       intervalMs: 1_800_000,
@@ -95,6 +104,12 @@ describe('loadConfig', () => {
     ).toBe(60000);
     expect(() => loadConfig({ ...REQUIRED, APPLICATION_WAITLIST_INVITE_INTERVAL_MS: '0' })).toThrow(
       /APPLICATION_WAITLIST_INVITE_INTERVAL_MS/
+    );
+  });
+
+  it('requires FRONTEND_URL in production, so reference request links never point at localhost', () => {
+    expect(() => loadConfig({ ...REQUIRED, NODE_ENV: 'production' })).toThrow(
+      /FRONTEND_URL is required in production/
     );
   });
 });

@@ -91,6 +91,16 @@ export type ApplicationStaffNudgeDueEvent = {
   inactivityDays: number;
 };
 
+// applications.referenceRequestExpired — service.applications' reference request job (#1938)
+// emits this once when an unanswered reference request passes its expiry, on an application
+// that is still open. Fanned out to the rescue's staff. Ids only: the referee is not named.
+export type ApplicationReferenceRequestExpiredEvent = {
+  requestId: string;
+  applicationId: string;
+  rescueId: string;
+  referenceId: string;
+};
+
 // applications.waitlistInvited — service.applications emits when a slot opens
 // on a capped pet and the oldest waiting adopter is invited (slot held for 48
 // hours). Ids only: the adopter's email and the pet's name are resolved here.
@@ -100,6 +110,27 @@ export type ApplicationWaitlistInvitedEvent = {
   rescueId: string;
   userId: UserId;
   inviteExpiresAt: string; // RFC 3339
+};
+
+// applications.agreementReady — service.applications emits it in the same transaction as an
+// approval when the rescue has adoption agreements switched on and a published template (#1957).
+// Ids only: no agreement text. Absent for rescues without agreements, so consumers of
+// applications.approved are unaffected.
+export type ApplicationAgreementReadyEvent = {
+  applicationId: string;
+  adopterId: UserId;
+  petId: string;
+  rescueId: string;
+};
+
+// applications.agreementSigned — service.applications emits it when the adopter signs (#1952).
+// Ids and the PDF hash only; this service uses the ids and ignores the rest. The typed name and
+// the agreement text are never on the event.
+export type ApplicationAgreementSignedEvent = {
+  applicationId: string;
+  agreementId: string;
+  adopterId: UserId;
+  rescueId: string;
 };
 
 // applications.checkInDue — service.applications' check-in dispatch job (#1907)
@@ -113,6 +144,22 @@ export type ApplicationCheckInDueEvent = {
   petId: string;
   offsetDays: number;
   dueAt: string; // RFC 3339
+};
+
+// applications.visitReminderDue — service.applications' visit reminder job (#1933) emits this
+// once per visit, 24 hours before it starts (and again if the visit is moved). The adopter and
+// the assigned checker are both told. The video link rides here because the email must show it;
+// the visit's address never does, and the recipients' accounts are resolved here.
+export type ApplicationVisitReminderDueEvent = {
+  visitId: string;
+  applicationId: string;
+  adopterId: UserId;
+  rescueId: string;
+  checkerUserId: UserId | null;
+  visitType: string;
+  mode: string;
+  videoLink: string | null;
+  scheduledAt: string; // RFC 3339
 };
 
 // applications.checkInStruggling — service.applications emits this when an
@@ -227,6 +274,21 @@ export type RecruitmentApplicationDecidedEvent = {
   kind: 'foster' | 'volunteer';
   status: 'approved' | 'declined';
   decidedAt: string; // RFC 3339
+};
+
+// rescue.fosterRequestSent — service.rescue publishes when staff send a placement
+// request. recipientUserIds are the fosters it went to (already matched, available
+// and contactable; the notifications service does no matching of its own). Ids
+// only: the staff message, and anyone's name or email, are deliberately not carried.
+export type RescueFosterRequestSentEvent = {
+  requestId: string;
+  rescueId: string;
+  petId: string;
+  species: string;
+  size: string;
+  neededBy: string; // YYYY-MM-DD
+  recipientUserIds: string[];
+  sentAt: string; // RFC 3339
 };
 
 // rescue.staffInvited — service.rescue publishes when InviteStaff

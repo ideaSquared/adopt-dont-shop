@@ -24,7 +24,8 @@
  * Usage:
  *   pnpm build:apps && pnpm check:bundle-size
  */
-import { readdirSync, statSync } from 'fs';
+import { readdirSync, readFileSync, statSync } from 'fs';
+import { gzipSync } from 'zlib';
 import { join, dirname, extname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -37,6 +38,24 @@ export const BUNDLE_BUDGETS_BYTES = {
   'app.admin': 2_950_000,
   'app.rescue': 2_150_000,
 };
+
+// The embeddable widget (packages/lib.embed-widget) is loaded by third-party pages, so its budget is
+// the gzipped bytes of the one file they download. Measured 2026-12-10: 3.3 KB gzip; budget +~50%.
+export const WIDGET_BUDGET_GZIP_BYTES = 5_000;
+export const WIDGET_DIST_PATH = join('apps', 'client', 'dist', 'embed', 'v1', 'widget.js');
+
+/**
+ * Gzipped size of a file in bytes, or 0 if it does not exist.
+ * @param {string} file
+ * @returns {number}
+ */
+export function gzipSize(file) {
+  try {
+    return gzipSync(readFileSync(file), { level: 9 }).length;
+  } catch {
+    return 0;
+  }
+}
 
 /**
  * Sums the byte size of every non-map .js and every .css file under a
@@ -119,7 +138,20 @@ function main() {
     process.exit(1);
   }
 
-  console.log('\nAll apps within their bundle size budget.');
+  const widget = gzipSize(join(ROOT, WIDGET_DIST_PATH));
+  if (widget === 0) {
+    console.error(`check:bundle-size: ${WIDGET_DIST_PATH} not found. Run "pnpm build:apps" first.`);
+    process.exit(1);
+  }
+  console.log(`embed widget v1: ${widget} B gzip / ${WIDGET_BUDGET_GZIP_BYTES} B budget`);
+  if (widget > WIDGET_BUDGET_GZIP_BYTES) {
+    console.error(
+      `\nEmbed widget over budget: ${widget} B > ${WIDGET_BUDGET_GZIP_BYTES} B gzip. Raise it deliberately in scripts/check-bundle-size.mjs.`
+    );
+    process.exit(1);
+  }
+
+  console.log('\nAll apps and the embed widget within their bundle size budget.');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

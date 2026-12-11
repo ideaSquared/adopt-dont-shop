@@ -30,6 +30,7 @@ import {
   type Application,
   type GetStatsResponse,
   type HomeVisitRecord,
+  type MyHomeVisitRecord,
   type LandlordConsent,
   type ReferenceCheck,
   type TimelineEntry,
@@ -235,6 +236,8 @@ export type HomeVisitView = {
   mode?: string;
   videoLink?: string;
   scheduledAt?: string;
+  slotId?: string;
+  rescheduleCount?: number;
 };
 
 export function homeVisitToView(v: HomeVisitRecord): HomeVisitView {
@@ -273,7 +276,45 @@ export function homeVisitToView(v: HomeVisitRecord): HomeVisitView {
   if (v.scheduledAt !== undefined) {
     view.scheduledAt = v.scheduledAt;
   }
+  if (v.slotId !== undefined) {
+    view.slotId = v.slotId;
+  }
+  if (v.rescheduleCount !== undefined) {
+    view.rescheduleCount = v.rescheduleCount;
+  }
   return view;
+}
+
+// --- My home visit view (#1929) ------------------------------------------
+//
+// The proto MyHomeVisitRecord → what a checker's "my visits" list needs. Only the fields the
+// service sent; nothing is added or derived here.
+
+export type MyHomeVisitView = {
+  id: string;
+  applicationId: string;
+  rescueId: string;
+  scheduledDate: string;
+  scheduledTime: string;
+  status: string;
+  visitType: string;
+  mode: string;
+  scheduledAt?: string;
+  videoLink?: string;
+  notes?: string;
+  outcome?: string;
+  outcomeNotes?: string;
+  completedAt?: string;
+  applicantName?: string;
+  applicantPhone?: string;
+  address?: string;
+  petType?: string;
+  petBreed?: string;
+};
+
+export function myHomeVisitToView(v: MyHomeVisitRecord): MyHomeVisitView {
+  const { visitId, ...rest } = v;
+  return { id: visitId, ...rest };
 }
 
 // --- Reference check view (ADS-1140) --------------------------------------
@@ -359,6 +400,12 @@ export type TimelineItemView = {
   created_by: string;
   previous_status?: string;
   new_status?: string;
+  // Visit entries only. They never carry previous_status / new_status: a visit is not a status
+  // change, and a meet-and-greet never moves the application's status.
+  visit_id?: string;
+  visit_type?: string;
+  visit_scheduled_at?: string;
+  visit_outcome?: string;
 };
 
 // The proto's SCREAMING_SNAKE JSON name (APPLICATION_STATUS_UNDER_REVIEW)
@@ -369,7 +416,55 @@ function statusLabel(status: ApplicationsV1.ApplicationStatus): string {
     .toLowerCase();
 }
 
+const K = ApplicationsV1.TimelineEntryKind;
+
+const VISIT_EVENTS: Partial<Record<ApplicationsV1.TimelineEntryKind, [string, string]>> = {
+  [K.TIMELINE_ENTRY_KIND_VISIT_BOOKED]: ['visit_booked', 'Visit booked'],
+  [K.TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED]: ['visit_rescheduled', 'Visit rescheduled'],
+  [K.TIMELINE_ENTRY_KIND_VISIT_CANCELLED]: ['visit_cancelled', 'Visit cancelled'],
+  [K.TIMELINE_ENTRY_KIND_VISIT_COMPLETED]: ['visit_completed', 'Visit completed'],
+  [K.TIMELINE_ENTRY_KIND_VISIT_OUTCOME]: ['visit_outcome', 'Visit outcome recorded'],
+};
+
+const VISIT_TYPE_LABELS: Record<string, string> = {
+  home_check: 'Home check',
+  meet_and_greet: 'Meet and greet',
+};
+
+function visitEntryToView(
+  e: TimelineEntry,
+  [eventType, title]: [string, string]
+): TimelineItemView {
+  const typeLabel = VISIT_TYPE_LABELS[e.visitType ?? ''] ?? 'Visit';
+  const view: TimelineItemView = {
+    id: e.entryId,
+    application_id: e.applicationId,
+    event_type: eventType,
+    title: `${typeLabel}: ${title.replace(/^Visit /, '')}`,
+    description: e.visitOutcome !== undefined ? `Outcome: ${e.visitOutcome}` : title,
+    created_at: e.occurredAt,
+    created_by: e.actorUserId,
+  };
+  if (e.visitId !== undefined) {
+    view.visit_id = e.visitId;
+  }
+  if (e.visitType !== undefined) {
+    view.visit_type = e.visitType;
+  }
+  if (e.visitScheduledAt !== undefined) {
+    view.visit_scheduled_at = e.visitScheduledAt;
+  }
+  if (e.visitOutcome !== undefined) {
+    view.visit_outcome = e.visitOutcome;
+  }
+  return view;
+}
+
 export function timelineEntryToView(e: TimelineEntry): TimelineItemView {
+  const visitEvent = e.kind === undefined ? undefined : VISIT_EVENTS[e.kind];
+  if (visitEvent !== undefined) {
+    return visitEntryToView(e, visitEvent);
+  }
   const newStatus = statusLabel(e.toStatus);
   return {
     id: e.entryId,

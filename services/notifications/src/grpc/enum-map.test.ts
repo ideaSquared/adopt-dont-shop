@@ -23,7 +23,7 @@ describe('enum-map round-trip', () => {
 
   it('NotificationType round-trips for every defined value', () => {
     const values = realEnumValues(NotificationsV1.NotificationType);
-    expect(values).toHaveLength(16);
+    expect(values).toHaveLength(17);
     for (const v of values) {
       expect(typeFromDb(typeToDb(v))).toBe(v);
     }

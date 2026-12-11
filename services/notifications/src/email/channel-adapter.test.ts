@@ -225,6 +225,31 @@ describe('email channel adapter', () => {
     expect(params.some(p => String(p).startsWith('Hello Ada,'))).toBe(true);
   });
 
+  it('mails a foster a placement request, unless they muted rescue updates', async () => {
+    const row = {
+      title: 'Can you foster?',
+      message: 'Happy Tails is looking for a foster for a small cat from 10 July 2026.',
+    };
+    const sent = makePool({ notifRow: row });
+    start(
+      sent.asPool,
+      makeNats([{ payload: event({ type: 'foster_request' }) }]),
+      resolverTo({ email: 'foster@example.com' }).fn
+    );
+    await flush();
+    expect(insertParams(sent.query)).toContain('Can you foster?');
+
+    const muted = makePool({
+      notifRow: row,
+      prefs: { ...enabledPrefsRow, rescue_updates: false },
+    });
+    const { fn, mock } = resolverTo({ email: 'foster@example.com' });
+    start(muted.asPool, makeNats([{ payload: event({ type: 'foster_request' }) }]), fn);
+    await flush();
+    expect(includesSql(muted.query, 'email_queue')).toBe(false);
+    expect(mock).not.toHaveBeenCalled();
+  });
+
   it('sends no check-in email to an adopter who unsubscribed from email', async () => {
     const { asPool, query } = makePool({ prefs: { ...enabledPrefsRow, email_enabled: false } });
     const { fn, mock } = resolverTo({ email: 'adopter@example.com' });

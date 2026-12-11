@@ -38,13 +38,17 @@ import type { RescueStaffClient } from '../grpc/rescue-client.js';
 
 import type {
   ApplicationAdoptedEvent,
+  ApplicationAgreementReadyEvent,
+  ApplicationAgreementSignedEvent,
   ApplicationApprovedEvent,
   ApplicationCheckInDueEvent,
   ApplicationCheckInStrugglingEvent,
   ApplicationHomeVisitCompletedEvent,
   ApplicationHomeVisitScheduledEvent,
   ApplicationRejectedEvent,
+  ApplicationReferenceRequestExpiredEvent,
   ApplicationStaffNudgeDueEvent,
+  ApplicationVisitReminderDueEvent,
   ApplicationSubmittedEvent,
   ApplicationWaitlistInvitedEvent,
   AuthAccountDeletionRequestedEvent,
@@ -57,6 +61,7 @@ import type {
   PetStatusChangedEvent,
   RecruitmentApplicationDecidedEvent,
   RecruitmentApplicationSubmittedEvent,
+  RescueFosterRequestSentEvent,
   RescueRejectedEvent,
   RescueStaffInvitationCancelledEvent,
   RescueVerifiedEvent,
@@ -381,6 +386,55 @@ export const registerSubscribers = (opts: RegisterSubscribersOptions): Subscript
     )
   );
 
+  // applications.referenceRequestExpired — tell the rescue's staff a referee never answered
+  // (#1938). Same shape as staffNudgeDue, and like it this is the staff's only prompt (the
+  // producer stamped the request expired and never re-emits), so a failed recipient throws after
+  // all were tried and JetStream redelivers; the per-recipient dedup keys make the replay a no-op
+  // for the rest.
+  subscriptions.push(
+    subscribe<ApplicationReferenceRequestExpiredEvent>(
+      nats,
+      {
+        subject: 'applications.referenceRequestExpired',
+        durable: durableFor('applications.referenceRequestExpired'),
+        onError,
+      },
+      async (payload, meta) => {
+        if (!rescueClient) {
+          logger.warn(
+            'applications.referenceRequestExpired fan-out skipped — no RESCUE_GRPC_URL configured',
+            { applicationId: payload.applicationId }
+          );
+          return;
+        }
+        const staff = await rescueClient.listStaffMembers(payload.rescueId);
+        let failed = 0;
+        for (const userId of staff) {
+          try {
+            await createNotification(
+              deps,
+              SYSTEM_PRINCIPAL,
+              buildApplicationReferenceRequestExpiredCreate(payload, userId),
+              perRecipientDedup('applications.referenceRequestExpired', meta, userId)
+            );
+          } catch (err) {
+            failed += 1;
+            logger.warn(
+              'applications.referenceRequestExpired notification create failed',
+              { applicationId: payload.applicationId, recipientUserId: userId },
+              err
+            );
+          }
+        }
+        if (failed > 0) {
+          throw new Error(
+            'applications.referenceRequestExpired: notification create failed for some staff'
+          );
+        }
+      }
+    )
+  );
+
   // applications.waitlistInvited — tell the invited adopter a spot opened. The
   // in-app row is email-worthy (application_status), so the email channel
   // adapter mails it too, gated by the same preferences. The pet name is
@@ -460,6 +514,92 @@ export const registerSubscribers = (opts: RegisterSubscribersOptions): Subscript
     )
   );
 
+  // applications.visitReminderDue — a visit is 24 hours away (#1933). The adopter and the
+  // assigned checker each get an in-app notification; home_visit_scheduled is email-worthy and
+  // gated by the application-updates preference, so the email channel adapter mails it when their
+  // preferences allow. An account that is gone or no longer active is skipped. The producer has
+  // already stamped the visit and will not send another, so a failed recipient throws after all
+  // were tried and JetStream redelivers; the per-recipient dedup keys make the replay a no-op for
+  // recipients that already succeeded.
+  subscriptions.push(
+    subscribe<ApplicationVisitReminderDueEvent>(
+      nats,
+      {
+        subject: 'applications.visitReminderDue',
+        durable: durableFor('applications.visitReminderDue'),
+        onError,
+      },
+      async (payload, meta) => {
+        if (!payload.visitId || !payload.adopterId || !formatVisitWhen(payload.scheduledAt)) {
+          throw new Error('applications.visitReminderDue: malformed payload');
+        }
+        if (!authClient) {
+          logger.warn('applications.visitReminderDue skipped — no AUTH_GRPC_URL configured', {
+            applicationId: payload.applicationId,
+          });
+          return;
+        }
+        // The checker's reminder carries the video link, so it only goes to someone who is still
+        // on the rescue's staff. Without a rescue client the staff list cannot be checked and the
+        // checker is left out; the adopter is still reminded.
+        const checkerId =
+          payload.checkerUserId && payload.checkerUserId !== payload.adopterId
+            ? payload.checkerUserId
+            : null;
+        let checkerIsStaff = false;
+        let failed = 0;
+        if (checkerId && rescueClient) {
+          try {
+            checkerIsStaff = (await rescueClient.listStaffMembers(payload.rescueId)).includes(
+              checkerId
+            );
+          } catch (err) {
+            failed += 1;
+            logger.warn(
+              'applications.visitReminderDue staff lookup failed',
+              { applicationId: payload.applicationId },
+              err
+            );
+          }
+        } else if (checkerId) {
+          logger.warn('applications.visitReminderDue checker skipped — no RESCUE_GRPC_URL', {
+            applicationId: payload.applicationId,
+          });
+        }
+        const recipients: Array<{ userId: string; role: 'adopter' | 'checker' }> = [
+          { userId: payload.adopterId, role: 'adopter' },
+          ...(checkerId && checkerIsStaff ? [{ userId: checkerId, role: 'checker' as const }] : []),
+        ];
+        for (const { userId, role } of recipients) {
+          try {
+            if (!(await isActiveAccount(authClient, userId))) {
+              logger.info('applications.visitReminderDue skipped — account not active', {
+                applicationId: payload.applicationId,
+              });
+              continue;
+            }
+            await createNotification(
+              deps,
+              SYSTEM_PRINCIPAL,
+              buildApplicationVisitReminderDueCreate(payload, userId, role),
+              perRecipientDedup('applications.visitReminderDue', meta, userId)
+            );
+          } catch (err) {
+            failed += 1;
+            logger.warn(
+              'applications.visitReminderDue notification create failed',
+              { applicationId: payload.applicationId, recipientUserId: userId },
+              err
+            );
+          }
+        }
+        if (failed > 0) {
+          throw new Error('applications.visitReminderDue: notification create failed');
+        }
+      }
+    )
+  );
+
   // applications.checkInStruggling — an adopter answered a check-in
   // "struggling" (#1909). Every staff member of that rescue gets a reminder so
   // the adoption shows up for attention. Same recipient discovery and fail-open
@@ -505,6 +645,85 @@ export const registerSubscribers = (opts: RegisterSubscribersOptions): Subscript
           throw new Error(
             'applications.checkInStruggling: notification create failed for some staff'
           );
+        }
+      }
+    )
+  );
+
+  // applications.agreementReady — an approval for a rescue that requires a signed adoption
+  // agreement (#1957). Tells the adopter to sign. Fixed text, ids only; redelivery is a no-op via
+  // the subject-scoped dedup claim. Without FRONTEND_URL the notification still goes out, just
+  // without a link. applications.approved is untouched: rescues without agreements never emit this.
+  subscriptions.push(
+    subscribe<ApplicationAgreementReadyEvent>(
+      nats,
+      {
+        subject: 'applications.agreementReady',
+        durable: durableFor('applications.agreementReady'),
+        onError,
+      },
+      async (payload, meta) => {
+        if (!payload.adopterId || !payload.applicationId) {
+          throw new Error('applications.agreementReady: malformed payload');
+        }
+        await createNotification(
+          deps,
+          SYSTEM_PRINCIPAL,
+          buildApplicationAgreementReadyCreate(payload, frontendUrl),
+          dedupFor('applications.agreementReady', meta)
+        );
+      }
+    )
+  );
+
+  // applications.agreementSigned — confirm to the adopter and tell every staff member of the
+  // rescue (#1957). Each recipient has its own dedup key, so a JetStream redelivery after a
+  // partial failure only creates what is missing. A failed recipient throws after all were tried
+  // so the event is redelivered. Without a rescue client the adopter is still confirmed.
+  subscriptions.push(
+    subscribe<ApplicationAgreementSignedEvent>(
+      nats,
+      {
+        subject: 'applications.agreementSigned',
+        durable: durableFor('applications.agreementSigned'),
+        onError,
+      },
+      async (payload, meta) => {
+        if (!payload.adopterId || !payload.applicationId || !payload.rescueId) {
+          throw new Error('applications.agreementSigned: malformed payload');
+        }
+        const staff = rescueClient ? await rescueClient.listStaffMembers(payload.rescueId) : [];
+        if (!rescueClient) {
+          logger.warn(
+            'applications.agreementSigned staff fan-out skipped — no RESCUE_GRPC_URL configured',
+            { applicationId: payload.applicationId }
+          );
+        }
+        const recipients = [
+          {
+            request: buildApplicationAgreementSignedAdopterCreate(payload, frontendUrl),
+            dedup: perRecipientDedup('applications.agreementSigned', meta, 'adopter'),
+          },
+          ...staff.map(userId => ({
+            request: buildApplicationAgreementSignedStaffCreate(payload, userId),
+            dedup: perRecipientDedup('applications.agreementSigned', meta, userId),
+          })),
+        ];
+        let failed = 0;
+        for (const { request, dedup } of recipients) {
+          try {
+            await createNotification(deps, SYSTEM_PRINCIPAL, request, dedup);
+          } catch (err) {
+            failed += 1;
+            logger.warn(
+              'applications.agreementSigned notification create failed',
+              { applicationId: payload.applicationId, recipientUserId: request.userId },
+              err
+            );
+          }
+        }
+        if (failed > 0) {
+          throw new Error('applications.agreementSigned: notification create failed for some');
         }
       }
     )
@@ -580,6 +799,48 @@ export const registerSubscribers = (opts: RegisterSubscribersOptions): Subscript
           buildRecruitmentApplicationDecidedCreate(payload, rescueName ?? null),
           dedupFor('rescue.recruitmentApplicationDecided', meta)
         );
+      }
+    )
+  );
+
+  // rescue.fosterRequestSent — tell each foster the rescue asked. The event
+  // carries only the recipient ids; the rescue name is decoration, so a failed
+  // lookup still sends the notification with a generic body. The in-app row is
+  // always written; the email channel adapter then applies the foster's
+  // preferences. Like staffNudgeDue this event is the fosters' only prompt, so
+  // a failed recipient throws after all were tried and JetStream redelivers; the
+  // per-recipient dedup keys make the replay a no-op for recipients already done.
+  subscriptions.push(
+    subscribe<RescueFosterRequestSentEvent>(
+      nats,
+      {
+        subject: 'rescue.fosterRequestSent',
+        durable: durableFor('rescue.fosterRequestSent'),
+        onError,
+      },
+      async (payload, meta) => {
+        const rescueName = await rescueClient?.getRescueName(payload.rescueId).catch(() => null);
+        let failed = 0;
+        for (const userId of payload.recipientUserIds) {
+          try {
+            await createNotification(
+              deps,
+              SYSTEM_PRINCIPAL,
+              buildFosterRequestSentCreate(payload, rescueName ?? null, userId, frontendUrl),
+              perRecipientDedup('rescue.fosterRequestSent', meta, userId)
+            );
+          } catch (err) {
+            failed += 1;
+            logger.warn(
+              'rescue.fosterRequestSent notification create failed',
+              { requestId: payload.requestId, recipientUserId: userId },
+              err
+            );
+          }
+        }
+        if (failed > 0) {
+          throw new Error('rescue.fosterRequestSent: notification create failed for some fosters');
+        }
       }
     )
   );
@@ -820,6 +1081,31 @@ export const buildApplicationStaffNudgeDueCreate = (
   relatedEntityId: event.applicationId,
 });
 
+// applications.referenceRequestExpired — one recipient (a rescue staff member) per call. The
+// referee is not named: staff open the application to see who it was and to send the request
+// again.
+export const buildApplicationReferenceRequestExpiredCreate = (
+  event: ApplicationReferenceRequestExpiredEvent,
+  recipientUserId: string
+): CreateNotificationRequest => ({
+  userId: recipientUserId,
+  type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_REMINDER,
+  channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+  priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_NORMAL,
+  title: 'Reference request expired',
+  message:
+    'A referee did not answer before the reference request expired. Open the application to send it again.',
+  dataJson: JSON.stringify({
+    applicationId: event.applicationId,
+    rescueId: event.rescueId,
+    referenceId: event.referenceId,
+  }),
+  templateVariablesJson: '{}',
+  relatedEntityType:
+    NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_APPLICATION,
+  relatedEntityId: event.applicationId,
+});
+
 // applications.checkInStruggling — one recipient (a rescue staff member) per
 // call. The adopter's note is not included: staff read it on the check-ins
 // page, which only that rescue's staff can open.
@@ -900,6 +1186,85 @@ export const buildApplicationWaitlistInvitedCreate = (
   };
 };
 
+const applicationActionUrl = (
+  applicationId: string,
+  frontendUrl: string | undefined
+): { actionUrl?: string } =>
+  frontendUrl
+    ? {
+        actionUrl: `${frontendUrl.replace(/\/+$/, '')}/applications/${encodeURIComponent(applicationId)}`,
+      }
+    : {};
+
+// applications.agreementReady — ask the adopter to sign. APPLICATION_STATUS is email-worthy, so
+// the email channel adapter mails it too, gated by the adopter's preferences. Fixed text: no pet,
+// rescue or agreement wording. `actionUrl` (the application page in the client app) rides in
+// data_json and is left out when FRONTEND_URL is not configured.
+export const buildApplicationAgreementReadyCreate = (
+  event: ApplicationAgreementReadyEvent,
+  frontendUrl: string | undefined
+): CreateNotificationRequest => ({
+  userId: event.adopterId,
+  type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_APPLICATION_STATUS,
+  channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+  priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_HIGH,
+  title: 'Your adoption agreement is ready to sign',
+  message: 'Your application was approved. Open it to review and sign your adoption agreement.',
+  dataJson: JSON.stringify({
+    applicationId: event.applicationId,
+    rescueId: event.rescueId,
+    ...applicationActionUrl(event.applicationId, frontendUrl),
+  }),
+  templateVariablesJson: '{}',
+  relatedEntityType:
+    NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_APPLICATION,
+  relatedEntityId: event.applicationId,
+});
+
+// applications.agreementSigned — confirm to the adopter. No typed name, agreement text or hash.
+export const buildApplicationAgreementSignedAdopterCreate = (
+  event: ApplicationAgreementSignedEvent,
+  frontendUrl: string | undefined
+): CreateNotificationRequest => ({
+  userId: event.adopterId,
+  type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_APPLICATION_STATUS,
+  channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+  priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_NORMAL,
+  title: 'Adoption agreement signed',
+  message: 'Your adoption agreement is signed. You can download your copy from your application.',
+  dataJson: JSON.stringify({
+    applicationId: event.applicationId,
+    rescueId: event.rescueId,
+    ...applicationActionUrl(event.applicationId, frontendUrl),
+  }),
+  templateVariablesJson: '{}',
+  relatedEntityType:
+    NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_APPLICATION,
+  relatedEntityId: event.applicationId,
+});
+
+// applications.agreementSigned — tell one rescue staff member. No actionUrl: FRONTEND_URL is the
+// adopter app's origin, and the staff app opens the application from its id.
+export const buildApplicationAgreementSignedStaffCreate = (
+  event: ApplicationAgreementSignedEvent,
+  recipientUserId: string
+): CreateNotificationRequest => ({
+  userId: recipientUserId,
+  type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_APPLICATION_STATUS,
+  channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+  priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_NORMAL,
+  title: 'Adoption agreement signed',
+  message: 'An adopter has signed their adoption agreement.',
+  dataJson: JSON.stringify({
+    applicationId: event.applicationId,
+    rescueId: event.rescueId,
+  }),
+  templateVariablesJson: '{}',
+  relatedEntityType:
+    NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_APPLICATION,
+  relatedEntityId: event.applicationId,
+});
+
 // Whether a user's account exists and is active. An erased account is
 // NOT_FOUND; any other lookup failure throws so JetStream redelivers.
 const isActiveAccount = async (authClient: AuthUserClient, userId: string): Promise<boolean> => {
@@ -944,6 +1309,79 @@ export const buildApplicationCheckInDueCreate = (
     templateVariablesJson: '{}',
     relatedEntityType:
       NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_ADOPTION,
+    relatedEntityId: event.applicationId,
+  };
+};
+
+// "Friday 11 December 2026" and "14:30", in the UK zone the rescue schedules in, so the wording
+// never depends on the server's clock. null for an unparseable instant.
+const formatVisitWhen = (iso: string): { day: string; time: string } | null => {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) {
+    return null;
+  }
+  const zone = { timeZone: 'Europe/London' } as const;
+  return {
+    day: at
+      .toLocaleDateString('en-GB', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        ...zone,
+      })
+      // en-GB writes "Friday, 11 December 2026"; the comma is dropped for plain reading.
+      .replace(',', ''),
+    time: at.toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      ...zone,
+    }),
+  };
+};
+
+const VISIT_TYPE_LABELS: Readonly<Record<string, string>> = {
+  home_check: 'home check',
+  meet_and_greet: 'meet and greet',
+};
+
+// applications.visitReminderDue — one recipient (the adopter or the checker) per call. The title
+// is the email subject, so it names neither the link nor any address; the date, time, type and
+// video link are in the message. The visit's address is never on the event, so it cannot leak here.
+export const buildApplicationVisitReminderDueCreate = (
+  event: ApplicationVisitReminderDueEvent,
+  recipientUserId: string,
+  role: 'adopter' | 'checker'
+): CreateNotificationRequest => {
+  const when = formatVisitWhen(event.scheduledAt);
+  const type = VISIT_TYPE_LABELS[event.visitType] ?? 'visit';
+  const where =
+    event.mode === 'video'
+      ? event.videoLink
+        ? `It is by video: ${event.videoLink}`
+        : 'It is by video. The rescue will send you the link.'
+      : 'It is in person.';
+  const lead = role === 'checker' ? `You are due to carry out a ${type}` : `Your ${type} is`;
+  return {
+    userId: recipientUserId,
+    type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_HOME_VISIT_SCHEDULED,
+    channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+    priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_HIGH,
+    // Neutral on purpose: the job reminds any visit inside the next 24 hours, which may be today.
+    title: 'Reminder: your visit is coming up',
+    message: `${lead} on ${when?.day ?? ''} at ${when?.time ?? ''} (UK time). ${where}`,
+    dataJson: JSON.stringify({
+      visitId: event.visitId,
+      applicationId: event.applicationId,
+      rescueId: event.rescueId,
+      scheduledAt: event.scheduledAt,
+      visitType: event.visitType,
+      mode: event.mode,
+    }),
+    templateVariablesJson: '{}',
+    relatedEntityType:
+      NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_APPLICATION,
     relatedEntityId: event.applicationId,
   };
 };
@@ -1220,6 +1658,46 @@ export const buildRecruitmentApplicationDecidedCreate = (
     relatedEntityId: event.rescueId,
   };
 };
+
+// rescue.fosterRequestSent — ask a foster whether they can take an animal. FOSTER_REQUEST is its
+// own type so fosters can mute it with the rescue updates preference, and so the email channel
+// adapter mails it. No pet name, staff message or foster name in the body: the foster opens the
+// request in the portal to read the message.
+export const buildFosterRequestSentCreate = (
+  event: RescueFosterRequestSentEvent,
+  rescueName: string | null,
+  recipientUserId: string,
+  frontendUrl?: string
+): CreateNotificationRequest => ({
+  userId: recipientUserId,
+  type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_FOSTER_REQUEST,
+  channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+  priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_NORMAL,
+  title: 'Can you foster?',
+  message: `${rescueName ?? 'A rescue'} is looking for a foster for a ${event.size.replace(/_/g, ' ')} ${event.species.replace(/_/g, ' ')} from ${formatDay(event.neededBy)}. Open the request to say whether you can help.`,
+  dataJson: JSON.stringify({
+    fosterRequestId: event.requestId,
+    rescueId: event.rescueId,
+    neededBy: event.neededBy,
+    // The reply page in the client app (frontend: #1927). Without FRONTEND_URL there is no link.
+    ...(frontendUrl && {
+      actionUrl: `${frontendUrl.replace(/\/+$/, '')}/foster/requests/${encodeURIComponent(event.requestId)}`,
+    }),
+  }),
+  templateVariablesJson: '{}',
+  relatedEntityType:
+    NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_RESCUE,
+  relatedEntityId: event.rescueId,
+});
+
+// "10 July 2026" from YYYY-MM-DD, in a fixed zone so the wording never depends on the server.
+const formatDay = (day: string): string =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 
 // --- Declarative routing table for simple single-recipient events ----
 //

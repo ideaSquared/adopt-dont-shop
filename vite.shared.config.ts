@@ -33,6 +33,7 @@ export function getLibraryAliases(appDir: string, mode: string) {
     '@adopt-dont-shop/lib.chat': resolve(appDir, '../../packages/lib.chat/src'),
     '@adopt-dont-shop/lib.dev-tools': resolve(appDir, '../../packages/lib.dev-tools/src'),
     '@adopt-dont-shop/lib.discovery': resolve(appDir, '../../packages/lib.discovery/src'),
+    '@adopt-dont-shop/lib.embed-widget': resolve(appDir, '../../packages/lib.embed-widget/src'),
     '@adopt-dont-shop/lib.feature-flags': resolve(appDir, '../../packages/lib.feature-flags/src'),
     '@adopt-dont-shop/lib.legal': resolve(appDir, '../../packages/lib.legal/src'),
     '@adopt-dont-shop/lib.matching': resolve(appDir, '../../packages/lib.matching/src'),

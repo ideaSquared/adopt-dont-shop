@@ -40,11 +40,18 @@ import { countAdoptedAdopters } from './attribution-handlers.js';
 import { getCheckInSettings, updateCheckInSettings } from './check-in-handlers.js';
 import { listMyPendingCheckIns, respondToCheckIn } from './check-in-response-handlers.js';
 import { makeStartDraft, makeSubmitDraft, saveDraftAnswers } from './handlers.js';
-import { listHomeVisits, updateHomeVisit } from './home-visit-handlers.js';
+import { listHomeVisits, listMyHomeVisits, updateHomeVisit } from './home-visit-handlers.js';
+import { exportUserAgreements } from './agreement-export-handlers.js';
+import { downloadAgreement, getAgreement } from './agreement-read-handlers.js';
+import { makeSignAgreement } from './agreement-sign-handlers.js';
 import { createPetsClient, type PetsClient } from './pets-client.js';
+import { createRescueClient, type RescueClient } from './rescue-client.js';
 import { addDocument, listDocuments, removeDocument } from './document-handlers.js';
 import { getLandlordConsent, updateLandlordConsent } from './landlord-consent-handlers.js';
+import { createNotificationsClient, type NotificationsClient } from './notifications-client.js';
 import { updateReferenceCheck } from './reference-check-handlers.js';
+import { makeSendReferenceRequest } from './reference-request-send-handlers.js';
+import { getReferenceRequest, submitReferenceResponse } from './reference-response-handlers.js';
 import { listCheckIns } from './rescue-check-in-handlers.js';
 import { getApplication, listApplications } from './read-handlers.js';
 import { getStats } from './stats-handlers.js';
@@ -59,6 +66,15 @@ import {
   startReview,
   withdraw,
 } from './review-handlers.js';
+import {
+  bookVisitSlot,
+  cancelVisitBooking,
+  createVisitSlot,
+  deleteVisitSlot,
+  listAvailableVisitSlots,
+  listVisitSlots,
+  rescheduleVisitBooking,
+} from './visit-booking-handlers.js';
 import { type ServiceLogger } from '../logger.js';
 
 export type CreateGrpcServerOptions = {
@@ -71,7 +87,21 @@ export type CreateGrpcServerOptions = {
   // client is built from config.petsGrpcUrl. startGrpcServer always
   // builds + owns one so it can close it on shutdown.
   petsClient?: PetsClient;
+  // Injected for UpdateHomeVisit's check that an assigned checker is staff of the rescue, and for
+  // SignAgreement's rescue name lookup. Same optional-with-lazy-default shape as petsClient.
+  rescueClient?: RescueClient;
+  // Injected for SendReferenceRequest's email. Same optional-with-lazy-default shape.
+  notificationsClient?: NotificationsClient;
+  // The rescue lookup SendReferenceRequest makes. Defaults to rescueClient; startGrpcServer gives
+  // it a short single-attempt deadline (see SEND_REFERENCE_DEADLINES).
+  referenceRescueClient?: RescueClient;
 };
+
+// SendReferenceRequest holds a row lock while it calls other services, and the gateway gives the
+// whole RPC 5 s. One attempt each, 1.5 s + 2.5 s, so a slow dependency fails the send inside that
+// budget instead of timing the caller out while the email still goes out and a retry sends another.
+const RESCUE_LOOKUP_DEADLINE_MS = 1_500;
+const SEND_EMAIL_DEADLINE_MS = 2_500;
 
 export type { RunningGrpcServer };
 
@@ -79,6 +109,14 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
   const { config, pool, nats, logger } = opts;
   const deps = { pool, nats };
   const petsClient = opts.petsClient ?? createPetsClient({ address: config.petsGrpcUrl });
+  const rescueClient = opts.rescueClient ?? createRescueClient({ address: config.rescueGrpcUrl });
+  const notificationsClient =
+    opts.notificationsClient ??
+    createNotificationsClient({
+      address: config.notificationsGrpcUrl,
+      deadlineMs: SEND_EMAIL_DEADLINE_MS,
+      maxRetries: 0,
+    });
   const waitlist = makeWaitlistHandlers(petsClient, logger);
   const slotFreed = { petsClient, logger };
   const server = new Server();
@@ -117,12 +155,30 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     deleteApplicationDraft: adapt(deleteApplicationDraft, { deps, logger }),
     // Home visit scheduling detail (home-visit-handlers.ts)
     listHomeVisits: adapt(listHomeVisits, { deps, logger }),
-    updateHomeVisit: adapt(updateHomeVisit, { deps, logger }),
+    updateHomeVisit: adapt((d, p, r) => updateHomeVisit(d, p, r, rescueClient), { deps, logger }),
+    listMyHomeVisits: adapt(listMyHomeVisits, { deps, logger }),
+    // Visit slots and adopter booking (visit-booking-handlers.ts)
+    createVisitSlot: adapt((d, p, r) => createVisitSlot(d, p, r, rescueClient), { deps, logger }),
+    listVisitSlots: adapt(listVisitSlots, { deps, logger }),
+    deleteVisitSlot: adapt(deleteVisitSlot, { deps, logger }),
+    listAvailableVisitSlots: adapt(listAvailableVisitSlots, { deps, logger }),
+    bookVisitSlot: adapt(bookVisitSlot, { deps, logger }),
+    rescheduleVisitBooking: adapt(rescheduleVisitBooking, { deps, logger }),
+    cancelVisitBooking: adapt(cancelVisitBooking, { deps, logger }),
     // Applicant application preferences (application-preferences-handlers.ts)
     getApplicationPreferences: adapt(getApplicationPreferences, { deps, logger }),
     updateApplicationPreferences: adapt(updateApplicationPreferences, { deps, logger }),
     // Reference checks (reference-check-handlers.ts)
     updateReferenceCheck: adapt(updateReferenceCheck, { deps, logger }),
+    sendReferenceRequest: adapt(
+      makeSendReferenceRequest({
+        rescueClient: opts.referenceRescueClient ?? rescueClient,
+        notificationsClient,
+        frontendUrl: config.frontendUrl,
+        logger,
+      }),
+      { deps, logger }
+    ),
     // Timeline notes (timeline-notes-handlers.ts)
     addTimelineNote: adapt(addTimelineNote, { deps, logger }),
     listTimelineNotes: adapt(listTimelineNotes, { deps, logger }),
@@ -140,6 +196,10 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     listAgreementTemplateVersions: adapt(listAgreementTemplateVersions, { deps, logger }),
     getAgreementSettings: adapt(getAgreementSettings, { deps, logger }),
     updateAgreementSettings: adapt(updateAgreementSettings, { deps, logger }),
+    signAgreement: adapt(makeSignAgreement({ petsClient, rescueClient }), { deps, logger }),
+    getAgreement: adapt(getAgreement, { deps, logger }),
+    downloadAgreement: adapt(downloadAgreement, { deps, logger }),
+    exportUserAgreements: adapt(exportUserAgreements, { deps, logger }),
     // Landlord consent (landlord-consent-handlers.ts)
     getLandlordConsent: adapt(getLandlordConsent, { deps, logger }),
     updateLandlordConsent: adapt(updateLandlordConsent, { deps, logger }),
@@ -149,9 +209,12 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     getMyWaitlistPosition: adapt(waitlist.getMyWaitlistPosition, { deps, logger }),
     listWaitlist: adapt(waitlist.listWaitlist, { deps, logger }),
     getPetApplicationCapacity: adaptUnauth(waitlist.getPetApplicationCapacity, { deps, logger }),
+    // Referee answers through an emailed token link, no account (reference-response-handlers.ts)
+    getReferenceRequest: adaptUnauth(getReferenceRequest, { deps, logger }),
+    submitReferenceResponse: adaptUnauth(submitReferenceResponse, { deps, logger }),
   });
 
-  logger.info('gRPC ApplicationService registered', { count: 43, grpcPort: config.grpcPort });
+  logger.info('gRPC ApplicationService registered', { count: 46, grpcPort: config.grpcPort });
 
   return server;
 };
@@ -162,7 +225,28 @@ export const startGrpcServer = async (
   const { config, logger } = opts;
   // Build + own the pets client here so it's closed on shutdown.
   const petsClient = opts.petsClient ?? createPetsClient({ address: config.petsGrpcUrl });
-  const server = createGrpcServer({ ...opts, petsClient });
+  const rescueClient = opts.rescueClient ?? createRescueClient({ address: config.rescueGrpcUrl });
+  const notificationsClient =
+    opts.notificationsClient ??
+    createNotificationsClient({
+      address: config.notificationsGrpcUrl,
+      deadlineMs: SEND_EMAIL_DEADLINE_MS,
+      maxRetries: 0,
+    });
+  const referenceRescueClient =
+    opts.referenceRescueClient ??
+    createRescueClient({
+      address: config.rescueGrpcUrl,
+      deadlineMs: RESCUE_LOOKUP_DEADLINE_MS,
+      maxRetries: 0,
+    });
+  const server = createGrpcServer({
+    ...opts,
+    petsClient,
+    rescueClient,
+    notificationsClient,
+    referenceRescueClient,
+  });
   const running = await startGrpcServerShared(server, config, logger);
 
   return {
@@ -177,6 +261,21 @@ export const startGrpcServer = async (
             petsClient.close();
           } catch (closeErr) {
             logger.error('pets client close error', {}, closeErr);
+          }
+          try {
+            rescueClient.close();
+          } catch (closeErr) {
+            logger.error('rescue client close error', {}, closeErr);
+          }
+          try {
+            referenceRescueClient.close();
+          } catch (closeErr) {
+            logger.error('reference rescue client close error', {}, closeErr);
+          }
+          try {
+            notificationsClient.close();
+          } catch (closeErr) {
+            logger.error('notifications client close error', {}, closeErr);
           }
           resolve();
         });

@@ -149,6 +149,65 @@ export function homeVisitOutcomeToJSON(object: HomeVisitOutcome): string {
   }
 }
 
+export enum TimelineEntryKind {
+  /** TIMELINE_ENTRY_KIND_UNSPECIFIED - A status change (the only kind before visits joined the timeline). */
+  TIMELINE_ENTRY_KIND_UNSPECIFIED = 0,
+  TIMELINE_ENTRY_KIND_VISIT_BOOKED = 1,
+  TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED = 2,
+  TIMELINE_ENTRY_KIND_VISIT_CANCELLED = 3,
+  TIMELINE_ENTRY_KIND_VISIT_OUTCOME = 4,
+  /** TIMELINE_ENTRY_KIND_VISIT_COMPLETED - The visit was completed. Every reader sees this; only staff see the VISIT_OUTCOME entry. */
+  TIMELINE_ENTRY_KIND_VISIT_COMPLETED = 5,
+  UNRECOGNIZED = -1,
+}
+
+export function timelineEntryKindFromJSON(object: any): TimelineEntryKind {
+  switch (object) {
+    case 0:
+    case "TIMELINE_ENTRY_KIND_UNSPECIFIED":
+      return TimelineEntryKind.TIMELINE_ENTRY_KIND_UNSPECIFIED;
+    case 1:
+    case "TIMELINE_ENTRY_KIND_VISIT_BOOKED":
+      return TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_BOOKED;
+    case 2:
+    case "TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED":
+      return TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED;
+    case 3:
+    case "TIMELINE_ENTRY_KIND_VISIT_CANCELLED":
+      return TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_CANCELLED;
+    case 4:
+    case "TIMELINE_ENTRY_KIND_VISIT_OUTCOME":
+      return TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_OUTCOME;
+    case 5:
+    case "TIMELINE_ENTRY_KIND_VISIT_COMPLETED":
+      return TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_COMPLETED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return TimelineEntryKind.UNRECOGNIZED;
+  }
+}
+
+export function timelineEntryKindToJSON(object: TimelineEntryKind): string {
+  switch (object) {
+    case TimelineEntryKind.TIMELINE_ENTRY_KIND_UNSPECIFIED:
+      return "TIMELINE_ENTRY_KIND_UNSPECIFIED";
+    case TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_BOOKED:
+      return "TIMELINE_ENTRY_KIND_VISIT_BOOKED";
+    case TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED:
+      return "TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED";
+    case TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_CANCELLED:
+      return "TIMELINE_ENTRY_KIND_VISIT_CANCELLED";
+    case TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_OUTCOME:
+      return "TIMELINE_ENTRY_KIND_VISIT_OUTCOME";
+    case TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_COMPLETED:
+      return "TIMELINE_ENTRY_KIND_VISIT_COMPLETED";
+    case TimelineEntryKind.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export enum WaitlistEntryStatus {
   WAITLIST_ENTRY_STATUS_UNSPECIFIED = 0,
   WAITLIST_ENTRY_STATUS_WAITING = 1,
@@ -248,7 +307,33 @@ export interface TimelineEntry {
   toStatus: ApplicationStatus;
   actorUserId: string;
   occurredAt: string;
-  note?: string | undefined;
+  note?:
+    | string
+    | undefined;
+  /**
+   * What the entry records. Absent or UNSPECIFIED is the original status-change entry, so
+   * entries written before this field existed read unchanged.
+   */
+  kind?:
+    | TimelineEntryKind
+    | undefined;
+  /**
+   * Set on visit entries only. A visit entry never carries a status change:
+   * from_status and to_status stay UNSPECIFIED.
+   */
+  visitId?:
+    | string
+    | undefined;
+  /** home_check | meet_and_greet. */
+  visitType?:
+    | string
+    | undefined;
+  /** The visit's slot time after this entry (booking, reschedule) or when it was cancelled. */
+  visitScheduledAt?:
+    | string
+    | undefined;
+  /** Outcome entries only: approved | rejected | conditional. Never the checker's notes. */
+  visitOutcome?: string | undefined;
 }
 
 export interface StartDraftRequest {
@@ -685,7 +770,15 @@ export interface HomeVisitRecord {
     | string
     | undefined;
   /** ISO-8601 instant derived from scheduled_date + scheduled_time. */
-  scheduledAt?: string | undefined;
+  scheduledAt?:
+    | string
+    | undefined;
+  /** The visit_slots row the visit was booked from (#1930); unset for a visit staff scheduled by hand. */
+  slotId?:
+    | string
+    | undefined;
+  /** How many times the adopter has rescheduled this booking (#1930); at most two are allowed. */
+  rescheduleCount?: number | undefined;
 }
 
 export interface ListHomeVisitsRequest {
@@ -725,6 +818,45 @@ export interface UpdateHomeVisitRequest {
 
 export interface UpdateHomeVisitResponse {
   visit?: HomeVisitRecord | undefined;
+}
+
+/**
+ * MyHomeVisitRecord — a home visit as its assigned checker sees it (#1929). The adopter fields
+ * come from the application's snapshot, and only the ones needed to turn up and talk to them:
+ * no email, date of birth, occupation or answers. The address is withheld for video visits.
+ */
+export interface MyHomeVisitRecord {
+  visitId: string;
+  applicationId: string;
+  rescueId: string;
+  /** ISO date (YYYY-MM-DD). */
+  scheduledDate: string;
+  /** ISO time (HH:MM:SS). */
+  scheduledTime: string;
+  scheduledAt?: string | undefined;
+  status: string;
+  visitType: string;
+  mode: string;
+  videoLink?: string | undefined;
+  notes?: string | undefined;
+  outcome?: string | undefined;
+  outcomeNotes?: string | undefined;
+  completedAt?: string | undefined;
+  applicantName?: string | undefined;
+  applicantPhone?:
+    | string
+    | undefined;
+  /** One line, address then city then postcode. Absent for video visits. */
+  address?: string | undefined;
+  petType?: string | undefined;
+  petBreed?: string | undefined;
+}
+
+export interface ListMyHomeVisitsRequest {
+}
+
+export interface ListMyHomeVisitsResponse {
+  visits: MyHomeVisitRecord[];
 }
 
 export interface GetApplicationPreferencesRequest {
@@ -777,6 +909,23 @@ export interface UpdateReferenceCheckRequest {
 
 export interface UpdateReferenceCheckResponse {
   reference?: ReferenceCheck | undefined;
+}
+
+export interface SendReferenceRequestRequest {
+  applicationId: string;
+  referenceId: string;
+}
+
+export interface SendReferenceRequestResponse {
+  /** The check after the send (status `contacted`). */
+  reference?:
+    | ReferenceCheck
+    | undefined;
+  /** When the link in the email stops working (RFC 3339). */
+  expiresAt: string;
+  /** Sends made to this referee so far, this one included, and the cap. */
+  sendCount: number;
+  maxSends: number;
 }
 
 export interface TimelineNote {
@@ -1040,6 +1189,84 @@ export interface UpdateAgreementSettingsResponse {
   settings?: AgreementSettings | undefined;
 }
 
+export interface SignAgreementRequest {
+  applicationId: string;
+  /**
+   * The template version the adopter was shown. Rejected with FAILED_PRECONDITION
+   * when it is no longer the rescue's current version.
+   */
+  templateVersionId: string;
+  /** Exactly what the adopter typed, trimmed. At least 2 characters. */
+  typedName: string;
+  /** Must be true: the adopter explicitly agreed to sign. */
+  consent: boolean;
+}
+
+/**
+ * The signed record, without the PDF bytes (download is a separate step, #1953).
+ * The typed name is not echoed back.
+ */
+export interface SignedAgreement {
+  agreementId: string;
+  applicationId: string;
+  rescueId: string;
+  templateVersionId: string;
+  templateVersionNumber: number;
+  /** Server clock, never client-supplied. */
+  signedAt: string;
+  /** Lower-case hex SHA-256 of the stored PDF bytes. */
+  pdfSha256: string;
+  /** The adopter who signed. Set by GetAgreement; the typed name is never exposed. */
+  signerUserId: string;
+}
+
+export interface SignAgreementResponse {
+  agreement?: SignedAgreement | undefined;
+}
+
+export interface GetAgreementRequest {
+  applicationId: string;
+}
+
+export interface GetAgreementResponse {
+  agreement?: SignedAgreement | undefined;
+}
+
+export interface DownloadAgreementRequest {
+  applicationId: string;
+}
+
+/** The stored bytes, returned only after their SHA-256 was re-checked against pdf_sha256. */
+export interface DownloadAgreementResponse {
+  pdf: Uint8Array;
+  pdfSha256: string;
+}
+
+export interface ExportUserAgreementsRequest {
+  userId: string;
+}
+
+/**
+ * One signed agreement as the data subject's own record: the metadata of SignedAgreement plus
+ * the typed name (their own personal data), the pet the application is for, and the PDF bytes.
+ */
+export interface ExportedAgreement {
+  agreement?: SignedAgreement | undefined;
+  petId: string;
+  typedName: string;
+  /** Empty when pdf_omitted. */
+  pdf: Uint8Array;
+  /**
+   * True for every row when the adopter's PDFs together exceed the export size budget, so the
+   * message stays under the gRPC limit. The PDF is then fetched through DownloadAgreement.
+   */
+  pdfOmitted: boolean;
+}
+
+export interface ExportUserAgreementsResponse {
+  agreements: ExportedAgreement[];
+}
+
 export interface WaitlistEntry {
   entryId: string;
   petId: string;
@@ -1101,6 +1328,125 @@ export interface GetPetApplicationCapacityRequest {
 
 export interface GetPetApplicationCapacityResponse {
   applicationsPaused: boolean;
+}
+
+export interface VisitSlot {
+  slotId: string;
+  rescueId: string;
+  /** ISO-8601 instant. */
+  startsAt: string;
+  durationMinutes: number;
+  /** visit_type ∈ {home_check, meet_and_greet}; mode ∈ {in_person, video}. */
+  visitType: string;
+  mode: string;
+  videoLink?: string | undefined;
+  checkerUserId?: string | undefined;
+  booked: boolean;
+}
+
+export interface CreateVisitSlotRequest {
+  rescueId: string;
+  /** ISO-8601 instant, in the future. */
+  startsAt: string;
+  /** 15 to 240. */
+  durationMinutes: number;
+  visitType: string;
+  mode: string;
+  /** Absolute https URL; only for mode 'video'. */
+  videoLink?:
+    | string
+    | undefined;
+  /** Must be staff of the rescue. */
+  checkerUserId?: string | undefined;
+}
+
+export interface CreateVisitSlotResponse {
+  slot?: VisitSlot | undefined;
+}
+
+export interface ListVisitSlotsRequest {
+  rescueId: string;
+  /** ISO-8601 instant; defaults to now. */
+  from?: string | undefined;
+}
+
+export interface ListVisitSlotsResponse {
+  slots: VisitSlot[];
+}
+
+export interface DeleteVisitSlotRequest {
+  rescueId: string;
+  slotId: string;
+}
+
+export interface DeleteVisitSlotResponse {
+}
+
+export interface ListAvailableVisitSlotsRequest {
+  applicationId: string;
+  /** Narrow to one visit type. */
+  visitType?: string | undefined;
+}
+
+export interface ListAvailableVisitSlotsResponse {
+  slots: VisitSlot[];
+}
+
+export interface BookVisitSlotRequest {
+  applicationId: string;
+  slotId: string;
+}
+
+export interface BookVisitSlotResponse {
+  visit?: HomeVisitRecord | undefined;
+}
+
+export interface RescheduleVisitBookingRequest {
+  applicationId: string;
+  visitId: string;
+  /** The new slot; must be the same visit type as the booking. */
+  slotId: string;
+  reason: string;
+}
+
+export interface RescheduleVisitBookingResponse {
+  visit?: HomeVisitRecord | undefined;
+}
+
+export interface CancelVisitBookingRequest {
+  applicationId: string;
+  visitId: string;
+  reason: string;
+}
+
+export interface CancelVisitBookingResponse {
+  visit?: HomeVisitRecord | undefined;
+}
+
+export interface GetReferenceRequestRequest {
+  /** The raw token from the emailed link. A credential: never logged, only hashed for lookup. */
+  token: string;
+}
+
+export interface GetReferenceRequestResponse {
+  expiresAt: string;
+}
+
+export interface SubmitReferenceResponseRequest {
+  token: string;
+  /** How long the referee has known the applicant, in whole months. */
+  knownForMonths: number;
+  /** The referee's own description of their relationship to the applicant. */
+  relationship: string;
+  /** 1 (not suitable) to 5 (highly suitable). */
+  suitabilityRating: number;
+  /** Free text; blank means no concerns were given. */
+  concerns?: string | undefined;
+  consentToContact: boolean;
+}
+
+export interface SubmitReferenceResponseResponse {
+  respondedAt: string;
 }
 
 function createBaseApplication(): Application {
@@ -1599,6 +1945,11 @@ function createBaseTimelineEntry(): TimelineEntry {
     actorUserId: "",
     occurredAt: "",
     note: undefined,
+    kind: undefined,
+    visitId: undefined,
+    visitType: undefined,
+    visitScheduledAt: undefined,
+    visitOutcome: undefined,
   };
 }
 
@@ -1624,6 +1975,21 @@ export const TimelineEntry: MessageFns<TimelineEntry> = {
     }
     if (message.note !== undefined) {
       writer.uint32(58).string(message.note);
+    }
+    if (message.kind !== undefined) {
+      writer.uint32(64).int32(message.kind);
+    }
+    if (message.visitId !== undefined) {
+      writer.uint32(74).string(message.visitId);
+    }
+    if (message.visitType !== undefined) {
+      writer.uint32(82).string(message.visitType);
+    }
+    if (message.visitScheduledAt !== undefined) {
+      writer.uint32(90).string(message.visitScheduledAt);
+    }
+    if (message.visitOutcome !== undefined) {
+      writer.uint32(98).string(message.visitOutcome);
     }
     return writer;
   },
@@ -1697,6 +2063,46 @@ export const TimelineEntry: MessageFns<TimelineEntry> = {
             message.note = reader.string();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.kind = reader.int32() as any;
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.visitId = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.visitType = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.visitScheduledAt = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.visitOutcome = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1742,6 +2148,27 @@ export const TimelineEntry: MessageFns<TimelineEntry> = {
         ? globalThis.String(object.occurred_at)
         : "",
       note: isSet(object.note) ? globalThis.String(object.note) : undefined,
+      kind: isSet(object.kind) ? timelineEntryKindFromJSON(object.kind) : undefined,
+      visitId: isSet(object.visitId)
+        ? globalThis.String(object.visitId)
+        : isSet(object.visit_id)
+        ? globalThis.String(object.visit_id)
+        : undefined,
+      visitType: isSet(object.visitType)
+        ? globalThis.String(object.visitType)
+        : isSet(object.visit_type)
+        ? globalThis.String(object.visit_type)
+        : undefined,
+      visitScheduledAt: isSet(object.visitScheduledAt)
+        ? globalThis.String(object.visitScheduledAt)
+        : isSet(object.visit_scheduled_at)
+        ? globalThis.String(object.visit_scheduled_at)
+        : undefined,
+      visitOutcome: isSet(object.visitOutcome)
+        ? globalThis.String(object.visitOutcome)
+        : isSet(object.visit_outcome)
+        ? globalThis.String(object.visit_outcome)
+        : undefined,
     };
   },
 
@@ -1768,6 +2195,21 @@ export const TimelineEntry: MessageFns<TimelineEntry> = {
     if (message.note !== undefined) {
       obj.note = message.note;
     }
+    if (message.kind !== undefined) {
+      obj.kind = timelineEntryKindToJSON(message.kind);
+    }
+    if (message.visitId !== undefined) {
+      obj.visitId = message.visitId;
+    }
+    if (message.visitType !== undefined) {
+      obj.visitType = message.visitType;
+    }
+    if (message.visitScheduledAt !== undefined) {
+      obj.visitScheduledAt = message.visitScheduledAt;
+    }
+    if (message.visitOutcome !== undefined) {
+      obj.visitOutcome = message.visitOutcome;
+    }
     return obj;
   },
 
@@ -1783,6 +2225,11 @@ export const TimelineEntry: MessageFns<TimelineEntry> = {
     message.actorUserId = object.actorUserId ?? "";
     message.occurredAt = object.occurredAt ?? "";
     message.note = object.note ?? undefined;
+    message.kind = object.kind ?? undefined;
+    message.visitId = object.visitId ?? undefined;
+    message.visitType = object.visitType ?? undefined;
+    message.visitScheduledAt = object.visitScheduledAt ?? undefined;
+    message.visitOutcome = object.visitOutcome ?? undefined;
     return message;
   },
 };
@@ -6228,6 +6675,8 @@ function createBaseHomeVisitRecord(): HomeVisitRecord {
     mode: undefined,
     videoLink: undefined,
     scheduledAt: undefined,
+    slotId: undefined,
+    rescheduleCount: undefined,
   };
 }
 
@@ -6286,6 +6735,12 @@ export const HomeVisitRecord: MessageFns<HomeVisitRecord> = {
     }
     if (message.scheduledAt !== undefined) {
       writer.uint32(146).string(message.scheduledAt);
+    }
+    if (message.slotId !== undefined) {
+      writer.uint32(154).string(message.slotId);
+    }
+    if (message.rescheduleCount !== undefined) {
+      writer.uint32(160).int32(message.rescheduleCount);
     }
     return writer;
   },
@@ -6447,6 +6902,22 @@ export const HomeVisitRecord: MessageFns<HomeVisitRecord> = {
             message.scheduledAt = reader.string();
             continue;
           }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.slotId = reader.string();
+            continue;
+          }
+          case 20: {
+            if (tag !== 160) {
+              break;
+            }
+
+            message.rescheduleCount = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6535,6 +7006,16 @@ export const HomeVisitRecord: MessageFns<HomeVisitRecord> = {
         : isSet(object.scheduled_at)
         ? globalThis.String(object.scheduled_at)
         : undefined,
+      slotId: isSet(object.slotId)
+        ? globalThis.String(object.slotId)
+        : isSet(object.slot_id)
+        ? globalThis.String(object.slot_id)
+        : undefined,
+      rescheduleCount: isSet(object.rescheduleCount)
+        ? globalThis.Number(object.rescheduleCount)
+        : isSet(object.reschedule_count)
+        ? globalThis.Number(object.reschedule_count)
+        : undefined,
     };
   },
 
@@ -6594,6 +7075,12 @@ export const HomeVisitRecord: MessageFns<HomeVisitRecord> = {
     if (message.scheduledAt !== undefined) {
       obj.scheduledAt = message.scheduledAt;
     }
+    if (message.slotId !== undefined) {
+      obj.slotId = message.slotId;
+    }
+    if (message.rescheduleCount !== undefined) {
+      obj.rescheduleCount = Math.round(message.rescheduleCount);
+    }
     return obj;
   },
 
@@ -6620,6 +7107,8 @@ export const HomeVisitRecord: MessageFns<HomeVisitRecord> = {
     message.mode = object.mode ?? undefined;
     message.videoLink = object.videoLink ?? undefined;
     message.scheduledAt = object.scheduledAt ?? undefined;
+    message.slotId = object.slotId ?? undefined;
+    message.rescheduleCount = object.rescheduleCount ?? undefined;
     return message;
   },
 };
@@ -7165,6 +7654,562 @@ export const UpdateHomeVisitResponse: MessageFns<UpdateHomeVisitResponse> = {
     message.visit = (object.visit !== undefined && object.visit !== null)
       ? HomeVisitRecord.fromPartial(object.visit)
       : undefined;
+    return message;
+  },
+};
+
+function createBaseMyHomeVisitRecord(): MyHomeVisitRecord {
+  return {
+    visitId: "",
+    applicationId: "",
+    rescueId: "",
+    scheduledDate: "",
+    scheduledTime: "",
+    scheduledAt: undefined,
+    status: "",
+    visitType: "",
+    mode: "",
+    videoLink: undefined,
+    notes: undefined,
+    outcome: undefined,
+    outcomeNotes: undefined,
+    completedAt: undefined,
+    applicantName: undefined,
+    applicantPhone: undefined,
+    address: undefined,
+    petType: undefined,
+    petBreed: undefined,
+  };
+}
+
+export const MyHomeVisitRecord: MessageFns<MyHomeVisitRecord> = {
+  encode(message: MyHomeVisitRecord, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.visitId !== "") {
+      writer.uint32(10).string(message.visitId);
+    }
+    if (message.applicationId !== "") {
+      writer.uint32(18).string(message.applicationId);
+    }
+    if (message.rescueId !== "") {
+      writer.uint32(26).string(message.rescueId);
+    }
+    if (message.scheduledDate !== "") {
+      writer.uint32(34).string(message.scheduledDate);
+    }
+    if (message.scheduledTime !== "") {
+      writer.uint32(42).string(message.scheduledTime);
+    }
+    if (message.scheduledAt !== undefined) {
+      writer.uint32(50).string(message.scheduledAt);
+    }
+    if (message.status !== "") {
+      writer.uint32(58).string(message.status);
+    }
+    if (message.visitType !== "") {
+      writer.uint32(66).string(message.visitType);
+    }
+    if (message.mode !== "") {
+      writer.uint32(74).string(message.mode);
+    }
+    if (message.videoLink !== undefined) {
+      writer.uint32(82).string(message.videoLink);
+    }
+    if (message.notes !== undefined) {
+      writer.uint32(90).string(message.notes);
+    }
+    if (message.outcome !== undefined) {
+      writer.uint32(98).string(message.outcome);
+    }
+    if (message.outcomeNotes !== undefined) {
+      writer.uint32(106).string(message.outcomeNotes);
+    }
+    if (message.completedAt !== undefined) {
+      writer.uint32(114).string(message.completedAt);
+    }
+    if (message.applicantName !== undefined) {
+      writer.uint32(122).string(message.applicantName);
+    }
+    if (message.applicantPhone !== undefined) {
+      writer.uint32(130).string(message.applicantPhone);
+    }
+    if (message.address !== undefined) {
+      writer.uint32(138).string(message.address);
+    }
+    if (message.petType !== undefined) {
+      writer.uint32(146).string(message.petType);
+    }
+    if (message.petBreed !== undefined) {
+      writer.uint32(154).string(message.petBreed);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MyHomeVisitRecord {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMyHomeVisitRecord();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.visitId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.scheduledDate = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.scheduledTime = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.scheduledAt = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.status = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.visitType = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.mode = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.videoLink = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.notes = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.outcome = reader.string();
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.outcomeNotes = reader.string();
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.completedAt = reader.string();
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.applicantName = reader.string();
+            continue;
+          }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.applicantPhone = reader.string();
+            continue;
+          }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.address = reader.string();
+            continue;
+          }
+          case 18: {
+            if (tag !== 146) {
+              break;
+            }
+
+            message.petType = reader.string();
+            continue;
+          }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.petBreed = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MyHomeVisitRecord {
+    return {
+      visitId: isSet(object.visitId)
+        ? globalThis.String(object.visitId)
+        : isSet(object.visit_id)
+        ? globalThis.String(object.visit_id)
+        : "",
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      scheduledDate: isSet(object.scheduledDate)
+        ? globalThis.String(object.scheduledDate)
+        : isSet(object.scheduled_date)
+        ? globalThis.String(object.scheduled_date)
+        : "",
+      scheduledTime: isSet(object.scheduledTime)
+        ? globalThis.String(object.scheduledTime)
+        : isSet(object.scheduled_time)
+        ? globalThis.String(object.scheduled_time)
+        : "",
+      scheduledAt: isSet(object.scheduledAt)
+        ? globalThis.String(object.scheduledAt)
+        : isSet(object.scheduled_at)
+        ? globalThis.String(object.scheduled_at)
+        : undefined,
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      visitType: isSet(object.visitType)
+        ? globalThis.String(object.visitType)
+        : isSet(object.visit_type)
+        ? globalThis.String(object.visit_type)
+        : "",
+      mode: isSet(object.mode) ? globalThis.String(object.mode) : "",
+      videoLink: isSet(object.videoLink)
+        ? globalThis.String(object.videoLink)
+        : isSet(object.video_link)
+        ? globalThis.String(object.video_link)
+        : undefined,
+      notes: isSet(object.notes) ? globalThis.String(object.notes) : undefined,
+      outcome: isSet(object.outcome) ? globalThis.String(object.outcome) : undefined,
+      outcomeNotes: isSet(object.outcomeNotes)
+        ? globalThis.String(object.outcomeNotes)
+        : isSet(object.outcome_notes)
+        ? globalThis.String(object.outcome_notes)
+        : undefined,
+      completedAt: isSet(object.completedAt)
+        ? globalThis.String(object.completedAt)
+        : isSet(object.completed_at)
+        ? globalThis.String(object.completed_at)
+        : undefined,
+      applicantName: isSet(object.applicantName)
+        ? globalThis.String(object.applicantName)
+        : isSet(object.applicant_name)
+        ? globalThis.String(object.applicant_name)
+        : undefined,
+      applicantPhone: isSet(object.applicantPhone)
+        ? globalThis.String(object.applicantPhone)
+        : isSet(object.applicant_phone)
+        ? globalThis.String(object.applicant_phone)
+        : undefined,
+      address: isSet(object.address) ? globalThis.String(object.address) : undefined,
+      petType: isSet(object.petType)
+        ? globalThis.String(object.petType)
+        : isSet(object.pet_type)
+        ? globalThis.String(object.pet_type)
+        : undefined,
+      petBreed: isSet(object.petBreed)
+        ? globalThis.String(object.petBreed)
+        : isSet(object.pet_breed)
+        ? globalThis.String(object.pet_breed)
+        : undefined,
+    };
+  },
+
+  toJSON(message: MyHomeVisitRecord): unknown {
+    const obj: any = {};
+    if (message.visitId !== "") {
+      obj.visitId = message.visitId;
+    }
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.scheduledDate !== "") {
+      obj.scheduledDate = message.scheduledDate;
+    }
+    if (message.scheduledTime !== "") {
+      obj.scheduledTime = message.scheduledTime;
+    }
+    if (message.scheduledAt !== undefined) {
+      obj.scheduledAt = message.scheduledAt;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.visitType !== "") {
+      obj.visitType = message.visitType;
+    }
+    if (message.mode !== "") {
+      obj.mode = message.mode;
+    }
+    if (message.videoLink !== undefined) {
+      obj.videoLink = message.videoLink;
+    }
+    if (message.notes !== undefined) {
+      obj.notes = message.notes;
+    }
+    if (message.outcome !== undefined) {
+      obj.outcome = message.outcome;
+    }
+    if (message.outcomeNotes !== undefined) {
+      obj.outcomeNotes = message.outcomeNotes;
+    }
+    if (message.completedAt !== undefined) {
+      obj.completedAt = message.completedAt;
+    }
+    if (message.applicantName !== undefined) {
+      obj.applicantName = message.applicantName;
+    }
+    if (message.applicantPhone !== undefined) {
+      obj.applicantPhone = message.applicantPhone;
+    }
+    if (message.address !== undefined) {
+      obj.address = message.address;
+    }
+    if (message.petType !== undefined) {
+      obj.petType = message.petType;
+    }
+    if (message.petBreed !== undefined) {
+      obj.petBreed = message.petBreed;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MyHomeVisitRecord>, I>>(base?: I): MyHomeVisitRecord {
+    return MyHomeVisitRecord.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MyHomeVisitRecord>, I>>(object: I): MyHomeVisitRecord {
+    const message = createBaseMyHomeVisitRecord();
+    message.visitId = object.visitId ?? "";
+    message.applicationId = object.applicationId ?? "";
+    message.rescueId = object.rescueId ?? "";
+    message.scheduledDate = object.scheduledDate ?? "";
+    message.scheduledTime = object.scheduledTime ?? "";
+    message.scheduledAt = object.scheduledAt ?? undefined;
+    message.status = object.status ?? "";
+    message.visitType = object.visitType ?? "";
+    message.mode = object.mode ?? "";
+    message.videoLink = object.videoLink ?? undefined;
+    message.notes = object.notes ?? undefined;
+    message.outcome = object.outcome ?? undefined;
+    message.outcomeNotes = object.outcomeNotes ?? undefined;
+    message.completedAt = object.completedAt ?? undefined;
+    message.applicantName = object.applicantName ?? undefined;
+    message.applicantPhone = object.applicantPhone ?? undefined;
+    message.address = object.address ?? undefined;
+    message.petType = object.petType ?? undefined;
+    message.petBreed = object.petBreed ?? undefined;
+    return message;
+  },
+};
+
+function createBaseListMyHomeVisitsRequest(): ListMyHomeVisitsRequest {
+  return {};
+}
+
+export const ListMyHomeVisitsRequest: MessageFns<ListMyHomeVisitsRequest> = {
+  encode(_: ListMyHomeVisitsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListMyHomeVisitsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListMyHomeVisitsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): ListMyHomeVisitsRequest {
+    return {};
+  },
+
+  toJSON(_: ListMyHomeVisitsRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListMyHomeVisitsRequest>, I>>(base?: I): ListMyHomeVisitsRequest {
+    return ListMyHomeVisitsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListMyHomeVisitsRequest>, I>>(_: I): ListMyHomeVisitsRequest {
+    const message = createBaseListMyHomeVisitsRequest();
+    return message;
+  },
+};
+
+function createBaseListMyHomeVisitsResponse(): ListMyHomeVisitsResponse {
+  return { visits: [] };
+}
+
+export const ListMyHomeVisitsResponse: MessageFns<ListMyHomeVisitsResponse> = {
+  encode(message: ListMyHomeVisitsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.visits) {
+      MyHomeVisitRecord.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListMyHomeVisitsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListMyHomeVisitsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.visits.push(MyHomeVisitRecord.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListMyHomeVisitsResponse {
+    return {
+      visits: globalThis.Array.isArray(object?.visits)
+        ? object.visits.map((e: any) => MyHomeVisitRecord.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListMyHomeVisitsResponse): unknown {
+    const obj: any = {};
+    if (message.visits?.length) {
+      obj.visits = message.visits.map((e) => MyHomeVisitRecord.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListMyHomeVisitsResponse>, I>>(base?: I): ListMyHomeVisitsResponse {
+    return ListMyHomeVisitsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListMyHomeVisitsResponse>, I>>(object: I): ListMyHomeVisitsResponse {
+    const message = createBaseListMyHomeVisitsResponse();
+    message.visits = object.visits?.map((e) => MyHomeVisitRecord.fromPartial(e)) || [];
     return message;
   },
 };
@@ -7889,6 +8934,230 @@ export const UpdateReferenceCheckResponse: MessageFns<UpdateReferenceCheckRespon
     message.reference = (object.reference !== undefined && object.reference !== null)
       ? ReferenceCheck.fromPartial(object.reference)
       : undefined;
+    return message;
+  },
+};
+
+function createBaseSendReferenceRequestRequest(): SendReferenceRequestRequest {
+  return { applicationId: "", referenceId: "" };
+}
+
+export const SendReferenceRequestRequest: MessageFns<SendReferenceRequestRequest> = {
+  encode(message: SendReferenceRequestRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.referenceId !== "") {
+      writer.uint32(18).string(message.referenceId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SendReferenceRequestRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSendReferenceRequestRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.referenceId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SendReferenceRequestRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      referenceId: isSet(object.referenceId)
+        ? globalThis.String(object.referenceId)
+        : isSet(object.reference_id)
+        ? globalThis.String(object.reference_id)
+        : "",
+    };
+  },
+
+  toJSON(message: SendReferenceRequestRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.referenceId !== "") {
+      obj.referenceId = message.referenceId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SendReferenceRequestRequest>, I>>(base?: I): SendReferenceRequestRequest {
+    return SendReferenceRequestRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SendReferenceRequestRequest>, I>>(object: I): SendReferenceRequestRequest {
+    const message = createBaseSendReferenceRequestRequest();
+    message.applicationId = object.applicationId ?? "";
+    message.referenceId = object.referenceId ?? "";
+    return message;
+  },
+};
+
+function createBaseSendReferenceRequestResponse(): SendReferenceRequestResponse {
+  return { reference: undefined, expiresAt: "", sendCount: 0, maxSends: 0 };
+}
+
+export const SendReferenceRequestResponse: MessageFns<SendReferenceRequestResponse> = {
+  encode(message: SendReferenceRequestResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.reference !== undefined) {
+      ReferenceCheck.encode(message.reference, writer.uint32(10).fork()).join();
+    }
+    if (message.expiresAt !== "") {
+      writer.uint32(18).string(message.expiresAt);
+    }
+    if (message.sendCount !== 0) {
+      writer.uint32(24).int32(message.sendCount);
+    }
+    if (message.maxSends !== 0) {
+      writer.uint32(32).int32(message.maxSends);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SendReferenceRequestResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSendReferenceRequestResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.reference = ReferenceCheck.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.expiresAt = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.sendCount = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.maxSends = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SendReferenceRequestResponse {
+    return {
+      reference: isSet(object.reference) ? ReferenceCheck.fromJSON(object.reference) : undefined,
+      expiresAt: isSet(object.expiresAt)
+        ? globalThis.String(object.expiresAt)
+        : isSet(object.expires_at)
+        ? globalThis.String(object.expires_at)
+        : "",
+      sendCount: isSet(object.sendCount)
+        ? globalThis.Number(object.sendCount)
+        : isSet(object.send_count)
+        ? globalThis.Number(object.send_count)
+        : 0,
+      maxSends: isSet(object.maxSends)
+        ? globalThis.Number(object.maxSends)
+        : isSet(object.max_sends)
+        ? globalThis.Number(object.max_sends)
+        : 0,
+    };
+  },
+
+  toJSON(message: SendReferenceRequestResponse): unknown {
+    const obj: any = {};
+    if (message.reference !== undefined) {
+      obj.reference = ReferenceCheck.toJSON(message.reference);
+    }
+    if (message.expiresAt !== "") {
+      obj.expiresAt = message.expiresAt;
+    }
+    if (message.sendCount !== 0) {
+      obj.sendCount = Math.round(message.sendCount);
+    }
+    if (message.maxSends !== 0) {
+      obj.maxSends = Math.round(message.maxSends);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SendReferenceRequestResponse>, I>>(base?: I): SendReferenceRequestResponse {
+    return SendReferenceRequestResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SendReferenceRequestResponse>, I>>(object: I): SendReferenceRequestResponse {
+    const message = createBaseSendReferenceRequestResponse();
+    message.reference = (object.reference !== undefined && object.reference !== null)
+      ? ReferenceCheck.fromPartial(object.reference)
+      : undefined;
+    message.expiresAt = object.expiresAt ?? "";
+    message.sendCount = object.sendCount ?? 0;
+    message.maxSends = object.maxSends ?? 0;
     return message;
   },
 };
@@ -11698,6 +12967,1021 @@ export const UpdateAgreementSettingsResponse: MessageFns<UpdateAgreementSettings
   },
 };
 
+function createBaseSignAgreementRequest(): SignAgreementRequest {
+  return { applicationId: "", templateVersionId: "", typedName: "", consent: false };
+}
+
+export const SignAgreementRequest: MessageFns<SignAgreementRequest> = {
+  encode(message: SignAgreementRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.templateVersionId !== "") {
+      writer.uint32(18).string(message.templateVersionId);
+    }
+    if (message.typedName !== "") {
+      writer.uint32(26).string(message.typedName);
+    }
+    if (message.consent !== false) {
+      writer.uint32(32).bool(message.consent);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SignAgreementRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSignAgreementRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.templateVersionId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.typedName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.consent = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SignAgreementRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      templateVersionId: isSet(object.templateVersionId)
+        ? globalThis.String(object.templateVersionId)
+        : isSet(object.template_version_id)
+        ? globalThis.String(object.template_version_id)
+        : "",
+      typedName: isSet(object.typedName)
+        ? globalThis.String(object.typedName)
+        : isSet(object.typed_name)
+        ? globalThis.String(object.typed_name)
+        : "",
+      consent: isSet(object.consent) ? globalThis.Boolean(object.consent) : false,
+    };
+  },
+
+  toJSON(message: SignAgreementRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.templateVersionId !== "") {
+      obj.templateVersionId = message.templateVersionId;
+    }
+    if (message.typedName !== "") {
+      obj.typedName = message.typedName;
+    }
+    if (message.consent !== false) {
+      obj.consent = message.consent;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SignAgreementRequest>, I>>(base?: I): SignAgreementRequest {
+    return SignAgreementRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SignAgreementRequest>, I>>(object: I): SignAgreementRequest {
+    const message = createBaseSignAgreementRequest();
+    message.applicationId = object.applicationId ?? "";
+    message.templateVersionId = object.templateVersionId ?? "";
+    message.typedName = object.typedName ?? "";
+    message.consent = object.consent ?? false;
+    return message;
+  },
+};
+
+function createBaseSignedAgreement(): SignedAgreement {
+  return {
+    agreementId: "",
+    applicationId: "",
+    rescueId: "",
+    templateVersionId: "",
+    templateVersionNumber: 0,
+    signedAt: "",
+    pdfSha256: "",
+    signerUserId: "",
+  };
+}
+
+export const SignedAgreement: MessageFns<SignedAgreement> = {
+  encode(message: SignedAgreement, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.agreementId !== "") {
+      writer.uint32(10).string(message.agreementId);
+    }
+    if (message.applicationId !== "") {
+      writer.uint32(18).string(message.applicationId);
+    }
+    if (message.rescueId !== "") {
+      writer.uint32(26).string(message.rescueId);
+    }
+    if (message.templateVersionId !== "") {
+      writer.uint32(34).string(message.templateVersionId);
+    }
+    if (message.templateVersionNumber !== 0) {
+      writer.uint32(40).int32(message.templateVersionNumber);
+    }
+    if (message.signedAt !== "") {
+      writer.uint32(50).string(message.signedAt);
+    }
+    if (message.pdfSha256 !== "") {
+      writer.uint32(58).string(message.pdfSha256);
+    }
+    if (message.signerUserId !== "") {
+      writer.uint32(66).string(message.signerUserId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SignedAgreement {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSignedAgreement();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.agreementId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.templateVersionId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.templateVersionNumber = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.signedAt = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.pdfSha256 = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.signerUserId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SignedAgreement {
+    return {
+      agreementId: isSet(object.agreementId)
+        ? globalThis.String(object.agreementId)
+        : isSet(object.agreement_id)
+        ? globalThis.String(object.agreement_id)
+        : "",
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      templateVersionId: isSet(object.templateVersionId)
+        ? globalThis.String(object.templateVersionId)
+        : isSet(object.template_version_id)
+        ? globalThis.String(object.template_version_id)
+        : "",
+      templateVersionNumber: isSet(object.templateVersionNumber)
+        ? globalThis.Number(object.templateVersionNumber)
+        : isSet(object.template_version_number)
+        ? globalThis.Number(object.template_version_number)
+        : 0,
+      signedAt: isSet(object.signedAt)
+        ? globalThis.String(object.signedAt)
+        : isSet(object.signed_at)
+        ? globalThis.String(object.signed_at)
+        : "",
+      pdfSha256: isSet(object.pdfSha256)
+        ? globalThis.String(object.pdfSha256)
+        : isSet(object.pdf_sha256)
+        ? globalThis.String(object.pdf_sha256)
+        : "",
+      signerUserId: isSet(object.signerUserId)
+        ? globalThis.String(object.signerUserId)
+        : isSet(object.signer_user_id)
+        ? globalThis.String(object.signer_user_id)
+        : "",
+    };
+  },
+
+  toJSON(message: SignedAgreement): unknown {
+    const obj: any = {};
+    if (message.agreementId !== "") {
+      obj.agreementId = message.agreementId;
+    }
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.templateVersionId !== "") {
+      obj.templateVersionId = message.templateVersionId;
+    }
+    if (message.templateVersionNumber !== 0) {
+      obj.templateVersionNumber = Math.round(message.templateVersionNumber);
+    }
+    if (message.signedAt !== "") {
+      obj.signedAt = message.signedAt;
+    }
+    if (message.pdfSha256 !== "") {
+      obj.pdfSha256 = message.pdfSha256;
+    }
+    if (message.signerUserId !== "") {
+      obj.signerUserId = message.signerUserId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SignedAgreement>, I>>(base?: I): SignedAgreement {
+    return SignedAgreement.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SignedAgreement>, I>>(object: I): SignedAgreement {
+    const message = createBaseSignedAgreement();
+    message.agreementId = object.agreementId ?? "";
+    message.applicationId = object.applicationId ?? "";
+    message.rescueId = object.rescueId ?? "";
+    message.templateVersionId = object.templateVersionId ?? "";
+    message.templateVersionNumber = object.templateVersionNumber ?? 0;
+    message.signedAt = object.signedAt ?? "";
+    message.pdfSha256 = object.pdfSha256 ?? "";
+    message.signerUserId = object.signerUserId ?? "";
+    return message;
+  },
+};
+
+function createBaseSignAgreementResponse(): SignAgreementResponse {
+  return { agreement: undefined };
+}
+
+export const SignAgreementResponse: MessageFns<SignAgreementResponse> = {
+  encode(message: SignAgreementResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.agreement !== undefined) {
+      SignedAgreement.encode(message.agreement, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SignAgreementResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSignAgreementResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.agreement = SignedAgreement.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SignAgreementResponse {
+    return { agreement: isSet(object.agreement) ? SignedAgreement.fromJSON(object.agreement) : undefined };
+  },
+
+  toJSON(message: SignAgreementResponse): unknown {
+    const obj: any = {};
+    if (message.agreement !== undefined) {
+      obj.agreement = SignedAgreement.toJSON(message.agreement);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SignAgreementResponse>, I>>(base?: I): SignAgreementResponse {
+    return SignAgreementResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SignAgreementResponse>, I>>(object: I): SignAgreementResponse {
+    const message = createBaseSignAgreementResponse();
+    message.agreement = (object.agreement !== undefined && object.agreement !== null)
+      ? SignedAgreement.fromPartial(object.agreement)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseGetAgreementRequest(): GetAgreementRequest {
+  return { applicationId: "" };
+}
+
+export const GetAgreementRequest: MessageFns<GetAgreementRequest> = {
+  encode(message: GetAgreementRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetAgreementRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetAgreementRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetAgreementRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetAgreementRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetAgreementRequest>, I>>(base?: I): GetAgreementRequest {
+    return GetAgreementRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetAgreementRequest>, I>>(object: I): GetAgreementRequest {
+    const message = createBaseGetAgreementRequest();
+    message.applicationId = object.applicationId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetAgreementResponse(): GetAgreementResponse {
+  return { agreement: undefined };
+}
+
+export const GetAgreementResponse: MessageFns<GetAgreementResponse> = {
+  encode(message: GetAgreementResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.agreement !== undefined) {
+      SignedAgreement.encode(message.agreement, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetAgreementResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetAgreementResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.agreement = SignedAgreement.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetAgreementResponse {
+    return { agreement: isSet(object.agreement) ? SignedAgreement.fromJSON(object.agreement) : undefined };
+  },
+
+  toJSON(message: GetAgreementResponse): unknown {
+    const obj: any = {};
+    if (message.agreement !== undefined) {
+      obj.agreement = SignedAgreement.toJSON(message.agreement);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetAgreementResponse>, I>>(base?: I): GetAgreementResponse {
+    return GetAgreementResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetAgreementResponse>, I>>(object: I): GetAgreementResponse {
+    const message = createBaseGetAgreementResponse();
+    message.agreement = (object.agreement !== undefined && object.agreement !== null)
+      ? SignedAgreement.fromPartial(object.agreement)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseDownloadAgreementRequest(): DownloadAgreementRequest {
+  return { applicationId: "" };
+}
+
+export const DownloadAgreementRequest: MessageFns<DownloadAgreementRequest> = {
+  encode(message: DownloadAgreementRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DownloadAgreementRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDownloadAgreementRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DownloadAgreementRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DownloadAgreementRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DownloadAgreementRequest>, I>>(base?: I): DownloadAgreementRequest {
+    return DownloadAgreementRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DownloadAgreementRequest>, I>>(object: I): DownloadAgreementRequest {
+    const message = createBaseDownloadAgreementRequest();
+    message.applicationId = object.applicationId ?? "";
+    return message;
+  },
+};
+
+function createBaseDownloadAgreementResponse(): DownloadAgreementResponse {
+  return { pdf: new Uint8Array(0), pdfSha256: "" };
+}
+
+export const DownloadAgreementResponse: MessageFns<DownloadAgreementResponse> = {
+  encode(message: DownloadAgreementResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.pdf.length !== 0) {
+      writer.uint32(10).bytes(message.pdf);
+    }
+    if (message.pdfSha256 !== "") {
+      writer.uint32(18).string(message.pdfSha256);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DownloadAgreementResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDownloadAgreementResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.pdf = reader.bytes();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.pdfSha256 = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DownloadAgreementResponse {
+    return {
+      pdf: isSet(object.pdf) ? bytesFromBase64(object.pdf) : new Uint8Array(0),
+      pdfSha256: isSet(object.pdfSha256)
+        ? globalThis.String(object.pdfSha256)
+        : isSet(object.pdf_sha256)
+        ? globalThis.String(object.pdf_sha256)
+        : "",
+    };
+  },
+
+  toJSON(message: DownloadAgreementResponse): unknown {
+    const obj: any = {};
+    if (message.pdf.length !== 0) {
+      obj.pdf = base64FromBytes(message.pdf);
+    }
+    if (message.pdfSha256 !== "") {
+      obj.pdfSha256 = message.pdfSha256;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DownloadAgreementResponse>, I>>(base?: I): DownloadAgreementResponse {
+    return DownloadAgreementResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DownloadAgreementResponse>, I>>(object: I): DownloadAgreementResponse {
+    const message = createBaseDownloadAgreementResponse();
+    message.pdf = object.pdf ?? new Uint8Array(0);
+    message.pdfSha256 = object.pdfSha256 ?? "";
+    return message;
+  },
+};
+
+function createBaseExportUserAgreementsRequest(): ExportUserAgreementsRequest {
+  return { userId: "" };
+}
+
+export const ExportUserAgreementsRequest: MessageFns<ExportUserAgreementsRequest> = {
+  encode(message: ExportUserAgreementsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportUserAgreementsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportUserAgreementsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportUserAgreementsRequest {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ExportUserAgreementsRequest): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ExportUserAgreementsRequest>, I>>(base?: I): ExportUserAgreementsRequest {
+    return ExportUserAgreementsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ExportUserAgreementsRequest>, I>>(object: I): ExportUserAgreementsRequest {
+    const message = createBaseExportUserAgreementsRequest();
+    message.userId = object.userId ?? "";
+    return message;
+  },
+};
+
+function createBaseExportedAgreement(): ExportedAgreement {
+  return { agreement: undefined, petId: "", typedName: "", pdf: new Uint8Array(0), pdfOmitted: false };
+}
+
+export const ExportedAgreement: MessageFns<ExportedAgreement> = {
+  encode(message: ExportedAgreement, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.agreement !== undefined) {
+      SignedAgreement.encode(message.agreement, writer.uint32(10).fork()).join();
+    }
+    if (message.petId !== "") {
+      writer.uint32(18).string(message.petId);
+    }
+    if (message.typedName !== "") {
+      writer.uint32(26).string(message.typedName);
+    }
+    if (message.pdf.length !== 0) {
+      writer.uint32(34).bytes(message.pdf);
+    }
+    if (message.pdfOmitted !== false) {
+      writer.uint32(40).bool(message.pdfOmitted);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportedAgreement {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportedAgreement();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.agreement = SignedAgreement.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.petId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.typedName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.pdf = reader.bytes();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.pdfOmitted = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportedAgreement {
+    return {
+      agreement: isSet(object.agreement) ? SignedAgreement.fromJSON(object.agreement) : undefined,
+      petId: isSet(object.petId)
+        ? globalThis.String(object.petId)
+        : isSet(object.pet_id)
+        ? globalThis.String(object.pet_id)
+        : "",
+      typedName: isSet(object.typedName)
+        ? globalThis.String(object.typedName)
+        : isSet(object.typed_name)
+        ? globalThis.String(object.typed_name)
+        : "",
+      pdf: isSet(object.pdf) ? bytesFromBase64(object.pdf) : new Uint8Array(0),
+      pdfOmitted: isSet(object.pdfOmitted)
+        ? globalThis.Boolean(object.pdfOmitted)
+        : isSet(object.pdf_omitted)
+        ? globalThis.Boolean(object.pdf_omitted)
+        : false,
+    };
+  },
+
+  toJSON(message: ExportedAgreement): unknown {
+    const obj: any = {};
+    if (message.agreement !== undefined) {
+      obj.agreement = SignedAgreement.toJSON(message.agreement);
+    }
+    if (message.petId !== "") {
+      obj.petId = message.petId;
+    }
+    if (message.typedName !== "") {
+      obj.typedName = message.typedName;
+    }
+    if (message.pdf.length !== 0) {
+      obj.pdf = base64FromBytes(message.pdf);
+    }
+    if (message.pdfOmitted !== false) {
+      obj.pdfOmitted = message.pdfOmitted;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ExportedAgreement>, I>>(base?: I): ExportedAgreement {
+    return ExportedAgreement.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ExportedAgreement>, I>>(object: I): ExportedAgreement {
+    const message = createBaseExportedAgreement();
+    message.agreement = (object.agreement !== undefined && object.agreement !== null)
+      ? SignedAgreement.fromPartial(object.agreement)
+      : undefined;
+    message.petId = object.petId ?? "";
+    message.typedName = object.typedName ?? "";
+    message.pdf = object.pdf ?? new Uint8Array(0);
+    message.pdfOmitted = object.pdfOmitted ?? false;
+    return message;
+  },
+};
+
+function createBaseExportUserAgreementsResponse(): ExportUserAgreementsResponse {
+  return { agreements: [] };
+}
+
+export const ExportUserAgreementsResponse: MessageFns<ExportUserAgreementsResponse> = {
+  encode(message: ExportUserAgreementsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.agreements) {
+      ExportedAgreement.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportUserAgreementsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportUserAgreementsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.agreements.push(ExportedAgreement.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportUserAgreementsResponse {
+    return {
+      agreements: globalThis.Array.isArray(object?.agreements)
+        ? object.agreements.map((e: any) => ExportedAgreement.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ExportUserAgreementsResponse): unknown {
+    const obj: any = {};
+    if (message.agreements?.length) {
+      obj.agreements = message.agreements.map((e) => ExportedAgreement.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ExportUserAgreementsResponse>, I>>(base?: I): ExportUserAgreementsResponse {
+    return ExportUserAgreementsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ExportUserAgreementsResponse>, I>>(object: I): ExportUserAgreementsResponse {
+    const message = createBaseExportUserAgreementsResponse();
+    message.agreements = object.agreements?.map((e) => ExportedAgreement.fromPartial(e)) || [];
+    return message;
+  },
+};
+
 function createBaseWaitlistEntry(): WaitlistEntry {
   return {
     entryId: "",
@@ -12701,6 +14985,1901 @@ export const GetPetApplicationCapacityResponse: MessageFns<GetPetApplicationCapa
   },
 };
 
+function createBaseVisitSlot(): VisitSlot {
+  return {
+    slotId: "",
+    rescueId: "",
+    startsAt: "",
+    durationMinutes: 0,
+    visitType: "",
+    mode: "",
+    videoLink: undefined,
+    checkerUserId: undefined,
+    booked: false,
+  };
+}
+
+export const VisitSlot: MessageFns<VisitSlot> = {
+  encode(message: VisitSlot, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.slotId !== "") {
+      writer.uint32(10).string(message.slotId);
+    }
+    if (message.rescueId !== "") {
+      writer.uint32(18).string(message.rescueId);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(26).string(message.startsAt);
+    }
+    if (message.durationMinutes !== 0) {
+      writer.uint32(32).int32(message.durationMinutes);
+    }
+    if (message.visitType !== "") {
+      writer.uint32(42).string(message.visitType);
+    }
+    if (message.mode !== "") {
+      writer.uint32(50).string(message.mode);
+    }
+    if (message.videoLink !== undefined) {
+      writer.uint32(58).string(message.videoLink);
+    }
+    if (message.checkerUserId !== undefined) {
+      writer.uint32(66).string(message.checkerUserId);
+    }
+    if (message.booked !== false) {
+      writer.uint32(72).bool(message.booked);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): VisitSlot {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseVisitSlot();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.slotId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.durationMinutes = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.visitType = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.mode = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.videoLink = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.checkerUserId = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.booked = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): VisitSlot {
+    return {
+      slotId: isSet(object.slotId)
+        ? globalThis.String(object.slotId)
+        : isSet(object.slot_id)
+        ? globalThis.String(object.slot_id)
+        : "",
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
+      durationMinutes: isSet(object.durationMinutes)
+        ? globalThis.Number(object.durationMinutes)
+        : isSet(object.duration_minutes)
+        ? globalThis.Number(object.duration_minutes)
+        : 0,
+      visitType: isSet(object.visitType)
+        ? globalThis.String(object.visitType)
+        : isSet(object.visit_type)
+        ? globalThis.String(object.visit_type)
+        : "",
+      mode: isSet(object.mode) ? globalThis.String(object.mode) : "",
+      videoLink: isSet(object.videoLink)
+        ? globalThis.String(object.videoLink)
+        : isSet(object.video_link)
+        ? globalThis.String(object.video_link)
+        : undefined,
+      checkerUserId: isSet(object.checkerUserId)
+        ? globalThis.String(object.checkerUserId)
+        : isSet(object.checker_user_id)
+        ? globalThis.String(object.checker_user_id)
+        : undefined,
+      booked: isSet(object.booked) ? globalThis.Boolean(object.booked) : false,
+    };
+  },
+
+  toJSON(message: VisitSlot): unknown {
+    const obj: any = {};
+    if (message.slotId !== "") {
+      obj.slotId = message.slotId;
+    }
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
+    if (message.durationMinutes !== 0) {
+      obj.durationMinutes = Math.round(message.durationMinutes);
+    }
+    if (message.visitType !== "") {
+      obj.visitType = message.visitType;
+    }
+    if (message.mode !== "") {
+      obj.mode = message.mode;
+    }
+    if (message.videoLink !== undefined) {
+      obj.videoLink = message.videoLink;
+    }
+    if (message.checkerUserId !== undefined) {
+      obj.checkerUserId = message.checkerUserId;
+    }
+    if (message.booked !== false) {
+      obj.booked = message.booked;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<VisitSlot>, I>>(base?: I): VisitSlot {
+    return VisitSlot.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<VisitSlot>, I>>(object: I): VisitSlot {
+    const message = createBaseVisitSlot();
+    message.slotId = object.slotId ?? "";
+    message.rescueId = object.rescueId ?? "";
+    message.startsAt = object.startsAt ?? "";
+    message.durationMinutes = object.durationMinutes ?? 0;
+    message.visitType = object.visitType ?? "";
+    message.mode = object.mode ?? "";
+    message.videoLink = object.videoLink ?? undefined;
+    message.checkerUserId = object.checkerUserId ?? undefined;
+    message.booked = object.booked ?? false;
+    return message;
+  },
+};
+
+function createBaseCreateVisitSlotRequest(): CreateVisitSlotRequest {
+  return {
+    rescueId: "",
+    startsAt: "",
+    durationMinutes: 0,
+    visitType: "",
+    mode: "",
+    videoLink: undefined,
+    checkerUserId: undefined,
+  };
+}
+
+export const CreateVisitSlotRequest: MessageFns<CreateVisitSlotRequest> = {
+  encode(message: CreateVisitSlotRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(18).string(message.startsAt);
+    }
+    if (message.durationMinutes !== 0) {
+      writer.uint32(24).int32(message.durationMinutes);
+    }
+    if (message.visitType !== "") {
+      writer.uint32(34).string(message.visitType);
+    }
+    if (message.mode !== "") {
+      writer.uint32(42).string(message.mode);
+    }
+    if (message.videoLink !== undefined) {
+      writer.uint32(50).string(message.videoLink);
+    }
+    if (message.checkerUserId !== undefined) {
+      writer.uint32(58).string(message.checkerUserId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateVisitSlotRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateVisitSlotRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.durationMinutes = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.visitType = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.mode = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.videoLink = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.checkerUserId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateVisitSlotRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
+      durationMinutes: isSet(object.durationMinutes)
+        ? globalThis.Number(object.durationMinutes)
+        : isSet(object.duration_minutes)
+        ? globalThis.Number(object.duration_minutes)
+        : 0,
+      visitType: isSet(object.visitType)
+        ? globalThis.String(object.visitType)
+        : isSet(object.visit_type)
+        ? globalThis.String(object.visit_type)
+        : "",
+      mode: isSet(object.mode) ? globalThis.String(object.mode) : "",
+      videoLink: isSet(object.videoLink)
+        ? globalThis.String(object.videoLink)
+        : isSet(object.video_link)
+        ? globalThis.String(object.video_link)
+        : undefined,
+      checkerUserId: isSet(object.checkerUserId)
+        ? globalThis.String(object.checkerUserId)
+        : isSet(object.checker_user_id)
+        ? globalThis.String(object.checker_user_id)
+        : undefined,
+    };
+  },
+
+  toJSON(message: CreateVisitSlotRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
+    if (message.durationMinutes !== 0) {
+      obj.durationMinutes = Math.round(message.durationMinutes);
+    }
+    if (message.visitType !== "") {
+      obj.visitType = message.visitType;
+    }
+    if (message.mode !== "") {
+      obj.mode = message.mode;
+    }
+    if (message.videoLink !== undefined) {
+      obj.videoLink = message.videoLink;
+    }
+    if (message.checkerUserId !== undefined) {
+      obj.checkerUserId = message.checkerUserId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateVisitSlotRequest>, I>>(base?: I): CreateVisitSlotRequest {
+    return CreateVisitSlotRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateVisitSlotRequest>, I>>(object: I): CreateVisitSlotRequest {
+    const message = createBaseCreateVisitSlotRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.startsAt = object.startsAt ?? "";
+    message.durationMinutes = object.durationMinutes ?? 0;
+    message.visitType = object.visitType ?? "";
+    message.mode = object.mode ?? "";
+    message.videoLink = object.videoLink ?? undefined;
+    message.checkerUserId = object.checkerUserId ?? undefined;
+    return message;
+  },
+};
+
+function createBaseCreateVisitSlotResponse(): CreateVisitSlotResponse {
+  return { slot: undefined };
+}
+
+export const CreateVisitSlotResponse: MessageFns<CreateVisitSlotResponse> = {
+  encode(message: CreateVisitSlotResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.slot !== undefined) {
+      VisitSlot.encode(message.slot, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateVisitSlotResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateVisitSlotResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.slot = VisitSlot.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateVisitSlotResponse {
+    return { slot: isSet(object.slot) ? VisitSlot.fromJSON(object.slot) : undefined };
+  },
+
+  toJSON(message: CreateVisitSlotResponse): unknown {
+    const obj: any = {};
+    if (message.slot !== undefined) {
+      obj.slot = VisitSlot.toJSON(message.slot);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateVisitSlotResponse>, I>>(base?: I): CreateVisitSlotResponse {
+    return CreateVisitSlotResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateVisitSlotResponse>, I>>(object: I): CreateVisitSlotResponse {
+    const message = createBaseCreateVisitSlotResponse();
+    message.slot = (object.slot !== undefined && object.slot !== null) ? VisitSlot.fromPartial(object.slot) : undefined;
+    return message;
+  },
+};
+
+function createBaseListVisitSlotsRequest(): ListVisitSlotsRequest {
+  return { rescueId: "", from: undefined };
+}
+
+export const ListVisitSlotsRequest: MessageFns<ListVisitSlotsRequest> = {
+  encode(message: ListVisitSlotsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.from !== undefined) {
+      writer.uint32(18).string(message.from);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListVisitSlotsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListVisitSlotsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.from = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListVisitSlotsRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      from: isSet(object.from) ? globalThis.String(object.from) : undefined,
+    };
+  },
+
+  toJSON(message: ListVisitSlotsRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.from !== undefined) {
+      obj.from = message.from;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListVisitSlotsRequest>, I>>(base?: I): ListVisitSlotsRequest {
+    return ListVisitSlotsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListVisitSlotsRequest>, I>>(object: I): ListVisitSlotsRequest {
+    const message = createBaseListVisitSlotsRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.from = object.from ?? undefined;
+    return message;
+  },
+};
+
+function createBaseListVisitSlotsResponse(): ListVisitSlotsResponse {
+  return { slots: [] };
+}
+
+export const ListVisitSlotsResponse: MessageFns<ListVisitSlotsResponse> = {
+  encode(message: ListVisitSlotsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.slots) {
+      VisitSlot.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListVisitSlotsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListVisitSlotsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.slots.push(VisitSlot.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListVisitSlotsResponse {
+    return {
+      slots: globalThis.Array.isArray(object?.slots) ? object.slots.map((e: any) => VisitSlot.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: ListVisitSlotsResponse): unknown {
+    const obj: any = {};
+    if (message.slots?.length) {
+      obj.slots = message.slots.map((e) => VisitSlot.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListVisitSlotsResponse>, I>>(base?: I): ListVisitSlotsResponse {
+    return ListVisitSlotsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListVisitSlotsResponse>, I>>(object: I): ListVisitSlotsResponse {
+    const message = createBaseListVisitSlotsResponse();
+    message.slots = object.slots?.map((e) => VisitSlot.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseDeleteVisitSlotRequest(): DeleteVisitSlotRequest {
+  return { rescueId: "", slotId: "" };
+}
+
+export const DeleteVisitSlotRequest: MessageFns<DeleteVisitSlotRequest> = {
+  encode(message: DeleteVisitSlotRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rescueId !== "") {
+      writer.uint32(10).string(message.rescueId);
+    }
+    if (message.slotId !== "") {
+      writer.uint32(18).string(message.slotId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteVisitSlotRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteVisitSlotRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rescueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.slotId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteVisitSlotRequest {
+    return {
+      rescueId: isSet(object.rescueId)
+        ? globalThis.String(object.rescueId)
+        : isSet(object.rescue_id)
+        ? globalThis.String(object.rescue_id)
+        : "",
+      slotId: isSet(object.slotId)
+        ? globalThis.String(object.slotId)
+        : isSet(object.slot_id)
+        ? globalThis.String(object.slot_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DeleteVisitSlotRequest): unknown {
+    const obj: any = {};
+    if (message.rescueId !== "") {
+      obj.rescueId = message.rescueId;
+    }
+    if (message.slotId !== "") {
+      obj.slotId = message.slotId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteVisitSlotRequest>, I>>(base?: I): DeleteVisitSlotRequest {
+    return DeleteVisitSlotRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteVisitSlotRequest>, I>>(object: I): DeleteVisitSlotRequest {
+    const message = createBaseDeleteVisitSlotRequest();
+    message.rescueId = object.rescueId ?? "";
+    message.slotId = object.slotId ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteVisitSlotResponse(): DeleteVisitSlotResponse {
+  return {};
+}
+
+export const DeleteVisitSlotResponse: MessageFns<DeleteVisitSlotResponse> = {
+  encode(_: DeleteVisitSlotResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteVisitSlotResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteVisitSlotResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): DeleteVisitSlotResponse {
+    return {};
+  },
+
+  toJSON(_: DeleteVisitSlotResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteVisitSlotResponse>, I>>(base?: I): DeleteVisitSlotResponse {
+    return DeleteVisitSlotResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteVisitSlotResponse>, I>>(_: I): DeleteVisitSlotResponse {
+    const message = createBaseDeleteVisitSlotResponse();
+    return message;
+  },
+};
+
+function createBaseListAvailableVisitSlotsRequest(): ListAvailableVisitSlotsRequest {
+  return { applicationId: "", visitType: undefined };
+}
+
+export const ListAvailableVisitSlotsRequest: MessageFns<ListAvailableVisitSlotsRequest> = {
+  encode(message: ListAvailableVisitSlotsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.visitType !== undefined) {
+      writer.uint32(18).string(message.visitType);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListAvailableVisitSlotsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListAvailableVisitSlotsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.visitType = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListAvailableVisitSlotsRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      visitType: isSet(object.visitType)
+        ? globalThis.String(object.visitType)
+        : isSet(object.visit_type)
+        ? globalThis.String(object.visit_type)
+        : undefined,
+    };
+  },
+
+  toJSON(message: ListAvailableVisitSlotsRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.visitType !== undefined) {
+      obj.visitType = message.visitType;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListAvailableVisitSlotsRequest>, I>>(base?: I): ListAvailableVisitSlotsRequest {
+    return ListAvailableVisitSlotsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListAvailableVisitSlotsRequest>, I>>(
+    object: I,
+  ): ListAvailableVisitSlotsRequest {
+    const message = createBaseListAvailableVisitSlotsRequest();
+    message.applicationId = object.applicationId ?? "";
+    message.visitType = object.visitType ?? undefined;
+    return message;
+  },
+};
+
+function createBaseListAvailableVisitSlotsResponse(): ListAvailableVisitSlotsResponse {
+  return { slots: [] };
+}
+
+export const ListAvailableVisitSlotsResponse: MessageFns<ListAvailableVisitSlotsResponse> = {
+  encode(message: ListAvailableVisitSlotsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.slots) {
+      VisitSlot.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListAvailableVisitSlotsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListAvailableVisitSlotsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.slots.push(VisitSlot.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListAvailableVisitSlotsResponse {
+    return {
+      slots: globalThis.Array.isArray(object?.slots) ? object.slots.map((e: any) => VisitSlot.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: ListAvailableVisitSlotsResponse): unknown {
+    const obj: any = {};
+    if (message.slots?.length) {
+      obj.slots = message.slots.map((e) => VisitSlot.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListAvailableVisitSlotsResponse>, I>>(base?: I): ListAvailableVisitSlotsResponse {
+    return ListAvailableVisitSlotsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListAvailableVisitSlotsResponse>, I>>(
+    object: I,
+  ): ListAvailableVisitSlotsResponse {
+    const message = createBaseListAvailableVisitSlotsResponse();
+    message.slots = object.slots?.map((e) => VisitSlot.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseBookVisitSlotRequest(): BookVisitSlotRequest {
+  return { applicationId: "", slotId: "" };
+}
+
+export const BookVisitSlotRequest: MessageFns<BookVisitSlotRequest> = {
+  encode(message: BookVisitSlotRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.slotId !== "") {
+      writer.uint32(18).string(message.slotId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): BookVisitSlotRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseBookVisitSlotRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.slotId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): BookVisitSlotRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      slotId: isSet(object.slotId)
+        ? globalThis.String(object.slotId)
+        : isSet(object.slot_id)
+        ? globalThis.String(object.slot_id)
+        : "",
+    };
+  },
+
+  toJSON(message: BookVisitSlotRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.slotId !== "") {
+      obj.slotId = message.slotId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<BookVisitSlotRequest>, I>>(base?: I): BookVisitSlotRequest {
+    return BookVisitSlotRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<BookVisitSlotRequest>, I>>(object: I): BookVisitSlotRequest {
+    const message = createBaseBookVisitSlotRequest();
+    message.applicationId = object.applicationId ?? "";
+    message.slotId = object.slotId ?? "";
+    return message;
+  },
+};
+
+function createBaseBookVisitSlotResponse(): BookVisitSlotResponse {
+  return { visit: undefined };
+}
+
+export const BookVisitSlotResponse: MessageFns<BookVisitSlotResponse> = {
+  encode(message: BookVisitSlotResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.visit !== undefined) {
+      HomeVisitRecord.encode(message.visit, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): BookVisitSlotResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseBookVisitSlotResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.visit = HomeVisitRecord.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): BookVisitSlotResponse {
+    return { visit: isSet(object.visit) ? HomeVisitRecord.fromJSON(object.visit) : undefined };
+  },
+
+  toJSON(message: BookVisitSlotResponse): unknown {
+    const obj: any = {};
+    if (message.visit !== undefined) {
+      obj.visit = HomeVisitRecord.toJSON(message.visit);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<BookVisitSlotResponse>, I>>(base?: I): BookVisitSlotResponse {
+    return BookVisitSlotResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<BookVisitSlotResponse>, I>>(object: I): BookVisitSlotResponse {
+    const message = createBaseBookVisitSlotResponse();
+    message.visit = (object.visit !== undefined && object.visit !== null)
+      ? HomeVisitRecord.fromPartial(object.visit)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseRescheduleVisitBookingRequest(): RescheduleVisitBookingRequest {
+  return { applicationId: "", visitId: "", slotId: "", reason: "" };
+}
+
+export const RescheduleVisitBookingRequest: MessageFns<RescheduleVisitBookingRequest> = {
+  encode(message: RescheduleVisitBookingRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.visitId !== "") {
+      writer.uint32(18).string(message.visitId);
+    }
+    if (message.slotId !== "") {
+      writer.uint32(26).string(message.slotId);
+    }
+    if (message.reason !== "") {
+      writer.uint32(34).string(message.reason);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RescheduleVisitBookingRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRescheduleVisitBookingRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.visitId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.slotId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.reason = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RescheduleVisitBookingRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      visitId: isSet(object.visitId)
+        ? globalThis.String(object.visitId)
+        : isSet(object.visit_id)
+        ? globalThis.String(object.visit_id)
+        : "",
+      slotId: isSet(object.slotId)
+        ? globalThis.String(object.slotId)
+        : isSet(object.slot_id)
+        ? globalThis.String(object.slot_id)
+        : "",
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+    };
+  },
+
+  toJSON(message: RescheduleVisitBookingRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.visitId !== "") {
+      obj.visitId = message.visitId;
+    }
+    if (message.slotId !== "") {
+      obj.slotId = message.slotId;
+    }
+    if (message.reason !== "") {
+      obj.reason = message.reason;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RescheduleVisitBookingRequest>, I>>(base?: I): RescheduleVisitBookingRequest {
+    return RescheduleVisitBookingRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RescheduleVisitBookingRequest>, I>>(
+    object: I,
+  ): RescheduleVisitBookingRequest {
+    const message = createBaseRescheduleVisitBookingRequest();
+    message.applicationId = object.applicationId ?? "";
+    message.visitId = object.visitId ?? "";
+    message.slotId = object.slotId ?? "";
+    message.reason = object.reason ?? "";
+    return message;
+  },
+};
+
+function createBaseRescheduleVisitBookingResponse(): RescheduleVisitBookingResponse {
+  return { visit: undefined };
+}
+
+export const RescheduleVisitBookingResponse: MessageFns<RescheduleVisitBookingResponse> = {
+  encode(message: RescheduleVisitBookingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.visit !== undefined) {
+      HomeVisitRecord.encode(message.visit, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RescheduleVisitBookingResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRescheduleVisitBookingResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.visit = HomeVisitRecord.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RescheduleVisitBookingResponse {
+    return { visit: isSet(object.visit) ? HomeVisitRecord.fromJSON(object.visit) : undefined };
+  },
+
+  toJSON(message: RescheduleVisitBookingResponse): unknown {
+    const obj: any = {};
+    if (message.visit !== undefined) {
+      obj.visit = HomeVisitRecord.toJSON(message.visit);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RescheduleVisitBookingResponse>, I>>(base?: I): RescheduleVisitBookingResponse {
+    return RescheduleVisitBookingResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RescheduleVisitBookingResponse>, I>>(
+    object: I,
+  ): RescheduleVisitBookingResponse {
+    const message = createBaseRescheduleVisitBookingResponse();
+    message.visit = (object.visit !== undefined && object.visit !== null)
+      ? HomeVisitRecord.fromPartial(object.visit)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseCancelVisitBookingRequest(): CancelVisitBookingRequest {
+  return { applicationId: "", visitId: "", reason: "" };
+}
+
+export const CancelVisitBookingRequest: MessageFns<CancelVisitBookingRequest> = {
+  encode(message: CancelVisitBookingRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    if (message.visitId !== "") {
+      writer.uint32(18).string(message.visitId);
+    }
+    if (message.reason !== "") {
+      writer.uint32(26).string(message.reason);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CancelVisitBookingRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCancelVisitBookingRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.visitId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.reason = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CancelVisitBookingRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+      visitId: isSet(object.visitId)
+        ? globalThis.String(object.visitId)
+        : isSet(object.visit_id)
+        ? globalThis.String(object.visit_id)
+        : "",
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+    };
+  },
+
+  toJSON(message: CancelVisitBookingRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    if (message.visitId !== "") {
+      obj.visitId = message.visitId;
+    }
+    if (message.reason !== "") {
+      obj.reason = message.reason;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CancelVisitBookingRequest>, I>>(base?: I): CancelVisitBookingRequest {
+    return CancelVisitBookingRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CancelVisitBookingRequest>, I>>(object: I): CancelVisitBookingRequest {
+    const message = createBaseCancelVisitBookingRequest();
+    message.applicationId = object.applicationId ?? "";
+    message.visitId = object.visitId ?? "";
+    message.reason = object.reason ?? "";
+    return message;
+  },
+};
+
+function createBaseCancelVisitBookingResponse(): CancelVisitBookingResponse {
+  return { visit: undefined };
+}
+
+export const CancelVisitBookingResponse: MessageFns<CancelVisitBookingResponse> = {
+  encode(message: CancelVisitBookingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.visit !== undefined) {
+      HomeVisitRecord.encode(message.visit, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CancelVisitBookingResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCancelVisitBookingResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.visit = HomeVisitRecord.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CancelVisitBookingResponse {
+    return { visit: isSet(object.visit) ? HomeVisitRecord.fromJSON(object.visit) : undefined };
+  },
+
+  toJSON(message: CancelVisitBookingResponse): unknown {
+    const obj: any = {};
+    if (message.visit !== undefined) {
+      obj.visit = HomeVisitRecord.toJSON(message.visit);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CancelVisitBookingResponse>, I>>(base?: I): CancelVisitBookingResponse {
+    return CancelVisitBookingResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CancelVisitBookingResponse>, I>>(object: I): CancelVisitBookingResponse {
+    const message = createBaseCancelVisitBookingResponse();
+    message.visit = (object.visit !== undefined && object.visit !== null)
+      ? HomeVisitRecord.fromPartial(object.visit)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseGetReferenceRequestRequest(): GetReferenceRequestRequest {
+  return { token: "" };
+}
+
+export const GetReferenceRequestRequest: MessageFns<GetReferenceRequestRequest> = {
+  encode(message: GetReferenceRequestRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.token !== "") {
+      writer.uint32(10).string(message.token);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetReferenceRequestRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetReferenceRequestRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.token = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetReferenceRequestRequest {
+    return { token: isSet(object.token) ? globalThis.String(object.token) : "" };
+  },
+
+  toJSON(message: GetReferenceRequestRequest): unknown {
+    const obj: any = {};
+    if (message.token !== "") {
+      obj.token = message.token;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetReferenceRequestRequest>, I>>(base?: I): GetReferenceRequestRequest {
+    return GetReferenceRequestRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetReferenceRequestRequest>, I>>(object: I): GetReferenceRequestRequest {
+    const message = createBaseGetReferenceRequestRequest();
+    message.token = object.token ?? "";
+    return message;
+  },
+};
+
+function createBaseGetReferenceRequestResponse(): GetReferenceRequestResponse {
+  return { expiresAt: "" };
+}
+
+export const GetReferenceRequestResponse: MessageFns<GetReferenceRequestResponse> = {
+  encode(message: GetReferenceRequestResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.expiresAt !== "") {
+      writer.uint32(10).string(message.expiresAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetReferenceRequestResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetReferenceRequestResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.expiresAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetReferenceRequestResponse {
+    return {
+      expiresAt: isSet(object.expiresAt)
+        ? globalThis.String(object.expiresAt)
+        : isSet(object.expires_at)
+        ? globalThis.String(object.expires_at)
+        : "",
+    };
+  },
+
+  toJSON(message: GetReferenceRequestResponse): unknown {
+    const obj: any = {};
+    if (message.expiresAt !== "") {
+      obj.expiresAt = message.expiresAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetReferenceRequestResponse>, I>>(base?: I): GetReferenceRequestResponse {
+    return GetReferenceRequestResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetReferenceRequestResponse>, I>>(object: I): GetReferenceRequestResponse {
+    const message = createBaseGetReferenceRequestResponse();
+    message.expiresAt = object.expiresAt ?? "";
+    return message;
+  },
+};
+
+function createBaseSubmitReferenceResponseRequest(): SubmitReferenceResponseRequest {
+  return {
+    token: "",
+    knownForMonths: 0,
+    relationship: "",
+    suitabilityRating: 0,
+    concerns: undefined,
+    consentToContact: false,
+  };
+}
+
+export const SubmitReferenceResponseRequest: MessageFns<SubmitReferenceResponseRequest> = {
+  encode(message: SubmitReferenceResponseRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.token !== "") {
+      writer.uint32(10).string(message.token);
+    }
+    if (message.knownForMonths !== 0) {
+      writer.uint32(16).uint32(message.knownForMonths);
+    }
+    if (message.relationship !== "") {
+      writer.uint32(26).string(message.relationship);
+    }
+    if (message.suitabilityRating !== 0) {
+      writer.uint32(32).uint32(message.suitabilityRating);
+    }
+    if (message.concerns !== undefined) {
+      writer.uint32(42).string(message.concerns);
+    }
+    if (message.consentToContact !== false) {
+      writer.uint32(48).bool(message.consentToContact);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SubmitReferenceResponseRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSubmitReferenceResponseRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.token = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.knownForMonths = reader.uint32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.relationship = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.suitabilityRating = reader.uint32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.concerns = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.consentToContact = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SubmitReferenceResponseRequest {
+    return {
+      token: isSet(object.token) ? globalThis.String(object.token) : "",
+      knownForMonths: isSet(object.knownForMonths)
+        ? globalThis.Number(object.knownForMonths)
+        : isSet(object.known_for_months)
+        ? globalThis.Number(object.known_for_months)
+        : 0,
+      relationship: isSet(object.relationship) ? globalThis.String(object.relationship) : "",
+      suitabilityRating: isSet(object.suitabilityRating)
+        ? globalThis.Number(object.suitabilityRating)
+        : isSet(object.suitability_rating)
+        ? globalThis.Number(object.suitability_rating)
+        : 0,
+      concerns: isSet(object.concerns) ? globalThis.String(object.concerns) : undefined,
+      consentToContact: isSet(object.consentToContact)
+        ? globalThis.Boolean(object.consentToContact)
+        : isSet(object.consent_to_contact)
+        ? globalThis.Boolean(object.consent_to_contact)
+        : false,
+    };
+  },
+
+  toJSON(message: SubmitReferenceResponseRequest): unknown {
+    const obj: any = {};
+    if (message.token !== "") {
+      obj.token = message.token;
+    }
+    if (message.knownForMonths !== 0) {
+      obj.knownForMonths = Math.round(message.knownForMonths);
+    }
+    if (message.relationship !== "") {
+      obj.relationship = message.relationship;
+    }
+    if (message.suitabilityRating !== 0) {
+      obj.suitabilityRating = Math.round(message.suitabilityRating);
+    }
+    if (message.concerns !== undefined) {
+      obj.concerns = message.concerns;
+    }
+    if (message.consentToContact !== false) {
+      obj.consentToContact = message.consentToContact;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SubmitReferenceResponseRequest>, I>>(base?: I): SubmitReferenceResponseRequest {
+    return SubmitReferenceResponseRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SubmitReferenceResponseRequest>, I>>(
+    object: I,
+  ): SubmitReferenceResponseRequest {
+    const message = createBaseSubmitReferenceResponseRequest();
+    message.token = object.token ?? "";
+    message.knownForMonths = object.knownForMonths ?? 0;
+    message.relationship = object.relationship ?? "";
+    message.suitabilityRating = object.suitabilityRating ?? 0;
+    message.concerns = object.concerns ?? undefined;
+    message.consentToContact = object.consentToContact ?? false;
+    return message;
+  },
+};
+
+function createBaseSubmitReferenceResponseResponse(): SubmitReferenceResponseResponse {
+  return { respondedAt: "" };
+}
+
+export const SubmitReferenceResponseResponse: MessageFns<SubmitReferenceResponseResponse> = {
+  encode(message: SubmitReferenceResponseResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.respondedAt !== "") {
+      writer.uint32(10).string(message.respondedAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SubmitReferenceResponseResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSubmitReferenceResponseResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.respondedAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SubmitReferenceResponseResponse {
+    return {
+      respondedAt: isSet(object.respondedAt)
+        ? globalThis.String(object.respondedAt)
+        : isSet(object.responded_at)
+        ? globalThis.String(object.responded_at)
+        : "",
+    };
+  },
+
+  toJSON(message: SubmitReferenceResponseResponse): unknown {
+    const obj: any = {};
+    if (message.respondedAt !== "") {
+      obj.respondedAt = message.respondedAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SubmitReferenceResponseResponse>, I>>(base?: I): SubmitReferenceResponseResponse {
+    return SubmitReferenceResponseResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SubmitReferenceResponseResponse>, I>>(
+    object: I,
+  ): SubmitReferenceResponseResponse {
+    const message = createBaseSubmitReferenceResponseResponse();
+    message.respondedAt = object.respondedAt ?? "";
+    return message;
+  },
+};
+
 /**
  * ApplicationService is the gRPC contract for the applications
  * vertical — the EVENT-SOURCED extraction. Owns the `applications.*`
@@ -13112,6 +17291,22 @@ export const ApplicationServiceService = {
       Buffer.from(UpdateHomeVisitResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): UpdateHomeVisitResponse => UpdateHomeVisitResponse.decode(value),
   },
+  /**
+   * List the home visits assigned to the caller, soonest first (#1929). Caller MUST hold
+   * home_visits.conduct. Returns a trimmed MyHomeVisitRecord: only what a checker needs to carry
+   * out the visit, never the full application. Draft and withdrawn applications are skipped.
+   */
+  listMyHomeVisits: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/ListMyHomeVisits" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListMyHomeVisitsRequest): Buffer =>
+      Buffer.from(ListMyHomeVisitsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListMyHomeVisitsRequest => ListMyHomeVisitsRequest.decode(value),
+    responseSerialize: (value: ListMyHomeVisitsResponse): Buffer =>
+      Buffer.from(ListMyHomeVisitsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListMyHomeVisitsResponse => ListMyHomeVisitsResponse.decode(value),
+  },
   getApplicationPreferences: {
     path: "/adopt_dont_shop.applications.v1.ApplicationService/GetApplicationPreferences" as const,
     requestStream: false as const,
@@ -13148,6 +17343,23 @@ export const ApplicationServiceService = {
     responseSerialize: (value: UpdateReferenceCheckResponse): Buffer =>
       Buffer.from(UpdateReferenceCheckResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): UpdateReferenceCheckResponse => UpdateReferenceCheckResponse.decode(value),
+  },
+  /**
+   * Email a referee a one-time link to answer a reference request (#1937). Requires
+   * applications.review for the application's rescue. Each send invalidates the referee's
+   * earlier link and counts against a per-referee cap; the check moves to `contacted`. The raw
+   * token goes only into the email: it is never returned, stored, logged or published.
+   */
+  sendReferenceRequest: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/SendReferenceRequest" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: SendReferenceRequestRequest): Buffer =>
+      Buffer.from(SendReferenceRequestRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SendReferenceRequestRequest => SendReferenceRequestRequest.decode(value),
+    responseSerialize: (value: SendReferenceRequestResponse): Buffer =>
+      Buffer.from(SendReferenceRequestResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SendReferenceRequestResponse => SendReferenceRequestResponse.decode(value),
   },
   addTimelineNote: {
     path: "/adopt_dont_shop.applications.v1.ApplicationService/AddTimelineNote" as const,
@@ -13324,6 +17536,66 @@ export const ApplicationServiceService = {
       UpdateAgreementSettingsResponse.decode(value),
   },
   /**
+   * Issue #1952, step 2 of #1758. The owning adopter signs the rescue's current
+   * agreement for an approved application by typing their name and consenting.
+   * Writes the immutable signed PDF and publishes the audit and domain events
+   * in one transaction. Rescue staff and admins cannot sign on an adopter's behalf.
+   */
+  signAgreement: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/SignAgreement" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: SignAgreementRequest): Buffer => Buffer.from(SignAgreementRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SignAgreementRequest => SignAgreementRequest.decode(value),
+    responseSerialize: (value: SignAgreementResponse): Buffer =>
+      Buffer.from(SignAgreementResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SignAgreementResponse => SignAgreementResponse.decode(value),
+  },
+  /**
+   * Issue #1953, step 3 of #1758. Metadata of the signed agreement and the stored PDF bytes.
+   * Readable by the owning adopter, rescue staff of the application's rescue with
+   * APPLICATIONS_VIEW, and admins. Anyone else gets NOT_FOUND, the same as an unsigned
+   * application, so the RPCs are not an existence oracle. Downloads are not audited in v1.
+   */
+  getAgreement: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/GetAgreement" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetAgreementRequest): Buffer => Buffer.from(GetAgreementRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetAgreementRequest => GetAgreementRequest.decode(value),
+    responseSerialize: (value: GetAgreementResponse): Buffer =>
+      Buffer.from(GetAgreementResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetAgreementResponse => GetAgreementResponse.decode(value),
+  },
+  downloadAgreement: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/DownloadAgreement" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DownloadAgreementRequest): Buffer =>
+      Buffer.from(DownloadAgreementRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DownloadAgreementRequest => DownloadAgreementRequest.decode(value),
+    responseSerialize: (value: DownloadAgreementResponse): Buffer =>
+      Buffer.from(DownloadAgreementResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DownloadAgreementResponse => DownloadAgreementResponse.decode(value),
+  },
+  /**
+   * Issue #1954 (GDPR Art. 15/20). Every signed agreement of the calling adopter, with the
+   * typed name and the stored PDF bytes, for the self-service data export. Self-only: the
+   * request user_id must equal the principal's user id, otherwise PERMISSION_DENIED. Agreements
+   * already purged by the retention job are simply absent.
+   */
+  exportUserAgreements: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/ExportUserAgreements" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ExportUserAgreementsRequest): Buffer =>
+      Buffer.from(ExportUserAgreementsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ExportUserAgreementsRequest => ExportUserAgreementsRequest.decode(value),
+    responseSerialize: (value: ExportUserAgreementsResponse): Buffer =>
+      Buffer.from(ExportUserAgreementsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ExportUserAgreementsResponse => ExportUserAgreementsResponse.decode(value),
+  },
+  /**
    * Caller joins the waitlist for a pet at its cap. Idempotent for an
    * adopter already waiting or invited. FAILED_PRECONDITION when the pet is
    * not at its cap, the caller has an open application for it, or the
@@ -13392,6 +17664,128 @@ export const ApplicationServiceService = {
       Buffer.from(GetPetApplicationCapacityResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): GetPetApplicationCapacityResponse =>
       GetPetApplicationCapacityResponse.decode(value),
+  },
+  /** Publish a slot. Caller MUST hold applications.review scoped to the rescue. */
+  createVisitSlot: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/CreateVisitSlot" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CreateVisitSlotRequest): Buffer =>
+      Buffer.from(CreateVisitSlotRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateVisitSlotRequest => CreateVisitSlotRequest.decode(value),
+    responseSerialize: (value: CreateVisitSlotResponse): Buffer =>
+      Buffer.from(CreateVisitSlotResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateVisitSlotResponse => CreateVisitSlotResponse.decode(value),
+  },
+  /**
+   * List a rescue's slots from a point in time, booked or not. Caller MUST hold
+   * applications.review scoped to the rescue.
+   */
+  listVisitSlots: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/ListVisitSlots" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListVisitSlotsRequest): Buffer =>
+      Buffer.from(ListVisitSlotsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListVisitSlotsRequest => ListVisitSlotsRequest.decode(value),
+    responseSerialize: (value: ListVisitSlotsResponse): Buffer =>
+      Buffer.from(ListVisitSlotsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListVisitSlotsResponse => ListVisitSlotsResponse.decode(value),
+  },
+  /**
+   * Withdraw a slot that nobody has booked. Caller MUST hold applications.review scoped to the
+   * rescue. A booked slot is refused (FAILED_PRECONDITION).
+   */
+  deleteVisitSlot: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/DeleteVisitSlot" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DeleteVisitSlotRequest): Buffer =>
+      Buffer.from(DeleteVisitSlotRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteVisitSlotRequest => DeleteVisitSlotRequest.decode(value),
+    responseSerialize: (value: DeleteVisitSlotResponse): Buffer =>
+      Buffer.from(DeleteVisitSlotResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteVisitSlotResponse => DeleteVisitSlotResponse.decode(value),
+  },
+  /** The future, unbooked slots of the application's rescue. Owner of a non-draft application only. */
+  listAvailableVisitSlots: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/ListAvailableVisitSlots" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListAvailableVisitSlotsRequest): Buffer =>
+      Buffer.from(ListAvailableVisitSlotsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListAvailableVisitSlotsRequest => ListAvailableVisitSlotsRequest.decode(value),
+    responseSerialize: (value: ListAvailableVisitSlotsResponse): Buffer =>
+      Buffer.from(ListAvailableVisitSlotsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListAvailableVisitSlotsResponse =>
+      ListAvailableVisitSlotsResponse.decode(value),
+  },
+  /** Book a slot for the caller's own non-draft application. Owner only. */
+  bookVisitSlot: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/BookVisitSlot" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: BookVisitSlotRequest): Buffer => Buffer.from(BookVisitSlotRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): BookVisitSlotRequest => BookVisitSlotRequest.decode(value),
+    responseSerialize: (value: BookVisitSlotResponse): Buffer =>
+      Buffer.from(BookVisitSlotResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): BookVisitSlotResponse => BookVisitSlotResponse.decode(value),
+  },
+  /**
+   * Move a booking to another slot, freeing the old one. Owner only; at least 24 hours before the
+   * visit; at most two reschedules per booking. A reason is required.
+   */
+  rescheduleVisitBooking: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/RescheduleVisitBooking" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: RescheduleVisitBookingRequest): Buffer =>
+      Buffer.from(RescheduleVisitBookingRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): RescheduleVisitBookingRequest => RescheduleVisitBookingRequest.decode(value),
+    responseSerialize: (value: RescheduleVisitBookingResponse): Buffer =>
+      Buffer.from(RescheduleVisitBookingResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): RescheduleVisitBookingResponse =>
+      RescheduleVisitBookingResponse.decode(value),
+  },
+  /**
+   * Cancel a booking, freeing its slot. Owner only; at least 24 hours before the visit. A reason
+   * is required.
+   */
+  cancelVisitBooking: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/CancelVisitBooking" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CancelVisitBookingRequest): Buffer =>
+      Buffer.from(CancelVisitBookingRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CancelVisitBookingRequest => CancelVisitBookingRequest.decode(value),
+    responseSerialize: (value: CancelVisitBookingResponse): Buffer =>
+      Buffer.from(CancelVisitBookingResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CancelVisitBookingResponse => CancelVisitBookingResponse.decode(value),
+  },
+  /** Whether a token can still be answered. Read-only; returns when it expires. */
+  getReferenceRequest: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/GetReferenceRequest" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetReferenceRequestRequest): Buffer =>
+      Buffer.from(GetReferenceRequestRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetReferenceRequestRequest => GetReferenceRequestRequest.decode(value),
+    responseSerialize: (value: GetReferenceRequestResponse): Buffer =>
+      Buffer.from(GetReferenceRequestResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetReferenceRequestResponse => GetReferenceRequestResponse.decode(value),
+  },
+  /** Record the referee's answers. A token works exactly once. */
+  submitReferenceResponse: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/SubmitReferenceResponse" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: SubmitReferenceResponseRequest): Buffer =>
+      Buffer.from(SubmitReferenceResponseRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SubmitReferenceResponseRequest => SubmitReferenceResponseRequest.decode(value),
+    responseSerialize: (value: SubmitReferenceResponseResponse): Buffer =>
+      Buffer.from(SubmitReferenceResponseResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SubmitReferenceResponseResponse =>
+      SubmitReferenceResponseResponse.decode(value),
   },
 } as const;
 
@@ -13558,12 +17952,25 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
    * hold applications.review scoped to the application's rescue.
    */
   updateHomeVisit: handleUnaryCall<UpdateHomeVisitRequest, UpdateHomeVisitResponse>;
+  /**
+   * List the home visits assigned to the caller, soonest first (#1929). Caller MUST hold
+   * home_visits.conduct. Returns a trimmed MyHomeVisitRecord: only what a checker needs to carry
+   * out the visit, never the full application. Draft and withdrawn applications are skipped.
+   */
+  listMyHomeVisits: handleUnaryCall<ListMyHomeVisitsRequest, ListMyHomeVisitsResponse>;
   getApplicationPreferences: handleUnaryCall<GetApplicationPreferencesRequest, GetApplicationPreferencesResponse>;
   updateApplicationPreferences: handleUnaryCall<
     UpdateApplicationPreferencesRequest,
     UpdateApplicationPreferencesResponse
   >;
   updateReferenceCheck: handleUnaryCall<UpdateReferenceCheckRequest, UpdateReferenceCheckResponse>;
+  /**
+   * Email a referee a one-time link to answer a reference request (#1937). Requires
+   * applications.review for the application's rescue. Each send invalidates the referee's
+   * earlier link and counts against a per-referee cap; the check moves to `contacted`. The raw
+   * token goes only into the email: it is never returned, stored, logged or published.
+   */
+  sendReferenceRequest: handleUnaryCall<SendReferenceRequestRequest, SendReferenceRequestResponse>;
   addTimelineNote: handleUnaryCall<AddTimelineNoteRequest, AddTimelineNoteResponse>;
   listTimelineNotes: handleUnaryCall<ListTimelineNotesRequest, ListTimelineNotesResponse>;
   getCheckInSettings: handleUnaryCall<GetCheckInSettingsRequest, GetCheckInSettingsResponse>;
@@ -13599,6 +18006,28 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
   getAgreementSettings: handleUnaryCall<GetAgreementSettingsRequest, GetAgreementSettingsResponse>;
   updateAgreementSettings: handleUnaryCall<UpdateAgreementSettingsRequest, UpdateAgreementSettingsResponse>;
   /**
+   * Issue #1952, step 2 of #1758. The owning adopter signs the rescue's current
+   * agreement for an approved application by typing their name and consenting.
+   * Writes the immutable signed PDF and publishes the audit and domain events
+   * in one transaction. Rescue staff and admins cannot sign on an adopter's behalf.
+   */
+  signAgreement: handleUnaryCall<SignAgreementRequest, SignAgreementResponse>;
+  /**
+   * Issue #1953, step 3 of #1758. Metadata of the signed agreement and the stored PDF bytes.
+   * Readable by the owning adopter, rescue staff of the application's rescue with
+   * APPLICATIONS_VIEW, and admins. Anyone else gets NOT_FOUND, the same as an unsigned
+   * application, so the RPCs are not an existence oracle. Downloads are not audited in v1.
+   */
+  getAgreement: handleUnaryCall<GetAgreementRequest, GetAgreementResponse>;
+  downloadAgreement: handleUnaryCall<DownloadAgreementRequest, DownloadAgreementResponse>;
+  /**
+   * Issue #1954 (GDPR Art. 15/20). Every signed agreement of the calling adopter, with the
+   * typed name and the stored PDF bytes, for the self-service data export. Self-only: the
+   * request user_id must equal the principal's user id, otherwise PERMISSION_DENIED. Agreements
+   * already purged by the retention job are simply absent.
+   */
+  exportUserAgreements: handleUnaryCall<ExportUserAgreementsRequest, ExportUserAgreementsResponse>;
+  /**
    * Caller joins the waitlist for a pet at its cap. Idempotent for an
    * adopter already waiting or invited. FAILED_PRECONDITION when the pet is
    * not at its cap, the caller has an open application for it, or the
@@ -13619,6 +18048,36 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
    * Never exposes counts or the cap.
    */
   getPetApplicationCapacity: handleUnaryCall<GetPetApplicationCapacityRequest, GetPetApplicationCapacityResponse>;
+  /** Publish a slot. Caller MUST hold applications.review scoped to the rescue. */
+  createVisitSlot: handleUnaryCall<CreateVisitSlotRequest, CreateVisitSlotResponse>;
+  /**
+   * List a rescue's slots from a point in time, booked or not. Caller MUST hold
+   * applications.review scoped to the rescue.
+   */
+  listVisitSlots: handleUnaryCall<ListVisitSlotsRequest, ListVisitSlotsResponse>;
+  /**
+   * Withdraw a slot that nobody has booked. Caller MUST hold applications.review scoped to the
+   * rescue. A booked slot is refused (FAILED_PRECONDITION).
+   */
+  deleteVisitSlot: handleUnaryCall<DeleteVisitSlotRequest, DeleteVisitSlotResponse>;
+  /** The future, unbooked slots of the application's rescue. Owner of a non-draft application only. */
+  listAvailableVisitSlots: handleUnaryCall<ListAvailableVisitSlotsRequest, ListAvailableVisitSlotsResponse>;
+  /** Book a slot for the caller's own non-draft application. Owner only. */
+  bookVisitSlot: handleUnaryCall<BookVisitSlotRequest, BookVisitSlotResponse>;
+  /**
+   * Move a booking to another slot, freeing the old one. Owner only; at least 24 hours before the
+   * visit; at most two reschedules per booking. A reason is required.
+   */
+  rescheduleVisitBooking: handleUnaryCall<RescheduleVisitBookingRequest, RescheduleVisitBookingResponse>;
+  /**
+   * Cancel a booking, freeing its slot. Owner only; at least 24 hours before the visit. A reason
+   * is required.
+   */
+  cancelVisitBooking: handleUnaryCall<CancelVisitBookingRequest, CancelVisitBookingResponse>;
+  /** Whether a token can still be answered. Read-only; returns when it expires. */
+  getReferenceRequest: handleUnaryCall<GetReferenceRequestRequest, GetReferenceRequestResponse>;
+  /** Record the referee's answers. A token works exactly once. */
+  submitReferenceResponse: handleUnaryCall<SubmitReferenceResponseRequest, SubmitReferenceResponseResponse>;
 }
 
 export interface ApplicationServiceClient extends Client {
@@ -14120,6 +18579,26 @@ export interface ApplicationServiceClient extends Client {
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: UpdateHomeVisitResponse) => void,
   ): ClientUnaryCall;
+  /**
+   * List the home visits assigned to the caller, soonest first (#1929). Caller MUST hold
+   * home_visits.conduct. Returns a trimmed MyHomeVisitRecord: only what a checker needs to carry
+   * out the visit, never the full application. Draft and withdrawn applications are skipped.
+   */
+  listMyHomeVisits(
+    request: ListMyHomeVisitsRequest,
+    callback: (error: ServiceError | null, response: ListMyHomeVisitsResponse) => void,
+  ): ClientUnaryCall;
+  listMyHomeVisits(
+    request: ListMyHomeVisitsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListMyHomeVisitsResponse) => void,
+  ): ClientUnaryCall;
+  listMyHomeVisits(
+    request: ListMyHomeVisitsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListMyHomeVisitsResponse) => void,
+  ): ClientUnaryCall;
   getApplicationPreferences(
     request: GetApplicationPreferencesRequest,
     callback: (error: ServiceError | null, response: GetApplicationPreferencesResponse) => void,
@@ -14164,6 +18643,27 @@ export interface ApplicationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: UpdateReferenceCheckResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Email a referee a one-time link to answer a reference request (#1937). Requires
+   * applications.review for the application's rescue. Each send invalidates the referee's
+   * earlier link and counts against a per-referee cap; the check moves to `contacted`. The raw
+   * token goes only into the email: it is never returned, stored, logged or published.
+   */
+  sendReferenceRequest(
+    request: SendReferenceRequestRequest,
+    callback: (error: ServiceError | null, response: SendReferenceRequestResponse) => void,
+  ): ClientUnaryCall;
+  sendReferenceRequest(
+    request: SendReferenceRequestRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SendReferenceRequestResponse) => void,
+  ): ClientUnaryCall;
+  sendReferenceRequest(
+    request: SendReferenceRequestRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SendReferenceRequestResponse) => void,
   ): ClientUnaryCall;
   addTimelineNote(
     request: AddTimelineNoteRequest,
@@ -14390,6 +18890,84 @@ export interface ApplicationServiceClient extends Client {
     callback: (error: ServiceError | null, response: UpdateAgreementSettingsResponse) => void,
   ): ClientUnaryCall;
   /**
+   * Issue #1952, step 2 of #1758. The owning adopter signs the rescue's current
+   * agreement for an approved application by typing their name and consenting.
+   * Writes the immutable signed PDF and publishes the audit and domain events
+   * in one transaction. Rescue staff and admins cannot sign on an adopter's behalf.
+   */
+  signAgreement(
+    request: SignAgreementRequest,
+    callback: (error: ServiceError | null, response: SignAgreementResponse) => void,
+  ): ClientUnaryCall;
+  signAgreement(
+    request: SignAgreementRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SignAgreementResponse) => void,
+  ): ClientUnaryCall;
+  signAgreement(
+    request: SignAgreementRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SignAgreementResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Issue #1953, step 3 of #1758. Metadata of the signed agreement and the stored PDF bytes.
+   * Readable by the owning adopter, rescue staff of the application's rescue with
+   * APPLICATIONS_VIEW, and admins. Anyone else gets NOT_FOUND, the same as an unsigned
+   * application, so the RPCs are not an existence oracle. Downloads are not audited in v1.
+   */
+  getAgreement(
+    request: GetAgreementRequest,
+    callback: (error: ServiceError | null, response: GetAgreementResponse) => void,
+  ): ClientUnaryCall;
+  getAgreement(
+    request: GetAgreementRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetAgreementResponse) => void,
+  ): ClientUnaryCall;
+  getAgreement(
+    request: GetAgreementRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetAgreementResponse) => void,
+  ): ClientUnaryCall;
+  downloadAgreement(
+    request: DownloadAgreementRequest,
+    callback: (error: ServiceError | null, response: DownloadAgreementResponse) => void,
+  ): ClientUnaryCall;
+  downloadAgreement(
+    request: DownloadAgreementRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DownloadAgreementResponse) => void,
+  ): ClientUnaryCall;
+  downloadAgreement(
+    request: DownloadAgreementRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DownloadAgreementResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Issue #1954 (GDPR Art. 15/20). Every signed agreement of the calling adopter, with the
+   * typed name and the stored PDF bytes, for the self-service data export. Self-only: the
+   * request user_id must equal the principal's user id, otherwise PERMISSION_DENIED. Agreements
+   * already purged by the retention job are simply absent.
+   */
+  exportUserAgreements(
+    request: ExportUserAgreementsRequest,
+    callback: (error: ServiceError | null, response: ExportUserAgreementsResponse) => void,
+  ): ClientUnaryCall;
+  exportUserAgreements(
+    request: ExportUserAgreementsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ExportUserAgreementsResponse) => void,
+  ): ClientUnaryCall;
+  exportUserAgreements(
+    request: ExportUserAgreementsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ExportUserAgreementsResponse) => void,
+  ): ClientUnaryCall;
+  /**
    * Caller joins the waitlist for a pet at its cap. Idempotent for an
    * adopter already waiting or invited. FAILED_PRECONDITION when the pet is
    * not at its cap, the caller has an open application for it, or the
@@ -14480,6 +19058,162 @@ export interface ApplicationServiceClient extends Client {
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: GetPetApplicationCapacityResponse) => void,
   ): ClientUnaryCall;
+  /** Publish a slot. Caller MUST hold applications.review scoped to the rescue. */
+  createVisitSlot(
+    request: CreateVisitSlotRequest,
+    callback: (error: ServiceError | null, response: CreateVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  createVisitSlot(
+    request: CreateVisitSlotRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  createVisitSlot(
+    request: CreateVisitSlotRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * List a rescue's slots from a point in time, booked or not. Caller MUST hold
+   * applications.review scoped to the rescue.
+   */
+  listVisitSlots(
+    request: ListVisitSlotsRequest,
+    callback: (error: ServiceError | null, response: ListVisitSlotsResponse) => void,
+  ): ClientUnaryCall;
+  listVisitSlots(
+    request: ListVisitSlotsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListVisitSlotsResponse) => void,
+  ): ClientUnaryCall;
+  listVisitSlots(
+    request: ListVisitSlotsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListVisitSlotsResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Withdraw a slot that nobody has booked. Caller MUST hold applications.review scoped to the
+   * rescue. A booked slot is refused (FAILED_PRECONDITION).
+   */
+  deleteVisitSlot(
+    request: DeleteVisitSlotRequest,
+    callback: (error: ServiceError | null, response: DeleteVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  deleteVisitSlot(
+    request: DeleteVisitSlotRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  deleteVisitSlot(
+    request: DeleteVisitSlotRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  /** The future, unbooked slots of the application's rescue. Owner of a non-draft application only. */
+  listAvailableVisitSlots(
+    request: ListAvailableVisitSlotsRequest,
+    callback: (error: ServiceError | null, response: ListAvailableVisitSlotsResponse) => void,
+  ): ClientUnaryCall;
+  listAvailableVisitSlots(
+    request: ListAvailableVisitSlotsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListAvailableVisitSlotsResponse) => void,
+  ): ClientUnaryCall;
+  listAvailableVisitSlots(
+    request: ListAvailableVisitSlotsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListAvailableVisitSlotsResponse) => void,
+  ): ClientUnaryCall;
+  /** Book a slot for the caller's own non-draft application. Owner only. */
+  bookVisitSlot(
+    request: BookVisitSlotRequest,
+    callback: (error: ServiceError | null, response: BookVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  bookVisitSlot(
+    request: BookVisitSlotRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: BookVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  bookVisitSlot(
+    request: BookVisitSlotRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: BookVisitSlotResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Move a booking to another slot, freeing the old one. Owner only; at least 24 hours before the
+   * visit; at most two reschedules per booking. A reason is required.
+   */
+  rescheduleVisitBooking(
+    request: RescheduleVisitBookingRequest,
+    callback: (error: ServiceError | null, response: RescheduleVisitBookingResponse) => void,
+  ): ClientUnaryCall;
+  rescheduleVisitBooking(
+    request: RescheduleVisitBookingRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: RescheduleVisitBookingResponse) => void,
+  ): ClientUnaryCall;
+  rescheduleVisitBooking(
+    request: RescheduleVisitBookingRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: RescheduleVisitBookingResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Cancel a booking, freeing its slot. Owner only; at least 24 hours before the visit. A reason
+   * is required.
+   */
+  cancelVisitBooking(
+    request: CancelVisitBookingRequest,
+    callback: (error: ServiceError | null, response: CancelVisitBookingResponse) => void,
+  ): ClientUnaryCall;
+  cancelVisitBooking(
+    request: CancelVisitBookingRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CancelVisitBookingResponse) => void,
+  ): ClientUnaryCall;
+  cancelVisitBooking(
+    request: CancelVisitBookingRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CancelVisitBookingResponse) => void,
+  ): ClientUnaryCall;
+  /** Whether a token can still be answered. Read-only; returns when it expires. */
+  getReferenceRequest(
+    request: GetReferenceRequestRequest,
+    callback: (error: ServiceError | null, response: GetReferenceRequestResponse) => void,
+  ): ClientUnaryCall;
+  getReferenceRequest(
+    request: GetReferenceRequestRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetReferenceRequestResponse) => void,
+  ): ClientUnaryCall;
+  getReferenceRequest(
+    request: GetReferenceRequestRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetReferenceRequestResponse) => void,
+  ): ClientUnaryCall;
+  /** Record the referee's answers. A token works exactly once. */
+  submitReferenceResponse(
+    request: SubmitReferenceResponseRequest,
+    callback: (error: ServiceError | null, response: SubmitReferenceResponseResponse) => void,
+  ): ClientUnaryCall;
+  submitReferenceResponse(
+    request: SubmitReferenceResponseRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SubmitReferenceResponseResponse) => void,
+  ): ClientUnaryCall;
+  submitReferenceResponse(
+    request: SubmitReferenceResponseRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SubmitReferenceResponseResponse) => void,
+  ): ClientUnaryCall;
 }
 
 export const ApplicationServiceClient = makeGenericClientConstructor(
@@ -14490,6 +19224,31 @@ export const ApplicationServiceClient = makeGenericClientConstructor(
   service: typeof ApplicationServiceService;
   serviceName: string;
 };
+
+function bytesFromBase64(b64: string): Uint8Array {
+  if ((globalThis as any).Buffer) {
+    return Uint8Array.from((globalThis as any).Buffer.from(b64, "base64"));
+  } else {
+    const bin = globalThis.atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; ++i) {
+      arr[i] = bin.charCodeAt(i);
+    }
+    return arr;
+  }
+}
+
+function base64FromBytes(arr: Uint8Array): string {
+  if ((globalThis as any).Buffer) {
+    return (globalThis as any).Buffer.from(arr).toString("base64");
+  } else {
+    const bin: string[] = [];
+    arr.forEach((byte) => {
+      bin.push(globalThis.String.fromCharCode(byte));
+    });
+    return globalThis.btoa(bin.join(""));
+  }
+}
 
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 

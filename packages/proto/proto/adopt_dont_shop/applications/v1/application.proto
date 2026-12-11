@@ -177,6 +177,11 @@ service ApplicationService {
   // hold applications.review scoped to the application's rescue.
   rpc UpdateHomeVisit(UpdateHomeVisitRequest) returns (UpdateHomeVisitResponse);
 
+  // List the home visits assigned to the caller, soonest first (#1929). Caller MUST hold
+  // home_visits.conduct. Returns a trimmed MyHomeVisitRecord: only what a checker needs to carry
+  // out the visit, never the full application. Draft and withdrawn applications are skipped.
+  rpc ListMyHomeVisits(ListMyHomeVisitsRequest) returns (ListMyHomeVisitsResponse);
+
   // --- Applicant application preferences (ADS-1140) -------------------
   //
   // Feature-toggle preferences (auto-populate, quick-apply, reminders) —
@@ -198,6 +203,12 @@ service ApplicationService {
   // contacted → completed | failed), so it's plain non-aggregate data.
 
   rpc UpdateReferenceCheck(UpdateReferenceCheckRequest) returns (UpdateReferenceCheckResponse);
+
+  // Email a referee a one-time link to answer a reference request (#1937). Requires
+  // applications.review for the application's rescue. Each send invalidates the referee's
+  // earlier link and counts against a per-referee cap; the check moves to `contacted`. The raw
+  // token goes only into the email: it is never returned, stored, logged or published.
+  rpc SendReferenceRequest(SendReferenceRequestRequest) returns (SendReferenceRequestResponse);
 
   // --- Timeline notes (ADS-1139) ---------------------------------------
   //
@@ -272,6 +283,25 @@ service ApplicationService {
 
   rpc UpdateAgreementSettings(UpdateAgreementSettingsRequest) returns (UpdateAgreementSettingsResponse);
 
+  // Issue #1952, step 2 of #1758. The owning adopter signs the rescue's current
+  // agreement for an approved application by typing their name and consenting.
+  // Writes the immutable signed PDF and publishes the audit and domain events
+  // in one transaction. Rescue staff and admins cannot sign on an adopter's behalf.
+  rpc SignAgreement(SignAgreementRequest) returns (SignAgreementResponse);
+
+  // Issue #1953, step 3 of #1758. Metadata of the signed agreement and the stored PDF bytes.
+  // Readable by the owning adopter, rescue staff of the application's rescue with
+  // APPLICATIONS_VIEW, and admins. Anyone else gets NOT_FOUND, the same as an unsigned
+  // application, so the RPCs are not an existence oracle. Downloads are not audited in v1.
+  rpc GetAgreement(GetAgreementRequest) returns (GetAgreementResponse);
+  rpc DownloadAgreement(DownloadAgreementRequest) returns (DownloadAgreementResponse);
+
+  // Issue #1954 (GDPR Art. 15/20). Every signed agreement of the calling adopter, with the
+  // typed name and the stored PDF bytes, for the self-service data export. Self-only: the
+  // request user_id must equal the principal's user id, otherwise PERMISSION_DENIED. Agreements
+  // already purged by the retention job are simply absent.
+  rpc ExportUserAgreements(ExportUserAgreementsRequest) returns (ExportUserAgreementsResponse);
+
   // --- Application cap waitlist (issue #1916, parent #1760) -------------
   //
   // A pet with max_open_applications set stops accepting applications once
@@ -298,6 +328,56 @@ service ApplicationService {
   // Public-safe: only whether the pet has stopped accepting applications.
   // Never exposes counts or the cap.
   rpc GetPetApplicationCapacity(GetPetApplicationCapacityRequest) returns (GetPetApplicationCapacityResponse);
+
+  // --- Visit slots and adopter booking (#1930) ----------------------
+  //
+  // A rescue publishes slots (a time, a duration, a type and mode, an optional video link and
+  // an optional pre-set checker, capacity one). The adopter who owns the application books a
+  // slot, which creates the home_visits row and claims the slot in one transaction, and can
+  // reschedule or cancel until 24 hours before the visit, at most two reschedules. Booking never
+  // changes the application status.
+
+  // Publish a slot. Caller MUST hold applications.review scoped to the rescue.
+  rpc CreateVisitSlot(CreateVisitSlotRequest) returns (CreateVisitSlotResponse);
+
+  // List a rescue's slots from a point in time, booked or not. Caller MUST hold
+  // applications.review scoped to the rescue.
+  rpc ListVisitSlots(ListVisitSlotsRequest) returns (ListVisitSlotsResponse);
+
+  // Withdraw a slot that nobody has booked. Caller MUST hold applications.review scoped to the
+  // rescue. A booked slot is refused (FAILED_PRECONDITION).
+  rpc DeleteVisitSlot(DeleteVisitSlotRequest) returns (DeleteVisitSlotResponse);
+
+  // The future, unbooked slots of the application's rescue. Owner of a non-draft application only.
+  rpc ListAvailableVisitSlots(ListAvailableVisitSlotsRequest) returns (ListAvailableVisitSlotsResponse);
+
+  // Book a slot for the caller's own non-draft application. Owner only.
+  rpc BookVisitSlot(BookVisitSlotRequest) returns (BookVisitSlotResponse);
+
+  // Move a booking to another slot, freeing the old one. Owner only; at least 24 hours before the
+  // visit; at most two reschedules per booking. A reason is required.
+  rpc RescheduleVisitBooking(RescheduleVisitBookingRequest) returns (RescheduleVisitBookingResponse);
+
+  // Cancel a booking, freeing its slot. Owner only; at least 24 hours before the visit. A reason
+  // is required.
+  rpc CancelVisitBooking(CancelVisitBookingRequest) returns (CancelVisitBookingResponse);
+
+  // --- Reference responses (issue #1936, parent #1754) ------------------
+  //
+  // The referee on an application answers once through an emailed token link and has no account,
+  // so both RPCs are public: no principal is required, the token IS the credential. Only the
+  // SHA-256 hash of the token is stored. Failures are told apart by the status message:
+  //   NOT_FOUND           reference_request_invalid        no such token
+  //   FAILED_PRECONDITION reference_request_expired        past expires_at
+  //   ALREADY_EXISTS      reference_request_already_used   already answered
+  // Submit sets the matching application_reference_checks row to completed and publishes an
+  // applications.actionTaken audit event on commit.
+
+  // Whether a token can still be answered. Read-only; returns when it expires.
+  rpc GetReferenceRequest(GetReferenceRequestRequest) returns (GetReferenceRequestResponse);
+
+  // Record the referee's answers. A token works exactly once.
+  rpc SubmitReferenceResponse(SubmitReferenceResponseRequest) returns (SubmitReferenceResponseResponse);
 }
 
 // --- ENUMs — value lists mirror the Postgres types verbatim ----------
@@ -362,6 +442,29 @@ message TimelineEntry {
   string actor_user_id = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string occurred_at = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   optional string note = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // What the entry records. Absent or UNSPECIFIED is the original status-change entry, so
+  // entries written before this field existed read unchanged.
+  optional TimelineEntryKind kind = 8;
+  // Set on visit entries only. A visit entry never carries a status change:
+  // from_status and to_status stay UNSPECIFIED.
+  optional string visit_id = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // home_check | meet_and_greet.
+  optional string visit_type = 10 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The visit's slot time after this entry (booking, reschedule) or when it was cancelled.
+  optional string visit_scheduled_at = 11 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Outcome entries only: approved | rejected | conditional. Never the checker's notes.
+  optional string visit_outcome = 12 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+enum TimelineEntryKind {
+  // A status change (the only kind before visits joined the timeline).
+  TIMELINE_ENTRY_KIND_UNSPECIFIED = 0;
+  TIMELINE_ENTRY_KIND_VISIT_BOOKED = 1;
+  TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED = 2;
+  TIMELINE_ENTRY_KIND_VISIT_CANCELLED = 3;
+  TIMELINE_ENTRY_KIND_VISIT_OUTCOME = 4;
+  // The visit was completed. Every reader sees this; only staff see the VISIT_OUTCOME entry.
+  TIMELINE_ENTRY_KIND_VISIT_COMPLETED = 5;
 }
 
 // --- StartDraft ------------------------------------------------------
@@ -748,6 +851,10 @@ message HomeVisitRecord {
   optional string video_link = 17 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
   // ISO-8601 instant derived from scheduled_date + scheduled_time.
   optional string scheduled_at = 18 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The visit_slots row the visit was booked from (#1930); unset for a visit staff scheduled by hand.
+  optional string slot_id = 19 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // How many times the adopter has rescheduled this booking (#1930); at most two are allowed.
+  optional int32 reschedule_count = 20 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 message ListHomeVisitsRequest {
@@ -781,6 +888,40 @@ message UpdateHomeVisitRequest {
 
 message UpdateHomeVisitResponse {
   HomeVisitRecord visit = 1;
+}
+
+// MyHomeVisitRecord — a home visit as its assigned checker sees it (#1929). The adopter fields
+// come from the application's snapshot, and only the ones needed to turn up and talk to them:
+// no email, date of birth, occupation or answers. The address is withheld for video visits.
+message MyHomeVisitRecord {
+  string visit_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string application_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // ISO date (YYYY-MM-DD).
+  string scheduled_date = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // ISO time (HH:MM:SS).
+  string scheduled_time = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string scheduled_at = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string status = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string visit_type = 8 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string mode = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string video_link = 10 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string notes = 11 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string outcome = 12 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string outcome_notes = 13 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string completed_at = 14 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string applicant_name = 15 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string applicant_phone = 16 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // One line, address then city then postcode. Absent for video visits.
+  optional string address = 17 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string pet_type = 18 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string pet_breed = 19 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ListMyHomeVisitsRequest {}
+
+message ListMyHomeVisitsResponse {
+  repeated MyHomeVisitRecord visits = 1;
 }
 
 // --- Application preferences (ADS-1140) --------------------------------
@@ -830,6 +971,21 @@ message UpdateReferenceCheckRequest {
 
 message UpdateReferenceCheckResponse {
   ReferenceCheck reference = 1;
+}
+
+message SendReferenceRequestRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string reference_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message SendReferenceRequestResponse {
+  // The check after the send (status `contacted`).
+  ReferenceCheck reference = 1;
+  // When the link in the email stops working (RFC 3339).
+  string expires_at = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Sends made to this referee so far, this one included, and the cap.
+  int32 send_count = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  int32 max_sends = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 // --- Timeline notes (ADS-1139) ------------------------------------------
@@ -1078,6 +1234,82 @@ message UpdateAgreementSettingsResponse {
   AgreementSettings settings = 1;
 }
 
+// --- Adoption agreement signing ------------------------------------------
+
+message SignAgreementRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The template version the adopter was shown. Rejected with FAILED_PRECONDITION
+  // when it is no longer the rescue's current version.
+  string template_version_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Exactly what the adopter typed, trimmed. At least 2 characters.
+  string typed_name = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // Must be true: the adopter explicitly agreed to sign.
+  bool consent = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+// The signed record, without the PDF bytes (download is a separate step, #1953).
+// The typed name is not echoed back.
+message SignedAgreement {
+  string agreement_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string application_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string template_version_id = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  int32 template_version_number = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Server clock, never client-supplied.
+  string signed_at = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Lower-case hex SHA-256 of the stored PDF bytes.
+  string pdf_sha256 = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The adopter who signed. Set by GetAgreement; the typed name is never exposed.
+  string signer_user_id = 8 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message SignAgreementResponse {
+  SignedAgreement agreement = 1;
+}
+
+// --- Adoption agreement download (#1953) ---------------------------------
+
+message GetAgreementRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetAgreementResponse {
+  SignedAgreement agreement = 1;
+}
+
+message DownloadAgreementRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+// The stored bytes, returned only after their SHA-256 was re-checked against pdf_sha256.
+message DownloadAgreementResponse {
+  bytes pdf = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  string pdf_sha256 = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+// --- Adoption agreement data export (#1954) ------------------------------
+
+message ExportUserAgreementsRequest {
+  string user_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+// One signed agreement as the data subject's own record: the metadata of SignedAgreement plus
+// the typed name (their own personal data), the pet the application is for, and the PDF bytes.
+message ExportedAgreement {
+  SignedAgreement agreement = 1;
+  string pet_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string typed_name = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // Empty when pdf_omitted.
+  bytes pdf = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // True for every row when the adopter's PDFs together exceed the export size budget, so the
+  // message stays under the gRPC limit. The PDF is then fetched through DownloadAgreement.
+  bool pdf_omitted = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ExportUserAgreementsResponse {
+  repeated ExportedAgreement agreements = 1;
+}
+
 // --- Application cap waitlist ------------------------------------------
 
 enum WaitlistEntryStatus {
@@ -1148,4 +1380,124 @@ message GetPetApplicationCapacityRequest {
 
 message GetPetApplicationCapacityResponse {
   bool applications_paused = 1;
+}
+
+// --- Visit slots and adopter booking (#1930) ---------------------------
+
+message VisitSlot {
+  string slot_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // ISO-8601 instant.
+  string starts_at = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  int32 duration_minutes = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // visit_type ∈ {home_check, meet_and_greet}; mode ∈ {in_person, video}.
+  string visit_type = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string mode = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string video_link = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string checker_user_id = 8 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  bool booked = 9 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message CreateVisitSlotRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // ISO-8601 instant, in the future.
+  string starts_at = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // 15 to 240.
+  int32 duration_minutes = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string visit_type = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string mode = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Absolute https URL; only for mode 'video'.
+  optional string video_link = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // Must be staff of the rescue.
+  optional string checker_user_id = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message CreateVisitSlotResponse {
+  VisitSlot slot = 1;
+}
+
+message ListVisitSlotsRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // ISO-8601 instant; defaults to now.
+  optional string from = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ListVisitSlotsResponse {
+  repeated VisitSlot slots = 1;
+}
+
+message DeleteVisitSlotRequest {
+  string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string slot_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message DeleteVisitSlotResponse {}
+
+message ListAvailableVisitSlotsRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Narrow to one visit type.
+  optional string visit_type = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ListAvailableVisitSlotsResponse {
+  repeated VisitSlot slots = 1;
+}
+
+message BookVisitSlotRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string slot_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message BookVisitSlotResponse {
+  HomeVisitRecord visit = 1;
+}
+
+message RescheduleVisitBookingRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string visit_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The new slot; must be the same visit type as the booking.
+  string slot_id = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string reason = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+}
+
+message RescheduleVisitBookingResponse {
+  HomeVisitRecord visit = 1;
+}
+
+message CancelVisitBookingRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string visit_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string reason = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+}
+
+message CancelVisitBookingResponse {
+  HomeVisitRecord visit = 1;
+}
+
+// --- Reference responses (#1936) ----------------------------------------
+
+message GetReferenceRequestRequest {
+  // The raw token from the emailed link. A credential: never logged, only hashed for lookup.
+  string token = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+}
+
+message GetReferenceRequestResponse {
+  string expires_at = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message SubmitReferenceResponseRequest {
+  string token = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  // How long the referee has known the applicant, in whole months.
+  uint32 known_for_months = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // The referee's own description of their relationship to the applicant.
+  string relationship = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // 1 (not suitable) to 5 (highly suitable).
+  uint32 suitability_rating = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // Free text; blank means no concerns were given.
+  optional string concerns = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  bool consent_to_contact = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+}
+
+message SubmitReferenceResponseResponse {
+  string responded_at = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }

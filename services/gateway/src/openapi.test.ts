@@ -229,10 +229,12 @@ describe('buildGatewaySpec — the committed OpenAPI document', () => {
     expect(view.gender?.enum).toEqual(['male', 'female', 'unknown']);
   });
 
+  // Builds the whole gateway spec twice. One build takes up to 4.6 s on a
+  // loaded CI runner, so two overran Vitest's 10 s default.
   it('is deterministic, so the drift check only fails on a real change', async () => {
     const first = serialiseSpec(await buildGatewaySpec());
     const second = serialiseSpec(await buildGatewaySpec());
 
     expect(second).toBe(first);
-  });
+  }, 60_000);
 });

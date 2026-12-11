@@ -85,6 +85,7 @@ import { registerModerationRoutes } from './routes/moderation.js';
 import { registerNotificationsRoutes } from './routes/notifications.js';
 import { registerPetsRoutes } from './routes/pets.js';
 import { registerPetWaitlistRoutes } from './routes/pet-waitlist.js';
+import { registerReferenceResponsesRoutes } from './routes/reference-responses.js';
 import { registerPrivacyRoutes } from './routes/privacy.js';
 import { registerUsersExportRoutes } from './routes/users-export.js';
 import { registerConsentRoutes } from './routes/consent.js';
@@ -96,12 +97,15 @@ import { registerDonationClickRoutes } from './routes/donation-clicks.js';
 import { registerRescuesPublicRoutes } from './routes/rescues-public.js';
 import { registerRescueAdminRoutes } from './routes/rescue-admin.js';
 import { registerRescueEmbedRoutes } from './routes/rescue-embed.js';
+import { registerWidgetFeedRoutes } from './routes/widget-feed.js';
 import { registerBillingCheckoutRoutes } from './routes/billing-checkout.js';
 import { registerBillingStatusRoutes } from './routes/billing-status.js';
 import { registerBillingWebhookRoutes } from './routes/billing-webhook.js';
 import { registerSearchRoutes } from './routes/search.js';
 import { registerSecurityRoutes } from './routes/security.js';
 import { registerSessionsRoutes } from './routes/sessions.js';
+import { registerFosterProfileRoutes } from './routes/foster-profile.js';
+import { registerFosterRequestRoutes } from './routes/foster-request.js';
 import { registerRecruitmentRoutes } from './routes/recruitment.js';
 import { registerStaffFosterRoutes } from './routes/staff-foster.js';
 import { registerTestTokenPeekRoutes } from './routes/test-token-peek.js';
@@ -667,6 +671,7 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
     });
     await registerUsersExportRoutes(server, {
       client: opts.authClient,
+      applicationsClient: opts.applicationsClient,
       exportUserRateLimiter,
     });
     // /api/v1/privacy/{consent,cookies-consent} + /api/v1/legal/
@@ -723,6 +728,9 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
     });
     // Foster / volunteer recruitment applications.
     await registerRecruitmentRoutes(server, { client: opts.rescueClient });
+    // Foster profile and availability.
+    await registerFosterProfileRoutes(server, { client: opts.rescueClient });
+    await registerFosterRequestRoutes(server, { client: opts.rescueClient });
     // Admin rescue detail surface — plan / analytics / send-email /
     // bulk-update + plural verify/reject + StaffTab (staff + invitations).
     // authClient enriches staff members with name/email from auth.users.
@@ -732,6 +740,15 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
     });
     // Per-rescue website-embed settings (off by default, verified rescues only).
     await registerRescueEmbedRoutes(server, { client: opts.rescueClient });
+    // Public widget feed for a rescue's own site. Needs the pets client too.
+    if (opts.petsClient) {
+      await registerWidgetFeedRoutes(server, {
+        client: opts.rescueClient,
+        petsClient: opts.petsClient,
+        clientBaseUrl: config.publicUrls?.clientBaseUrl,
+        assetBaseUrl: config.publicUrls?.apiBaseUrl,
+      });
+    }
     // Placeholder billing webhook (#2354). Only when BILLING_ENABLED=true; off, the
     // path 404s like any unknown /api/* path.
     if (config.billing.enabled && config.billing.webhookSecret) {
@@ -895,6 +912,17 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
     registerAdoptionAgreementRoutes(server, { client: opts.applicationsClient });
     // Per-pet application cap visibility and waitlist.
     registerPetWaitlistRoutes(server, { client: opts.applicationsClient });
+    // Public referee answer by emailed token (#1936). The token is the credential, so it is also
+    // capped per token, across IPs: 10 requests per 10 minutes.
+    registerReferenceResponsesRoutes(server, {
+      client: opts.applicationsClient,
+      tokenRateLimiter: createEmailRateLimiter({
+        max: 10,
+        windowMs: 10 * 60_000,
+        redis: rateLimitRedis,
+        keyPrefix: 'reference-response-token-rl',
+      }),
+    });
     // Application document routes (multipart upload → storage → AddDocument).
     // signingSecret (ADS-1034): documents are private, so reads/writes mint
     // /uploads-signed URLs instead of persisting a raw storage URL.

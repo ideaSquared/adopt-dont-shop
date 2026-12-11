@@ -100,11 +100,23 @@ Migrations: `src/migrations/001`–`011`.
 `gdpr.erasureCompleted` saga. Consumes a broad set of `applications.*`,
 `auth.*`, `chat.messageCreated`, `pets.*`, and `rescue.*` subjects to translate
 into notifications, plus `gdpr.erasureRequested` (durable
-`gdpr-notifications`). `applications.checkInDue` becomes the adopter's in-app `follow_up`
+`gdpr-notifications`). `rescue.fosterRequestSent` becomes one in-app `foster_request` notification per recipient (a
+rescue asking who can take an animal, linking to `${FRONTEND_URL}/foster/requests/:requestId`), mailed when the foster's email channel and rescue-updates
+preference allow it. `applications.checkInDue` becomes the adopter's in-app `follow_up`
 notification linking to `${FRONTEND_URL}/check-ins/:checkInId`, mailed with the check-in
 email template when their preferences allow; it is skipped when service.auth reports the
-account erased or not active. `applications.checkInStruggling` becomes a high-priority
+account erased or not active. `applications.visitReminderDue` becomes an in-app `home_visit_scheduled` notification for the adopter and
+for the assigned checker (only while they are still on the rescue's staff), carrying the date, time, type and
+video link, mailed when their email channel and application-updates preference allow it; an account that
+service.auth reports not active is skipped. `applications.checkInStruggling` becomes a high-priority
 `reminder` for every staff member of the adopter's rescue (no note on it).
+`applications.agreementReady` (staged by service.applications with an approval when the rescue
+has adoption agreements on and a template published; `applications.approved` itself is unchanged)
+becomes the adopter's in-app `application_status` notification asking them to sign, linking to
+`${FRONTEND_URL}/applications/:applicationId` (no link when `FRONTEND_URL` is unset).
+`applications.agreementSigned` becomes an `application_status` confirmation for the adopter and one
+for every staff member of the rescue, each deduplicated on its own recipient key. All four texts are
+fixed: no typed name, agreement text, PDF hash or agreement id.
 
 **Staging demo purge** — consumes `auth.demoUsersPurged` (durable `notifications-auth-demoUsersPurged`) and hard-deletes a purged user's notifications, device tokens, preferences and queued emails (`src/gdpr/demo-purge.ts`).
 

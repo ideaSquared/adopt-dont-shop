@@ -14,6 +14,12 @@ import {
   type AddDocumentRequest,
   type AddDocumentResponse,
   type AddTimelineNoteRequest,
+  type DownloadAgreementRequest,
+  type ExportUserAgreementsRequest,
+  type ExportUserAgreementsResponse,
+  type DownloadAgreementResponse,
+  type GetAgreementRequest,
+  type GetAgreementResponse,
   type GetAgreementSettingsRequest,
   type GetAgreementSettingsResponse,
   type GetCurrentAgreementTemplateRequest,
@@ -22,6 +28,8 @@ import {
   type ListAgreementTemplateVersionsResponse,
   type SaveAgreementTemplateVersionRequest,
   type SaveAgreementTemplateVersionResponse,
+  type SignAgreementRequest,
+  type SignAgreementResponse,
   type UpdateAgreementSettingsRequest,
   type UpdateAgreementSettingsResponse,
   type AddTimelineNoteResponse,
@@ -51,6 +59,8 @@ import {
   type ListDocumentsResponse,
   type ListHomeVisitsRequest,
   type ListHomeVisitsResponse,
+  type ListMyHomeVisitsRequest,
+  type ListMyHomeVisitsResponse,
   type ListTimelineNotesRequest,
   type ListTimelineNotesResponse,
   type MarkAdoptedRequest,
@@ -81,6 +91,8 @@ import {
   type UpdateCheckInSettingsResponse,
   type UpdateHomeVisitRequest,
   type UpdateHomeVisitResponse,
+  type SendReferenceRequestRequest,
+  type SendReferenceRequestResponse,
   type UpdateReferenceCheckRequest,
   type UpdateReferenceCheckResponse,
   type WithdrawRequest,
@@ -142,6 +154,38 @@ export type ApplicationsClient = {
     req: UpdateHomeVisitRequest,
     metadata: Metadata
   ): Promise<UpdateHomeVisitResponse>;
+  listMyHomeVisits(
+    req: ListMyHomeVisitsRequest,
+    metadata: Metadata
+  ): Promise<ListMyHomeVisitsResponse>;
+  createVisitSlot(
+    req: ApplicationsV1.CreateVisitSlotRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.CreateVisitSlotResponse>;
+  listVisitSlots(
+    req: ApplicationsV1.ListVisitSlotsRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.ListVisitSlotsResponse>;
+  deleteVisitSlot(
+    req: ApplicationsV1.DeleteVisitSlotRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.DeleteVisitSlotResponse>;
+  listAvailableVisitSlots(
+    req: ApplicationsV1.ListAvailableVisitSlotsRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.ListAvailableVisitSlotsResponse>;
+  bookVisitSlot(
+    req: ApplicationsV1.BookVisitSlotRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.BookVisitSlotResponse>;
+  rescheduleVisitBooking(
+    req: ApplicationsV1.RescheduleVisitBookingRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.RescheduleVisitBookingResponse>;
+  cancelVisitBooking(
+    req: ApplicationsV1.CancelVisitBookingRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.CancelVisitBookingResponse>;
   getApplicationPreferences(
     req: GetApplicationPreferencesRequest,
     metadata: Metadata
@@ -150,6 +194,10 @@ export type ApplicationsClient = {
     req: UpdateApplicationPreferencesRequest,
     metadata: Metadata
   ): Promise<UpdateApplicationPreferencesResponse>;
+  sendReferenceRequest(
+    req: SendReferenceRequestRequest,
+    metadata: Metadata
+  ): Promise<SendReferenceRequestResponse>;
   updateReferenceCheck(
     req: UpdateReferenceCheckRequest,
     metadata: Metadata
@@ -198,6 +246,16 @@ export type ApplicationsClient = {
     req: GetAgreementSettingsRequest,
     metadata: Metadata
   ): Promise<GetAgreementSettingsResponse>;
+  signAgreement(req: SignAgreementRequest, metadata: Metadata): Promise<SignAgreementResponse>;
+  getAgreement(req: GetAgreementRequest, metadata: Metadata): Promise<GetAgreementResponse>;
+  downloadAgreement(
+    req: DownloadAgreementRequest,
+    metadata: Metadata
+  ): Promise<DownloadAgreementResponse>;
+  exportUserAgreements(
+    req: ExportUserAgreementsRequest,
+    metadata: Metadata
+  ): Promise<ExportUserAgreementsResponse>;
   updateAgreementSettings(
     req: UpdateAgreementSettingsRequest,
     metadata: Metadata
@@ -230,6 +288,14 @@ export type ApplicationsClient = {
     req: ApplicationsV1.GetPetApplicationCapacityRequest,
     metadata: Metadata
   ): Promise<ApplicationsV1.GetPetApplicationCapacityResponse>;
+  getReferenceRequest(
+    req: ApplicationsV1.GetReferenceRequestRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.GetReferenceRequestResponse>;
+  submitReferenceResponse(
+    req: ApplicationsV1.SubmitReferenceResponseRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.SubmitReferenceResponseResponse>;
   close(): void;
 };
 
@@ -319,6 +385,9 @@ export const createApplicationsClient = (
       callUnary(stub.updateApplicationPreferences, req, metadata, false),
     updateReferenceCheck: (req, metadata) =>
       callUnary(stub.updateReferenceCheck, req, metadata, false),
+    // Each send emails a new one-time link and counts against the cap, so it is never retried.
+    sendReferenceRequest: (req, metadata) =>
+      callUnary(stub.sendReferenceRequest, req, metadata, false),
     addTimelineNote: (req, metadata) => callUnary(stub.addTimelineNote, req, metadata, false),
     updateCheckInSettings: (req, metadata) =>
       callUnary(stub.updateCheckInSettings, req, metadata, false),
@@ -327,6 +396,12 @@ export const createApplicationsClient = (
     // Saving inserts a new version each call, so it is not retried.
     saveAgreementTemplateVersion: (req, metadata) =>
       callUnary(stub.saveAgreementTemplateVersion, req, metadata, false),
+    // Signing writes a row once; a retried duplicate would be refused, so it is not retried.
+    signAgreement: (req, metadata) => callUnary(stub.signAgreement, req, metadata, false),
+    getAgreement: (req, metadata) => callUnary(stub.getAgreement, req, metadata, true),
+    downloadAgreement: (req, metadata) => callUnary(stub.downloadAgreement, req, metadata, true),
+    exportUserAgreements: (req, metadata) =>
+      callUnary(stub.exportUserAgreements, req, metadata, true),
     // Setting the flag to a value is idempotent, so it is safe to retry.
     updateAgreementSettings: (req, metadata) =>
       callUnary(stub.updateAgreementSettings, req, metadata, true),
@@ -334,6 +409,9 @@ export const createApplicationsClient = (
       callUnary(stub.updateLandlordConsent, req, metadata, false),
     // Joining is idempotent server-side but inserts a row, so it is not retried.
     joinWaitlist: (req, metadata) => callUnary(stub.joinWaitlist, req, metadata, false),
+    // A token works once; a retried duplicate would be refused, so the answer is not retried.
+    submitReferenceResponse: (req, metadata) =>
+      callUnary(stub.submitReferenceResponse, req, metadata, false),
     // ── Idempotent (reads + idempotent deletes) ──────────────────────
     get: (req, metadata) => callUnary(stub.get, req, metadata, true),
     list: (req, metadata) => callUnary(stub.list, req, metadata, true),
@@ -348,6 +426,18 @@ export const createApplicationsClient = (
     deleteApplicationDraft: (req, metadata) =>
       callUnary(stub.deleteApplicationDraft, req, metadata, true),
     listHomeVisits: (req, metadata) => callUnary(stub.listHomeVisits, req, metadata, true),
+    listMyHomeVisits: (req, metadata) => callUnary(stub.listMyHomeVisits, req, metadata, true),
+    // Slot writes and bookings are not idempotent: a retry after a lost response could book twice
+    // or fail a reschedule that already happened, so they are never retried.
+    createVisitSlot: (req, metadata) => callUnary(stub.createVisitSlot, req, metadata, false),
+    listVisitSlots: (req, metadata) => callUnary(stub.listVisitSlots, req, metadata, true),
+    deleteVisitSlot: (req, metadata) => callUnary(stub.deleteVisitSlot, req, metadata, false),
+    listAvailableVisitSlots: (req, metadata) =>
+      callUnary(stub.listAvailableVisitSlots, req, metadata, true),
+    bookVisitSlot: (req, metadata) => callUnary(stub.bookVisitSlot, req, metadata, false),
+    rescheduleVisitBooking: (req, metadata) =>
+      callUnary(stub.rescheduleVisitBooking, req, metadata, false),
+    cancelVisitBooking: (req, metadata) => callUnary(stub.cancelVisitBooking, req, metadata, false),
     getApplicationPreferences: (req, metadata) =>
       callUnary(stub.getApplicationPreferences, req, metadata, true),
     listTimelineNotes: (req, metadata) => callUnary(stub.listTimelineNotes, req, metadata, true),
@@ -369,6 +459,8 @@ export const createApplicationsClient = (
     listWaitlist: (req, metadata) => callUnary(stub.listWaitlist, req, metadata, true),
     getPetApplicationCapacity: (req, metadata) =>
       callUnary(stub.getPetApplicationCapacity, req, metadata, true),
+    getReferenceRequest: (req, metadata) =>
+      callUnary(stub.getReferenceRequest, req, metadata, true),
     close: () => stub.close(),
   };
 };

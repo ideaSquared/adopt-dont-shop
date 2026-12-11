@@ -332,6 +332,60 @@ describe('timelineEntryToView / timelineNoteToView / buildTimeline', () => {
     });
   });
 
+  describe('visit entries', () => {
+    const K = ApplicationsV1.TimelineEntryKind;
+    const visitEntry: TimelineEntry = {
+      entryId: 'tr-1',
+      applicationId: 'app-1',
+      fromStatus: S.APPLICATION_STATUS_UNSPECIFIED,
+      toStatus: S.APPLICATION_STATUS_UNSPECIFIED,
+      actorUserId: 'usr-1',
+      occurredAt: '2026-06-03T10:00:00.000Z',
+      kind: K.TIMELINE_ENTRY_KIND_VISIT_BOOKED,
+      visitId: 'visit-1',
+      visitType: 'meet_and_greet',
+      visitScheduledAt: '2026-06-09T10:00:00.000Z',
+    };
+
+    it('maps a booking to a visit event that implies no status change', () => {
+      const view = timelineEntryToView(visitEntry);
+      expect(view).toMatchObject({
+        id: 'tr-1',
+        event_type: 'visit_booked',
+        title: 'Meet and greet: booked',
+        created_by: 'usr-1',
+        visit_id: 'visit-1',
+        visit_type: 'meet_and_greet',
+        visit_scheduled_at: '2026-06-09T10:00:00.000Z',
+      });
+      expect(view).not.toHaveProperty('previous_status');
+      expect(view).not.toHaveProperty('new_status');
+    });
+
+    it('maps reschedule, cancellation and outcome, carrying the outcome value only', () => {
+      const kinds = [
+        [K.TIMELINE_ENTRY_KIND_VISIT_RESCHEDULED, 'visit_rescheduled'],
+        [K.TIMELINE_ENTRY_KIND_VISIT_CANCELLED, 'visit_cancelled'],
+        [K.TIMELINE_ENTRY_KIND_VISIT_COMPLETED, 'visit_completed'],
+        [K.TIMELINE_ENTRY_KIND_VISIT_OUTCOME, 'visit_outcome'],
+      ] as const;
+      kinds.forEach(([kind, eventType]) => {
+        expect(timelineEntryToView({ ...visitEntry, kind }).event_type).toBe(eventType);
+      });
+      const outcome = timelineEntryToView({
+        ...visitEntry,
+        kind: K.TIMELINE_ENTRY_KIND_VISIT_OUTCOME,
+        visitType: 'home_check',
+        visitOutcome: 'approved',
+      });
+      expect(outcome).toMatchObject({
+        title: 'Home check: outcome recorded',
+        description: 'Outcome: approved',
+        visit_outcome: 'approved',
+      });
+    });
+  });
+
   it('prefers the entry note as the description when present', () => {
     const v = timelineEntryToView({ ...entry, note: 'opening for review' });
     expect(v.description).toBe('opening for review');
