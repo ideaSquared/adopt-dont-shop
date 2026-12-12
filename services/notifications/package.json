@@ -54,9 +54,9 @@
     "firebase-admin": "^14.5.1",
     "nats": "catalog:",
     "node-pg-migrate": "catalog:",
-    "nodemailer": "^10.6.1",
+    "nodemailer": "^10.6.4",
     "pg": "catalog:",
-    "resend": "^6.39.0"
+    "resend": "^6.42.0"
   },
   "devDependencies": {
     "@adopt-dont-shop/eslint-config-node": "workspace:*",

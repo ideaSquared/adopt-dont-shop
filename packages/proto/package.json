@@ -46,8 +46,8 @@
     "@grpc/grpc-js": "^1.14.7"
   },
   "devDependencies": {
-    "@bufbuild/buf": "^1.75.0",
-    "@types/node": "^26.6.6",
-    "ts-proto": "^2.23.5"
+    "@bufbuild/buf": "^1.76.0",
+    "@types/node": "^26.6.11",
+    "ts-proto": "^2.24.2"
   }
 }
