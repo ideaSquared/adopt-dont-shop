@@ -43,3 +43,17 @@ export const respondToCheckIn = async (
   );
   return data;
 };
+
+/**
+ * Opens (or reuses) the rescue chat for an adoption's application through the
+ * gateway's POST /api/v1/chats (OpenChat). With no other user, the chat
+ * service gives the adopter the chat staff already opened with them, or a
+ * rescue-inbox chat every staff member of the rescue can answer. Returns the
+ * chat id.
+ */
+export const openRescueChat = async (applicationId: string): Promise<string> => {
+  const { chat } = await apiService.post<{ chat: { chatId: string } }>('/api/v1/chats', {
+    applicationId,
+  });
+  return chat.chatId;
+};

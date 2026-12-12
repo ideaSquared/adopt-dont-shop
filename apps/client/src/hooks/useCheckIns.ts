@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   listMyPendingCheckIns,
+  openRescueChat,
   respondToCheckIn,
   type CheckInAnswer,
 } from '@/services/checkInService';
@@ -23,3 +24,8 @@ export const useRespondToCheckIn = (checkInId: string) => {
     },
   });
 };
+
+export const useOpenRescueChat = () =>
+  useMutation({
+    mutationFn: (applicationId: string) => openRescueChat(applicationId),
+  });
