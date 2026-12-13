@@ -206,7 +206,7 @@ async function ensureHomeVisitRow(
   actorUserId: string,
   format: VisitFormat | null
 ): Promise<void> {
-  const { date, time } = splitScheduledAt(scheduledAt);
+  const instant = toUtcInstant(scheduledAt);
   const visitType = format?.visitType ?? 'home_check';
 
   const { rows } = await deps.pool.query<{ visit_id: string }>(
@@ -218,34 +218,33 @@ async function ensureHomeVisitRow(
   );
 
   if (rows.length > 0) {
-    // scheduled_date/time here are the UTC split of the incoming instant, so
-    // scheduled_at is rebuilt as UTC to keep it the exact instant requested.
     // One statement, so the move and its timeline row land together: the visit row is locked
     // first (the order UpdateHomeVisit and the booking handlers use) and a reschedule row is
     // written only when the instant really changes.
     await deps.pool.query(
       `WITH prev AS (
-         SELECT visit_id, scheduled_at FROM home_visits WHERE visit_id = $5 FOR UPDATE
+         SELECT visit_id, scheduled_at FROM home_visits WHERE visit_id = $4 FOR UPDATE
        ), moved AS (
          UPDATE home_visits h
-            SET scheduled_date = $1, scheduled_time = $2, notes = COALESCE($3, h.notes),
+            SET scheduled_date = ${LONDON_DATE}, scheduled_time = ${LONDON_TIME},
+                notes = COALESCE($2, h.notes),
                 -- A visit moved to another instant is reminded again (visit-reminders job).
                 reminder_sent_at = CASE
-                  WHEN ($1::date + $2::time) AT TIME ZONE 'UTC' IS DISTINCT FROM h.scheduled_at THEN NULL
+                  WHEN $1::timestamptz IS DISTINCT FROM h.scheduled_at THEN NULL
                   ELSE h.reminder_sent_at
                 END,
-                scheduled_at = ($1::date + $2::time) AT TIME ZONE 'UTC',
-                updated_by = $4, updated_at = now()
+                scheduled_at = $1::timestamptz,
+                updated_by = $3, updated_at = now()
            FROM prev
           WHERE h.visit_id = prev.visit_id
         RETURNING h.visit_id, h.scheduled_at
        )
        INSERT INTO home_visit_reschedules
          (reschedule_id, visit_id, rescheduled_by, from_scheduled_at, to_scheduled_at)
-       SELECT $6, moved.visit_id, $4, prev.scheduled_at, moved.scheduled_at
+       SELECT $5, moved.visit_id, $3, prev.scheduled_at, moved.scheduled_at
          FROM moved JOIN prev ON prev.visit_id = moved.visit_id
         WHERE prev.scheduled_at IS DISTINCT FROM moved.scheduled_at`,
-      [date, time, note, actorUserId, rows[0].visit_id, randomUUID()]
+      [instant, note, actorUserId, rows[0].visit_id, randomUUID()]
     );
     await writeVisitFormat(deps, rows[0].visit_id, format);
     return;
@@ -255,8 +254,8 @@ async function ensureHomeVisitRow(
   await deps.pool.query(
     `INSERT INTO home_visits
        (visit_id, application_id, scheduled_date, scheduled_time, scheduled_at, status, notes, created_by)
-     VALUES ($1, $2, $3, $4, ($3::date + $4::time) AT TIME ZONE 'UTC', 'scheduled', $5, $6)`,
-    [visitId, applicationId, date, time, note, actorUserId]
+     VALUES ($2, $3, ${LONDON_DATE}, ${LONDON_TIME}, $1::timestamptz, 'scheduled', $4, $5)`,
+    [instant, visitId, applicationId, note, actorUserId]
   );
   await deps.pool.query(
     `INSERT INTO home_visit_status_transitions
@@ -281,13 +280,18 @@ async function writeVisitFormat(
   );
 }
 
-// scheduled_at arrives as an ISO instant ("2026-08-10T14:00:00.000Z"); the
-// home_visits table stores separate date/time columns.
-function splitScheduledAt(scheduledAt: string): { date: string; time: string } {
+// scheduled_at arrives as an ISO instant ("2026-08-10T14:00:00.000Z"), or as
+// a bare date, which is read as midnight UTC.
+function toUtcInstant(scheduledAt: string): string {
   const [datePart, timePartRaw] = scheduledAt.split('T');
   const time = (timePartRaw ?? '').replace(/Z$/, '').split('.')[0];
-  return { date: datePart, time: time === '' ? '00:00:00' : time };
+  return `${datePart}T${time === '' ? '00:00:00' : time}Z`;
 }
+
+// scheduled_date / scheduled_time carry the visit's UK wall-clock, as
+// UpdateHomeVisit and the visit-booking handlers read and write them.
+const LONDON_DATE = `(($1::timestamptz) AT TIME ZONE 'Europe/London')::date`;
+const LONDON_TIME = `(($1::timestamptz) AT TIME ZONE 'Europe/London')::time`;
 
 // --- CompleteHomeVisit -----------------------------------------------
 

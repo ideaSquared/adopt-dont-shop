@@ -1,7 +1,4 @@
-# Security updates only. `open-pull-requests-limit: 0` on every entry switches routine version
-# updates off; Dependabot security updates (enabled in the repository settings) ignore that limit
-# and still open a PR per advisory. The schedule, cooldown and groups below are dormant: they apply
-# again as soon as a limit is raised above 0. See docs/operations/dependency-updates.md.
+# Version updates run monthly in grouped minor/patch PRs; majors come as their own PRs. Security updates are a separate repo setting and are not limited by this schedule.
 version: 2
 
 updates:
@@ -11,11 +8,9 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '03:00'
       timezone: Europe/London
-    open-pull-requests-limit: 0
     labels: [dependencies, DevEx]
     commit-message:
       prefix: chore(deps)
@@ -47,11 +42,9 @@ updates:
       - /
       - /.github/actions/*
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '03:00'
       timezone: Europe/London
-    open-pull-requests-limit: 0
     labels: [dependencies, DevEx]
     commit-message:
       prefix: chore(deps)
@@ -66,11 +59,9 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '03:00'
       timezone: Europe/London
-    open-pull-requests-limit: 0
     labels: [dependencies, DevEx]
     commit-message:
       prefix: chore(deps)
@@ -89,11 +80,9 @@ updates:
   - package-ecosystem: docker-compose
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '03:00'
       timezone: Europe/London
-    open-pull-requests-limit: 0
     labels: [dependencies, DevEx]
     commit-message:
       prefix: chore(deps)
@@ -112,11 +101,9 @@ updates:
   - package-ecosystem: docker-compose
     directory: /deploy/gateway
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '03:00'
       timezone: Europe/London
-    open-pull-requests-limit: 0
     labels: [dependencies, DevEx]
     commit-message:
       prefix: chore(deps)

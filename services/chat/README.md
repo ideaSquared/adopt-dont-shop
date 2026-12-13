@@ -19,7 +19,7 @@ scanning. `OpenChat` makes outbound gRPC calls to `service.applications`
 (`getApplication`) and `service.rescue` (`listStaffMembers`) to resolve chat
 participants. `OpenPetEnquiry` calls `service.pets` (`get`) to find the pet's
 rescue, and `SendMessage` lists a rescue's staff (`listStaffMembers`) to fan a
-pet enquiry's messages out to all of them. All other RPCs read participants
+shared rescue inbox's messages out to all of them. All other RPCs read participants
 from its own schema. Depends on
 the shared backend packages `@adopt-dont-shop/{authz,
 config-secrets, db, events, lib.types, observability, proto,
@@ -74,7 +74,13 @@ additionally require **participant membership** in the chat; `super_admin`
 bypasses the membership check. A **pet enquiry** (a chat with a pet and no
 application) is a shared rescue inbox: any staff member of the pet's rescue
 counts as a participant, `ListChats` lists the rescue's enquiries to its staff,
-and their messages fan out to all of that rescue's staff.
+and their messages fan out to all of that rescue's staff. A **rescue-inbox
+application chat** is the same for an application: the application's adopter
+calls `OpenChat` without `other_user_id` (they cannot know a staff user id) and
+gets a chat staff already opened with them for that application, or else a chat
+whose only participant is the adopter, shared with the application's rescue
+(`chats.rescue_inbox`). Staff opening a chat with that adopter for that
+application get the same chat back.
 
 | RPC                                                              | Permission                                                                                                                       |
 | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -93,8 +99,9 @@ enquiry), `chat_participants`
 `message_reactions`, `message_reads`, and `event_outbox` (the transactional
 publish-after-commit outbox — see
 [`packages/events`](../../packages/events/README.md)). Migrations:
-`src/migrations/001`–`008` (004 installs the search-vector trigger so the DB
-owns the invariant; 008 allows one live enquiry per adopter and pet).
+`src/migrations/001`–`010` (004 installs the search-vector trigger so the DB
+owns the invariant; 008 allows one live enquiry per adopter and pet; 009 one
+live chat per application and participant pair; 010 adds `rescue_inbox`).
 
 **NATS** — emits (publish-after-commit): `chat.created`, `chat.messageCreated`,
 `chat.messageRead`, `chat.reactionAdded`, `chat.reactionRemoved`,
