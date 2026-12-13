@@ -13,7 +13,7 @@ catalog:
   # @types/react breaks the lib.components build (TS2322). Bump each pair together (ADS-1111).
   'react': '19.3.1'
   'react-dom': '19.3.1'
-  '@types/react': '19.3.0'
+  '@types/react': '19.3.3'
   '@types/react-dom': '19.3.0'
   'pg': '^8.23.1'
   '@types/pg': '^8.23.1'
