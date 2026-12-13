@@ -20,7 +20,7 @@ catalog:
   'nats': '^2.29.3'
   'node-pg-migrate': '^9.0.0'
   '@tanstack/react-query': '^5.108.2'
-  'vitest': '^5.1.1'
+  'vitest': '^5.1.2'
   '@vitest/coverage-v8': '^5.1.1'
   '@vitest/ui': '^5.1.1'
   'eslint': '^10.15.0'
