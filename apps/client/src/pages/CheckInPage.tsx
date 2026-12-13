@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { Link, Navigate, useLocation, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { ChevronRight } from 'lucide-react';
 import { useAuth } from '@adopt-dont-shop/lib.auth';
 import { useFeatureGate } from '@adopt-dont-shop/lib.feature-flags';
@@ -13,7 +13,7 @@ import {
   Spinner,
   TextArea,
 } from '@adopt-dont-shop/lib.components';
-import { useMyPendingCheckIns, useRespondToCheckIn } from '@/hooks/useCheckIns';
+import { useMyPendingCheckIns, useOpenRescueChat, useRespondToCheckIn } from '@/hooks/useCheckIns';
 import type { CheckInMood } from '@/services/checkInService';
 import * as styles from './CheckInPage.css';
 
@@ -55,7 +55,40 @@ const BehaviourHelpLinks: React.FC = () => (
   </section>
 );
 
-const ThankYou: React.FC<{ mood: CheckInMood }> = ({ mood }) => {
+type Answered = { mood: CheckInMood; applicationId: string };
+
+const TalkToRescue: React.FC<{ applicationId: string }> = ({ applicationId }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const openChat = useOpenRescueChat();
+
+  const handleClick = () => {
+    openChat.mutate(applicationId, {
+      onSuccess: chatId => navigate(`/chat/${chatId}`, { state: { from: location.pathname } }),
+    });
+  };
+
+  return (
+    <>
+      {openChat.isError && (
+        <Alert variant='error' title='The chat could not be opened'>
+          Please try again.
+        </Alert>
+      )}
+      <Button
+        type='button'
+        size='lg'
+        isLoading={openChat.isPending}
+        className={styles.submit}
+        onClick={handleClick}
+      >
+        Talk to the rescue
+      </Button>
+    </>
+  );
+};
+
+const ThankYou: React.FC<Answered> = ({ mood, applicationId }) => {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     headingRef.current?.focus();
@@ -75,6 +108,7 @@ const ThankYou: React.FC<{ mood: CheckInMood }> = ({ mood }) => {
           ? 'The rescue has been told and will be in touch to help.'
           : 'Your answer has been sent to the rescue.'}
       </p>
+      {mood === 'struggling' && <TalkToRescue applicationId={applicationId} />}
     </section>
   );
 };
@@ -157,11 +191,11 @@ const CheckInForm: React.FC<CheckInFormProps> = ({ checkInId, offsetDays, onAnsw
 };
 
 const CheckInContent: React.FC<{ checkInId: string }> = ({ checkInId }) => {
-  const [answeredMood, setAnsweredMood] = useState<CheckInMood | null>(null);
-  const { data, isLoading, isError, refetch } = useMyPendingCheckIns(answeredMood === null);
+  const [answered, setAnswered] = useState<Answered | null>(null);
+  const { data, isLoading, isError, refetch } = useMyPendingCheckIns(answered === null);
 
-  if (answeredMood) {
-    return <ThankYou mood={answeredMood} />;
+  if (answered) {
+    return <ThankYou mood={answered.mood} applicationId={answered.applicationId} />;
   }
   if (isLoading) {
     return (
@@ -193,7 +227,7 @@ const CheckInContent: React.FC<{ checkInId: string }> = ({ checkInId }) => {
     <CheckInForm
       checkInId={checkIn.checkInId}
       offsetDays={checkIn.offsetDays}
-      onAnswered={setAnsweredMood}
+      onAnswered={mood => setAnswered({ mood, applicationId: checkIn.applicationId })}
     />
   );
 };

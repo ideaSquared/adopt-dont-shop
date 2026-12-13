@@ -39,6 +39,7 @@ vi.mock('@adopt-dont-shop/lib.feature-flags', () => ({
 
 vi.mock('@/services/checkInService', () => ({
   listMyPendingCheckIns: vi.fn(),
+  openRescueChat: vi.fn(),
   respondToCheckIn: vi.fn(),
 }));
 
