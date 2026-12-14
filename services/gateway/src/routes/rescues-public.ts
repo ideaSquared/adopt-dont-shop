@@ -62,6 +62,9 @@ const RESCUE_VIEW_SCHEMA = {
     plan: { type: 'string' },
     plan_expires_at: { type: 'string', nullable: true },
     plan_override: { type: 'boolean' },
+    // The client rescue page shows "Foster" / "Volunteer" only when these are on.
+    accepts_foster_applications: { type: 'boolean' },
+    accepts_volunteer_applications: { type: 'boolean' },
     created_at: { type: 'string' },
     updated_at: { type: 'string' },
   },

@@ -35,11 +35,13 @@ const APPLICATION: RescueV1.RecruitmentApplication = {
 function makeClient() {
   const submitRecruitmentApplication = vi.fn();
   const listRecruitmentApplications = vi.fn();
+  const listMyRecruitmentApplications = vi.fn();
   const decideRecruitmentApplication = vi.fn();
   const setRecruitmentAcceptance = vi.fn();
   const client = {
     submitRecruitmentApplication,
     listRecruitmentApplications,
+    listMyRecruitmentApplications,
     decideRecruitmentApplication,
     setRecruitmentAcceptance,
   } as unknown as RescueClient;
@@ -47,6 +49,7 @@ function makeClient() {
     client,
     submitRecruitmentApplication,
     listRecruitmentApplications,
+    listMyRecruitmentApplications,
     decideRecruitmentApplication,
     setRecruitmentAcceptance,
   };
@@ -168,6 +171,58 @@ describe('recruitment routes', () => {
       const res = await app.inject({
         method: 'GET',
         url: `/api/v1/rescues/${RESCUE_ID}/recruitment-applications?status=maybe`,
+        headers: HEADERS,
+      });
+
+      expect(res.statusCode).toBe(400);
+    });
+  });
+
+  describe('GET /api/v1/recruitment-applications/mine', () => {
+    it("returns the caller's own applications with readable tokens", async () => {
+      m.listMyRecruitmentApplications.mockResolvedValueOnce({ applications: [APPLICATION] });
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/recruitment-applications/mine',
+        headers: HEADERS,
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body).data).toEqual([
+        expect.objectContaining({
+          applicationId: APPLICATION_ID,
+          rescueId: RESCUE_ID,
+          kind: 'foster',
+          status: 'submitted',
+        }),
+      ]);
+      expect(m.listMyRecruitmentApplications.mock.calls[0][0]).toEqual({ rescueId: undefined });
+    });
+
+    it('narrows to one rescue when asked', async () => {
+      m.listMyRecruitmentApplications.mockResolvedValueOnce({ applications: [] });
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/api/v1/recruitment-applications/mine?rescueId=${RESCUE_ID}`,
+        headers: HEADERS,
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body).data).toEqual([]);
+      expect(m.listMyRecruitmentApplications.mock.calls[0][0]).toEqual({ rescueId: RESCUE_ID });
+    });
+
+    it('maps a malformed rescue id (INVALID_ARGUMENT) to 400', async () => {
+      m.listMyRecruitmentApplications.mockRejectedValueOnce({
+        code: status.INVALID_ARGUMENT,
+        details: 'rescue_id must be a valid id',
+      });
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/recruitment-applications/mine?rescueId=nope',
         headers: HEADERS,
       });
 

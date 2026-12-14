@@ -173,6 +173,8 @@ type RescueRow = {
   plan: string;
   plan_expires_at: Date | null;
   plan_override: boolean;
+  accepts_foster_applications: boolean;
+  accepts_volunteer_applications: boolean;
   version: number;
   created_at: Date;
   updated_at: Date;
@@ -225,6 +227,8 @@ function rowToProto(row: RescueRow): Rescue {
     plan: row.plan,
     planExpiresAt: row.plan_expires_at?.toISOString(),
     planOverride: row.plan_override,
+    acceptsFosterApplications: row.accepts_foster_applications,
+    acceptsVolunteerApplications: row.accepts_volunteer_applications,
     version: row.version,
   };
 }
@@ -289,6 +293,8 @@ const PUBLIC_RESCUE_ACCESS_MAP: FieldAccessMap = {
   mission: 'read',
   status: 'read',
   createdAt: 'read',
+  acceptsFosterApplications: 'read',
+  acceptsVolunteerApplications: 'read',
 };
 
 // The access map to mask a rescue with for a given caller: their role map when
@@ -319,7 +325,8 @@ const RESCUES_SELECT = `
   website, donation_url, description, mission, companies_house_number, charity_registration_number,
   contact_person, contact_title, contact_email, contact_phone,
   status, verified_at, verified_by, verification_source, verification_failure_reason,
-  settings, plan, plan_expires_at, plan_override, version, created_at, updated_at
+  settings, plan, plan_expires_at, plan_override, accepts_foster_applications,
+  accepts_volunteer_applications, version, created_at, updated_at
 `;
 
 const RESCUES_CREATE: Permission = 'rescues.create';

@@ -60,6 +60,8 @@ export type RescueView = {
   plan: string;
   plan_expires_at: string | null;
   plan_override: boolean;
+  accepts_foster_applications: boolean;
+  accepts_volunteer_applications: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -100,6 +102,8 @@ export function rescueToView(r: Rescue): RescueView {
     plan: r.plan === '' ? 'free' : r.plan,
     plan_expires_at: r.planExpiresAt ?? null,
     plan_override: r.planOverride,
+    accepts_foster_applications: r.acceptsFosterApplications ?? false,
+    accepts_volunteer_applications: r.acceptsVolunteerApplications ?? false,
     created_at: r.createdAt,
     updated_at: r.updatedAt,
   };

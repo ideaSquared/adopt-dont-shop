@@ -77,6 +77,7 @@ import {
 } from './foster-profile-handlers.js';
 import {
   decideRecruitmentApplication,
+  listMyRecruitmentApplications,
   listRecruitmentApplications,
   setRecruitmentAcceptance,
   submitRecruitmentApplication,
@@ -163,6 +164,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     cancelRescueInvitation: adapt(cancelRescueInvitation, { deps, logger }),
     submitRecruitmentApplication: adapt(submitRecruitmentApplication, { deps, logger }),
     listRecruitmentApplications: adapt(listRecruitmentApplications, { deps, logger }),
+    listMyRecruitmentApplications: adapt(listMyRecruitmentApplications, { deps, logger }),
     decideRecruitmentApplication: adapt(decideRecruitmentApplication, { deps, logger }),
     setRecruitmentAcceptance: adapt(setRecruitmentAcceptance, { deps, logger }),
     getMyFosterProfile: adapt(getMyFosterProfile, { deps, logger }),

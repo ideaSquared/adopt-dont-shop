@@ -25739,6 +25739,35 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.rescue.v1.ListMyRecruitmentApplicationsRequest': {
+      fullName: 'adopt_dont_shop.rescue.v1.ListMyRecruitmentApplicationsRequest',
+      fields: [
+        {
+          name: 'rescue_id',
+          jsonName: 'rescueId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+          comment: 'Unset = applications to every rescue.',
+        },
+      ],
+    },
+    'adopt_dont_shop.rescue.v1.ListMyRecruitmentApplicationsResponse': {
+      fullName: 'adopt_dont_shop.rescue.v1.ListMyRecruitmentApplicationsResponse',
+      fields: [
+        {
+          name: 'applications',
+          jsonName: 'applications',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.rescue.v1.RecruitmentApplication',
+          repeated: true,
+          optional: false,
+          sensitivity: null,
+        },
+      ],
+    },
     'adopt_dont_shop.rescue.v1.ListRecruitmentApplicationsRequest': {
       fullName: 'adopt_dont_shop.rescue.v1.ListRecruitmentApplicationsRequest',
       fields: [
@@ -26526,6 +26555,26 @@ export const PROTO_SCHEMA: ProtoSchema = {
           sensitivity: null,
           comment:
             'True when an admin set the plan by hand. While set, billing events record the\nsubscription but never change the plan (#2354).',
+        },
+        {
+          name: 'accepts_foster_applications',
+          jsonName: 'acceptsFosterApplications',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: true,
+          sensitivity: 'PUBLIC',
+          comment:
+            'Whether the rescue is taking foster / volunteer applications (set with\nSetRecruitmentAcceptance; default off). Public: the rescue page shows the\n"Foster" / "Volunteer" calls to action only when the switch is on.\nOptional so existing callers that construct a Rescue keep compiling.',
+        },
+        {
+          name: 'accepts_volunteer_applications',
+          jsonName: 'acceptsVolunteerApplications',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: true,
+          sensitivity: 'PUBLIC',
         },
       ],
     },
@@ -30667,6 +30716,13 @@ export const PROTO_SCHEMA: ProtoSchema = {
           outputType: 'adopt_dont_shop.rescue.v1.ListRecruitmentApplicationsResponse',
           comment:
             "List a rescue's recruitment applications, newest first. Caller MUST have\n`foster.read` scoped to the rescue.",
+        },
+        {
+          name: 'ListMyRecruitmentApplications',
+          inputType: 'adopt_dont_shop.rescue.v1.ListMyRecruitmentApplicationsRequest',
+          outputType: 'adopt_dont_shop.rescue.v1.ListMyRecruitmentApplicationsResponse',
+          comment:
+            "List the caller's own recruitment applications, newest first, optionally\nnarrowed to one rescue. Self-scoped: any signed-in user, no permission;\nthe user is always the caller, never taken from the request.",
         },
         {
           name: 'DecideRecruitmentApplication',

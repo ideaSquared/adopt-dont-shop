@@ -75,6 +75,8 @@ import {
   type UpdateApplicationQuestionResponse,
   type ListFosterPlacementsRequest,
   type ListFosterPlacementsResponse,
+  type ListMyRecruitmentApplicationsRequest,
+  type ListMyRecruitmentApplicationsResponse,
   type ListRecruitmentApplicationsRequest,
   type ListRecruitmentApplicationsResponse,
   type ListRescueInvitationsRequest,
@@ -296,6 +298,10 @@ export type RescueClient = {
     req: ListRecruitmentApplicationsRequest,
     metadata: Metadata
   ): Promise<ListRecruitmentApplicationsResponse>;
+  listMyRecruitmentApplications(
+    req: ListMyRecruitmentApplicationsRequest,
+    metadata: Metadata
+  ): Promise<ListMyRecruitmentApplicationsResponse>;
   decideRecruitmentApplication(
     req: DecideRecruitmentApplicationRequest,
     metadata: Metadata
@@ -489,6 +495,8 @@ export const createRescueClient = (opts: CreateRescueClientOptions): RescueClien
       callUnary(stub.listApplicationQuestions, req, metadata, true),
     listRecruitmentApplications: (req, metadata) =>
       callUnary(stub.listRecruitmentApplications, req, metadata, true),
+    listMyRecruitmentApplications: (req, metadata) =>
+      callUnary(stub.listMyRecruitmentApplications, req, metadata, true),
     getMyFosterProfile: (req, metadata) => callUnary(stub.getMyFosterProfile, req, metadata, true),
     listFosterProfiles: (req, metadata) => callUnary(stub.listFosterProfiles, req, metadata, true),
     getFosterRequest: (req, metadata) => callUnary(stub.getFosterRequest, req, metadata, true),

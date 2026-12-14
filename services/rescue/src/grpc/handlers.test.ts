@@ -112,6 +112,8 @@ function rescueRow(overrides: Record<string, unknown> = {}) {
     plan: 'free',
     plan_expires_at: null,
     plan_override: false,
+    accepts_foster_applications: false,
+    accepts_volunteer_applications: false,
     version: 0,
     created_at: new Date('2026-06-01T00:00:00Z'),
     updated_at: new Date('2026-06-01T00:00:00Z'),
@@ -635,6 +637,30 @@ describe('getRescue', () => {
     mocks.poolMock.query.mockResolvedValueOnce({ rows: [rescueRow({ status: 'verified' })] });
     const res = await getRescue(mocks.deps, null, { rescueId: 'rsc-1' });
     expect(res.rescue?.donationUrl).toBeUndefined();
+  });
+
+  it('tells an anonymous visitor which recruitment applications the rescue accepts', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({
+      rows: [
+        rescueRow({
+          status: 'verified',
+          accepts_foster_applications: true,
+          accepts_volunteer_applications: false,
+        }),
+      ],
+    });
+    const res = await getRescue(mocks.deps, null, { rescueId: 'rsc-1' });
+    expect(res.rescue?.acceptsFosterApplications).toBe(true);
+    expect(res.rescue?.acceptsVolunteerApplications).toBe(false);
+  });
+
+  it('tells a signed-in adopter which recruitment applications the rescue accepts', async () => {
+    mocks.poolMock.query.mockResolvedValueOnce({
+      rows: [rescueRow({ status: 'verified', accepts_volunteer_applications: true })],
+    });
+    const res = await getRescue(mocks.deps, PUBLIC_ADOPTER, { rescueId: 'rsc-1' });
+    expect(res.rescue?.acceptsFosterApplications).toBe(false);
+    expect(res.rescue?.acceptsVolunteerApplications).toBe(true);
   });
 
   it('NOT_FOUND (existence not leaked) for a non-verified rescue to an anonymous visitor', async () => {

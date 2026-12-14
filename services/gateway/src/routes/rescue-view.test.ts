@@ -47,6 +47,18 @@ describe('rescueToView', () => {
     expect(rescueToView(makeRescue()).donation_url).toBeNull();
   });
 
+  it('emits whether the rescue accepts foster and volunteer applications, false when unset', () => {
+    const open = rescueToView(
+      makeRescue({ acceptsFosterApplications: true, acceptsVolunteerApplications: false })
+    );
+    expect(open.accepts_foster_applications).toBe(true);
+    expect(open.accepts_volunteer_applications).toBe(false);
+
+    const unset = rescueToView(makeRescue());
+    expect(unset.accepts_foster_applications).toBe(false);
+    expect(unset.accepts_volunteer_applications).toBe(false);
+  });
+
   it('handles malformed settings_json safely', () => {
     expect(rescueToView(makeRescue({ settingsJson: 'not-json' })).settings).toEqual({});
     expect(rescueToView(makeRescue({ settingsJson: '[1,2]' })).settings).toEqual({});
