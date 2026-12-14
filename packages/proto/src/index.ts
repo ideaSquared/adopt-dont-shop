@@ -368,6 +368,8 @@ export type {
   RecruitmentApplication,
   SubmitRecruitmentApplicationRequest,
   SubmitRecruitmentApplicationResponse,
+  ListMyRecruitmentApplicationsRequest,
+  ListMyRecruitmentApplicationsResponse,
   ListRecruitmentApplicationsRequest,
   ListRecruitmentApplicationsResponse,
   DecideRecruitmentApplicationRequest,

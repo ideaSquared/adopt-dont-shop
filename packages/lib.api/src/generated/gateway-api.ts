@@ -7778,6 +7778,8 @@ export interface paths {
                                 plan?: string;
                                 plan_expires_at?: string | null;
                                 plan_override?: boolean;
+                                accepts_foster_applications?: boolean;
+                                accepts_volunteer_applications?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             }[];
@@ -7864,6 +7866,8 @@ export interface paths {
                                 plan?: string;
                                 plan_expires_at?: string | null;
                                 plan_override?: boolean;
+                                accepts_foster_applications?: boolean;
+                                accepts_volunteer_applications?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             };
@@ -7940,6 +7944,8 @@ export interface paths {
                                 plan?: string;
                                 plan_expires_at?: string | null;
                                 plan_override?: boolean;
+                                accepts_foster_applications?: boolean;
+                                accepts_volunteer_applications?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             }[];
@@ -8026,6 +8032,8 @@ export interface paths {
                                 plan?: string;
                                 plan_expires_at?: string | null;
                                 plan_override?: boolean;
+                                accepts_foster_applications?: boolean;
+                                accepts_volunteer_applications?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             }[];
@@ -8111,6 +8119,8 @@ export interface paths {
                                 plan?: string;
                                 plan_expires_at?: string | null;
                                 plan_override?: boolean;
+                                accepts_foster_applications?: boolean;
+                                accepts_volunteer_applications?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             }[];
@@ -8191,6 +8201,8 @@ export interface paths {
                                 plan?: string;
                                 plan_expires_at?: string | null;
                                 plan_override?: boolean;
+                                accepts_foster_applications?: boolean;
+                                accepts_volunteer_applications?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             }[];
@@ -8273,6 +8285,8 @@ export interface paths {
                                 plan?: string;
                                 plan_expires_at?: string | null;
                                 plan_override?: boolean;
+                                accepts_foster_applications?: boolean;
+                                accepts_volunteer_applications?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             };
@@ -8362,6 +8376,8 @@ export interface paths {
                                 plan?: string;
                                 plan_expires_at?: string | null;
                                 plan_override?: boolean;
+                                accepts_foster_applications?: boolean;
+                                accepts_volunteer_applications?: boolean;
                                 created_at?: string;
                                 updated_at?: string;
                             };
@@ -8943,6 +8959,49 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recruitment-applications/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List my own foster and volunteer applications */
+        get: {
+            parameters: {
+                query?: {
+                    rescueId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success?: boolean;
+                            data?: {
+                                [key: string]: unknown;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

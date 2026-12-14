@@ -2,6 +2,8 @@
 //
 //   - SubmitRecruitmentApplication is self-scoped: any signed-in user, no
 //     permission. The rescue must have switched that kind on (default off).
+//   - ListMyRecruitmentApplications is self-scoped too: it lists only the
+//     caller's own applications, so an applicant can see what they applied for.
 //   - List / Decide are staff operations gated in the handler with `foster.read`
 //     / `foster.update` scoped to the application's rescue, so staff of another
 //     rescue cannot see or decide them.
@@ -27,6 +29,8 @@ import {
   RescueV1,
   type DecideRecruitmentApplicationRequest,
   type DecideRecruitmentApplicationResponse,
+  type ListMyRecruitmentApplicationsRequest,
+  type ListMyRecruitmentApplicationsResponse,
   type ListRecruitmentApplicationsRequest,
   type ListRecruitmentApplicationsResponse,
   type RecruitmentApplication,
@@ -233,6 +237,28 @@ export async function listRecruitmentApplications(
   const res = await deps.pool.query<RecruitmentRow>(
     `SELECT ${SELECT_COLUMNS} FROM rescue.recruitment_applications
       WHERE ${conditions.join(' AND ')}
+      ORDER BY created_at DESC
+      LIMIT $${params.length}`,
+    params
+  );
+  return { applications: res.rows.map(rowToProto) };
+}
+
+// --- ListMyRecruitmentApplications -----------------------------------
+
+export async function listMyRecruitmentApplications(
+  deps: HandlerDeps,
+  principal: Principal,
+  req: ListMyRecruitmentApplicationsRequest
+): Promise<ListMyRecruitmentApplicationsResponse> {
+  const rescueId = req.rescueId === undefined ? null : requireId(req.rescueId, 'rescue_id');
+  const params: unknown[] = rescueId ? [principal.userId, rescueId] : [principal.userId];
+  const rescueCondition = rescueId ? ' AND rescue_id = $2' : '';
+  params.push(LIST_LIMIT);
+
+  const res = await deps.pool.query<RecruitmentRow>(
+    `SELECT ${SELECT_COLUMNS} FROM rescue.recruitment_applications
+      WHERE user_id = $1${rescueCondition}
       ORDER BY created_at DESC
       LIMIT $${params.length}`,
     params

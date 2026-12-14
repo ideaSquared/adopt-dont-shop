@@ -11963,6 +11963,12 @@
                           "plan_override": {
                             "type": "boolean"
                           },
+                          "accepts_foster_applications": {
+                            "type": "boolean"
+                          },
+                          "accepts_volunteer_applications": {
+                            "type": "boolean"
+                          },
                           "created_at": {
                             "type": "string"
                           },
@@ -12166,6 +12172,12 @@
                         "plan_override": {
                           "type": "boolean"
                         },
+                        "accepts_foster_applications": {
+                          "type": "boolean"
+                        },
+                        "accepts_volunteer_applications": {
+                          "type": "boolean"
+                        },
                         "created_at": {
                           "type": "string"
                         },
@@ -12306,6 +12318,12 @@
                             "nullable": true
                           },
                           "plan_override": {
+                            "type": "boolean"
+                          },
+                          "accepts_foster_applications": {
+                            "type": "boolean"
+                          },
+                          "accepts_volunteer_applications": {
                             "type": "boolean"
                           },
                           "created_at": {
@@ -12494,6 +12512,12 @@
                           "plan_override": {
                             "type": "boolean"
                           },
+                          "accepts_foster_applications": {
+                            "type": "boolean"
+                          },
+                          "accepts_volunteer_applications": {
+                            "type": "boolean"
+                          },
                           "created_at": {
                             "type": "string"
                           },
@@ -12672,6 +12696,12 @@
                           "plan_override": {
                             "type": "boolean"
                           },
+                          "accepts_foster_applications": {
+                            "type": "boolean"
+                          },
+                          "accepts_volunteer_applications": {
+                            "type": "boolean"
+                          },
                           "created_at": {
                             "type": "string"
                           },
@@ -12814,6 +12844,12 @@
                             "nullable": true
                           },
                           "plan_override": {
+                            "type": "boolean"
+                          },
+                          "accepts_foster_applications": {
+                            "type": "boolean"
+                          },
+                          "accepts_volunteer_applications": {
                             "type": "boolean"
                           },
                           "created_at": {
@@ -12966,6 +13002,12 @@
                           "nullable": true
                         },
                         "plan_override": {
+                          "type": "boolean"
+                        },
+                        "accepts_foster_applications": {
+                          "type": "boolean"
+                        },
+                        "accepts_volunteer_applications": {
                           "type": "boolean"
                         },
                         "created_at": {
@@ -13179,6 +13221,12 @@
                           "nullable": true
                         },
                         "plan_override": {
+                          "type": "boolean"
+                        },
+                        "accepts_foster_applications": {
+                          "type": "boolean"
+                        },
+                        "accepts_volunteer_applications": {
                           "type": "boolean"
                         },
                         "created_at": {
@@ -13815,6 +13863,49 @@
             "in": "path",
             "name": "rescueId",
             "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recruitment-applications/mine": {
+      "get": {
+        "summary": "List my own foster and volunteer applications",
+        "tags": [
+          "recruitment"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "in": "query",
+            "name": "rescueId",
+            "required": false
           }
         ],
         "responses": {

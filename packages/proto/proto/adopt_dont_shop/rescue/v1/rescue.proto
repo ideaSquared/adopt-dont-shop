@@ -285,6 +285,12 @@ service RescueService {
   rpc ListRecruitmentApplications(ListRecruitmentApplicationsRequest)
       returns (ListRecruitmentApplicationsResponse);
 
+  // List the caller's own recruitment applications, newest first, optionally
+  // narrowed to one rescue. Self-scoped: any signed-in user, no permission;
+  // the user is always the caller, never taken from the request.
+  rpc ListMyRecruitmentApplications(ListMyRecruitmentApplicationsRequest)
+      returns (ListMyRecruitmentApplicationsResponse);
+
   // Approve or decline a submitted application. Caller MUST have
   // `foster.update` scoped to the application's rescue. An approved volunteer
   // gets a recorded status only; no role or membership is granted. Publishes
@@ -466,6 +472,12 @@ message Rescue {
   // True when an admin set the plan by hand. While set, billing events record the
   // subscription but never change the plan (#2354).
   bool plan_override = 31;
+  // Whether the rescue is taking foster / volunteer applications (set with
+  // SetRecruitmentAcceptance; default off). Public: the rescue page shows the
+  // "Foster" / "Volunteer" calls to action only when the switch is on.
+  // Optional so existing callers that construct a Rescue keep compiling.
+  optional bool accepts_foster_applications = 32 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
+  optional bool accepts_volunteer_applications = 33 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PUBLIC];
 }
 
 // Invitation mirrors the rescue.invitations row — the pending-staff
@@ -907,6 +919,15 @@ message ListRecruitmentApplicationsRequest {
 }
 
 message ListRecruitmentApplicationsResponse {
+  repeated RecruitmentApplication applications = 1;
+}
+
+message ListMyRecruitmentApplicationsRequest {
+  // Unset = applications to every rescue.
+  optional string rescue_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ListMyRecruitmentApplicationsResponse {
   repeated RecruitmentApplication applications = 1;
 }
 

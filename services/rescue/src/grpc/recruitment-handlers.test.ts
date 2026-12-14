@@ -9,6 +9,7 @@ import { RescueV1 } from '@adopt-dont-shop/proto';
 import type { HandlerDeps } from './handlers.js';
 import {
   decideRecruitmentApplication,
+  listMyRecruitmentApplications,
   listRecruitmentApplications,
   setRecruitmentAcceptance,
   submitRecruitmentApplication,
@@ -326,6 +327,50 @@ describe('listRecruitmentApplications', () => {
     await expect(
       listRecruitmentApplications(mocks.deps, STAFF, listReq({ rescueId: '' }))
     ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+  });
+});
+
+describe('listMyRecruitmentApplications', () => {
+  let mocks: Mocks;
+  beforeEach(() => {
+    mocks = makeMocks();
+  });
+
+  it("returns the caller's own applications without any staff permission", async () => {
+    mocks.pool.query.mockResolvedValueOnce({ rows: [applicationRow()] });
+
+    const res = await listMyRecruitmentApplications(mocks.deps, APPLICANT, {});
+
+    expect(res.applications).toHaveLength(1);
+    expect(res.applications[0]).toMatchObject({
+      applicationId: APPLICATION_ID,
+      rescueId: RESCUE_ID,
+      kind: RescueV1.RecruitmentKind.RECRUITMENT_KIND_FOSTER,
+      status: RescueV1.RecruitmentStatus.RECRUITMENT_STATUS_SUBMITTED,
+    });
+  });
+
+  it('scopes the query to the caller, never to a user id from the request', async () => {
+    await listMyRecruitmentApplications(mocks.deps, APPLICANT, {});
+
+    const [sql, params] = mocks.pool.query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain('user_id = $1');
+    expect(params[0]).toBe(APPLICANT_ID);
+  });
+
+  it('narrows to one rescue when a rescue id is given', async () => {
+    await listMyRecruitmentApplications(mocks.deps, APPLICANT, { rescueId: RESCUE_ID });
+
+    const [sql, params] = mocks.pool.query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain('rescue_id = $2');
+    expect(params.slice(0, 2)).toEqual([APPLICANT_ID, RESCUE_ID]);
+  });
+
+  it('rejects a malformed rescue id', async () => {
+    await expect(
+      listMyRecruitmentApplications(mocks.deps, APPLICANT, { rescueId: 'not-an-id' })
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+    expect(mocks.pool.query).not.toHaveBeenCalled();
   });
 });
 

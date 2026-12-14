@@ -283,6 +283,16 @@ describe('rescues public routes', () => {
     });
   });
 
+  it('GET /api/v1/rescues/:id says which recruitment applications the rescue accepts', async () => {
+    mocks.get.mockResolvedValueOnce({
+      rescue: { ...RESCUE, acceptsFosterApplications: true, acceptsVolunteerApplications: false },
+    });
+    const res = await app.inject({ method: 'GET', url: '/api/v1/rescues/rsc-1' });
+    expect(res.json()).toMatchObject({
+      data: { accepts_foster_applications: true, accepts_volunteer_applications: false },
+    });
+  });
+
   it('PUT /api/v1/rescues/:id 404s when the rescue does not exist', async () => {
     mocks.update.mockResolvedValueOnce({ rescue: undefined });
     const res = await app.inject({

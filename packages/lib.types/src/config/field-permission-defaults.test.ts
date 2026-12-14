@@ -50,6 +50,21 @@ describe('field-permission defaults', () => {
       expect(getDefaultFieldAccess('rescues', 'moderator', 'donationUrl')).toBe('read');
     });
 
+    it('lets every role read whether a rescue accepts foster and volunteer applications', () => {
+      const roles = [
+        'admin',
+        'super_admin',
+        'moderator',
+        'support_agent',
+        'rescue_staff',
+        'adopter',
+      ] as const;
+      roles.forEach(role => {
+        expect(getDefaultFieldAccess('rescues', role, 'acceptsFosterApplications')).toBe('read');
+        expect(getDefaultFieldAccess('rescues', role, 'acceptsVolunteerApplications')).toBe('read');
+      });
+    });
+
     it("returns 'none' for fields not configured for the role", () => {
       expect(getDefaultFieldAccess('users', 'adopter', 'nonexistentField')).toBe('none');
     });

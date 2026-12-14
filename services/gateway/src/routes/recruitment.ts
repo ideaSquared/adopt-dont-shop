@@ -5,6 +5,7 @@
 //
 //   POST /api/v1/rescues/:rescueId/recruitment-applications      → SubmitRecruitmentApplication
 //   GET  /api/v1/rescues/:rescueId/recruitment-applications      → ListRecruitmentApplications
+//   GET  /api/v1/recruitment-applications/mine?rescueId=          → ListMyRecruitmentApplications
 //   POST /api/v1/recruitment-applications/:applicationId/decision → DecideRecruitmentApplication
 //   PUT  /api/v1/rescues/:rescueId/recruitment-acceptance        → SetRecruitmentAcceptance
 //
@@ -33,6 +34,7 @@ type Decision = (typeof DECISIONS)[number];
 // A submission is a person writing about themselves: keep the burst small.
 const SUBMIT_RATE_LIMIT = { max: 10, timeWindow: '1 hour' } as const;
 const STAFF_RATE_LIMIT = { max: 60, timeWindow: '1 minute' } as const;
+const READ_MINE_RATE_LIMIT = { max: 60, timeWindow: '1 minute' } as const;
 
 const KIND_TO_PROTO: Record<Kind, RescueV1.RecruitmentKind> = {
   foster: RescueV1.RecruitmentKind.RECRUITMENT_KIND_FOSTER,
@@ -69,6 +71,14 @@ const envelope = {
   properties: {
     success: { type: 'boolean' },
     data: { type: 'object', additionalProperties: true },
+  },
+} as const;
+
+const applicationListResponse = {
+  type: 'object',
+  properties: {
+    success: { type: 'boolean' },
+    data: { type: 'array', items: { type: 'object', additionalProperties: true } },
   },
 } as const;
 
@@ -139,15 +149,7 @@ export const registerRecruitmentRoutes = async (
             status: { type: 'string', enum: [...STATUSES] },
           },
         },
-        response: {
-          200: {
-            type: 'object',
-            properties: {
-              success: { type: 'boolean' },
-              data: { type: 'array', items: { type: 'object', additionalProperties: true } },
-            },
-          },
-        },
+        response: { 200: applicationListResponse },
       },
     },
     async (req, reply) => {
@@ -163,6 +165,33 @@ export const registerRecruitmentRoutes = async (
               ? STATUS_TO_PROTO[status]
               : RescueV1.RecruitmentStatus.RECRUITMENT_STATUS_UNSPECIFIED,
           },
+          buildMetadata(req)
+        );
+        return reply.send({ success: true, data: res.applications.map(toView) });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  app.get<{ Querystring: { rescueId?: string } }>(
+    '/api/v1/recruitment-applications/mine',
+    {
+      config: { rateLimit: READ_MINE_RATE_LIMIT },
+      schema: {
+        tags: ['recruitment'],
+        summary: 'List my own foster and volunteer applications',
+        querystring: {
+          type: 'object',
+          properties: { rescueId: { type: 'string', maxLength: 100 } },
+        },
+        response: { 200: applicationListResponse },
+      },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.listMyRecruitmentApplications(
+          { rescueId: req.query.rescueId },
           buildMetadata(req)
         );
         return reply.send({ success: true, data: res.applications.map(toView) });
