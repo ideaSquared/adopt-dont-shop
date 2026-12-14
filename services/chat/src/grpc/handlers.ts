@@ -547,7 +547,9 @@ const participantPairKey = (userA: string, userB: string): string =>
 // rescue-inbox chat for it (keyed on the adopter alone), so staff answering an
 // adopter who already asked the rescue join that thread instead of starting a
 // second one. Only the adopter can create an inbox chat, so matching either id
-// against its key finds the adopter's.
+// against its key finds the adopter's. The ::text casts are needed: Postgres
+// types $2 and $3 as uuid from the participant_id comparisons, and there is
+// no lower(uuid).
 async function findApplicationChat(
   deps: HandlerDeps,
   applicationId: string,
@@ -571,7 +573,7 @@ async function findApplicationChat(
             WHERE p2.chat_id = c.chat_id AND p2.participant_id = $3 AND p2.deleted_at IS NULL
           )
         )
-        OR (c.rescue_inbox AND c.participant_pair_key IN (lower($2), lower($3)))
+        OR (c.rescue_inbox AND c.participant_pair_key IN (lower($2::text), lower($3::text)))
       )
     ORDER BY c.rescue_inbox ASC
     LIMIT 1

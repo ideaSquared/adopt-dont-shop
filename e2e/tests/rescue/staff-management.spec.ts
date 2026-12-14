@@ -46,11 +46,13 @@ test.describe('rescue staff management', () => {
       await expect(volunteerCard.getByRole('heading', { name: 'Vera E2E' })).toBeVisible();
       await expect(volunteerCard.getByText('Kennel Volunteer', { exact: true })).toBeVisible();
 
-      // A manager can edit or remove others, but not themselves.
-      await expect(volunteerCard.getByRole('button', { name: 'Edit' })).toBeVisible();
-      await expect(volunteerCard.getByRole('button', { name: 'Remove' })).toBeVisible();
-      await expect(managerCard.getByRole('button', { name: 'Edit' })).toBeHidden();
-      await expect(managerCard.getByRole('button', { name: 'Remove' })).toBeHidden();
+      // A manager can edit or remove others, but not themselves. Exact names:
+      // the manager's own card also has "Remove admin rights from Rae E2E".
+      const button = (name: string) => ({ name, exact: true });
+      await expect(volunteerCard.getByRole('button', button('Edit Vera E2E'))).toBeVisible();
+      await expect(volunteerCard.getByRole('button', button('Remove Vera E2E'))).toBeVisible();
+      await expect(managerCard.getByRole('button', button('Edit Rae E2E'))).toBeHidden();
+      await expect(managerCard.getByRole('button', button('Remove Rae E2E'))).toBeHidden();
     } finally {
       await context.close();
     }
