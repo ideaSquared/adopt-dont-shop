@@ -417,6 +417,12 @@ jobs:
           SENTRY_ACCESS_CLIENT_ID: ${{ secrets.SENTRY_ACCESS_CLIENT_ID }}
           SENTRY_ACCESS_CLIENT_SECRET: ${{ secrets.SENTRY_ACCESS_CLIENT_SECRET }}
           GHA_CACHE: read
+          # Keep provenance out of the metadata output: it embeds the whole
+          # event payload per image, and the sign step gets the metadata as
+          # one env var, which Linux caps at 128 KiB. Signing reads only
+          # image.name and containerimage.digest. The images' provenance
+          # attestations are unaffected.
+          BUILDX_METADATA_PROVENANCE: disabled
         with:
           source: .
           files: docker-bake.hcl
