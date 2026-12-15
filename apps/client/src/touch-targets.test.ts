@@ -41,6 +41,16 @@ const TAP_TARGETS: ReadonlyArray<{ file: string; exportName: string; dimensions:
     exportName: 'actionLinkPrimary',
     dimensions: ['minHeight'],
   },
+  {
+    file: 'components/rescue/RecruitmentCtas.css.ts',
+    exportName: 'ctaLink',
+    dimensions: ['minHeight'],
+  },
+  {
+    file: 'pages/RecruitmentApplicationPage.css.ts',
+    exportName: 'backLink',
+    dimensions: ['minHeight'],
+  },
 ];
 
 const blockOf = (source: string, exportName: string): string =>

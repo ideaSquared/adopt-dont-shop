@@ -137,8 +137,9 @@ Contain first, assess in parallel. Least disruptive first. Do not delete anythin
      secrets, then tell whoever made the decision in the Preconditions TODO.
    - A leaking feature: roll back the release
      ([`deploy-rollback.md`](./deploy-rollback.md)). The only feature
-     switch is the Statsig gate `adopter_check_in_page` (the adopter check-in
-     page); turn it off in Statsig if that page is the leak.
+     switches are the Statsig gates `adopter_check_in_page` (the adopter
+     check-in page) and `rescue_recruitment_forms` (the foster and volunteer
+     forms); turn one off in Statsig if its feature is the leak.
    - Still being exposed and nothing narrower works: maintenance mode
      ([`maintenance-mode.md`](./maintenance-mode.md)). It answers every `/api/*`
      call with 503, so use it only when the exposure outweighs the outage.

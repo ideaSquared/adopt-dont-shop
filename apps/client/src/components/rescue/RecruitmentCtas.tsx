@@ -1,0 +1,100 @@
+import React from 'react';
+import { Link } from 'react-router';
+import { useAuth } from '@adopt-dont-shop/lib.auth';
+import { useFeatureGate } from '@adopt-dont-shop/lib.feature-flags';
+import { useMyRecruitmentApplications } from '@/hooks/useRecruitmentApplications';
+import type { RecruitmentApplication, RecruitmentKind } from '@/services/recruitmentService';
+import {
+  RECRUITMENT_FORMS_GATE,
+  findLiveApplication,
+  loginPathFor,
+  recruitmentApplyPath,
+} from './recruitment';
+import * as styles from './RecruitmentCtas.css';
+
+type RecruitmentCtasProps = {
+  rescueId: string;
+  rescueName: string;
+  acceptsFosterApplications?: boolean;
+  acceptsVolunteerApplications?: boolean;
+};
+
+const CTA_LABEL: Record<RecruitmentKind, string> = {
+  foster: 'Apply to foster',
+  volunteer: 'Apply to volunteer',
+};
+
+const statusText = (application: RecruitmentApplication): string =>
+  application.status === 'approved'
+    ? `Your ${application.kind} application has been approved.`
+    : `You have applied to ${application.kind}. The rescue will be in touch.`;
+
+type RecruitmentCtaListProps = {
+  rescueId: string;
+  rescueName: string;
+  kinds: ReadonlyArray<RecruitmentKind>;
+};
+
+const RecruitmentCtaList: React.FC<RecruitmentCtaListProps> = ({ rescueId, rescueName, kinds }) => {
+  const { isAuthenticated } = useAuth();
+  const mine = useMyRecruitmentApplications(rescueId, isAuthenticated);
+
+  return (
+    <section className={styles.section} aria-labelledby='recruitment-heading'>
+      <h2 id='recruitment-heading' className={styles.heading}>
+        Help {rescueName}
+      </h2>
+      <p className={styles.intro}>
+        Can&apos;t adopt right now? You can still help by fostering or volunteering.
+        {!isAuthenticated && ' You need an account to apply.'}
+      </p>
+      <ul className={styles.list}>
+        {kinds.map(kind => {
+          const live = isAuthenticated ? findLiveApplication(mine.data, kind) : undefined;
+          if (live) {
+            return (
+              <li key={kind}>
+                <p className={styles.status}>{statusText(live)}</p>
+              </li>
+            );
+          }
+          const applyPath = recruitmentApplyPath(rescueId, kind);
+          return (
+            <li key={kind}>
+              <Link
+                className={styles.ctaLink}
+                to={isAuthenticated ? applyPath : loginPathFor(applyPath)}
+              >
+                {CTA_LABEL[kind]}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+};
+
+/**
+ * "Apply to foster" / "Apply to volunteer" on a rescue's page, for each kind
+ * the rescue is taking applications for. A signed-in person who already has a
+ * live application of that kind sees its status instead. Signed-out visitors
+ * go to sign in and come back to the form.
+ */
+export const RecruitmentCtas: React.FC<RecruitmentCtasProps> = ({
+  rescueId,
+  rescueName,
+  acceptsFosterApplications = false,
+  acceptsVolunteerApplications = false,
+}) => {
+  const { value: enabled } = useFeatureGate(RECRUITMENT_FORMS_GATE);
+  const kinds: RecruitmentKind[] = [
+    ...(acceptsFosterApplications ? ['foster' as const] : []),
+    ...(acceptsVolunteerApplications ? ['volunteer' as const] : []),
+  ];
+
+  if (!enabled || kinds.length === 0) {
+    return null;
+  }
+  return <RecruitmentCtaList rescueId={rescueId} rescueName={rescueName} kinds={kinds} />;
+};

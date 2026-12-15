@@ -68,6 +68,11 @@ const OnboardingWizardPage = lazy(() =>
 const CheckInPage = lazy(() =>
   import('@/pages/CheckInPage').then(m => ({ default: m.CheckInPage }))
 );
+const RecruitmentApplicationPage = lazy(() =>
+  import('@/pages/RecruitmentApplicationPage').then(m => ({
+    default: m.RecruitmentApplicationPage,
+  }))
+);
 const NotificationsPage = lazy(() =>
   import('@/pages/NotificationsPage').then(m => ({ default: m.NotificationsPage }))
 );
@@ -182,6 +187,10 @@ function App() {
                     <Route path='/search' element={<SearchPage />} />
                     <Route path='/pets/:id' element={<PetDetailsPage />} />
                     <Route path='/rescues/:id' element={<RescueDetailsPage />} />
+                    <Route
+                      path='/rescues/:id/apply/:kind'
+                      element={<RecruitmentApplicationPage />}
+                    />
                     <Route
                       path='/apply/:petId'
                       element={
