@@ -1,5 +1,5 @@
 // The caller's coordinates (lat/lng/latitude/longitude query params) are
-// precise PII. Every nginx access log writes the request line next to the
+// precise PII, and referee links carry a single-use token in the path. Every nginx access log writes the request line next to the
 // client IP, so each log_format must use the sanitised $loggable_uri built by
 // the map chain, never the raw $request / $request_uri / $args.
 //
@@ -19,13 +19,13 @@ const NGINX_CONFIGS = ['deploy/gateway/nginx.conf', 'nginx/nginx.conf', 'nginx/n
 const read = rel => readFileSync(join(REPO_ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 
 const MAP_BLOCK =
-  /    map \$request_uri \$log_uri_lat \{[\s\S]*?\$loggable_uri \{[\s\S]*?\n    \}\n/;
+  /    map \$request_uri \$log_uri_token \{[\s\S]*?\$loggable_uri \{[\s\S]*?\n    \}\n/;
 
 const mapStages = text => {
   const stages = [];
-  const re = /map (\$\w+) (\$\w+) \{\n\s+default (\$\w+);\n\s+"~(.*)" "\$1\$2";\n\s+\}/g;
+  const re = /map (\$\w+) (\$\w+) \{\n\s+default (\$\w+);\n\s+"~(.*)" "(.*)";\n\s+\}/g;
   for (const m of text.matchAll(re)) {
-    stages.push({ from: m[1], to: m[2], regex: new RegExp(m[4]) });
+    stages.push({ from: m[1], to: m[2], regex: new RegExp(m[4]), replacement: m[5] });
   }
   return stages;
 };
@@ -33,16 +33,17 @@ const mapStages = text => {
 // Mirror nginx: each map takes the previous stage's value; a non-matching
 // regex falls through to `default` (the unchanged input).
 const logged = (text, requestUri) =>
-  mapStages(text).reduce((value, { regex }) => {
+  mapStages(text).reduce((value, { regex, replacement }) => {
     const m = value.match(regex);
-    return m ? `${m[1]}${m[2]}` : value;
+    return m ? replacement.replace(/\$(\d)/g, (_, n) => m[Number(n)] ?? '') : value;
   }, requestUri);
 
 describe.each(NGINX_CONFIGS)('%s access log', rel => {
   const text = read(rel);
 
-  it('builds the sanitised request line with one map per coordinate param', () => {
+  it('builds the sanitised request line with a token map and one map per coordinate param', () => {
     expect(mapStages(text).map(s => s.to)).toEqual([
+      '$log_uri_token',
       '$log_uri_lat',
       '$log_uri_lng',
       '$log_uri_latitude',
@@ -74,6 +75,14 @@ describe.each(NGINX_CONFIGS)('%s access log', rel => {
     ['/rescues/nearby?lat=1&lng=2&radiusKm=5', '/rescues/nearby?radiusKm=5'],
     ['/api/v1/pets?lng=-0.12&q=lat', '/api/v1/pets?q=lat'],
   ])('logs %s without the coordinate values', (url, expected) => {
+    expect(logged(text, url)).toBe(expected);
+  });
+
+  it.each([
+    ['/api/v1/reference-responses/abc123def', '/api/v1/reference-responses/:token'],
+    ['/reference-response/abc123def', '/reference-response/:token'],
+    ['/reference-response/abc123def?lat=1&utm=x', '/reference-response/:token?utm=x'],
+  ])('logs %s without the referee token', (url, expected) => {
     expect(logged(text, url)).toBe(expected);
   });
 
