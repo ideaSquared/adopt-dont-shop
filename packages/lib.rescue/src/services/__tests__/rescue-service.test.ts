@@ -172,6 +172,31 @@ describe('RescueService', () => {
       expect(result.donationUrl).toBeUndefined();
     });
 
+    it('says whether the rescue is taking foster and volunteer applications', async () => {
+      mockApiService.get.mockResolvedValue({
+        success: true,
+        data: {
+          ...mockRescueAPIResponse,
+          accepts_foster_applications: true,
+          accepts_volunteer_applications: false,
+        },
+      });
+
+      const result = await rescueService.getRescue('rescue-123');
+
+      expect(result.acceptsFosterApplications).toBe(true);
+      expect(result.acceptsVolunteerApplications).toBe(false);
+    });
+
+    it('leaves the recruitment switches unset when the API does not send them', async () => {
+      mockApiService.get.mockResolvedValue({ success: true, data: mockRescueAPIResponse });
+
+      const result = await rescueService.getRescue('rescue-123');
+
+      expect(result.acceptsFosterApplications).toBeUndefined();
+      expect(result.acceptsVolunteerApplications).toBeUndefined();
+    });
+
     it('should handle API error response', async () => {
       const mockResponse = {
         success: false,

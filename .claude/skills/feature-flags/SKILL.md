@@ -14,10 +14,12 @@ Feature flags are managed through **Statsig**, accessed via
 
 The backend-managed feature flag system was removed — Statsig is the only path.
 
-**One gate is read today:** `adopter_check_in_page` in app.client, the rollout of
-the adopter check-in page (`/check-ins/:checkInId`). No app reads a dynamic
-config. A missing client key or an empty Statsig project hides that page and
-changes nothing else a visitor sees.
+**Two gates are read today**, both in app.client: `adopter_check_in_page`, the
+rollout of the adopter check-in page (`/check-ins/:checkInId`), and
+`rescue_recruitment_forms`, the rollout of the foster and volunteer forms on
+rescue pages (`/rescues/:id/apply/:kind`). No app reads a dynamic config. A
+missing client key or an empty Statsig project hides both and changes nothing
+else a visitor sees.
 
 ## Code first, Statsig only when needed
 

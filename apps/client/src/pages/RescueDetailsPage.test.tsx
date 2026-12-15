@@ -16,6 +16,21 @@ import type { Rescue, Pet, PaginatedResponse } from '@/services';
 
 const getRescueMock = vi.fn();
 const getPetsByRescueMock = vi.fn();
+const listMyRecruitmentApplicationsMock = vi.fn();
+const authState = { isAuthenticated: true };
+const gateState = { value: false };
+
+vi.mock('@adopt-dont-shop/lib.auth', () => ({
+  useAuth: () => ({ ...authState, isLoading: false, user: null }),
+}));
+
+vi.mock('@adopt-dont-shop/lib.feature-flags', () => ({
+  useFeatureGate: () => ({ value: gateState.value }),
+}));
+
+vi.mock('@/services/recruitmentService', () => ({
+  listMyRecruitmentApplications: (...args: unknown[]) => listMyRecruitmentApplicationsMock(...args),
+}));
 
 vi.mock('react-router', async () => {
   const actual = await vi.importActual<typeof import('react-router')>('react-router');
@@ -68,7 +83,10 @@ const mailtoLinks = (): HTMLElement[] =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  authState.isAuthenticated = true;
+  gateState.value = false;
   getPetsByRescueMock.mockResolvedValue(emptyPets);
+  listMyRecruitmentApplicationsMock.mockResolvedValue([]);
 });
 
 describe('RescueDetailsPage – masked contact fields (anonymous viewer)', () => {
@@ -163,5 +181,79 @@ describe('RescueDetailsPage – donation link', () => {
 
     await screen.findByRole('heading', { level: 1, name: /happy tails/i });
     expect(screen.queryByRole('link', { name: /donate/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('RescueDetailsPage – foster and volunteer calls to action', () => {
+  const recruiting = buildRescue({
+    acceptsFosterApplications: true,
+    acceptsVolunteerApplications: false,
+  });
+
+  it('offers only the kinds of application the rescue is taking', async () => {
+    gateState.value = true;
+    getRescueMock.mockResolvedValue(recruiting);
+
+    renderWithProviders(<RescueDetailsPage />);
+
+    const foster = await screen.findByRole('link', { name: 'Apply to foster' });
+    expect(foster).toHaveAttribute('href', '/rescues/rescue-1/apply/foster');
+    expect(screen.queryByRole('link', { name: 'Apply to volunteer' })).not.toBeInTheDocument();
+  });
+
+  it('shows no calls to action for a rescue taking no applications', async () => {
+    gateState.value = true;
+    getRescueMock.mockResolvedValue(buildRescue());
+
+    renderWithProviders(<RescueDetailsPage />);
+
+    await screen.findByRole('heading', { level: 1, name: /happy tails/i });
+    expect(screen.queryByRole('link', { name: /apply to/i })).not.toBeInTheDocument();
+    expect(listMyRecruitmentApplicationsMock).not.toHaveBeenCalled();
+  });
+
+  it('shows no calls to action while the rollout gate is off', async () => {
+    getRescueMock.mockResolvedValue(recruiting);
+
+    renderWithProviders(<RescueDetailsPage />);
+
+    await screen.findByRole('heading', { level: 1, name: /happy tails/i });
+    expect(screen.queryByRole('link', { name: /apply to/i })).not.toBeInTheDocument();
+  });
+
+  it('sends a signed-out visitor to sign in first, then on to the form', async () => {
+    gateState.value = true;
+    authState.isAuthenticated = false;
+    getRescueMock.mockResolvedValue(recruiting);
+
+    renderWithProviders(<RescueDetailsPage />);
+
+    const foster = await screen.findByRole('link', { name: 'Apply to foster' });
+    expect(foster).toHaveAttribute(
+      'href',
+      `/login?redirect=${encodeURIComponent('/rescues/rescue-1/apply/foster')}`
+    );
+    expect(screen.getByText(/you need an account to apply/i)).toBeInTheDocument();
+    expect(listMyRecruitmentApplicationsMock).not.toHaveBeenCalled();
+  });
+
+  it('shows the status of an application the person has already sent', async () => {
+    gateState.value = true;
+    getRescueMock.mockResolvedValue(recruiting);
+    listMyRecruitmentApplicationsMock.mockResolvedValue([
+      {
+        applicationId: 'ra-1',
+        rescueId: 'rescue-1',
+        kind: 'foster',
+        status: 'submitted',
+        createdAt: '2026-12-15T09:00:00.000Z',
+      },
+    ]);
+
+    renderWithProviders(<RescueDetailsPage />);
+
+    expect(await screen.findByText(/you have applied to foster/i)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Apply to foster' })).not.toBeInTheDocument();
+    expect(listMyRecruitmentApplicationsMock).toHaveBeenCalledWith('rescue-1');
   });
 });

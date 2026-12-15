@@ -9,6 +9,7 @@ import { BadgeCheck, Globe, Info, Mail, MapPin, PawPrint, Phone } from 'lucide-r
 import { Link, useParams } from 'react-router';
 import { AdoptionPoliciesDisplay } from '@/components/rescue/AdoptionPoliciesDisplay';
 import { DonateLink } from '@/components/rescue/DonateLink';
+import { RecruitmentCtas } from '@/components/rescue/RecruitmentCtas';
 import * as styles from './RescueDetailsPage.css';
 import { useRescue, useRescuePets } from './useRescueDetails';
 
@@ -133,6 +134,13 @@ export const RescueDetailsPage: React.FC<RescueDetailsPageProps> = () => {
           />
         </div>
       </div>
+
+      <RecruitmentCtas
+        rescueId={rescue.rescueId}
+        rescueName={rescue.name}
+        acceptsFosterApplications={rescue.acceptsFosterApplications}
+        acceptsVolunteerApplications={rescue.acceptsVolunteerApplications}
+      />
 
       <div className={styles.rescueInfo}>
         <Card className={styles.descriptionCard}>

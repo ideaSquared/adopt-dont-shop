@@ -49,6 +49,9 @@ export const RescueSchema = z.object({
   country: z.string(),
   website: z.string().optional(),
   donationUrl: z.string().optional(),
+  // Whether the rescue is taking foster / volunteer applications (#1921).
+  acceptsFosterApplications: z.boolean().optional(),
+  acceptsVolunteerApplications: z.boolean().optional(),
   description: z.string().optional(),
   mission: z.string().optional(),
   companiesHouseNumber: z.string().optional(),
@@ -92,6 +95,10 @@ export const RescueAPIResponseSchema = z.object({
   // null when the rescue has no donate link.
   donation_url: z.string().nullish(),
   donationUrl: z.string().nullish(),
+  accepts_foster_applications: z.boolean().optional(),
+  acceptsFosterApplications: z.boolean().optional(),
+  accepts_volunteer_applications: z.boolean().optional(),
+  acceptsVolunteerApplications: z.boolean().optional(),
   description: z.string().optional(),
   mission: z.string().optional(),
   companies_house_number: z.string().optional(),
