@@ -107,20 +107,19 @@ noisy to trust (blocking on routine minor bumps) or too quiet to act on
 (everything green regardless of a real CVE). Splitting them means:
 
 - A red check always means something a reviewer must act on.
-- Staleness is visible without being a merge gate. Routine bumps are made by
-  hand when wanted; Dependabot only opens PRs for security advisories.
+- Staleness is visible without being a merge gate. Dependabot opens monthly
+  grouped version-update PRs, plus a PR per security advisory.
 
 ## Dependabot
 
-`.github/dependabot.yml` is security-only:
+`.github/dependabot.yml`:
 
-- `open-pull-requests-limit: 0` on every ecosystem (npm, GitHub Actions, Docker,
-  docker-compose) switches routine version updates off.
-- Dependabot security updates ignore that limit and open a PR per advisory, for
-  npm and GitHub Actions. Image digests have no advisory feed: the Trivy gate
-  above is what flags a stale base image, and its digest is bumped by hand.
-- The weekly schedule, 3-day `cooldown` and groups stay in the file, dormant,
-  and apply again if a limit is raised above 0.
+- Every ecosystem (npm, GitHub Actions, Docker, docker-compose) opens grouped
+  minor/patch version updates monthly, with a 3-day `cooldown`; majors arrive
+  as their own PRs.
+- Dependabot security updates run outside that schedule and open a PR per
+  advisory, for npm and GitHub Actions. Image digests have no advisory feed:
+  the Trivy gate above is what flags a stale base image.
 - Nothing automerges; every PR is reviewed.
 
 Dependabot does not decide vulnerability policy — a CVE is gated by the two
