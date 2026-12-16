@@ -9,6 +9,7 @@ import FosterCoordination from './FosterCoordination';
 import { fosterService } from '../services/fosterService';
 import { petService } from '../services/libraryServices';
 import { staffService } from '../services/staffService';
+import { recruitmentService } from '../services/recruitmentService';
 
 const renderAt = (initialEntry: string) =>
   render(
@@ -33,6 +34,13 @@ vi.mock('../services/fosterService', () => ({
     list: vi.fn(),
     create: vi.fn(),
     end: vi.fn(),
+  },
+}));
+
+vi.mock('../services/recruitmentService', () => ({
+  recruitmentService: {
+    list: vi.fn().mockResolvedValue([]),
+    decide: vi.fn(),
   },
 }));
 
@@ -147,6 +155,24 @@ describe('FosterCoordination', () => {
         addedAt: '2024-01-01',
       },
     ]);
+  });
+
+  it("opens the applications tab on the staff member's rescue (#1922)", async () => {
+    const user = userEvent.setup();
+    renderAt('/foster');
+
+    expect(screen.getByRole('tab', { name: 'Placements' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await user.click(screen.getByRole('tab', { name: 'Applications' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Foster and volunteer applications' })
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(recruitmentService.list).toHaveBeenCalledWith('rescue-1', { status: 'submitted' })
+    );
   });
 
   it('renders pet and staff pickers populated from the rescue services', async () => {

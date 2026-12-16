@@ -20,12 +20,14 @@ import {
   ConfirmDialog,
   SkeletonCard,
   DataTable,
+  Tabs,
   ErrorState,
   type DataTableColumn,
 } from '@adopt-dont-shop/lib.components';
 import { formatDate } from '@adopt-dont-shop/lib.utils';
 import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import PageSection from '../components/shared/PageSection';
+import RecruitmentApplicationsPanel from '../components/foster/RecruitmentApplicationsPanel';
 import * as styles from './FosterCoordination.css';
 
 type StatusFilter = 'all' | 'active' | 'completed';
@@ -43,6 +45,10 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
 ];
 const isStatusFilter = (value: string | string[]): value is StatusFilter =>
   STATUS_OPTIONS.some(option => option.value === value);
+
+type FosterTab = 'placements' | 'applications';
+const isFosterTab = (value: string): value is FosterTab =>
+  value === 'placements' || value === 'applications';
 
 const NO_PLACEMENTS: FosterPlacement[] = [];
 const NO_PETS: Pet[] = [];
@@ -93,6 +99,7 @@ const FosterCoordination: React.FC = () => {
     notes: '',
   });
   const [petSearch, setPetSearch] = useState('');
+  const [activeTab, setActiveTab] = useState<FosterTab>('placements');
 
   const placementsQuery = useQuery({
     queryKey: ['foster', 'placements', statusFilter],
@@ -300,7 +307,7 @@ const FosterCoordination: React.FC = () => {
       <PageHeader
         className={pageHeaderCard}
         title="Foster"
-        description="Manage active and historical foster placements for your rescue."
+        description="Manage foster placements and review foster and volunteer applications for your rescue."
         actions={<Button onClick={() => setShowCreate(true)}>New foster placement</Button>}
       />
 
@@ -314,41 +321,73 @@ const FosterCoordination: React.FC = () => {
         />
       )}
 
-      <PageSection title="Filter placements" description="Choose which placements to show.">
-        <div className={styles.filtersGrid}>
-          <SelectInput
-            label="Status"
-            value={statusFilter}
-            onChange={value =>
-              setStatusFilter(isStatusFilter(value) ? value : DEFAULT_STATUS_FILTER)
-            }
-            options={STATUS_OPTIONS}
-            fullWidth
-          />
-        </div>
-      </PageSection>
+      <Tabs
+        aria-label="Foster sections"
+        value={activeTab}
+        onChange={id => isFosterTab(id) && setActiveTab(id)}
+        tabs={[
+          {
+            id: 'placements',
+            label: 'Placements',
+            content: (
+              <div className={pageStack}>
+                <PageSection
+                  title="Filter placements"
+                  description="Choose which placements to show."
+                >
+                  <div className={styles.filtersGrid}>
+                    <SelectInput
+                      label="Status"
+                      value={statusFilter}
+                      onChange={value =>
+                        setStatusFilter(isStatusFilter(value) ? value : DEFAULT_STATUS_FILTER)
+                      }
+                      options={STATUS_OPTIONS}
+                      fullWidth
+                    />
+                  </div>
+                </PageSection>
 
-      <PageSection
-        title="Foster placements"
-        description="Who is fostering which pet, and for how long."
-      >
-        {loading ? (
-          <div className={styles.skeletonStack}>
-            {Array.from({ length: 3 }, (_, i) => (
-              <SkeletonCard key={i} lines={2} />
-            ))}
-          </div>
-        ) : (
-          <DataTable
-            frameless
-            title="Foster placements"
-            responsive="cards"
-            columns={placementColumns}
-            rows={placementRows}
-            emptyMessage="No foster placements found."
-          />
-        )}
-      </PageSection>
+                <PageSection
+                  title="Foster placements"
+                  description="Who is fostering which pet, and for how long."
+                >
+                  {loading ? (
+                    <div className={styles.skeletonStack}>
+                      {Array.from({ length: 3 }, (_, i) => (
+                        <SkeletonCard key={i} lines={2} />
+                      ))}
+                    </div>
+                  ) : (
+                    <DataTable
+                      frameless
+                      title="Foster placements"
+                      responsive="cards"
+                      columns={placementColumns}
+                      rows={placementRows}
+                      emptyMessage="No foster placements found."
+                    />
+                  )}
+                </PageSection>
+              </div>
+            ),
+          },
+          {
+            id: 'applications',
+            label: 'Applications',
+            // Mounted only while open so the list loads when staff look at it.
+            content:
+              activeTab === 'applications' ? (
+                <PageSection
+                  title="Foster and volunteer applications"
+                  description="People who applied to foster or volunteer for your rescue."
+                >
+                  <RecruitmentApplicationsPanel rescueId={rescueId} />
+                </PageSection>
+              ) : null,
+          },
+        ]}
+      />
 
       <Modal isOpen={showCreate} onClose={() => setShowCreate(false)} title="New Foster Placement">
         <form onSubmit={handleCreate} className={styles.modalForm}>
