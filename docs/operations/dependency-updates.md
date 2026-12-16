@@ -5,10 +5,9 @@ How automated dependency updates are configured and reviewed in this repo (audie
 Automated dependency updates are managed by [Dependabot](https://docs.github.com/en/code-security/dependabot),
 configured in [`.github/dependabot.yml`](../../.github/dependabot.yml). It replaced Renovate.
 
-**Routine version updates are switched off.** Every ecosystem has `open-pull-requests-limit: 0`, so the only
-Dependabot PRs are [security updates](#security-updates). Routine bumps are made by hand when wanted
-(`pnpm outdated -r`, `pnpm update`). The schedule, grouping and limits described below are dormant: they
-apply again when an ecosystem's limit is raised above 0.
+**Version updates run monthly.** Each ecosystem opens grouped minor and patch PRs once a month (03:00
+Europe/London); majors arrive as their own PRs. [Security updates](#security-updates) are a separate repo
+setting and are not held to this schedule.
 
 | Ecosystem        | Directory         | What it updates                                             |
 | ---------------- | ----------------- | ----------------------------------------------------------- |
@@ -35,7 +34,8 @@ group wins, so the specific groups sit ahead of the catch-all:
 
 - `cooldown.default-days: 3` skips a release for its first three days (a just-yanked release never reaches
   a PR). It does not delay security updates.
-- `open-pull-requests-limit: 0` per ecosystem: no routine PRs. Raise it to switch an ecosystem back on.
+- `schedule.interval: monthly` per ecosystem. No `open-pull-requests-limit` is set, so Dependabot's default
+  of 5 open version-update PRs per ecosystem applies.
 - Commits use the `chore(deps)` prefix and the `dependencies` + `DevEx` labels. `commitlint.config.js` skips
   only commits that are shaped like a bump and signed off by the Dependabot bot.
 - Majors of `@types/node` and of the `node` Docker image are ignored: Node 24 is the pinned runtime and a new
@@ -61,6 +61,6 @@ check:shipper-pins` fails CI until they agree.
 
 Dependabot alerts and Dependabot security updates are enabled in the repository settings. Security-update PRs
 are opened outside the schedule, groups, cooldown and PR limit above, for npm and GitHub Actions. Docker image
-digests have no advisory feed, so nothing bumps them automatically: the Trivy image scan in `docker.yml` is
+digests have no advisory feed, so between the monthly digest updates the Trivy image scan in `docker.yml` is
 what flags a stale base image. A CVE is gated by the CI surfaces in
 [dependency-policy.md](../security/dependency-policy.md), not by waiting for a routine PR.
