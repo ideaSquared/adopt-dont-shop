@@ -123,7 +123,7 @@ services:
   # ⚠️ SECURITY: Requires POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB in .env file
   # Development uses sensible defaults, production MUST override
   database:
-    image: postgis/postgis:16-3.6
+    image: postgis/postgis:16-3.7
     restart: always
     ports:
       - '127.0.0.1:5432:5432'
@@ -214,7 +214,7 @@ services:
   # ============================================================================
 
   lib-types-watcher:
-    image: node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+    image: node:24.23.0-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
     working_dir: /app
     environment:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
@@ -374,7 +374,7 @@ services:
 
   grafana:
     profiles: ["observability", "full"]
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     ports:
       - '127.0.0.1:3030:3000'
     environment:

@@ -162,7 +162,7 @@ services:
 
   grafana:
     <<: *obs-hardening
-    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
+    image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
     # ADS-1376: GF_SECURITY_ADMIN_PASSWORD used to be passed as a plain env
     # var — visible verbatim in this container's `docker inspect` output
     # (Config.Env), which is exactly what cAdvisor's GET /containers/{id}/json
@@ -458,7 +458,7 @@ services:
   # down, this container is down too and can't report anything).
   blackbox-exporter:
     <<: *obs-hardening
-    image: prom/blackbox-exporter:v0.29.1@sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13
+    image: prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
     volumes:
       - ./observability/blackbox/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
     read_only: true

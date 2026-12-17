@@ -196,7 +196,7 @@ x-app-common: &app-common
 services:
   # Database - Production configuration
   database:
-    image: postgis/postgis:16-3.6@sha256:d07ce3f06f657b6516c7511412232e97174d7e9dcf4c9fe520109b682b44a201
+    image: postgis/postgis:16-3.7@sha256:562252d39a72cb723c8f0394e14f8700bdb7a37d5775d1d4da19d86b8b984885
     container_name: ads_prod_db
     # ADS-1042: raise max_connections above the pooled connection budget so
     # services can scale past a single replica without `FATAL: too many
