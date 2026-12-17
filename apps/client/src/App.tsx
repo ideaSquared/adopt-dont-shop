@@ -73,6 +73,9 @@ const RecruitmentApplicationPage = lazy(() =>
     default: m.RecruitmentApplicationPage,
   }))
 );
+const FosterAvailabilityPage = lazy(() =>
+  import('@/pages/FosterAvailabilityPage').then(m => ({ default: m.FosterAvailabilityPage }))
+);
 const NotificationsPage = lazy(() =>
   import('@/pages/NotificationsPage').then(m => ({ default: m.NotificationsPage }))
 );
@@ -190,6 +193,10 @@ function App() {
                     <Route
                       path='/rescues/:id/apply/:kind'
                       element={<RecruitmentApplicationPage />}
+                    />
+                    <Route
+                      path='/rescues/:id/foster/availability'
+                      element={<FosterAvailabilityPage />}
                     />
                     <Route
                       path='/apply/:petId'

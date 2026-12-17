@@ -17,6 +17,9 @@ export const isRecruitmentKind = (value: string | undefined): value is Recruitme
 export const recruitmentApplyPath = (rescueId: string, kind: RecruitmentKind): string =>
   `/rescues/${encodeURIComponent(rescueId)}/apply/${kind}`;
 
+export const fosterAvailabilityPath = (rescueId: string): string =>
+  `/rescues/${encodeURIComponent(rescueId)}/foster/availability`;
+
 export const loginPathFor = (returnPath: string): string =>
   `/login?redirect=${encodeURIComponent(returnPath)}`;
 
