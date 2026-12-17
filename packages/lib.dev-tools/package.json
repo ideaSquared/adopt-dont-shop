@@ -57,7 +57,7 @@
   },
   "devDependencies": {
     "@adopt-dont-shop/eslint-config-react": "workspace:*",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/react": "catalog:"
   },
   "peerDependencies": {
