@@ -7,6 +7,7 @@ import type { RecruitmentApplication, RecruitmentKind } from '@/services/recruit
 import {
   RECRUITMENT_FORMS_GATE,
   findLiveApplication,
+  fosterAvailabilityPath,
   loginPathFor,
   recruitmentApplyPath,
 } from './recruitment';
@@ -55,6 +56,11 @@ const RecruitmentCtaList: React.FC<RecruitmentCtaListProps> = ({ rescueId, rescu
             return (
               <li key={kind}>
                 <p className={styles.status}>{statusText(live)}</p>
+                {live.kind === 'foster' && live.status === 'approved' && (
+                  <Link className={styles.ctaLink} to={fosterAvailabilityPath(rescueId)}>
+                    Set your foster availability
+                  </Link>
+                )}
               </li>
             );
           }
