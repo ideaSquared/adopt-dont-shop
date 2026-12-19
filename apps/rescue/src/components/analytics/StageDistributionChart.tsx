@@ -23,7 +23,8 @@ const StageDistributionChart: React.FC<StageDistributionChartProps> = ({
     );
   }
 
-  if (!data || data.length === 0) {
+  const total = data?.reduce((sum, item) => sum + item.count, 0) ?? 0;
+  if (total <= 0) {
     return (
       <div className={styles.chartContainer}>
         <EmptyState title="No data available" size="sm" />
@@ -31,7 +32,6 @@ const StageDistributionChart: React.FC<StageDistributionChartProps> = ({
     );
   }
 
-  const total = data.reduce((sum, item) => sum + item.count, 0);
   const size = 280;
   const strokeWidth = 40;
   const radius = (size - strokeWidth) / 2;
