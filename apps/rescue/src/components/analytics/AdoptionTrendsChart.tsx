@@ -76,7 +76,8 @@ const AdoptionTrendsChart: React.FC<AdoptionTrendsChartProps> = ({
   const axisMax = yTicks * yStep;
 
   // Calculate scales
-  const xScale = (index: number) => padding.left + (index / (data.length - 1)) * innerWidth;
+  const xScale = (index: number) =>
+    padding.left + (data.length === 1 ? 0.5 : index / (data.length - 1)) * innerWidth;
   const yScale = (value: number) => padding.top + innerHeight - (value / axisMax) * innerHeight;
 
   // Generate line path
@@ -92,7 +93,7 @@ const AdoptionTrendsChart: React.FC<AdoptionTrendsChartProps> = ({
   const areaPath = `
     ${linePath}
     L ${xScale(data.length - 1)} ${padding.top + innerHeight}
-    L ${padding.left} ${padding.top + innerHeight}
+    L ${xScale(0)} ${padding.top + innerHeight}
     Z
   `;
 

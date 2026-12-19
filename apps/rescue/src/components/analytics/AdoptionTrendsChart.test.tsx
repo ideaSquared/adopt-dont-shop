@@ -30,6 +30,15 @@ describe('AdoptionTrendsChart', () => {
     vi.unstubAllGlobals();
   });
 
+  it('centres a single day in the plot area', () => {
+    stubContainerWidth(320);
+    const { container } = render(<AdoptionTrendsChart data={[THIRTY_DAYS[0]]} />);
+
+    // The plot runs from x=50 to x=300 after axis padding.
+    expect(container.querySelector('circle')).toHaveAttribute('cx', '175');
+    expect(container.querySelector('svg')?.innerHTML).not.toMatch(/NaN|Infinity/);
+  });
+
   it('draws at the width of its card so labels keep their real size on a phone', () => {
     stubContainerWidth(320);
     const { container } = render(<AdoptionTrendsChart data={THIRTY_DAYS} height={300} />);
