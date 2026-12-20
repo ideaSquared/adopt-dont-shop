@@ -10,6 +10,7 @@ import { fosterService } from '../services/fosterService';
 import { petService } from '../services/libraryServices';
 import { staffService } from '../services/staffService';
 import { recruitmentService } from '../services/recruitmentService';
+import { fosterRequestService } from '../services/fosterRequestService';
 
 const renderAt = (initialEntry: string) =>
   render(
@@ -41,6 +42,15 @@ vi.mock('../services/recruitmentService', () => ({
   recruitmentService: {
     list: vi.fn().mockResolvedValue([]),
     decide: vi.fn(),
+  },
+}));
+
+vi.mock('../services/fosterRequestService', () => ({
+  fosterRequestService: {
+    list: vi.fn().mockResolvedValue([]),
+    send: vi.fn(),
+    close: vi.fn(),
+    countMatches: vi.fn(),
   },
 }));
 
@@ -173,6 +183,45 @@ describe('FosterCoordination', () => {
     await waitFor(() =>
       expect(recruitmentService.list).toHaveBeenCalledWith('rescue-1', { status: 'submitted' })
     );
+  });
+
+  it('finds a foster for a pet: previews the match count, sends, then shows the requests (#1926)', async () => {
+    const user = userEvent.setup();
+    mockedPet.getPetsByRescue.mockResolvedValue({
+      data: [{ pet_id: 'pet-1', name: 'Buddy', breed: 'Labrador', type: 'dog', size: 'medium' }],
+      pagination: { page: 1, limit: 20, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
+    });
+    vi.mocked(fosterRequestService.countMatches).mockResolvedValue(3);
+    vi.mocked(fosterRequestService.send).mockResolvedValue({
+      requestId: 'req-1',
+      rescueId: 'rescue-1',
+      petId: 'pet-1',
+      message: 'Can you help?',
+      species: 'dog',
+      size: 'medium',
+      neededBy: '2099-01-01',
+      status: 'open',
+      createdBy: 'user-1',
+      createdAt: '2026-12-20T09:00:00.000Z',
+      recipientCount: 3,
+      responses: [],
+    });
+    renderAt('/foster');
+
+    await user.click(screen.getByRole('button', { name: 'Find a foster' }));
+    const dialog = screen.getByRole('dialog');
+    const petList = await openPicker(user, dialog, 'Pet');
+    await user.click(await within(petList).findByRole('option', { name: /Buddy/ }));
+    expect(await within(dialog).findByText(/3 fosters match this pet/)).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/Message to fosters/), 'Can you help?');
+    await user.click(within(dialog).getByRole('button', { name: 'Send request' }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Request sent to 3 fosters'));
+    expect(fosterRequestService.send).toHaveBeenCalledWith(
+      expect.objectContaining({ rescueId: 'rescue-1', petId: 'pet-1', message: 'Can you help?' })
+    );
+    expect(screen.getByRole('tab', { name: 'Requests' })).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => expect(fosterRequestService.list).toHaveBeenCalledWith('rescue-1', 'open'));
   });
 
   it('renders pet and staff pickers populated from the rescue services', async () => {
