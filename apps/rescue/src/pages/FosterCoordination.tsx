@@ -28,6 +28,9 @@ import { formatDate } from '@adopt-dont-shop/lib.utils';
 import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import PageSection from '../components/shared/PageSection';
 import RecruitmentApplicationsPanel from '../components/foster/RecruitmentApplicationsPanel';
+import FindFosterModal from '../components/foster/FindFosterModal';
+import FosterRequestsPanel from '../components/foster/FosterRequestsPanel';
+import type { FosterRequest } from '../services/fosterRequestService';
 import * as styles from './FosterCoordination.css';
 
 type StatusFilter = 'all' | 'active' | 'completed';
@@ -46,9 +49,9 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
 const isStatusFilter = (value: string | string[]): value is StatusFilter =>
   STATUS_OPTIONS.some(option => option.value === value);
 
-type FosterTab = 'placements' | 'applications';
+type FosterTab = 'placements' | 'requests' | 'applications';
 const isFosterTab = (value: string): value is FosterTab =>
-  value === 'placements' || value === 'applications';
+  value === 'placements' || value === 'requests' || value === 'applications';
 
 const NO_PLACEMENTS: FosterPlacement[] = [];
 const NO_PETS: Pet[] = [];
@@ -100,6 +103,7 @@ const FosterCoordination: React.FC = () => {
   });
   const [petSearch, setPetSearch] = useState('');
   const [activeTab, setActiveTab] = useState<FosterTab>('placements');
+  const [showFind, setShowFind] = useState(false);
 
   const placementsQuery = useQuery({
     queryKey: ['foster', 'placements', statusFilter],
@@ -239,6 +243,21 @@ const FosterCoordination: React.FC = () => {
     return match ? `${match.firstName} ${match.lastName}` : id;
   };
   const staffEmail = (id: string): string => staff.find(s => s.userId === id)?.email ?? '';
+  const knownPersonName = (id: string): string | undefined => {
+    const match = staff.find(s => s.userId === id);
+    return match ? `${match.firstName} ${match.lastName}` : undefined;
+  };
+  const requestPetName = (id: string): string => pets.find(p => p.pet_id === id)?.name ?? 'a pet';
+
+  const handleRequestSent = (request: FosterRequest) => {
+    toast.success(
+      request.recipientCount === 1
+        ? 'Request sent to 1 foster'
+        : `Request sent to ${request.recipientCount} fosters`
+    );
+    setShowFind(false);
+    setActiveTab('requests');
+  };
 
   const placementColumns: DataTableColumn[] = [
     { key: 'pet', label: 'Pet' },
@@ -307,8 +326,15 @@ const FosterCoordination: React.FC = () => {
       <PageHeader
         className={pageHeaderCard}
         title="Foster"
-        description="Manage foster placements and review foster and volunteer applications for your rescue."
-        actions={<Button onClick={() => setShowCreate(true)}>New foster placement</Button>}
+        description="Manage foster placements, find fosters for pets and review foster and volunteer applications for your rescue."
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setShowFind(true)}>
+              Find a foster
+            </Button>
+            <Button onClick={() => setShowCreate(true)}>New foster placement</Button>
+          </>
+        }
       />
 
       {error && <Alert variant="error">{error}</Alert>}
@@ -373,6 +399,24 @@ const FosterCoordination: React.FC = () => {
             ),
           },
           {
+            id: 'requests',
+            label: 'Requests',
+            // Mounted only while open so the list loads when staff look at it.
+            content:
+              activeTab === 'requests' ? (
+                <PageSection
+                  title="Placement requests"
+                  description="Requests sent to your fosters and their replies. Choose who to assign."
+                >
+                  <FosterRequestsPanel
+                    rescueId={rescueId}
+                    petName={requestPetName}
+                    personName={knownPersonName}
+                  />
+                </PageSection>
+              ) : null,
+          },
+          {
             id: 'applications',
             label: 'Applications',
             // Mounted only while open so the list loads when staff look at it.
@@ -387,6 +431,15 @@ const FosterCoordination: React.FC = () => {
               ) : null,
           },
         ]}
+      />
+
+      <FindFosterModal
+        isOpen={showFind}
+        onClose={() => setShowFind(false)}
+        rescueId={rescueId}
+        pets={pets}
+        initialPetId={petIdFilter ?? undefined}
+        onSent={handleRequestSent}
       />
 
       <Modal isOpen={showCreate} onClose={() => setShowCreate(false)} title="New Foster Placement">
