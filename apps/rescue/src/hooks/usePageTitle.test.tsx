@@ -15,6 +15,7 @@ describe('page titles', () => {
     ['/pets/pet-1', "Pets | Rescue Portal | Adopt Don't Shop"],
     ['/communication', "Messages | Rescue Portal | Adopt Don't Shop"],
     ['/check-ins', "Check-ins | Rescue Portal | Adopt Don't Shop"],
+    ['/visit-slots', "Visit slots | Rescue Portal | Adopt Don't Shop"],
     ['/user-settings', "My Settings | Rescue Portal | Adopt Don't Shop"],
     ['/settings', "Settings | Rescue Portal | Adopt Don't Shop"],
     ['/nowhere', "Rescue Portal | Adopt Don't Shop"],

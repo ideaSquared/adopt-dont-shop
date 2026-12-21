@@ -238,6 +238,22 @@ describe('rescue Navigation [ADS-645 / A7 ADS-1077]', () => {
     expect(screen.queryByRole('link', { name: /Check-ins/ })).not.toBeInTheDocument();
   });
 
+  it('shows Visit slots under Operations to staff who can review applications', () => {
+    renderNav({ permissions: ['applications.read', 'applications.review'] as Permission[] });
+
+    const ops = screen.getByRole('group', { name: 'Operations' });
+    expect(within(ops).getByRole('link', { name: /Visit slots/ })).toHaveAttribute(
+      'href',
+      '/visit-slots'
+    );
+  });
+
+  it('hides Visit slots from users who cannot review applications (e.g. volunteers)', () => {
+    renderNav({ permissions: RESCUE_VOLUNTEER_PERMS });
+
+    expect(screen.queryByRole('link', { name: /Visit slots/ })).not.toBeInTheDocument();
+  });
+
   it('shows Analytics to rescue admins', () => {
     renderNav({ permissions: RESCUE_ADMIN_PERMS });
 

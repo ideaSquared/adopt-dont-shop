@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth, usePermissions } from '@adopt-dont-shop/lib.auth';
 import type { Permission } from '@adopt-dont-shop/lib.permissions';
-import { APPLICATIONS_VIEW } from '@adopt-dont-shop/lib.types';
+import { APPLICATIONS_PROCESS, APPLICATIONS_VIEW } from '@adopt-dont-shop/lib.types';
 import {
   Avatar,
   Button,
@@ -10,6 +10,7 @@ import {
   type NavSidebarGroup,
 } from '@adopt-dont-shop/lib.components';
 import {
+  CalendarClock,
   ChartColumnIncreasing,
   ClipboardCheck,
   ClipboardList,
@@ -68,6 +69,13 @@ const Navigation: React.FC = () => {
           icon: <ClipboardCheck size="1em" />,
           // The list is gated on applications.read for this rescue.
           requiresAnyOf: [APPLICATIONS_VIEW],
+        },
+        {
+          path: '/visit-slots',
+          label: 'Visit slots',
+          icon: <CalendarClock size="1em" />,
+          // Publishing and removing slots needs applications.review for this rescue.
+          requiresAnyOf: [APPLICATIONS_PROCESS],
         },
       ],
     },
