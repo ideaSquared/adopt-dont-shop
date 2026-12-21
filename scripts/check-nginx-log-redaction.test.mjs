@@ -1,7 +1,9 @@
 // The caller's coordinates (lat/lng/latitude/longitude query params) are
 // precise PII, and referee links carry a single-use token in the path. Every nginx access log writes the request line next to the
 // client IP, so each log_format must use the sanitised $loggable_uri built by
-// the map chain, never the raw $request / $request_uri / $args.
+// the map chain, never the raw $request / $request_uri / $args. The referee
+// page's URL also arrives as the Referer of its own requests, so the Referer is
+// logged as the sanitised $loggable_referer, never the raw $http_referer.
 //
 // The map regexes use the PCRE subset that JS regexes share (lazy groups,
 // numbered captures), so this test runs the very regexes from each config over
@@ -19,7 +21,7 @@ const NGINX_CONFIGS = ['deploy/gateway/nginx.conf', 'nginx/nginx.conf', 'nginx/n
 const read = rel => readFileSync(join(REPO_ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 
 const MAP_BLOCK =
-  /    map \$request_uri \$log_uri_token \{[\s\S]*?\$loggable_uri \{[\s\S]*?\n    \}\n/;
+  /    map \$request_uri \$log_uri_token \{[\s\S]*?\$loggable_referer \{[\s\S]*?\n    \}\n/;
 
 const mapStages = text => {
   const stages = [];
@@ -30,19 +32,29 @@ const mapStages = text => {
   return stages;
 };
 
-// Mirror nginx: each map takes the previous stage's value; a non-matching
-// regex falls through to `default` (the unchanged input).
-const logged = (text, requestUri) =>
-  mapStages(text).reduce((value, { regex, replacement }) => {
+const uriStages = text => mapStages(text).filter(s => s.from !== '$http_referer');
+
+const apply = (stages, input) =>
+  stages.reduce((value, { regex, replacement }) => {
     const m = value.match(regex);
     return m ? replacement.replace(/\$(\d)/g, (_, n) => m[Number(n)] ?? '') : value;
-  }, requestUri);
+  }, input);
+
+// Mirror nginx: each map takes the previous stage's value; a non-matching
+// regex falls through to `default` (the unchanged input).
+const logged = (text, requestUri) => apply(uriStages(text), requestUri);
+
+const loggedReferer = (text, referer) =>
+  apply(
+    mapStages(text).filter(s => s.from === '$http_referer'),
+    referer
+  );
 
 describe.each(NGINX_CONFIGS)('%s access log', rel => {
   const text = read(rel);
 
   it('builds the sanitised request line with a token map and one map per coordinate param', () => {
-    expect(mapStages(text).map(s => s.to)).toEqual([
+    expect(uriStages(text).map(s => s.to)).toEqual([
       '$log_uri_token',
       '$log_uri_lat',
       '$log_uri_lng',
@@ -56,6 +68,8 @@ describe.each(NGINX_CONFIGS)('%s access log', rel => {
     expect(formats.length).toBeGreaterThan(0);
     for (const format of formats) {
       expect(format).toContain('$loggable_uri');
+      expect(format).toContain('$loggable_referer');
+      expect(format).not.toContain('$http_referer');
       expect(format).not.toMatch(/\$request\b(?!_method|_uri)/);
       expect(format).not.toContain('$request_uri');
       expect(format).not.toContain('$args');
@@ -84,6 +98,30 @@ describe.each(NGINX_CONFIGS)('%s access log', rel => {
     ['/reference-response/abc123def?lat=1&utm=x', '/reference-response/:token?utm=x'],
   ])('logs %s without the referee token', (url, expected) => {
     expect(logged(text, url)).toBe(expected);
+  });
+
+  it.each([
+    [
+      'https://adoptdontshop.example/reference-response/abc123def',
+      'https://adoptdontshop.example/reference-response/:token',
+    ],
+    [
+      'https://api.adoptdontshop.example/api/v1/reference-responses/abc123def?x=1',
+      'https://api.adoptdontshop.example/api/v1/reference-responses/:token?x=1',
+    ],
+    [
+      'http://localhost:3000/reference-response/abc123def#top',
+      'http://localhost:3000/reference-response/:token#top',
+    ],
+  ])('logs the Referer %s without the referee token', (referer, expected) => {
+    expect(loggedReferer(text, referer)).toBe(expected);
+  });
+
+  it('logs other Referers unchanged', () => {
+    expect(loggedReferer(text, 'https://adoptdontshop.example/pets/abc')).toBe(
+      'https://adoptdontshop.example/pets/abc'
+    );
+    expect(loggedReferer(text, '')).toBe('');
   });
 
   it('leaves look-alike params and coordinate-free URLs untouched', () => {
