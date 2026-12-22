@@ -1,4 +1,4 @@
-# Version updates run weekly in grouped minor/patch PRs; majors come as their own PRs. Security updates are a separate repo setting and are not limited by this schedule.
+# Version updates run monthly in grouped minor/patch PRs; majors come as their own PRs. Security updates are a separate repo setting and are not limited by this schedule.
 version: 2
 
 updates:
@@ -8,7 +8,7 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
       time: '03:00'
       timezone: Europe/London
     labels: [dependencies, DevEx]
@@ -42,7 +42,7 @@ updates:
       - /
       - /.github/actions/*
     schedule:
-      interval: weekly
+      interval: monthly
       time: '03:00'
       timezone: Europe/London
     labels: [dependencies, DevEx]
@@ -59,7 +59,7 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
       time: '03:00'
       timezone: Europe/London
     labels: [dependencies, DevEx]
@@ -80,7 +80,7 @@ updates:
   - package-ecosystem: docker-compose
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
       time: '03:00'
       timezone: Europe/London
     labels: [dependencies, DevEx]
@@ -101,7 +101,7 @@ updates:
   - package-ecosystem: docker-compose
     directory: /deploy/gateway
     schedule:
-      interval: weekly
+      interval: monthly
       time: '03:00'
       timezone: Europe/London
     labels: [dependencies, DevEx]

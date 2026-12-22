@@ -41,12 +41,12 @@ describe('dependabot.yml npm groups', () => {
 });
 
 describe('dependabot.yml routine version updates', () => {
-  it('run weekly for every ecosystem, with grouped minor and patch updates only', () => {
+  it('run monthly for every ecosystem, with grouped minor and patch updates only', () => {
     const text = readFileSync(CONFIG, 'utf8');
     const blocks = text.split(/^ {2}- package-ecosystem: /m).slice(1);
 
     expect(blocks.length).toBeGreaterThan(0);
-    expect(blocks.every(block => /^ {6}interval: weekly$/m.test(block))).toBe(true);
+    expect(blocks.every(block => /^ {6}interval: monthly$/m.test(block))).toBe(true);
     expect(blocks.some(block => /^ {4}open-pull-requests-limit: 0$/m.test(block))).toBe(false);
     expect(blocks.every(block => /update-types: \[minor, patch\]/.test(block))).toBe(true);
   });
