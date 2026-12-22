@@ -218,7 +218,7 @@ export class ApplicationsService {
 
   async getApplicationStats(rescueId?: string): Promise<ApplicationStats> {
     try {
-      const params = rescueId ? `?rescueId=${rescueId}` : '';
+      const params = rescueId ? `?${new URLSearchParams({ rescue: rescueId })}` : '';
       const response = await this.apiService.get<{ data: unknown }>(
         `${this.baseUrl}/stats${params}`
       );
