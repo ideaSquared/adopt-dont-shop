@@ -62,7 +62,7 @@ export const styledInput = recipe({
       default: {
         borderColor: control.borderColor,
         selectors: {
-          '&:focus': {
+          '&:focus-visible': {
             borderColor: vars.colors.primary,
             boxShadow: control.focusRing,
           },
@@ -71,7 +71,7 @@ export const styledInput = recipe({
       success: {
         borderColor: vars.colors.success,
         selectors: {
-          '&:focus': {
+          '&:focus-visible': {
             borderColor: vars.colors.success,
             boxShadow: vars.shadows.focus,
           },
@@ -80,7 +80,10 @@ export const styledInput = recipe({
       error: {
         borderColor: vars.border.color.danger,
         selectors: {
-          '&:focus': { borderColor: vars.border.color.danger, boxShadow: vars.shadows.focusDanger },
+          '&:focus-visible': {
+            borderColor: vars.border.color.danger,
+            boxShadow: vars.shadows.focusDanger,
+          },
         },
       },
     },

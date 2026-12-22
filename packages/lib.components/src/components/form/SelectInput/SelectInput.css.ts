@@ -91,7 +91,7 @@ export const trigger = recipe({
     transition: `all ${vars.transitions.fast}`,
     gap: vars.spacing['1'],
     selectors: {
-      '&:focus': {
+      '&:focus-visible': {
         outline: 'none',
       },
     },
@@ -255,7 +255,7 @@ export const searchInput = style({
   '@media': { [media.down('md')]: { fontSize: vars.typography.size.base } },
   outline: 'none',
   selectors: {
-    '&:focus': {
+    '&:focus-visible': {
       borderColor: vars.colors.primary,
       boxShadow: `0 0 0 2px ${vars.colors.primaryBorderSubtle}`,
     },
