@@ -607,14 +607,22 @@ describe('ApplicationsService', () => {
       expect(result).toEqual(stats);
     });
 
-    it('scopes stats to a rescue via query string', async () => {
+    it('scopes stats to a rescue with the `rescue` query param the gateway reads', async () => {
       mockApiService.get.mockResolvedValue({ data: stats });
 
       await applicationsService.getApplicationStats('rescue-123');
 
       expect(mockApiService.get).toHaveBeenCalledWith(
-        '/api/v1/applications/stats?rescueId=rescue-123'
+        '/api/v1/applications/stats?rescue=rescue-123'
       );
+    });
+
+    it('encodes the rescue id in the query string', async () => {
+      mockApiService.get.mockResolvedValue({ data: stats });
+
+      await applicationsService.getApplicationStats('a&b c');
+
+      expect(mockApiService.get).toHaveBeenCalledWith('/api/v1/applications/stats?rescue=a%26b+c');
     });
 
     it('defaults every counter to zero when the backend returns no data', async () => {
