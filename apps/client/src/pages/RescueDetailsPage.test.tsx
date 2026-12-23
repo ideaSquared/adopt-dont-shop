@@ -209,7 +209,7 @@ describe('RescueDetailsPage – foster and volunteer calls to action', () => {
 
     await screen.findByRole('heading', { level: 1, name: /happy tails/i });
     expect(screen.queryByRole('link', { name: /apply to/i })).not.toBeInTheDocument();
-    expect(listMyRecruitmentApplicationsMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole('heading', { name: /help happy tails/i })).not.toBeInTheDocument();
   });
 
   it('shows no calls to action while the rollout gate is off', async () => {
@@ -296,5 +296,51 @@ describe('RescueDetailsPage – foster and volunteer calls to action', () => {
     expect(
       screen.queryByRole('link', { name: 'Set your foster availability' })
     ).not.toBeInTheDocument();
+  });
+
+  it('keeps the availability link for an approved foster once the rescue stops taking foster applications', async () => {
+    gateState.value = true;
+    getRescueMock.mockResolvedValue(buildRescue({ acceptsFosterApplications: false }));
+    listMyRecruitmentApplicationsMock.mockResolvedValue([
+      {
+        applicationId: 'ra-1',
+        rescueId: 'rescue-1',
+        kind: 'foster',
+        status: 'approved',
+        createdAt: '2026-12-15T09:00:00.000Z',
+      },
+    ]);
+
+    renderWithProviders(<RescueDetailsPage />);
+
+    expect(
+      await screen.findByRole('link', { name: 'Set your foster availability' })
+    ).toHaveAttribute('href', '/rescues/rescue-1/foster/availability');
+    expect(screen.queryByRole('link', { name: 'Apply to foster' })).not.toBeInTheDocument();
+  });
+
+  it('offers no availability link to a foster still waiting once the rescue stops taking foster applications', async () => {
+    gateState.value = true;
+    getRescueMock.mockResolvedValue(buildRescue({ acceptsFosterApplications: false }));
+    listMyRecruitmentApplicationsMock.mockResolvedValue([
+      {
+        applicationId: 'ra-1',
+        rescueId: 'rescue-1',
+        kind: 'foster',
+        status: 'submitted',
+        createdAt: '2026-12-15T09:00:00.000Z',
+      },
+    ]);
+
+    renderWithProviders(<RescueDetailsPage />);
+
+    await screen.findByRole('heading', { level: 1, name: /happy tails/i });
+    await vi.waitFor(() =>
+      expect(listMyRecruitmentApplicationsMock).toHaveBeenCalledWith('rescue-1')
+    );
+    expect(
+      screen.queryByRole('link', { name: 'Set your foster availability' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/you have applied to foster/i)).not.toBeInTheDocument();
   });
 });

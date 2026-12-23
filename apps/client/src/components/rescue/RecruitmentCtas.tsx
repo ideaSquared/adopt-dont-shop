@@ -34,12 +34,17 @@ type RecruitmentCtaListProps = {
   rescueId: string;
   rescueName: string;
   kinds: ReadonlyArray<RecruitmentKind>;
+  isAuthenticated: boolean;
+  applications: ReadonlyArray<RecruitmentApplication> | undefined;
 };
 
-const RecruitmentCtaList: React.FC<RecruitmentCtaListProps> = ({ rescueId, rescueName, kinds }) => {
-  const { isAuthenticated } = useAuth();
-  const mine = useMyRecruitmentApplications(rescueId, isAuthenticated);
-
+const RecruitmentCtaList: React.FC<RecruitmentCtaListProps> = ({
+  rescueId,
+  rescueName,
+  kinds,
+  isAuthenticated,
+  applications,
+}) => {
   return (
     <section className={styles.section} aria-labelledby='recruitment-heading'>
       <h2 id='recruitment-heading' className={styles.heading}>
@@ -51,7 +56,7 @@ const RecruitmentCtaList: React.FC<RecruitmentCtaListProps> = ({ rescueId, rescu
       </p>
       <ul className={styles.list}>
         {kinds.map(kind => {
-          const live = isAuthenticated ? findLiveApplication(mine.data, kind) : undefined;
+          const live = isAuthenticated ? findLiveApplication(applications, kind) : undefined;
           if (live) {
             return (
               <li key={kind}>
@@ -85,7 +90,8 @@ const RecruitmentCtaList: React.FC<RecruitmentCtaListProps> = ({ rescueId, rescu
  * "Apply to foster" / "Apply to volunteer" on a rescue's page, for each kind
  * the rescue is taking applications for. A signed-in person who already has a
  * live application of that kind sees its status instead. Signed-out visitors
- * go to sign in and come back to the form.
+ * go to sign in and come back to the form. An approved foster keeps the link to
+ * their availability even after the rescue stops taking foster applications.
  */
 export const RecruitmentCtas: React.FC<RecruitmentCtasProps> = ({
   rescueId,
@@ -94,13 +100,25 @@ export const RecruitmentCtas: React.FC<RecruitmentCtasProps> = ({
   acceptsVolunteerApplications = false,
 }) => {
   const { value: enabled } = useFeatureGate(RECRUITMENT_FORMS_GATE);
+  const { isAuthenticated } = useAuth();
+  const mine = useMyRecruitmentApplications(rescueId, enabled && isAuthenticated);
+  const isApprovedFoster =
+    isAuthenticated && findLiveApplication(mine.data, 'foster')?.status === 'approved';
   const kinds: RecruitmentKind[] = [
-    ...(acceptsFosterApplications ? ['foster' as const] : []),
+    ...(acceptsFosterApplications || isApprovedFoster ? ['foster' as const] : []),
     ...(acceptsVolunteerApplications ? ['volunteer' as const] : []),
   ];
 
   if (!enabled || kinds.length === 0) {
     return null;
   }
-  return <RecruitmentCtaList rescueId={rescueId} rescueName={rescueName} kinds={kinds} />;
+  return (
+    <RecruitmentCtaList
+      rescueId={rescueId}
+      rescueName={rescueName}
+      kinds={kinds}
+      isAuthenticated={isAuthenticated}
+      applications={mine.data}
+    />
+  );
 };
