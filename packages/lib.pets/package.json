@@ -49,8 +49,8 @@
   },
   "devDependencies": {
     "@adopt-dont-shop/eslint-config-base": "workspace:*",
-    "@types/node": "^26.6.6",
-    "msw": "^3.0.7"
+    "@types/node": "^26.6.12",
+    "msw": "^3.0.12"
   },
   "peerDependencies": {
     "typescript": "^6.0.3"
