@@ -88,7 +88,7 @@ export const textArea = recipe({
         backgroundColor: control.background,
         borderRadius: control.radius,
         selectors: {
-          '&:focus': {
+          '&:focus-visible': {
             borderColor: vars.colors.primary,
             boxShadow: control.focusRing,
           },
@@ -99,7 +99,7 @@ export const textArea = recipe({
         backgroundColor: vars.background.muted,
         borderRadius: control.radius,
         selectors: {
-          '&:focus': {
+          '&:focus-visible': {
             backgroundColor: vars.background.body,
             borderColor: vars.colors.primary,
             boxShadow: control.focusRing,
@@ -114,7 +114,7 @@ export const textArea = recipe({
         paddingLeft: '0',
         paddingRight: '0',
         selectors: {
-          '&:focus': {
+          '&:focus-visible': {
             borderBottomColor: vars.colors.primary,
             boxShadow: 'none',
           },
@@ -126,7 +126,7 @@ export const textArea = recipe({
       error: {
         borderColor: vars.colors.danger,
         selectors: {
-          '&:focus': {
+          '&:focus-visible': {
             borderColor: vars.colors.danger,
             boxShadow: control.focusRingDanger,
           },
@@ -135,7 +135,7 @@ export const textArea = recipe({
       success: {
         borderColor: vars.colors.success,
         selectors: {
-          '&:focus': {
+          '&:focus-visible': {
             borderColor: vars.colors.success,
             boxShadow: `0 0 0 3px ${vars.colors.successBgSubtle}40`,
           },
@@ -144,7 +144,7 @@ export const textArea = recipe({
       warning: {
         borderColor: vars.colors.warning,
         selectors: {
-          '&:focus': {
+          '&:focus-visible': {
             borderColor: vars.colors.warning,
             boxShadow: `0 0 0 3px ${vars.colors.warningBgSubtle}40`,
           },

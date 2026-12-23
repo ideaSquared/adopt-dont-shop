@@ -17,7 +17,7 @@ export const input = style({
   transition: `all ${vars.transitions.fast}`,
 
   selectors: {
-    '&:focus': {
+    '&:focus-visible': {
       outline: 'none',
       borderColor: vars.border.color.focus,
       boxShadow: control.focusRing,
