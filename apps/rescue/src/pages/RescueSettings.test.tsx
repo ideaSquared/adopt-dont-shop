@@ -62,6 +62,12 @@ vi.mock('../components/rescue/AdoptionPolicyForm', () => ({
   default: () => <div data-testid="policy-form">Policy Form</div>,
 }));
 
+vi.mock('../components/rescue/AdoptionAgreementForm', () => ({
+  default: ({ rescueId }: { rescueId: string }) => (
+    <div data-testid="agreement-form">{rescueId}</div>
+  ),
+}));
+
 vi.mock('../components/rescue/QuestionsBuilder', () => ({
   default: () => <div data-testid="questions-builder">Questions</div>,
 }));
@@ -111,6 +117,7 @@ describe('RescueSettings tab persistence via URL hash', () => {
     expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual([
       'Rescue Profile',
       'Adoption Policies',
+      'Adoption Agreement',
       'Application Questions',
     ]);
   });
@@ -130,6 +137,18 @@ describe('RescueSettings tab persistence via URL hash', () => {
     await waitForTabsToLoad();
     const policiesButton = screen.getByRole('tab', { name: /adoption policies/i });
     expect(policiesButton).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+describe('RescueSettings adoption agreement tab', () => {
+  it('opens from its link with the agreement editor for this rescue', async () => {
+    renderWithRoute('/settings#agreement');
+    await waitForTabsToLoad();
+    expect(screen.getByRole('tab', { name: /adoption agreement/i })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.getByTestId('agreement-form')).toHaveTextContent('r1');
   });
 });
 

@@ -8,15 +8,21 @@ import { apiService, rescueService } from '../services/libraryServices';
 import { RESCUE_SETTINGS_UPDATE } from '@adopt-dont-shop/lib.permissions';
 import RescueProfileForm from '../components/rescue/RescueProfileForm';
 import AdoptionPolicyForm from '../components/rescue/AdoptionPolicyForm';
+import AdoptionAgreementForm from '../components/rescue/AdoptionAgreementForm';
 import QuestionsBuilder from '../components/rescue/QuestionsBuilder';
 import AdminOnlyNotice from '../components/staff/AdminOnlyNotice';
 import type { RescueProfile, AdoptionPolicy } from '../types/rescue';
 import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import * as styles from './RescueSettings.css';
 
-type TabType = 'profile' | 'policies' | 'questions';
+type TabType = 'profile' | 'policies' | 'agreement' | 'questions';
 
-const VALID_TABS: ReadonlySet<string> = new Set<TabType>(['profile', 'policies', 'questions']);
+const VALID_TABS: ReadonlySet<string> = new Set<TabType>([
+  'profile',
+  'policies',
+  'agreement',
+  'questions',
+]);
 
 // Personal settings moved to /user-settings; keep old links and bookmarks working.
 const USER_SETTINGS_HASHES: ReadonlySet<string> = new Set([
@@ -240,6 +246,11 @@ const RescueSettings: React.FC = () => {
                 loading={profileQuery.isFetching}
               />
             ),
+          },
+          {
+            id: 'agreement',
+            label: 'Adoption Agreement',
+            content: rescue?.rescueId ? <AdoptionAgreementForm rescueId={rescue.rescueId} /> : null,
           },
           {
             id: 'questions',

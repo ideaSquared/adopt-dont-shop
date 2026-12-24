@@ -672,4 +672,67 @@ describe('RescueService', () => {
       });
     });
   });
+
+  describe('adoption agreements', () => {
+    const base = '/api/v1/rescues/rescue-123/adoption-agreement';
+    const version = {
+      versionId: 'version-2',
+      versionNumber: 2,
+      title: 'Adoption agreement',
+      body: 'I will care for {{pet_name}}.',
+      createdAt: '2026-12-01T10:00:00.000Z',
+    };
+
+    it('reads the current template', async () => {
+      mockApiService.get.mockResolvedValue({ success: true, data: version });
+
+      await expect(rescueService.getAgreementTemplate('rescue-123')).resolves.toEqual(version);
+      expect(mockApiService.get).toHaveBeenCalledWith(`${base}/template`);
+    });
+
+    it('returns null when the rescue has no template yet', async () => {
+      mockApiService.get.mockResolvedValue({ success: true, data: null });
+
+      await expect(rescueService.getAgreementTemplate('rescue-123')).resolves.toBeNull();
+    });
+
+    it('lists the saved versions', async () => {
+      const { body: _body, ...summary } = version;
+      mockApiService.get.mockResolvedValue({ success: true, data: [summary] });
+
+      await expect(rescueService.listAgreementTemplateVersions('rescue-123')).resolves.toEqual([
+        summary,
+      ]);
+      expect(mockApiService.get).toHaveBeenCalledWith(`${base}/template/versions`);
+    });
+
+    it('saves a new version', async () => {
+      mockApiService.post.mockResolvedValue({ success: true, data: version });
+      const input = { title: version.title, body: version.body };
+
+      await expect(
+        rescueService.saveAgreementTemplateVersion('rescue-123', input)
+      ).resolves.toEqual(version);
+      expect(mockApiService.post).toHaveBeenCalledWith(`${base}/template/versions`, input);
+    });
+
+    it('reads and changes the setting', async () => {
+      mockApiService.get.mockResolvedValue({ success: true, data: { enabled: false } });
+      mockApiService.put.mockResolvedValue({ success: true, data: { enabled: true } });
+
+      await expect(rescueService.getAgreementSettings('rescue-123')).resolves.toEqual({
+        enabled: false,
+      });
+      await expect(
+        rescueService.updateAgreementSettings('rescue-123', { enabled: true })
+      ).resolves.toEqual({ enabled: true });
+      expect(mockApiService.put).toHaveBeenCalledWith(`${base}/settings`, { enabled: true });
+    });
+
+    it('rejects a response it does not understand', async () => {
+      mockApiService.get.mockResolvedValue({ success: true, data: { title: 'No id' } });
+
+      await expect(rescueService.getAgreementTemplate('rescue-123')).rejects.toThrow();
+    });
+  });
 });
