@@ -31,10 +31,10 @@ const codePointLength = (text: string): number => Array.from(text).length;
 const hasUnknownMergeField = (text: string): boolean =>
   /\{\{|\}\}/.test(fillMergeFields(text, () => ''));
 
-// The signed PDF's font covers Western European text. Signing fails on anything else, so an
-// agreement containing it could be saved but never signed.
+// The signed PDF's fonts cover Latin, Greek and Cyrillic text. Signing fails on anything else, so
+// an agreement containing it could be saved but never signed.
 const NOT_IN_PDF_FONT =
-  /[^\n\t\u0020-\u007e\u00a0-\u00ff\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u017d\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178]/gu;
+  /[^\n\t\u0020-\u007e\u00a0-\u00ff\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u017d\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178\u0100-\u024f\u02bb\u02bc\u0370-\u0377\u037a-\u037f\u0384-\u038a\u038c\u038e-\u03a1\u03a3-\u03e1\u03f0-\u03ff\u0400-\u0482\u048a-\u052f\u1e00-\u1eff]/gu;
 const MAX_CHARACTERS_LISTED = 5;
 
 const charactersNotInPdf = (text: string): string[] =>

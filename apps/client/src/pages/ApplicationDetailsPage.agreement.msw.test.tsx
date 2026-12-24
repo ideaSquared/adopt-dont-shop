@@ -329,7 +329,7 @@ describe('signing the adoption agreement', () => {
 
   it.each([
     [409, /cannot be signed at the moment/i],
-    [400, /letters the signed agreement cannot show/i],
+    [400, /letters the signed agreement cannot show.*in latin letters/i],
     [503, /could not sign your agreement/i],
   ])('keeps the form and explains a %i refusal of the same version', async (status, message) => {
     const user = userEvent.setup();

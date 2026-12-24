@@ -58,13 +58,20 @@ describe('AgreementTemplateFormSchema', () => {
 
   // The signed PDF font cannot draw these, so signing would fail for every adopter.
   it('names the characters the signed PDF cannot show', () => {
-    const [message] = messagesFor({ ...valid, body: 'Thank you 🐶 🐶 Łucja' }, 'body');
-    expect(message).toContain('🐶 Ł');
+    const [message] = messagesFor({ ...valid, body: 'Thank you 🐶 🐶 王芳' }, 'body');
+    expect(message).toContain('🐶 王 芳');
   });
 
   it('accepts accents, curly quotes, dashes and the pound and euro signs', () => {
     expect(messagesFor({ ...valid, body: 'Zoë’s “fee” – £50 or €60' }, 'body')).toEqual([]);
   });
+
+  it.each(['Croeso i’r cŵn', 'Umowa adopcyjna Łucji', 'Nguyễn', 'Συμφωνία', 'Договор'])(
+    'accepts the letters in %s',
+    (body) => {
+      expect(messagesFor({ ...valid, body }, 'body')).toEqual([]);
+    }
+  );
 
   it('accepts an accent typed as a separate combining mark', () => {
     expect(messagesFor({ ...valid, body: 'Zoe\u0308' }, 'body')).toEqual([]);
