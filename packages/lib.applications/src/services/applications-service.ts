@@ -1,4 +1,11 @@
-import { ApiService } from '@adopt-dont-shop/lib.api';
+import { ApiService, NotFoundError } from '@adopt-dont-shop/lib.api';
+import {
+  AgreementToSignSchema,
+  SignedAgreementSchema,
+  type AgreementToSign,
+  type SignAgreementRequest,
+  type SignedAgreement,
+} from '../adoption-agreement';
 import {
   ApplicationSchema,
   ApplicationWithPetInfoSchema,
@@ -183,6 +190,47 @@ export class ApplicationsService {
       }
       throw error;
     }
+  }
+
+  /** The agreement waiting for the adopter's signature, or null when there is nothing to sign. */
+  async getAgreementToSign(applicationId: string): Promise<AgreementToSign | null> {
+    const response = await this.apiService.get<{ data: unknown }>(
+      `${this.baseUrl}/${applicationId}/agreement/to-sign`
+    );
+    return AgreementToSignSchema.nullable().parse(response.data);
+  }
+
+  /** The signed agreement's details, or null when the application is unsigned. */
+  async getSignedAgreement(applicationId: string): Promise<SignedAgreement | null> {
+    try {
+      const response = await this.apiService.get<{ data: unknown }>(
+        `${this.baseUrl}/${applicationId}/agreement`
+      );
+      return SignedAgreementSchema.parse(response.data);
+    } catch (error) {
+      if (error instanceof NotFoundError) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  async signAgreement(
+    applicationId: string,
+    request: SignAgreementRequest
+  ): Promise<SignedAgreement> {
+    const response = await this.apiService.post<{ data: unknown }>(
+      `${this.baseUrl}/${applicationId}/agreement/sign`,
+      request
+    );
+    return SignedAgreementSchema.parse(response.data);
+  }
+
+  async downloadSignedAgreement(applicationId: string): Promise<Blob> {
+    const response = await this.apiService.fetchRaw(
+      `${this.baseUrl}/${applicationId}/agreement/download`
+    );
+    return response.blob();
   }
 
   async getRescueApplications(

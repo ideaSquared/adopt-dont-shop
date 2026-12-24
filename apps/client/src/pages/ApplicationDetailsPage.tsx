@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { WithdrawApplicationModal } from '../components/application';
+import { AdoptionAgreementStep } from '../components/application/AdoptionAgreementStep';
 import { PetsYouMightLike } from '../components/application/PetsYouMightLike';
 import * as styles from './ApplicationDetailsPage.css';
 
@@ -144,6 +145,10 @@ export const ApplicationDetailsPage: React.FC = () => {
         </Button>
         {messageError && <Alert variant='error'>{messageError}</Alert>}
       </div>
+
+      {application.status === 'approved' && (
+        <AdoptionAgreementStep applicationId={application.id} />
+      )}
 
       {application.status === 'withdrawn' && (
         <Alert variant='info' title='Application Withdrawn'>

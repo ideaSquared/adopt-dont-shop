@@ -1,0 +1,274 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ConflictError, ValidationError } from '@adopt-dont-shop/lib.api';
+import {
+  SignAgreementFormSchema,
+  type AgreementToSign,
+  type SignedAgreement,
+} from '@adopt-dont-shop/lib.applications';
+import { useAuth } from '@adopt-dont-shop/lib.auth';
+import { Alert, Button, CheckboxInput, FormField, Input } from '@adopt-dont-shop/lib.components';
+import { fillAgreementMergeFields, renderAgreementText } from '@adopt-dont-shop/lib.rescue';
+import { formatDisplayDate } from '@adopt-dont-shop/lib.utils';
+import {
+  useAgreementToSign,
+  useDownloadSignedAgreement,
+  useSignAgreement,
+  useSignedAgreement,
+} from '@/hooks/useAdoptionAgreement';
+import * as styles from './AdoptionAgreementStep.css';
+
+const NAME_PLACEHOLDER = '[your full name]';
+
+const saveFile = (file: Blob, name: string) => {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+};
+
+const signingErrorMessage = (error: unknown): string =>
+  // The form has already checked everything else the server can reject as invalid.
+  error instanceof ValidationError
+    ? 'Your name has letters the signed agreement cannot show. Type it using Western European letters.'
+    : 'We could not sign your agreement. Nothing has been signed. Please try again.';
+
+type AgreementTextProps = { agreement: AgreementToSign; adopterName: string };
+
+const AgreementText = ({ agreement, adopterName }: AgreementTextProps) => {
+  const values = {
+    adopter_name: adopterName,
+    pet_name: agreement.petName,
+    rescue_name: agreement.rescueName,
+  };
+  return (
+    <div
+      className={styles.agreement}
+      role='region'
+      aria-label='Agreement text'
+      // Scrollable, so keyboard users must be able to focus it.
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+    >
+      <h3 className={styles.agreementTitle}>{fillAgreementMergeFields(agreement.title, values)}</h3>
+      {renderAgreementText(agreement.body, values).map((block, index) =>
+        block.kind === 'heading' ? (
+          <h4 key={index} className={styles.agreementHeading}>
+            {block.text}
+          </h4>
+        ) : (
+          <p key={index} className={styles.agreementParagraph}>
+            {block.text}
+          </p>
+        )
+      )}
+    </div>
+  );
+};
+
+type SignFormProps = {
+  applicationId: string;
+  agreement: AgreementToSign;
+  onSigned: () => void;
+  onOutdated: () => void;
+};
+
+const SignForm = ({ applicationId, agreement, onSigned, onOutdated }: SignFormProps) => {
+  const { user } = useAuth();
+  const [typedName, setTypedName] = useState('');
+  const [nameTouched, setNameTouched] = useState(false);
+  // Consent is to one version of the text, so a new version clears it.
+  const [consentedVersionId, setConsentedVersionId] = useState<string | null>(null);
+  const signAgreement = useSignAgreement(applicationId, onSigned);
+
+  const { templateVersionId } = agreement;
+  const consent = consentedVersionId === templateVersionId;
+  const form = SignAgreementFormSchema.safeParse({ typedName, consent });
+  const nameError =
+    SignAgreementFormSchema.shape.typedName.safeParse(typedName).error?.issues[0].message;
+  const profileName = [user?.firstName, user?.lastName].filter(Boolean).join(' ');
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!form.success || signAgreement.isPending) {
+      return;
+    }
+    signAgreement.mutate(
+      { ...form.data, templateVersionId },
+      {
+        onError: error => {
+          if (error instanceof ConflictError) {
+            onOutdated();
+          }
+        },
+      }
+    );
+  };
+
+  const isConflict = signAgreement.error instanceof ConflictError;
+
+  return (
+    <>
+      <AgreementText agreement={agreement} adopterName={typedName.trim() || NAME_PLACEHOLDER} />
+      <form className={styles.form} onSubmit={handleSubmit} noValidate>
+        <CheckboxInput
+          id='agreement-consent'
+          label='I have read and agree to this adoption agreement'
+          checked={consent}
+          onChange={event => setConsentedVersionId(event.target.checked ? templateVersionId : null)}
+          required
+        />
+        <FormField
+          label='Type your full name'
+          htmlFor='agreement-typed-name'
+          required
+          description={profileName ? `Your profile name is ${profileName}` : undefined}
+          error={nameTouched ? nameError : undefined}
+        >
+          <Input
+            id='agreement-typed-name'
+            autoComplete='name'
+            value={typedName}
+            onChange={event => setTypedName(event.target.value)}
+            onBlur={() => setNameTouched(typedName !== '')}
+            required
+          />
+        </FormField>
+        <p className={styles.hint}>Typing your name is a simple electronic signature.</p>
+        {signAgreement.isError && !isConflict && (
+          <Alert variant='error'>{signingErrorMessage(signAgreement.error)}</Alert>
+        )}
+        <div className={styles.actions}>
+          <Button type='submit' disabled={!form.success || signAgreement.isPending}>
+            {signAgreement.isPending ? 'Signing…' : 'Sign agreement'}
+          </Button>
+        </div>
+      </form>
+    </>
+  );
+};
+
+type SignedConfirmationProps = {
+  applicationId: string;
+  signed: SignedAgreement;
+  focusOnMount: boolean;
+};
+
+const SignedConfirmation = ({ applicationId, signed, focusOnMount }: SignedConfirmationProps) => {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const download = useDownloadSignedAgreement(applicationId);
+
+  useEffect(() => {
+    if (focusOnMount) {
+      headingRef.current?.focus();
+    }
+  }, [focusOnMount]);
+
+  return (
+    <section className={styles.step} aria-labelledby='signed-agreement-title'>
+      <h2 id='signed-agreement-title' ref={headingRef} tabIndex={-1} className={styles.title}>
+        Your adoption agreement is signed
+      </h2>
+      <p className={styles.text}>
+        Signed on {formatDisplayDate(signed.signedAt, { includeTime: true })}.
+      </p>
+      {download.isError && (
+        <Alert variant='error'>We could not download your agreement. Please try again.</Alert>
+      )}
+      <div className={styles.actions}>
+        <Button
+          onClick={() =>
+            download.mutate(undefined, {
+              onSuccess: file => saveFile(file, 'adoption-agreement.pdf'),
+            })
+          }
+          disabled={download.isPending}
+        >
+          {download.isPending ? 'Downloading…' : 'Download signed agreement (PDF)'}
+        </Button>
+      </div>
+    </section>
+  );
+};
+
+type AdoptionAgreementStepProps = { applicationId: string };
+
+/** Shown for an approved application: sign the rescue's agreement, or download the signed copy. */
+export const AdoptionAgreementStep = ({ applicationId }: AdoptionAgreementStepProps) => {
+  const [justSigned, setJustSigned] = useState(false);
+  const [refusedVersionId, setRefusedVersionId] = useState<string | null>(null);
+  const toSignQuery = useAgreementToSign(applicationId);
+  const signedQuery = useSignedAgreement(applicationId, toSignQuery.data === null);
+
+  if (toSignQuery.isError || signedQuery.isError) {
+    return (
+      <section className={styles.step} aria-label='Adoption agreement'>
+        <Alert variant='error'>We could not load your adoption agreement.</Alert>
+        <div className={styles.actions}>
+          <Button
+            variant='secondary'
+            onClick={() => void (toSignQuery.isError ? toSignQuery : signedQuery).refetch()}
+          >
+            Try again
+          </Button>
+        </div>
+      </section>
+    );
+  }
+
+  if (signedQuery.data) {
+    return (
+      <SignedConfirmation
+        applicationId={applicationId}
+        signed={signedQuery.data}
+        focusOnMount={justSigned || refusedVersionId !== null}
+      />
+    );
+  }
+
+  const agreement = toSignQuery.data;
+  if (!agreement) {
+    return refusedVersionId !== null && signedQuery.isSuccess ? (
+      <Alert variant='info'>
+        The rescue is no longer asking you to sign an agreement. Nothing has been signed.
+      </Alert>
+    ) : null;
+  }
+
+  const isNewVersion =
+    refusedVersionId !== null && refusedVersionId !== agreement.templateVersionId;
+  const isStillRefused =
+    refusedVersionId === agreement.templateVersionId && !toSignQuery.isFetching;
+
+  return (
+    <section className={styles.step} aria-labelledby='sign-agreement-title'>
+      <h2 id='sign-agreement-title' className={styles.title}>
+        Review and sign your adoption agreement
+      </h2>
+      {isNewVersion && (
+        <Alert variant='warning'>
+          The rescue has changed this agreement, so nothing has been signed. Please read the new
+          version below before you sign.
+        </Alert>
+      )}
+      {isStillRefused && (
+        <Alert variant='error'>
+          This agreement cannot be signed at the moment. Nothing has been signed. Please message the
+          rescue.
+        </Alert>
+      )}
+      <SignForm
+        applicationId={applicationId}
+        agreement={agreement}
+        onSigned={() => setJustSigned(true)}
+        onOutdated={() => {
+          setRefusedVersionId(agreement.templateVersionId);
+          void toSignQuery.refetch();
+        }}
+      />
+    </section>
+  );
+};

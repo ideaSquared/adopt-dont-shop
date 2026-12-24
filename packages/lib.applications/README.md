@@ -32,7 +32,9 @@ The canonical list lives in [`src/index.ts`](src/index.ts):
   `getApplicationById`, `getUserApplications`, `getApplicationByPetId`. Rescue /
   staff: `getRescueApplications`, `updateApplicationStatus`,
   `getApplicationStats`. Documents: `uploadDocument`, `removeDocument`,
-  `getDocuments`.
+  `getDocuments`. Adoption agreement (adopter): `getAgreementToSign`,
+  `signAgreement`, `getSignedAgreement`, `downloadSignedAgreement`.
+- `SignAgreementFormSchema` — the typed name and consent rules for signing.
 - Types: `Application`, `ApplicationData`, `ApplicationStatus`,
   `ApplicationPriority`, `ApplicationWithPetInfo`, `Document`, `DocumentUpload`,
   `ApplicationsServiceConfig`.
