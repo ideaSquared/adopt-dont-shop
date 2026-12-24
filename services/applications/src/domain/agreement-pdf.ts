@@ -6,12 +6,14 @@
 //
 // Not a tagged/accessible PDF (a jsPDF limitation, out of scope for #1952): the in-app text is the
 // accessible form and this PDF is the record. The built-in PDF font covers Western European text
-// only; anything else makes this function throw UnrenderableAgreementTextError rather than store
-// a corrupted, immutable document. No font is embedded yet (owner decision, see the PR).
+// only, so an agreement with any other Latin letter ("Łukasz") is drawn in an embedded Noto Sans.
+// Text neither font covers makes this function throw UnrenderableAgreementTextError rather than
+// store a corrupted, immutable document.
 
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
-import jsPDF from 'jspdf';
+import { jsPDF } from 'jspdf';
 
 export type AgreementPdfInput = {
   rescueName: string;
@@ -38,10 +40,27 @@ const LINE_HEIGHT = 1.35;
 
 // Characters the standard PDF font draws correctly: printable ASCII, Latin-1, and the Windows-1252
 // extras (euro sign, curly quotes, dashes, ellipsis and a few more). Verified against jsPDF's
-// output. Anything else would be drawn as the wrong glyph, and the stored PDF is immutable, so
-// such text is refused instead of being altered.
-const RENDERABLE =
+// output. Anything else would be drawn as the wrong glyph.
+const BUILT_IN_FONT_TEXT =
   /^[\n\t\u0020-\u007e\u00a0-\u00ff\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u017d\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178]*$/u;
+
+// The above plus Latin Extended-A, Extended-B and Extended Additional, all of which the embedded
+// font has in both weights. jsPDF silently drops the rest of a line at a missing glyph and the
+// stored PDF is immutable, so other text is refused instead of being altered. Mirrored in
+// packages/lib.rescue/src/adoption-agreement.ts.
+const RENDERABLE =
+  /^[\n\t\u0020-\u007e\u00a0-\u024f\u1e00-\u1eff\u20ac\u201a\u201e\u2026\u2020\u2021\u02c6\u2030\u2039\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u203a]*$/u;
+
+// Read once at start-up, so a build that lost the files fails to boot rather than failing to sign.
+// The path is the same from src/domain and dist/domain.
+const readFont = (file: string): string =>
+  readFileSync(new URL(`../../assets/fonts/${file}`, import.meta.url)).toString('base64');
+
+const EMBEDDED_FONT = 'NotoSans';
+const EMBEDDED_FONT_FILES = [
+  { file: 'NotoSans-Regular.ttf', style: 'normal', data: readFont('NotoSans-Regular.ttf') },
+  { file: 'NotoSans-Bold.ttf', style: 'bold', data: readFont('NotoSans-Bold.ttf') },
+];
 
 // Canonical (NFC) form, so a name typed with combining marks ("Zoe" + U+0308) is the same
 // text as the precomposed one the font can draw.
@@ -97,13 +116,25 @@ export function renderAgreementPdf(input: AgreementPdfInput): Uint8Array {
   );
   doc.setProperties({ title: renderTemplate(input.title) });
 
+  // One font for the whole record. Embedding costs well over 100 KB, so only when it is needed.
+  const needsEmbeddedFont = !everyText.every(text =>
+    BUILT_IN_FONT_TEXT.test(normalizeAgreementText(text))
+  );
+  if (needsEmbeddedFont) {
+    EMBEDDED_FONT_FILES.forEach(({ file, style, data }) => {
+      doc.addFileToVFS(file, data);
+      doc.addFont(file, EMBEDDED_FONT, style);
+    });
+  }
+  const fontName = needsEmbeddedFont ? EMBEDDED_FONT : 'helvetica';
+
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const maxWidth = pageWidth - PAGE_MARGIN * 2;
   let y = PAGE_MARGIN;
 
   const writeLines = (text: string, size: number, bold: boolean): void => {
-    doc.setFont('helvetica', bold ? 'bold' : 'normal');
+    doc.setFont(fontName, bold ? 'bold' : 'normal');
     doc.setFontSize(size);
     const step = size * 0.3528 * LINE_HEIGHT; // pt -> mm
     const lines: string[] = doc.splitTextToSize(text, maxWidth);

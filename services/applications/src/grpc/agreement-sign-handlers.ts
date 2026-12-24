@@ -103,7 +103,7 @@ function validateRequest(req: SignAgreementRequest): string {
   if (!isRenderableAgreementText(typedName)) {
     throw new HandlerError(
       'INVALID_ARGUMENT',
-      'typed_name contains characters the signed agreement cannot display; use Western European letters (Latin script)'
+      'typed_name contains characters the signed agreement cannot display; use Latin letters'
     );
   }
   return typedName;
