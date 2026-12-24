@@ -172,6 +172,8 @@ const UNPARKED: Record<'client' | 'rescue' | 'admin', string[]> = {
     // on throwaway adopters: enter the authenticator code, see the backup
     // codes once; then disable it with a fresh code.
     '**/2fa-setup-via-ui.spec.ts',
+    // #1956: sign the rescue's agreement and read the name back from the signed PDF.
+    '**/sign-adoption-agreement.spec.ts',
   ],
   rescue: [
     // ADS-866 (batch A2) — rescue-staff journeys, unblocked by the ADS-863
@@ -232,6 +234,8 @@ const UNPARKED: Record<'client' | 'rescue' | 'admin', string[]> = {
     '**/cross-tenant-and-role-isolation.spec.ts',
     // #2451: only a rescue admin manages staff and changes the rescue's settings.
     '**/rescue-admin-role.spec.ts',
+    // #1955: write the adoption agreement in Settings and turn signing on.
+    '**/write-adoption-agreement.spec.ts',
     '**/gap-*.spec.ts',
     // Shared account settings (lib.account): notification preferences
     // round-trip, change password / email / delete on throwaway accounts, the
