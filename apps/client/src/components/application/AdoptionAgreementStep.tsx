@@ -33,7 +33,7 @@ const saveFile = (file: Blob, name: string) => {
 const signingErrorMessage = (error: unknown): string =>
   // The form has already checked everything else the server can reject as invalid.
   error instanceof ValidationError
-    ? 'Your name has letters the signed agreement cannot show. Type it using Western European letters.'
+    ? 'Your name has letters the signed agreement cannot show. Type it in Latin letters (A to Z, with accents if you need them).'
     : 'We could not sign your agreement. Nothing has been signed. Please try again.';
 
 type AgreementTextProps = { agreement: AgreementToSign; adopterName: string };
