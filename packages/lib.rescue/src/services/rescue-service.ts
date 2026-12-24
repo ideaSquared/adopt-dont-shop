@@ -14,6 +14,15 @@ import {
   FeaturedRescuesResponseSchema,
   AdoptionPolicyResponseSchema,
 } from '../schemas';
+import {
+  AgreementSettingsSchema,
+  AgreementTemplateVersionSchema,
+  AgreementTemplateVersionSummarySchema,
+  type AgreementSettings,
+  type AgreementTemplateForm,
+  type AgreementTemplateVersion,
+  type AgreementTemplateVersionSummary,
+} from '../adoption-agreement';
 
 /**
  * Transform rescue data from API format to frontend format
@@ -352,6 +361,66 @@ export class RescueService {
    */
   getConfig(): RescueServiceConfig {
     return { ...this.config };
+  }
+
+  /**
+   * Get the rescue's current adoption agreement template, or null when it has none
+   */
+  async getAgreementTemplate(rescueId: string): Promise<AgreementTemplateVersion | null> {
+    const response = await this.apiService.get<{ data: unknown }>(
+      `${this.baseUrl}/${rescueId}/adoption-agreement/template`
+    );
+    return AgreementTemplateVersionSchema.nullable().parse(response.data);
+  }
+
+  /**
+   * List every saved version of the rescue's adoption agreement, newest first
+   */
+  async listAgreementTemplateVersions(
+    rescueId: string
+  ): Promise<AgreementTemplateVersionSummary[]> {
+    const response = await this.apiService.get<{ data: unknown }>(
+      `${this.baseUrl}/${rescueId}/adoption-agreement/template/versions`
+    );
+    return AgreementTemplateVersionSummarySchema.array().parse(response.data);
+  }
+
+  /**
+   * Save the adoption agreement as a new version. Earlier versions are never changed.
+   */
+  async saveAgreementTemplateVersion(
+    rescueId: string,
+    template: AgreementTemplateForm
+  ): Promise<AgreementTemplateVersion> {
+    const response = await this.apiService.post<{ data: unknown }>(
+      `${this.baseUrl}/${rescueId}/adoption-agreement/template/versions`,
+      template
+    );
+    return AgreementTemplateVersionSchema.parse(response.data);
+  }
+
+  /**
+   * Get whether the rescue asks adopters to sign an agreement
+   */
+  async getAgreementSettings(rescueId: string): Promise<AgreementSettings> {
+    const response = await this.apiService.get<{ data: unknown }>(
+      `${this.baseUrl}/${rescueId}/adoption-agreement/settings`
+    );
+    return AgreementSettingsSchema.parse(response.data);
+  }
+
+  /**
+   * Turn adoption agreements on or off for the rescue
+   */
+  async updateAgreementSettings(
+    rescueId: string,
+    settings: AgreementSettings
+  ): Promise<AgreementSettings> {
+    const response = await this.apiService.put<{ data: unknown }>(
+      `${this.baseUrl}/${rescueId}/adoption-agreement/settings`,
+      settings
+    );
+    return AgreementSettingsSchema.parse(response.data);
   }
 }
 

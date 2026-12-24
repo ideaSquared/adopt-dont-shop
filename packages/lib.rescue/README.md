@@ -27,7 +27,11 @@ The canonical list lives in [`src/index.ts`](src/index.ts):
 
 - `RescueService` (class) + `rescueService` (singleton): `getRescue`,
   `searchRescues`, `getAllRescues`, `getFeaturedRescues`, `getPetsByRescue`,
-  `getAdoptionPolicies` / `updateAdoptionPolicies`.
+  `getAdoptionPolicies` / `updateAdoptionPolicies`, and the adoption agreement methods
+  (`getAgreementTemplate`, `listAgreementTemplateVersions`, `saveAgreementTemplateVersion`,
+  `getAgreementSettings` / `updateAgreementSettings`).
+- Adoption agreement text: `AgreementTemplateFormSchema` (validation), `renderAgreementText` and
+  `fillAgreementMergeFields` (preview).
 - Types: `Rescue`, `RescueAPIResponse`, `RescueSearchFilters`, `RescueStatus`,
   `RescueType`, `RescueLocation`, `Pet`, `PaginatedResponse`,
   `RescueServiceConfig`, plus the re-exported constants.
