@@ -29,8 +29,6 @@
 // average duration + bottleneck detection, response-time/SLA/staff metrics
 // (the SPA's ResponseTimeChart degrades gracefully), custom-reports.
 
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import type { FastifyInstance } from 'fastify';
 
 import {
@@ -44,6 +42,7 @@ import type { PetsClient } from '../grpc-clients/pets-client.js';
 import type { RescueClient } from '../grpc-clients/rescue-client.js';
 import { buildMetadata } from '../middleware/metadata.js';
 import { handleGrpcError } from '../middleware/grpc-error.js';
+import { renderReportPdf, type ReportSection } from './analytics-pdf.js';
 
 export type AnalyticsMetricsRoutesOptions = {
   petsClient: PetsClient;
@@ -289,15 +288,14 @@ function renderAnalyticsCsv(
   return rows.join('\r\n') + '\r\n';
 }
 
-// --- PDF serialisation. jsPDF + jsPDF-AutoTable run headless in Node (no DOM
-// is touched for text/table output), so the gateway renders the same composed
-// figures the CSV export uses into a printable one-page report.
+// --- PDF serialisation. analytics-pdf.ts draws the same composed figures the
+// CSV export uses into a printable one-page report.
 const PDF_SECTIONS = (
   adoption: AdoptionShape,
   applications: ApplicationShape,
   performance: PerformanceShape,
   stages: StageShape
-): ReadonlyArray<{ title: string; head: string[]; body: (string | number)[][] }> => [
+): ReadonlyArray<ReportSection> => [
   {
     title: 'Adoption Metrics',
     head: ['Metric', 'Value'],
@@ -335,26 +333,11 @@ function renderAnalyticsPdf(
   performance: PerformanceShape,
   stages: StageShape
 ): Buffer {
-  const doc = new jsPDF();
-  doc.setFontSize(16);
-  doc.text("Adopt Don't Shop — Analytics Report", 14, 18);
-  doc.setFontSize(10);
-  doc.text(`Period: ${range.startDate} to ${range.endDate}`, 14, 26);
-
-  let cursorY = 34;
-  for (const section of PDF_SECTIONS(adoption, applications, performance, stages)) {
-    autoTable(doc, {
-      startY: cursorY,
-      head: [[section.title, ...Array(section.head.length - 1).fill('')]],
-      body: [section.head, ...section.body.map(r => r.map(String))],
-      theme: 'striped',
-      headStyles: { fillColor: [59, 130, 246] },
-    });
-    // jsPDF-AutoTable stashes the y-cursor of the last drawn table on the doc.
-    const lastTable = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable;
-    cursorY = (lastTable?.finalY ?? cursorY) + 8;
-  }
-  return Buffer.from(doc.output('arraybuffer'));
+  return renderReportPdf(
+    "Adopt Don't Shop — Analytics Report",
+    range,
+    PDF_SECTIONS(adoption, applications, performance, stages)
+  );
 }
 
 // --- Impact report preset (trustee / funder summary). Not a second pipeline:
@@ -386,7 +369,7 @@ const impactReportSections = (
   adoption: AdoptionShape,
   applications: ApplicationShape,
   extras: ImpactExtras
-): ReturnType<typeof PDF_SECTIONS> => [
+): ReadonlyArray<ReportSection> => [
   {
     title: 'Headline figures',
     head: ['Measure', 'Value'],
@@ -432,24 +415,11 @@ function renderImpactReportPdf(
   applications: ApplicationShape,
   extras: ImpactExtras
 ): Buffer {
-  const doc = new jsPDF();
-  doc.setFontSize(16);
-  doc.text("Adopt Don't Shop — Impact Report", 14, 18);
-  doc.setFontSize(10);
-  doc.text(`Period: ${range.startDate} to ${range.endDate}`, 14, 26);
-  impactReportSections(adoption, applications, extras).reduce((cursorY, section) => {
-    autoTable(doc, {
-      startY: cursorY,
-      head: [[section.title, ...Array(section.head.length - 1).fill('')]],
-      body: [section.head, ...section.body.map(r => r.map(String))],
-      theme: 'striped',
-      headStyles: { fillColor: [59, 130, 246] },
-    });
-    // jsPDF-AutoTable stashes the y-cursor of the last drawn table on the doc.
-    const lastTable = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable;
-    return (lastTable?.finalY ?? cursorY) + 8;
-  }, 34);
-  return Buffer.from(doc.output('arraybuffer'));
+  return renderReportPdf(
+    "Adopt Don't Shop — Impact Report",
+    range,
+    impactReportSections(adoption, applications, extras)
+  );
 }
 
 // --- Email body. A compact HTML report emailed via service.notifications;
