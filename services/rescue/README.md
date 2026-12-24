@@ -119,7 +119,9 @@ after rescue-hosted events were removed.
 `rescue.verified` / `rescue.rejected`, `rescue.staffInvited`,
 `rescue.fosterPlacementCreated`, `rescue.fosterPlacementEnded`,
 `rescue.recruitmentApplicationSubmitted` / `rescue.recruitmentApplicationDecided`,
-`rescue.fosterRequestSent` (recipient ids only; consumed by `service.notifications`; each state change also publishes
+`rescue.fosterRequestSent` (recipient ids only; consumed by `service.notifications`),
+`rescue.fosterRequestFilled` (when a request is closed as filled: the ids of the fosters who offered but do not hold the
+pet's active placement; consumed by `service.notifications`; each state change also publishes
 `rescue.actionTaken`). A daily job deletes declined recruitment applications 12
 months after the decision. Participates in
 the `gdpr.erasureCompleted` saga. Consumes `gdpr.erasureRequested` (durable

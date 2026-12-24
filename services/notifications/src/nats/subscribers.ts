@@ -61,6 +61,7 @@ import type {
   PetStatusChangedEvent,
   RecruitmentApplicationDecidedEvent,
   RecruitmentApplicationSubmittedEvent,
+  RescueFosterRequestFilledEvent,
   RescueFosterRequestSentEvent,
   RescueRejectedEvent,
   RescueStaffInvitationCancelledEvent,
@@ -840,6 +841,45 @@ export const registerSubscribers = (opts: RegisterSubscribersOptions): Subscript
         }
         if (failed > 0) {
           throw new Error('rescue.fosterRequestSent: notification create failed for some fosters');
+        }
+      }
+    )
+  );
+
+  // rescue.fosterRequestFilled — tell each foster who offered but was not chosen that the
+  // request is no longer needed. Same shape and redelivery rules as rescue.fosterRequestSent.
+  subscriptions.push(
+    subscribe<RescueFosterRequestFilledEvent>(
+      nats,
+      {
+        subject: 'rescue.fosterRequestFilled',
+        durable: durableFor('rescue.fosterRequestFilled'),
+        onError,
+      },
+      async (payload, meta) => {
+        const rescueName = await rescueClient?.getRescueName(payload.rescueId).catch(() => null);
+        let failed = 0;
+        for (const userId of payload.notifyUserIds) {
+          try {
+            await createNotification(
+              deps,
+              SYSTEM_PRINCIPAL,
+              buildFosterRequestFilledCreate(payload, rescueName ?? null, userId, frontendUrl),
+              perRecipientDedup('rescue.fosterRequestFilled', meta, userId)
+            );
+          } catch (err) {
+            failed += 1;
+            logger.warn(
+              'rescue.fosterRequestFilled notification create failed',
+              { requestId: payload.requestId, recipientUserId: userId },
+              err
+            );
+          }
+        }
+        if (failed > 0) {
+          throw new Error(
+            'rescue.fosterRequestFilled: notification create failed for some fosters'
+          );
         }
       }
     )
@@ -1680,6 +1720,33 @@ export const buildFosterRequestSentCreate = (
     rescueId: event.rescueId,
     neededBy: event.neededBy,
     // The reply page in the client app (frontend: #1927). Without FRONTEND_URL there is no link.
+    ...(frontendUrl && {
+      actionUrl: `${frontendUrl.replace(/\/+$/, '')}/foster/requests/${encodeURIComponent(event.requestId)}`,
+    }),
+  }),
+  templateVariablesJson: '{}',
+  relatedEntityType:
+    NotificationsV1.NotificationRelatedEntityType.NOTIFICATION_RELATED_ENTITY_TYPE_RESCUE,
+  relatedEntityId: event.rescueId,
+});
+
+// rescue.fosterRequestFilled — the request a foster offered on went to someone else. Same type as
+// the request itself so the foster's mute applies to both. Names no one.
+export const buildFosterRequestFilledCreate = (
+  event: RescueFosterRequestFilledEvent,
+  rescueName: string | null,
+  recipientUserId: string,
+  frontendUrl?: string
+): CreateNotificationRequest => ({
+  userId: recipientUserId,
+  type: NotificationsV1.NotificationType.NOTIFICATION_TYPE_FOSTER_REQUEST,
+  channel: NotificationsV1.NotificationChannel.NOTIFICATION_CHANNEL_IN_APP,
+  priority: NotificationsV1.NotificationPriority.NOTIFICATION_PRIORITY_NORMAL,
+  title: 'Foster no longer needed',
+  message: `${rescueName ?? 'A rescue'} has found a foster, so your offer is no longer needed. Thank you for offering.`,
+  dataJson: JSON.stringify({
+    fosterRequestId: event.requestId,
+    rescueId: event.rescueId,
     ...(frontendUrl && {
       actionUrl: `${frontendUrl.replace(/\/+$/, '')}/foster/requests/${encodeURIComponent(event.requestId)}`,
     }),
