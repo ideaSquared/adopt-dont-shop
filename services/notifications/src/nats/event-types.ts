@@ -291,6 +291,17 @@ export type RescueFosterRequestSentEvent = {
   sentAt: string; // RFC 3339
 };
 
+// rescue.fosterRequestFilled — service.rescue publishes when staff close a placement request as
+// filled. notifyUserIds are the fosters who offered to take the animal but were not chosen. Ids
+// only, like rescue.fosterRequestSent.
+export type RescueFosterRequestFilledEvent = {
+  requestId: string;
+  rescueId: string;
+  petId: string;
+  notifyUserIds: string[];
+  filledAt: string; // RFC 3339
+};
+
 // rescue.staffInvited — service.rescue publishes when InviteStaff
 // mints + persists an invitation row (Phase 4.3b). Carries the invitee
 // email and the raw one-time token so auth-emails.ts can email the accept

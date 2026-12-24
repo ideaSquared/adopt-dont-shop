@@ -102,7 +102,8 @@ Migrations: `src/migrations/001`–`011`.
 into notifications, plus `gdpr.erasureRequested` (durable
 `gdpr-notifications`). `rescue.fosterRequestSent` becomes one in-app `foster_request` notification per recipient (a
 rescue asking who can take an animal, linking to `${FRONTEND_URL}/foster/requests/:requestId`), mailed when the foster's email channel and rescue-updates
-preference allow it. `applications.checkInDue` becomes the adopter's in-app `follow_up`
+preference allow it. `rescue.fosterRequestFilled` becomes the same kind of notification for each foster who offered but
+was not chosen ("Foster no longer needed"). `applications.checkInDue` becomes the adopter's in-app `follow_up`
 notification linking to `${FRONTEND_URL}/check-ins/:checkInId`, mailed with the check-in
 email template when their preferences allow; it is skipped when service.auth reports the
 account erased or not active. `applications.visitReminderDue` becomes an in-app `home_visit_scheduled` notification for the adopter and

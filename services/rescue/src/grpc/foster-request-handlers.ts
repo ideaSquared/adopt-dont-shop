@@ -508,6 +508,34 @@ export async function closeFosterRequest(
     if (!closedAt) {
       throw new HandlerError('INTERNAL', 'foster request close returned no rows');
     }
+    if (status === 'filled') {
+      // Assign creates the placement before closing the request, so the foster with the pet's
+      // active placement is the one chosen; everyone else who offered is told it is not needed.
+      const others = await client.query<{ user_id: string }>(
+        `SELECT r.user_id FROM rescue.foster_request_responses r
+          WHERE r.request_id = $1 AND r.answer = 'can_take'
+            AND NOT EXISTS (
+              SELECT 1 FROM rescue.foster_placements p
+               WHERE p.pet_id = $2 AND p.foster_user_id = r.user_id
+                 AND p.status = 'active' AND p.deleted_at IS NULL)
+          ORDER BY r.user_id`,
+        [requestId, current.pet_id]
+      );
+      const notifyUserIds = others.rows.map(r => r.user_id);
+      if (notifyUserIds.length > 0) {
+        publish({
+          type: 'rescue.fosterRequestFilled',
+          id: `rescue.fosterRequestFilled.${requestId}`,
+          payload: {
+            requestId,
+            rescueId: current.rescue_id,
+            petId: current.pet_id,
+            notifyUserIds,
+            filledAt: closedAt.toISOString(),
+          },
+        });
+      }
+    }
     publish(
       rescueActionTaken(requestId, {
         aggregateType: 'foster_request',

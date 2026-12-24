@@ -392,6 +392,67 @@ describe.skipIf(!process.env.DATABASE_URL)('foster placement requests', () => {
     expect(filled.requests.map(r => r.requestId)).toEqual([requestId]);
   });
 
+  it('tells the other fosters who offered that a filled request is no longer needed', async () => {
+    const rescueId = await insertRescue();
+    const assigned = await insertFoster(rescueId);
+    const otherOffer = await insertFoster(rescueId);
+    const declined = await insertFoster(rescueId);
+    const silent = await insertFoster(rescueId);
+    const staff = staffFor(rescueId);
+    const petId = randomUUID();
+    const { request } = await send(staff, rescueId, { petId });
+    const requestId = request?.requestId ?? '';
+    await answer(assigned, requestId, CAN_TAKE);
+    await answer(otherOffer, requestId, CAN_TAKE);
+    await answer(declined, requestId, CANNOT);
+    // Assign: the placement is created first, then the request is closed as filled.
+    await db.pool.query(
+      `INSERT INTO foster_placements (placement_id, rescue_id, pet_id, foster_user_id, start_date)
+       VALUES ($1, $2, $3, $4, now())`,
+      [randomUUID(), rescueId, petId, assigned]
+    );
+
+    await closeFosterRequest(deps(), staff, { requestId, status: FILLED });
+
+    const filled = publishedOn('rescue.fosterRequestFilled');
+    expect(filled).toHaveLength(1);
+    expect(filled[0]?.id).toBe(`rescue.fosterRequestFilled.${requestId}`);
+    expect(filled[0]?.payload).toMatchObject({
+      requestId,
+      rescueId,
+      petId,
+      notifyUserIds: [otherOffer],
+    });
+    expect(filled[0]?.payload.notifyUserIds).not.toContain(silent);
+  });
+
+  it('publishes no filled event when a request is cancelled or nobody else offered', async () => {
+    const rescueId = await insertRescue();
+    const foster = await insertFoster(rescueId);
+    const staff = staffFor(rescueId);
+    const petId = randomUUID();
+    const cancelled = await send(staff, rescueId);
+    const filled = await send(staff, rescueId, { petId });
+    await answer(foster, cancelled.request?.requestId ?? '', CAN_TAKE);
+    await answer(foster, filled.request?.requestId ?? '', CAN_TAKE);
+    await db.pool.query(
+      `INSERT INTO foster_placements (placement_id, rescue_id, pet_id, foster_user_id, start_date)
+       VALUES ($1, $2, $3, $4, now())`,
+      [randomUUID(), rescueId, petId, foster]
+    );
+
+    await closeFosterRequest(deps(), staff, {
+      requestId: cancelled.request?.requestId ?? '',
+      status: CANCELLED,
+    });
+    await closeFosterRequest(deps(), staff, {
+      requestId: filled.request?.requestId ?? '',
+      status: FILLED,
+    });
+
+    expect(publishedOn('rescue.fosterRequestFilled')).toHaveLength(0);
+  });
+
   it('limits a rescue to 5 requests a day, even when sent at the same moment', async () => {
     const rescueId = await insertRescue();
     await insertFoster(rescueId);
