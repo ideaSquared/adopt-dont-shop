@@ -595,12 +595,17 @@ describe('application document routes', () => {
 
   it('POST → 400 when an image exceeds the dimension bomb-guard cap (ADS-848)', async () => {
     const boundary = 'b-image-bomb';
-    // 8000x8000 = 64 MP > the 50 MP default cap; a flat-colour JPEG is small.
+    // The guard only reads the header, so declare 8000x8000 (64 MP > the 50 MP
+    // default cap) on an 8x8 JPEG. Encoding 64 MP for real times out on slow CI.
     const big = await sharp({
-      create: { width: 8000, height: 8000, channels: 3, background: { r: 7, g: 7, b: 7 } },
+      create: { width: 8, height: 8, channels: 3, background: { r: 7, g: 7, b: 7 } },
     })
       .jpeg()
       .toBuffer();
+    // SOF0 segment: marker (2 bytes), length (2), precision (1), height (2), width (2).
+    const sof0 = big.indexOf(Buffer.from([0xff, 0xc0]));
+    big.writeUInt16BE(8000, sof0 + 5);
+    big.writeUInt16BE(8000, sof0 + 7);
     const body = multipartBody(boundary, big, 'huge.jpg', 'id_verification', 'image/jpeg');
     const res = await app.inject({
       method: 'POST',
