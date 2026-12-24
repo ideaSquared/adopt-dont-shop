@@ -2,25 +2,14 @@ import { createHash } from 'node:crypto';
 
 import { describe, expect, it } from 'vitest';
 
+import { pdfText } from '../../test/pdf-text.js';
+
 import {
+  isRenderableAgreementText,
   renderAgreementPdf,
   UnrenderableAgreementTextError,
   type AgreementPdfInput,
 } from './agreement-pdf.js';
-
-// jsPDF writes text as `(escaped text) Tj` operators in uncompressed content streams, so the
-// readable text of the PDF can be recovered without a PDF parser.
-const pdfText = (bytes: Uint8Array): string => {
-  const raw = Buffer.from(bytes).toString('latin1');
-  const strings = Array.from(raw.matchAll(/\(((?:\\.|[^\\)])*)\)\s*Tj/g)).map(m =>
-    // jsPDF escapes non-ASCII bytes as octal (\222); undo that, then any other backslash escape.
-    m[1]
-      .replace(/\\([0-7]{3})/g, (_, oct: string) => String.fromCharCode(parseInt(oct, 8)))
-      .replace(/\\(.)/g, '$1')
-  );
-  // The PDF font encoding is Windows-1252, so decode the bytes that way.
-  return new TextDecoder('windows-1252').decode(Buffer.from(strings.join('\n'), 'latin1'));
-};
 
 const base: AgreementPdfInput = {
   rescueName: 'Happy Tails Rescue',
@@ -115,10 +104,78 @@ describe('renderAgreementPdf', () => {
   });
 
   it.each([
+    'Łukasz Wąż',
+    'Şebnem Yıldız',
+    'Dvořák Čížek',
+    'Ștefan Țuțu',
+    'Őry Szűcs',
+    'Rhŷs Siôn ŵ',
+    'Nguyễn Đặng',
+    'S\u0327ebnem',
+  ])('draws the name %j intact', name => {
+    const text = pdfText(
+      renderAgreementPdf({ ...base, typedName: name, body: 'I, {{adopter_name}}, agree.' })
+    );
+    expect(text).toContain(`Signed by: ${name.normalize('NFC')}`);
+    expect(text).toContain(`I, ${name.normalize('NFC')}, agree.`);
+  });
+
+  it('keeps every other part of the record when a name needs the embedded font', () => {
+    const text = pdfText(
+      renderAgreementPdf({
+        ...base,
+        typedName: 'Łukasz',
+        title: 'Umowa adopcyjna (część 1)',
+        petName: 'Żabka',
+        rescueName: 'Dom Świętej Łapy',
+        body: '# Zasady\n\nIt’s “fine” — €5 … café (a\\b)',
+      })
+    );
+    expect(text).toContain('Umowa adopcyjna (część 1)');
+    expect(text).toContain('Pet: Żabka');
+    expect(text).toContain('Rescue: Dom Świętej Łapy');
+    expect(text).toContain('Zasady');
+    expect(text).toContain('It’s “fine” — €5 … café (a\\b)');
+    expect(text).toContain('2026-03-02T15:30:00.000Z');
+    expect(text).toContain('Signed electronically by typing a name (simple electronic signature)');
+  });
+
+  it('can draw every character it accepts', () => {
+    // Without a glyph jsPDF silently drops the rest of the line, so each character is followed by
+    // a marker that must survive. Whitespace is layout and is left out.
+    const accepted = Array.from({ length: 0x10000 }, (_, code) => String.fromCharCode(code)).filter(
+      char => /\S/.test(char) && isRenderableAgreementText(char) && char === char.normalize('NFC')
+    );
+    const body = accepted.map(char => `${char}.`).join(' ');
+    const inBody = pdfText(renderAgreementPdf({ ...base, body })).replace(/\s+/g, ' ');
+    const inHeading = pdfText(renderAgreementPdf({ ...base, body: `# ${body}` })).replace(
+      /\s+/g,
+      ' '
+    );
+
+    expect(accepted).toEqual(expect.arrayContaining(['A', 'é', '€', 'Ł', 'Ș', 'ễ']));
+    expect(inBody).toContain(body);
+    expect(inHeading).toContain(body);
+  });
+
+  it('is deterministic with the embedded font too', () => {
+    const render = () => Buffer.from(renderAgreementPdf({ ...base, typedName: 'Łukasz' }));
+    expect(render().equals(render())).toBe(true);
+  });
+
+  it('does not embed a font when the built-in one is enough', () => {
+    const isEmbedded = (typedName: string) =>
+      Buffer.from(renderAgreementPdf({ ...base, typedName })).includes('/FontFile2');
+    expect(isEmbedded('Zoë Müller')).toBe(false);
+    expect(isEmbedded('Łukasz')).toBe(true);
+  });
+
+  it.each([
     ['a Chinese name', { typedName: '王芳' }],
-    ['a name with Ł', { typedName: 'Łukasz' }],
-    ['a template with Welsh ŵ', { body: 'Croeso i’r cŵn ŵ' }],
-    ['a title with ŷ', { title: 'Cytundeb ŷ' }],
+    ['a name mixing Latin and Chinese', { typedName: 'Łukasz 王' }],
+    ['a template with Cyrillic', { body: 'Договір' }],
+    ['a title with Greek', { title: 'Συμφωνία' }],
+    ['a letter with a mark that has no composed form', { typedName: 'Q\u0301uinn' }],
     ['a pet name with an emoji', { petName: 'Rex 🐕' }],
     [
       'a merge field expanding to unrenderable text',

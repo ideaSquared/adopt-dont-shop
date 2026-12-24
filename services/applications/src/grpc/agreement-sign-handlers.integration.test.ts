@@ -22,6 +22,8 @@ import {
   type TestDatabase,
 } from '@adopt-dont-shop/test-utils';
 
+import { pdfText } from '../../test/pdf-text.js';
+
 import type { HandlerDeps } from './adapter.js';
 import { makeSignAgreement } from './agreement-sign-handlers.js';
 import {
@@ -259,7 +261,25 @@ describe.skipIf(!process.env.DATABASE_URL)('SignAgreement (real Postgres)', () =
     }
   );
 
-  it.each(['王芳', 'Łukasz', 'Rhŷs'])(
+  it.each(['Łukasz', 'Şebnem', 'Rhŷs'])(
+    'signs as %s with the name intact in the row and on the PDF',
+    async typedName => {
+      await enable();
+      const versionId = await publishTemplate('I, {{adopter_name}}, will love {{pet_name}}.');
+      const applicationId = await seedApplication();
+
+      await sign(applicationId, versionId, { typedName });
+
+      const { rows } = await db.pool.query<{ typed_name: string; pdf: Buffer }>(
+        'SELECT typed_name, pdf FROM adoption_agreements'
+      );
+      expect(rows[0].typed_name).toBe(typedName);
+      expect(pdfText(rows[0].pdf)).toContain(`Signed by: ${typedName}`);
+      expect(pdfText(rows[0].pdf)).toContain(`I, ${typedName}, will love Biscuit.`);
+    }
+  );
+
+  it.each(['王芳', 'Łukasz 王', 'Олена'])(
     'refuses the typed name %s with INVALID_ARGUMENT and stores nothing',
     async typedName => {
       await enable();
@@ -275,7 +295,7 @@ describe.skipIf(!process.env.DATABASE_URL)('SignAgreement (real Postgres)', () =
 
   it('refuses a template the PDF font cannot draw, storing nothing', async () => {
     await enable();
-    const versionId = await publishTemplate('Croeso i’r cŵn bach');
+    const versionId = await publishTemplate('Договір');
     const applicationId = await seedApplication();
 
     await expect(sign(applicationId, versionId)).rejects.toMatchObject({
