@@ -166,7 +166,7 @@ describe('scheduleHomeVisit', () => {
       (sql as string).includes('INSERT INTO home_visits')
     );
     expect(insertVisit?.[1]).toEqual([
-      '2026-06-10T14:00:00Z',
+      '2026-06-10T14:00:00.000Z',
       expect.any(String),
       'app-1',
       'bring a leash',
@@ -194,7 +194,7 @@ describe('scheduleHomeVisit', () => {
 
     const update = query.mock.calls.find(([sql]) => (sql as string).includes('UPDATE home_visits'));
     expect(update?.[1]).toEqual([
-      '2026-06-11T09:30:00Z',
+      '2026-06-11T09:30:00.000Z',
       null,
       'staff-1',
       'visit-9',
@@ -204,6 +204,40 @@ describe('scheduleHomeVisit', () => {
       (sql as string).includes('INSERT INTO home_visits')
     );
     expect(insertVisit).toBeUndefined();
+  });
+
+  it.each([
+    ['an offset with milliseconds', '2026-06-10T14:00:00.000+01:00', '2026-06-10T13:00:00.000Z'],
+    ['an offset without milliseconds', '2026-06-10T14:00:00+01:00', '2026-06-10T13:00:00.000Z'],
+    ['a negative offset', '2026-06-10T22:00:00-05:00', '2026-06-11T03:00:00.000Z'],
+    ['no offset, read as UTC', '2026-06-10T14:00', '2026-06-10T14:00:00.000Z'],
+    ['a bare date, read as midnight UTC', '2026-06-10', '2026-06-10T00:00:00.000Z'],
+  ])('records the same UTC instant everywhere for %s', async (_label, scheduledAt, instant) => {
+    const { deps, query } = makeDeps(underReviewStream());
+    const res = await scheduleHomeVisit(deps, makePrincipal(), {
+      applicationId: 'app-1',
+      scheduledAt,
+    });
+
+    expect(res.application?.homeVisitScheduledAt).toBe(instant);
+    expect(publishOf(deps).mock.calls[0][0]).toMatchObject({ payload: { scheduledAt: instant } });
+    const insertVisit = query.mock.calls.find(([sql]) =>
+      (sql as string).includes('INSERT INTO home_visits')
+    );
+    expect(insertVisit?.[1]?.[0]).toBe(instant);
+  });
+
+  it.each([
+    ['free text', 'next Tuesday'],
+    ['a non-ISO date', '10 June 2026'],
+    ['an impossible time', '2026-06-10T25:00:00Z'],
+    ['an impossible month', '2026-13-10T14:00:00Z'],
+  ])('rejects %s with INVALID_ARGUMENT before writing anything', async (_label, scheduledAt) => {
+    const { deps, query } = makeDeps(underReviewStream());
+    await expect(
+      scheduleHomeVisit(deps, makePrincipal(), { applicationId: 'app-1', scheduledAt })
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+    expect(query).not.toHaveBeenCalled();
   });
 });
 

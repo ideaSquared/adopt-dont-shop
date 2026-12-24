@@ -137,6 +137,10 @@ export async function scheduleHomeVisit(
     throw new HandlerError('INVALID_ARGUMENT', 'scheduled_at is required');
   }
 
+  // Normalised before any write, so the event, the published payload and the
+  // home_visits row all carry the same instant.
+  const scheduledAt = toUtcInstant(req.scheduledAt);
+
   // Validate before any write. null = the caller did not touch type/mode/link.
   const format = resolveScheduleFormat(req);
 
@@ -153,13 +157,13 @@ export async function scheduleHomeVisit(
     if (state.status === 'draft') {
       throw new HandlerError('PERMISSION_DENIED', 'application is a draft');
     }
-    await ensureHomeVisitRow(deps, id, req.scheduledAt, req.note ?? null, principal.userId, format);
+    await ensureHomeVisitRow(deps, id, scheduledAt, req.note ?? null, principal.userId, format);
     return { application: stateToProto(state) };
   }
 
   const command: ApplicationCommand = {
     type: 'scheduleHomeVisit',
-    scheduledAt: req.scheduledAt,
+    scheduledAt,
     actorUserId: principal.userId,
     note: req.note ?? null,
     at: new Date().toISOString(),
@@ -177,7 +181,7 @@ export async function scheduleHomeVisit(
         applicationId: id,
         adopterId: s.adopterId,
         rescueId: s.rescueId,
-        scheduledAt: req.scheduledAt,
+        scheduledAt,
       },
     }),
     s => requireRescueScope(principal, APPLICATIONS_PROCESS, s)
@@ -187,7 +191,7 @@ export async function scheduleHomeVisit(
   // (home-visit-handlers.ts) has something to drive. Runs outside the
   // aggregate's transaction — same auxiliary-table convention as
   // document-handlers.ts.
-  await ensureHomeVisitRow(deps, id, req.scheduledAt, req.note ?? null, principal.userId, format);
+  await ensureHomeVisitRow(deps, id, scheduledAt, req.note ?? null, principal.userId, format);
 
   return { application: stateToProto(state) };
 }
@@ -201,12 +205,11 @@ export async function scheduleHomeVisit(
 async function ensureHomeVisitRow(
   deps: HandlerDeps,
   applicationId: string,
-  scheduledAt: string,
+  instant: string,
   note: string | null,
   actorUserId: string,
   format: VisitFormat | null
 ): Promise<void> {
-  const instant = toUtcInstant(scheduledAt);
   const visitType = format?.visitType ?? 'home_check';
 
   const { rows } = await deps.pool.query<{ visit_id: string }>(
@@ -280,12 +283,20 @@ async function writeVisitFormat(
   );
 }
 
-// scheduled_at arrives as an ISO instant ("2026-08-10T14:00:00.000Z"), or as
-// a bare date, which is read as midnight UTC.
+const ISO_DATE_OR_INSTANT =
+  /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?<zone>Z|[+-]\d{2}:\d{2})?)?$/;
+
+// scheduled_at arrives as an ISO instant ("2026-08-10T14:00:00.000Z" or
+// "2026-08-10T15:00:00+01:00"), or as a bare date, which is read as midnight
+// UTC. A time without an offset is read as UTC, not as the host's local time.
 function toUtcInstant(scheduledAt: string): string {
-  const [datePart, timePartRaw] = scheduledAt.split('T');
-  const time = (timePartRaw ?? '').replace(/Z$/, '').split('.')[0];
-  return `${datePart}T${time === '' ? '00:00:00' : time}Z`;
+  const match = ISO_DATE_OR_INSTANT.exec(scheduledAt);
+  const isLocalTime = scheduledAt.includes('T') && match?.groups?.zone === undefined;
+  const parsed = new Date(isLocalTime ? `${scheduledAt}Z` : scheduledAt);
+  if (match === null || Number.isNaN(parsed.getTime())) {
+    throw new HandlerError('INVALID_ARGUMENT', 'scheduled_at must be an ISO-8601 date or instant');
+  }
+  return parsed.toISOString();
 }
 
 // scheduled_date / scheduled_time carry the visit's UK wall-clock, as
