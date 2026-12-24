@@ -18,8 +18,8 @@ const SECRET = 'test-secret-12345';
 
 // Genuine image bytes so the ADS-848 magic-byte + dimension checks run
 // against real content rather than fabricated headers.
-const makeJpeg = (width = 8, height = 8): Promise<Buffer> =>
-  sharp({ create: { width, height, channels: 3, background: { r: 9, g: 9, b: 9 } } })
+const makeJpeg = (): Promise<Buffer> =>
+  sharp({ create: { width: 8, height: 8, channels: 3, background: { r: 9, g: 9, b: 9 } } })
     .jpeg()
     .toBuffer();
 
@@ -199,10 +199,13 @@ describe('POST /api/v1/uploads/images', () => {
 
   it('rejects an image whose dimensions exceed the bomb-guard cap (ADS-848)', async () => {
     const boundary = 'b6';
-    // 8000x8000 = 64 MP > the 50 MP default cap. A flat-colour JPEG of these
-    // dimensions is only a few hundred KB, so it clears the multipart size
-    // limit and the rejection is purely the dimension guard.
-    const big = await makeJpeg(8000, 8000);
+    // The guard only reads the header, so declare 8000x8000 (64 MP > the 50 MP
+    // default cap) on an 8x8 JPEG. Encoding 64 MP for real times out on slow CI.
+    const big = await makeJpeg();
+    // SOF0 segment: marker (2 bytes), length (2), precision (1), height (2), width (2).
+    const sof0 = big.indexOf(Buffer.from([0xff, 0xc0]));
+    big.writeUInt16BE(8000, sof0 + 5);
+    big.writeUInt16BE(8000, sof0 + 7);
     const body = multipartBody(boundary, big, 'huge.jpg', 'image/jpeg');
 
     const res = await app.inject({
