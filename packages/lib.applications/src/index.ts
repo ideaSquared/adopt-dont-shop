@@ -3,6 +3,7 @@ export { ApplicationsService, applicationsService } from './services/application
 
 // Export schemas for consumers that need runtime validation
 export * from './schemas';
+export * from './adoption-agreement';
 
 // Re-export config/options types from types module
 export type { ApplicationsServiceConfig, ApplicationsServiceOptions } from './types';
