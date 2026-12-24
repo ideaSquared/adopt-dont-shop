@@ -1,7 +1,8 @@
 name: Labeler
 
 on:
-  pull_request_target:
+  # GitHub blocks pull_request_target on public repositories by default.
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
@@ -14,6 +15,8 @@ concurrency:
 jobs:
   label:
     name: Auto-label PR
+    # Fork PRs only get a read-only token, so labelling them would fail.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
