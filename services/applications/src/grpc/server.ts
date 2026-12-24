@@ -44,6 +44,7 @@ import { listHomeVisits, listMyHomeVisits, updateHomeVisit } from './home-visit-
 import { exportUserAgreements } from './agreement-export-handlers.js';
 import { downloadAgreement, getAgreement } from './agreement-read-handlers.js';
 import { makeSignAgreement } from './agreement-sign-handlers.js';
+import { makeGetAgreementToSign } from './agreement-to-sign-handlers.js';
 import { createPetsClient, type PetsClient } from './pets-client.js';
 import { createRescueClient, type RescueClient } from './rescue-client.js';
 import { addDocument, listDocuments, removeDocument } from './document-handlers.js';
@@ -197,6 +198,10 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     getAgreementSettings: adapt(getAgreementSettings, { deps, logger }),
     updateAgreementSettings: adapt(updateAgreementSettings, { deps, logger }),
     signAgreement: adapt(makeSignAgreement({ petsClient, rescueClient }), { deps, logger }),
+    getAgreementToSign: adapt(makeGetAgreementToSign({ petsClient, rescueClient }), {
+      deps,
+      logger,
+    }),
     getAgreement: adapt(getAgreement, { deps, logger }),
     downloadAgreement: adapt(downloadAgreement, { deps, logger }),
     exportUserAgreements: adapt(exportUserAgreements, { deps, logger }),

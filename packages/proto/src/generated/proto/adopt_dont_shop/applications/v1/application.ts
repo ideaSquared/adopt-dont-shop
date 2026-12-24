@@ -1224,6 +1224,25 @@ export interface SignAgreementResponse {
   agreement?: SignedAgreement | undefined;
 }
 
+export interface GetAgreementToSignRequest {
+  applicationId: string;
+}
+
+export interface AgreementToSign {
+  /** Send back as SignAgreementRequest.template_version_id. */
+  templateVersionId: string;
+  /** Plain text with the merge fields {{adopter_name}}, {{pet_name}} and {{rescue_name}} unfilled. */
+  title: string;
+  body: string;
+  petName: string;
+  rescueName: string;
+}
+
+export interface GetAgreementToSignResponse {
+  /** Unset when there is nothing to sign. */
+  agreement?: AgreementToSign | undefined;
+}
+
 export interface GetAgreementRequest {
   applicationId: string;
 }
@@ -13387,6 +13406,293 @@ export const SignAgreementResponse: MessageFns<SignAgreementResponse> = {
   },
 };
 
+function createBaseGetAgreementToSignRequest(): GetAgreementToSignRequest {
+  return { applicationId: "" };
+}
+
+export const GetAgreementToSignRequest: MessageFns<GetAgreementToSignRequest> = {
+  encode(message: GetAgreementToSignRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetAgreementToSignRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetAgreementToSignRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetAgreementToSignRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetAgreementToSignRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetAgreementToSignRequest>, I>>(base?: I): GetAgreementToSignRequest {
+    return GetAgreementToSignRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetAgreementToSignRequest>, I>>(object: I): GetAgreementToSignRequest {
+    const message = createBaseGetAgreementToSignRequest();
+    message.applicationId = object.applicationId ?? "";
+    return message;
+  },
+};
+
+function createBaseAgreementToSign(): AgreementToSign {
+  return { templateVersionId: "", title: "", body: "", petName: "", rescueName: "" };
+}
+
+export const AgreementToSign: MessageFns<AgreementToSign> = {
+  encode(message: AgreementToSign, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.templateVersionId !== "") {
+      writer.uint32(10).string(message.templateVersionId);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    if (message.body !== "") {
+      writer.uint32(26).string(message.body);
+    }
+    if (message.petName !== "") {
+      writer.uint32(34).string(message.petName);
+    }
+    if (message.rescueName !== "") {
+      writer.uint32(42).string(message.rescueName);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AgreementToSign {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAgreementToSign();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.templateVersionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.body = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.petName = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.rescueName = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): AgreementToSign {
+    return {
+      templateVersionId: isSet(object.templateVersionId)
+        ? globalThis.String(object.templateVersionId)
+        : isSet(object.template_version_id)
+        ? globalThis.String(object.template_version_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      body: isSet(object.body) ? globalThis.String(object.body) : "",
+      petName: isSet(object.petName)
+        ? globalThis.String(object.petName)
+        : isSet(object.pet_name)
+        ? globalThis.String(object.pet_name)
+        : "",
+      rescueName: isSet(object.rescueName)
+        ? globalThis.String(object.rescueName)
+        : isSet(object.rescue_name)
+        ? globalThis.String(object.rescue_name)
+        : "",
+    };
+  },
+
+  toJSON(message: AgreementToSign): unknown {
+    const obj: any = {};
+    if (message.templateVersionId !== "") {
+      obj.templateVersionId = message.templateVersionId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.body !== "") {
+      obj.body = message.body;
+    }
+    if (message.petName !== "") {
+      obj.petName = message.petName;
+    }
+    if (message.rescueName !== "") {
+      obj.rescueName = message.rescueName;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<AgreementToSign>, I>>(base?: I): AgreementToSign {
+    return AgreementToSign.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<AgreementToSign>, I>>(object: I): AgreementToSign {
+    const message = createBaseAgreementToSign();
+    message.templateVersionId = object.templateVersionId ?? "";
+    message.title = object.title ?? "";
+    message.body = object.body ?? "";
+    message.petName = object.petName ?? "";
+    message.rescueName = object.rescueName ?? "";
+    return message;
+  },
+};
+
+function createBaseGetAgreementToSignResponse(): GetAgreementToSignResponse {
+  return { agreement: undefined };
+}
+
+export const GetAgreementToSignResponse: MessageFns<GetAgreementToSignResponse> = {
+  encode(message: GetAgreementToSignResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.agreement !== undefined) {
+      AgreementToSign.encode(message.agreement, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetAgreementToSignResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetAgreementToSignResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.agreement = AgreementToSign.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetAgreementToSignResponse {
+    return { agreement: isSet(object.agreement) ? AgreementToSign.fromJSON(object.agreement) : undefined };
+  },
+
+  toJSON(message: GetAgreementToSignResponse): unknown {
+    const obj: any = {};
+    if (message.agreement !== undefined) {
+      obj.agreement = AgreementToSign.toJSON(message.agreement);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetAgreementToSignResponse>, I>>(base?: I): GetAgreementToSignResponse {
+    return GetAgreementToSignResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetAgreementToSignResponse>, I>>(object: I): GetAgreementToSignResponse {
+    const message = createBaseGetAgreementToSignResponse();
+    message.agreement = (object.agreement !== undefined && object.agreement !== null)
+      ? AgreementToSign.fromPartial(object.agreement)
+      : undefined;
+    return message;
+  },
+};
+
 function createBaseGetAgreementRequest(): GetAgreementRequest {
   return { applicationId: "" };
 }
@@ -17552,6 +17858,22 @@ export const ApplicationServiceService = {
     responseDeserialize: (value: Buffer): SignAgreementResponse => SignAgreementResponse.decode(value),
   },
   /**
+   * Issue #1956, step 6 of #1758. The agreement text the owning adopter is asked to sign. The
+   * response is empty when there is nothing to sign: the application is not approved or is already
+   * signed, or the rescue has agreements off or none saved. Anyone but the owner gets NOT_FOUND.
+   */
+  getAgreementToSign: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/GetAgreementToSign" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetAgreementToSignRequest): Buffer =>
+      Buffer.from(GetAgreementToSignRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetAgreementToSignRequest => GetAgreementToSignRequest.decode(value),
+    responseSerialize: (value: GetAgreementToSignResponse): Buffer =>
+      Buffer.from(GetAgreementToSignResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetAgreementToSignResponse => GetAgreementToSignResponse.decode(value),
+  },
+  /**
    * Issue #1953, step 3 of #1758. Metadata of the signed agreement and the stored PDF bytes.
    * Readable by the owning adopter, rescue staff of the application's rescue with
    * APPLICATIONS_VIEW, and admins. Anyone else gets NOT_FOUND, the same as an unsigned
@@ -18012,6 +18334,12 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
    * in one transaction. Rescue staff and admins cannot sign on an adopter's behalf.
    */
   signAgreement: handleUnaryCall<SignAgreementRequest, SignAgreementResponse>;
+  /**
+   * Issue #1956, step 6 of #1758. The agreement text the owning adopter is asked to sign. The
+   * response is empty when there is nothing to sign: the application is not approved or is already
+   * signed, or the rescue has agreements off or none saved. Anyone but the owner gets NOT_FOUND.
+   */
+  getAgreementToSign: handleUnaryCall<GetAgreementToSignRequest, GetAgreementToSignResponse>;
   /**
    * Issue #1953, step 3 of #1758. Metadata of the signed agreement and the stored PDF bytes.
    * Readable by the owning adopter, rescue staff of the application's rescue with
@@ -18909,6 +19237,26 @@ export interface ApplicationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: SignAgreementResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Issue #1956, step 6 of #1758. The agreement text the owning adopter is asked to sign. The
+   * response is empty when there is nothing to sign: the application is not approved or is already
+   * signed, or the rescue has agreements off or none saved. Anyone but the owner gets NOT_FOUND.
+   */
+  getAgreementToSign(
+    request: GetAgreementToSignRequest,
+    callback: (error: ServiceError | null, response: GetAgreementToSignResponse) => void,
+  ): ClientUnaryCall;
+  getAgreementToSign(
+    request: GetAgreementToSignRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetAgreementToSignResponse) => void,
+  ): ClientUnaryCall;
+  getAgreementToSign(
+    request: GetAgreementToSignRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetAgreementToSignResponse) => void,
   ): ClientUnaryCall;
   /**
    * Issue #1953, step 3 of #1758. Metadata of the signed agreement and the stored PDF bytes.
