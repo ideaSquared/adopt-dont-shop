@@ -131,6 +131,8 @@ withdrawn or rejected applications, are never reminded.
 
 **Reference request emails** — `SendReferenceRequest` (#1937) is a direct gRPC call to `NotificationService.SendEmail` (template `reference_request`), not an event: the one-time token in the link must never ride the outbox or NATS. Only the SHA-256 of the token is stored; each send invalidates the referee's earlier link, and sends are capped at 3 per referee. The audit event (`action: send`) carries ids and counts only. The email's own copy, with the link, is held by service.notifications in `email_queue`.
 
+**Signed agreement PDF fonts** — `assets/fonts` holds Noto Sans Regular and Bold (v2.015, unhinted, SIL Open Font License 1.1, see `OFL.txt` there). `src/domain/agreement-pdf.ts` embeds them only when the text has letters the PDF's built-in font lacks, such as "Łukasz". Latin, Greek and Cyrillic are supported; other scripts and emoji are refused.
+
 **Staging demo purge** — consumes `auth.demoUsersPurged` and `rescue.demoRescuesPurged` (durables `applications-auth-demoUsersPurged` and `applications-rescue-demoRescuesPurged`) and hard-deletes applications by a purged user or to a purged rescue (with their documents and event-store rows), a purged user's drafts and preferences, and a purged rescue's check-in and agreement settings. Agreement templates are kept: their versions are append-only (`src/gdpr/demo-purge.ts`).
 
 ## Environment variables consumed
