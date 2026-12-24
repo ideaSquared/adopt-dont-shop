@@ -395,6 +395,59 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.applications.v1.AgreementToSign': {
+      fullName: 'adopt_dont_shop.applications.v1.AgreementToSign',
+      fields: [
+        {
+          name: 'template_version_id',
+          jsonName: 'templateVersionId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment: 'Send back as SignAgreementRequest.template_version_id.',
+        },
+        {
+          name: 'title',
+          jsonName: 'title',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment:
+            'Plain text with the merge fields {{adopter_name}}, {{pet_name}} and {{rescue_name}} unfilled.',
+        },
+        {
+          name: 'body',
+          jsonName: 'body',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'pet_name',
+          jsonName: 'petName',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'rescue_name',
+          jsonName: 'rescueName',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
     'adopt_dont_shop.applications.v1.Application': {
       fullName: 'adopt_dont_shop.applications.v1.Application',
       fields: [
@@ -1235,6 +1288,35 @@ export const PROTO_SCHEMA: ProtoSchema = {
           repeated: false,
           optional: false,
           sensitivity: null,
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.GetAgreementToSignRequest': {
+      fullName: 'adopt_dont_shop.applications.v1.GetAgreementToSignRequest',
+      fields: [
+        {
+          name: 'application_id',
+          jsonName: 'applicationId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.GetAgreementToSignResponse': {
+      fullName: 'adopt_dont_shop.applications.v1.GetAgreementToSignResponse',
+      fields: [
+        {
+          name: 'agreement',
+          jsonName: 'agreement',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.applications.v1.AgreementToSign',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment: 'Unset when there is nothing to sign.',
         },
       ],
     },
@@ -28780,6 +28862,13 @@ export const PROTO_SCHEMA: ProtoSchema = {
           outputType: 'adopt_dont_shop.applications.v1.SignAgreementResponse',
           comment:
             "Issue #1952, step 2 of #1758. The owning adopter signs the rescue's current\nagreement for an approved application by typing their name and consenting.\nWrites the immutable signed PDF and publishes the audit and domain events\nin one transaction. Rescue staff and admins cannot sign on an adopter's behalf.",
+        },
+        {
+          name: 'GetAgreementToSign',
+          inputType: 'adopt_dont_shop.applications.v1.GetAgreementToSignRequest',
+          outputType: 'adopt_dont_shop.applications.v1.GetAgreementToSignResponse',
+          comment:
+            'Issue #1956, step 6 of #1758. The agreement text the owning adopter is asked to sign. The\nresponse is empty when there is nothing to sign: the application is not approved or is already\nsigned, or the rescue has agreements off or none saved. Anyone but the owner gets NOT_FOUND.',
         },
         {
           name: 'GetAgreement',

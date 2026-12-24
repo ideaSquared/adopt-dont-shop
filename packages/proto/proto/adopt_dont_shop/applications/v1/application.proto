@@ -289,6 +289,11 @@ service ApplicationService {
   // in one transaction. Rescue staff and admins cannot sign on an adopter's behalf.
   rpc SignAgreement(SignAgreementRequest) returns (SignAgreementResponse);
 
+  // Issue #1956, step 6 of #1758. The agreement text the owning adopter is asked to sign. The
+  // response is empty when there is nothing to sign: the application is not approved or is already
+  // signed, or the rescue has agreements off or none saved. Anyone but the owner gets NOT_FOUND.
+  rpc GetAgreementToSign(GetAgreementToSignRequest) returns (GetAgreementToSignResponse);
+
   // Issue #1953, step 3 of #1758. Metadata of the signed agreement and the stored PDF bytes.
   // Readable by the owning adopter, rescue staff of the application's rescue with
   // APPLICATIONS_VIEW, and admins. Anyone else gets NOT_FOUND, the same as an unsigned
@@ -1265,6 +1270,27 @@ message SignedAgreement {
 
 message SignAgreementResponse {
   SignedAgreement agreement = 1;
+}
+
+// --- Adoption agreement to sign (#1956) ----------------------------------
+
+message GetAgreementToSignRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message AgreementToSign {
+  // Send back as SignAgreementRequest.template_version_id.
+  string template_version_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Plain text with the merge fields {{adopter_name}}, {{pet_name}} and {{rescue_name}} unfilled.
+  string title = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string body = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string pet_name = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string rescue_name = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetAgreementToSignResponse {
+  // Unset when there is nothing to sign.
+  AgreementToSign agreement = 1;
 }
 
 // --- Adoption agreement download (#1953) ---------------------------------

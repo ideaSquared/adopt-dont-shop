@@ -140,9 +140,9 @@ function requireApproved(status: string): void {
 
 // The names printed on the PDF come from the services that own them, read as this service's own
 // identity: the adopter may not hold read access to every field, and the names are not secret.
-async function readNames(
+export async function readNames(
   deps: SignAgreementDeps,
-  application: ApplicationRow
+  application: Pick<ApplicationRow, 'pet_id' | 'rescue_id'>
 ): Promise<{ petName: string; rescueName: string }> {
   const metadata = principalToMetadata(SYSTEM_PRINCIPAL);
   const [pet, rescue] = await Promise.all([

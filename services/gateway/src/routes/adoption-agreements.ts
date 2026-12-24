@@ -7,6 +7,7 @@
 //   GET  /api/v1/rescues/:rescueId/adoption-agreement/settings           → GetAgreementSettings
 //   PUT  /api/v1/rescues/:rescueId/adoption-agreement/settings           → UpdateAgreementSettings
 //   POST /api/v1/applications/:applicationId/agreement/sign              → SignAgreement (#1952)
+//   GET  /api/v1/applications/:applicationId/agreement/to-sign           → GetAgreementToSign (#1956)
 //   GET  /api/v1/applications/:applicationId/agreement                   → GetAgreement (#1953)
 //   GET  /api/v1/applications/:applicationId/agreement/download          → DownloadAgreement (#1953)
 //
@@ -196,6 +197,28 @@ export function registerAdoptionAgreementRoutes(
           buildMetadata(req)
         );
         return reply.code(201).send({ success: true, data: res.agreement });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  app.get<{ Params: { applicationId: string } }>(
+    '/api/v1/applications/:applicationId/agreement/to-sign',
+    {
+      config: { rateLimit: RL_READ },
+      schema: {
+        tags: ['adoption-agreements'],
+        summary: 'Get the agreement the adopter is asked to sign, or null when there is none',
+      },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.getAgreementToSign(
+          { applicationId: req.params.applicationId },
+          buildMetadata(req)
+        );
+        return reply.send({ success: true, data: res.agreement ?? null });
       } catch (err) {
         return handleGrpcError(err, reply);
       }

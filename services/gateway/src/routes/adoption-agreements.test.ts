@@ -14,6 +14,7 @@ const METHODS = [
   'getAgreementSettings',
   'updateAgreementSettings',
   'signAgreement',
+  'getAgreementToSign',
   'getAgreement',
   'downloadAgreement',
 ] as const;
@@ -230,6 +231,38 @@ describe('adoption agreement routes', () => {
       expect(mocks.signAgreement).not.toHaveBeenCalled();
     });
   });
+  describe('GET /api/v1/applications/:applicationId/agreement/to-sign', () => {
+    const url = '/api/v1/applications/app-1/agreement/to-sign';
+    const headers = { 'x-user-id': 'adopter-1', 'x-user-roles': 'adopter' };
+
+    it('returns the agreement to sign, or null when there is nothing to sign', async () => {
+      const agreement = {
+        templateVersionId: 'ver-1',
+        title: 'Agreement',
+        body: 'I will care for {{pet_name}}.',
+        petName: 'Biscuit',
+        rescueName: 'Happy Tails',
+      };
+      mocks.getAgreementToSign.mockResolvedValueOnce({ agreement }).mockResolvedValueOnce({});
+
+      const found = await app.inject({ method: 'GET', url, headers });
+      expect(found.json()).toEqual({ success: true, data: agreement });
+      expect(mocks.getAgreementToSign.mock.calls[0][0]).toEqual({ applicationId: 'app-1' });
+
+      const none = await app.inject({ method: 'GET', url, headers });
+      expect(none.statusCode).toBe(200);
+      expect(none.json()).toEqual({ success: true, data: null });
+    });
+
+    it('answers 404 when the service hides the application', async () => {
+      mocks.getAgreementToSign.mockRejectedValue({
+        code: grpcStatus.NOT_FOUND,
+        details: 'application not found',
+      });
+      expect((await app.inject({ method: 'GET', url, headers })).statusCode).toBe(404);
+    });
+  });
+
   describe('agreement read routes', () => {
     const APP = '/api/v1/applications/11111111-1111-4111-8111-111111111111/agreement';
     const OWNER = { 'x-user-id': 'adopter-1', 'x-user-roles': 'adopter' };
