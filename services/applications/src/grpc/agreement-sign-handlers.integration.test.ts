@@ -259,7 +259,21 @@ describe.skipIf(!process.env.DATABASE_URL)('SignAgreement (real Postgres)', () =
     }
   );
 
-  it.each(['王芳', 'Łukasz', 'Rhŷs'])(
+  it.each(['Łukasz', 'Rhŷs'])('signs as %s and stores a PDF with that name', async typedName => {
+    await enable();
+    const versionId = await publishTemplate('Croeso i’r cŵn bach');
+    const applicationId = await seedApplication();
+
+    await sign(applicationId, versionId, { typedName });
+
+    const { rows } = await db.pool.query<{ typed_name: string; pdf: Buffer }>(
+      'SELECT typed_name, pdf FROM adoption_agreements'
+    );
+    expect(rows[0].typed_name).toBe(typedName);
+    expect(rows[0].pdf.toString('latin1')).toContain('NotoSans');
+  });
+
+  it.each(['王芳', 'Rex 🐕'])(
     'refuses the typed name %s with INVALID_ARGUMENT and stores nothing',
     async typedName => {
       await enable();
@@ -275,7 +289,7 @@ describe.skipIf(!process.env.DATABASE_URL)('SignAgreement (real Postgres)', () =
 
   it('refuses a template the PDF font cannot draw, storing nothing', async () => {
     await enable();
-    const versionId = await publishTemplate('Croeso i’r cŵn bach');
+    const versionId = await publishTemplate('欢迎');
     const applicationId = await seedApplication();
 
     await expect(sign(applicationId, versionId)).rejects.toMatchObject({
