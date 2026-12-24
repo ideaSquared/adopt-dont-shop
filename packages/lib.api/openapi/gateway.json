@@ -24715,6 +24715,29 @@
         }
       }
     },
+    "/api/v1/applications/{applicationId}/agreement/to-sign": {
+      "get": {
+        "summary": "Get the agreement the adopter is asked to sign, or null when there is none",
+        "tags": [
+          "adoption-agreements"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "applicationId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/applications/{applicationId}/agreement": {
       "get": {
         "summary": "Get the signed agreement metadata",
