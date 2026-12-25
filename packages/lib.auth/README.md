@@ -45,11 +45,18 @@ The canonical list lives in [`src/index.ts`](src/index.ts):
   `isAuthenticated`), profile (`getProfile`, `updateProfile`, `deleteAccount` —
   step-up auth per ADS-592), password/email (`forgotPassword`, `resetPassword`,
   `changePassword`, `verifyEmail`, `resendVerificationEmail`), two-factor
-  (`twoFactorSetup` / `Enable` / `Disable` / `RegenerateBackupCodes`), and
+  (`twoFactorSetup` / `Enable` / `Disable` / `RegenerateBackupCodes`),
+  `loginWithPasskey`, and
   session state (`isAuthenticated()` reads the `hasSession` marker cookie;
   `clearTokens()` clears it on a 401). `register` returns
   `{ user, message }` and requires email verification before login — route to a
   "check your email" screen, not a session.
+- **Passkeys**: `listPasskeys`, `addPasskey` (re-checks the password and TOTP
+  code), `removePasskey`, `passkeysSupported`, and `isPasskeyPromptDismissed` /
+  `isPasskeyAlreadyAdded` to read the browser's errors. `LoginForm` shows
+  "Sign in with a passkey" when the browser supports it. A passkey only works on
+  the domain the auth service is configured for, so it cannot be used on
+  `localhost` against staging (`pnpm dev:web:staging`).
 - **React**: `AuthProvider` / `AuthContext` / `useAuth`, `PermissionsProvider` /
   `usePermissions`, `useHasPermission` / `useHasAnyPermission` /
   `useHasAllPermissions`, `useOneTimeUrlToken(paramName = 'token')` (captures a

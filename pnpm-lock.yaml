@@ -1253,6 +1253,9 @@ importers:
       '@adopt-dont-shop/lib.validation':
         specifier: workspace:*
         version: link:../lib.validation
+      '@simplewebauthn/browser':
+        specifier: ^14.2.0
+        version: 14.2.0
       '@vanilla-extract/css':
         specifier: ^1.21.3
         version: 1.21.3
@@ -6186,6 +6189,9 @@ packages:
   '@simple-libs/stream-utils@2.0.0':
     resolution: {integrity: sha512-fCTuZK4QBa+39Oz9l4OGfJfz+GpwCp3AqO7Zch3to99xHPgstVsRFpeQ8LNd2o1Gv8raL2mCFwiaHh7bFSp5DQ==}
     engines: {node: '>=22'}
+
+  '@simplewebauthn/browser@14.2.0':
+    resolution: {integrity: sha512-NQlI3PqGBCJ6HN/VdEltGWr4fqPawbDftgULgMJKd9H84rcJ/I7u11zXjCz7hBHf3/RlhOhXIeuPJo7jbJhu7w==}
 
   '@simplewebauthn/server@14.2.1':
     resolution: {integrity: sha512-SXV9oOVsVoS22waxI5QvOVjUSZ+n7BTIbbMkl2MoAJ2D+EoCLaTUOVm454wVScLDmu//H3SpNfvDWrwZfsM2eA==}
@@ -13838,6 +13844,8 @@ snapshots:
       '@simple-libs/stream-utils': 2.0.0
 
   '@simple-libs/stream-utils@2.0.0': {}
+
+  '@simplewebauthn/browser@14.2.0': {}
 
   '@simplewebauthn/server@14.2.1':
     dependencies:

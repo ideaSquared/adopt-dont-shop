@@ -41,6 +41,7 @@ Many specs set up or even complete a journey through the API, which proves the b
 | Adopter | Delete the account (can no longer sign in)               | `client/account-settings`                                           |
 | Adopter | Set up 2FA in Settings; backup codes shown once          | `client/2fa-setup-via-ui`                                           |
 | Adopter | Switch 2FA off in Settings with an authenticator code    | `client/2fa-setup-via-ui`                                           |
+| Adopter | Add a passkey, sign in with it, remove it                | `client/passkeys`                                                   |
 | Rescue  | Accept a staff invitation from the link; sign in         | `rescue/staff-invitation-via-ui`                                    |
 | Rescue  | Reset a forgotten password from the link                 | `rescue/password-recovery-via-ui`                                   |
 | Rescue  | Log in with 2FA                                          | `rescue/2fa-login-ui`                                               |

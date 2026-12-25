@@ -28,7 +28,7 @@ const submitCredentials = async (page: Page, email: string, password: string): P
     .getByLabel(/password/i)
     .first()
     .fill(password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
 };
 
 test.describe('admin sign-in', () => {

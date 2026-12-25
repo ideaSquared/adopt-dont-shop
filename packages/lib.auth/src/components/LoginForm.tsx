@@ -9,6 +9,7 @@ import {
   EMAIL_VERIFICATION_REQUIRED_MESSAGE,
   authService,
 } from '../services/auth-service';
+import { isPasskeyPromptDismissed, passkeysSupported } from '../services/passkey-service';
 import { LoginRequest } from '../types';
 import * as styles from './LoginForm.css';
 
@@ -36,6 +37,16 @@ const getSignInErrorMessage = (err: unknown): string => {
     return 'Too many sign-in attempts. Wait a few minutes and try again.';
   }
   return SIGN_IN_FAILED_MESSAGE;
+};
+
+const getPasskeyErrorMessage = (err: unknown): string => {
+  if (isPasskeyPromptDismissed(err)) {
+    return 'Passkey sign-in was cancelled. Try again, or sign in with your password.';
+  }
+  if (err instanceof AuthenticationError) {
+    return "That passkey didn't work. It may have been removed from your account. Sign in with your password instead.";
+  }
+  return getSignInErrorMessage(err);
 };
 
 export interface LoginFormProps {
@@ -67,7 +78,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   showForgotPassword = true,
   onForgotPassword,
 }) => {
-  const { login, isLoading } = useAuth();
+  const { login, loginWithPasskey, isLoading } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState<LoginRequest>({
     email: '',
@@ -120,6 +131,17 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       }
 
       setError(getSignInErrorMessage(err));
+    }
+  };
+
+  const handlePasskeySignIn = async () => {
+    setError(null);
+    setFieldErrors({});
+    try {
+      await loginWithPasskey();
+      onSuccess?.();
+    } catch (err: unknown) {
+      setError(getPasskeyErrorMessage(err));
     }
   };
 
@@ -264,6 +286,19 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             style={{ width: '100%' }}
           >
             {isLoading ? 'Signing In...' : needs2FA ? 'Verify' : 'Sign In'}
+          </Button>
+        )}
+
+        {!needsEmailVerification && !needs2FA && passkeysSupported() && (
+          <Button
+            type="button"
+            size="lg"
+            variant="outline"
+            onClick={handlePasskeySignIn}
+            disabled={isLoading}
+            style={{ width: '100%' }}
+          >
+            Sign in with a passkey
           </Button>
         )}
 

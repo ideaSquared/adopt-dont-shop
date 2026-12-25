@@ -29,6 +29,7 @@ test.describe('admin account settings', () => {
       'Your details',
       'Email',
       'Password',
+      'Passkeys',
       'Extra sign-in security',
       'Notifications',
       'Theme',

@@ -1,6 +1,6 @@
 # @adopt-dont-shop/lib.account
 
-Shared personal account settings (details, email, password, two-factor, notifications, theme,
+Shared personal account settings (details, email, password, passkeys, two-factor, notifications, theme,
 delete account) for every app.
 
 ## Purpose
@@ -28,6 +28,7 @@ theme) and `lib.utils` (UK phone validation). Backs onto these gateway routes:
 - `GET` / `PUT /api/v1/notifications/preferences` (`notifications.user_notification_prefs`).
 - `PATCH /api/v1/users/account` (name, phone), via `useAuth().updateProfile`.
 - `POST /api/v1/auth/change-password`. It ends every session, so the form signs the user out.
+- `/api/v1/auth/passkeys` (list, add with step-up re-auth, remove), via `lib.auth`.
 - `POST /api/v1/users/me/email-change` (step-up re-auth; the same answer whether
   or not the new address is taken) and `POST /api/v1/auth/confirm-email-change`
   (public; the emailed token is the credential; ends every session).
@@ -77,9 +78,9 @@ const [openSection, setOpenSection] = useState('');
 ```
 
 - **Components**: `AccountSettings` (a controlled summary list: Your details,
-  Email, Password, Extra sign-in security, Notifications, Theme, then any
+  Email, Password, Passkeys, Extra sign-in security, Notifications, Theme, then any
   `extraSections`, each showing its current value; `value` is the id of the one
-  open section (`details`, `email`, `password`, `two-factor`, `notifications`,
+  open section (`details`, `email`, `password`, `passkeys`, `two-factor`, `notifications`,
   `theme`, or an extra section's id) and `''` or an unknown id opens none, so
   stale links still land on the list. Delete account sits apart below the list.
   `showAccountDetails={false}` drops the name/phone row for an app that edits

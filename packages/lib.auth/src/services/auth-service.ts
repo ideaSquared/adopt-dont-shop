@@ -14,6 +14,7 @@ import {
   STORAGE_KEYS,
   StoredUserSchema,
 } from '../types';
+import { signInWithPasskey } from './passkey-service';
 import { clearSessionCookie, hasSessionCookie } from './session-cookie';
 
 // ✅ INDUSTRY STANDARD: Centralized API path constants
@@ -86,6 +87,16 @@ export class AuthService {
     // persisted client-side.
     this.setUser(response.user);
 
+    return response;
+  }
+
+  /**
+   * Login with a passkey. The browser asks the user which one, so there is no
+   * email, password or TOTP code to collect.
+   */
+  async loginWithPasskey(): Promise<AuthResponse> {
+    const response = await signInWithPasskey();
+    this.setUser(response.user);
     return response;
   }
 
