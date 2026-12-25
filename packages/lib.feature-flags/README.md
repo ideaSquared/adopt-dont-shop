@@ -3,10 +3,11 @@
 ## Purpose
 
 The shared Statsig provider and a feature-gate hook for the apps, layered on
-`@statsig/react-bindings`. Two gates are read today, both in app.client:
-`adopter_check_in_page`, the rollout of the adopter check-in page, and
+`@statsig/react-bindings`. Three gates are read today, all in app.client:
+`adopter_check_in_page`, the rollout of the adopter check-in page,
 `rescue_recruitment_forms`, the rollout of the foster and volunteer forms on
-rescue pages. No app reads a dynamic
+rescue pages, and `visit_self_booking`, the rollout of adopters booking their own
+visits. No app reads a dynamic
 config; settings that never change at runtime live in code, not Statsig. This library no longer
 contains a backend flag service — flags are managed through Statsig
 (`@statsig/react-bindings` in apps, `statsig-node` in services).
