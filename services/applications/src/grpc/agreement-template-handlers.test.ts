@@ -164,6 +164,9 @@ describe('saveAgreementTemplateVersion validation', () => {
     ['an unterminated merge field', { body: 'Hello {{pet_name' }],
     ['an unknown merge field in the title', { title: '{{secret}}' }],
     ['a control character', { body: 'Hello\u0000world' }],
+    ['an emoji in the body', { body: 'I will love {{pet_name}} 🐶' }],
+    ['an emoji in the title', { title: 'Adoption agreement ❤️' }],
+    ['a script the PDF font lacks', { body: '欢迎' }],
   ])('rejects %s', async (_label, overrides) => {
     const { deps, statements, nats } = setup();
     await expect(save(deps, staff(RESCUE_ID), overrides)).rejects.toMatchObject({

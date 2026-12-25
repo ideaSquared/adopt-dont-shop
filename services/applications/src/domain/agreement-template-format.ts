@@ -6,6 +6,8 @@
 // it as text and escape it. Validation is pure so the handler stays a thin
 // guard-clause pipeline.
 
+import { isRenderableAgreementText } from './agreement-pdf.js';
+
 export const AGREEMENT_BODY_MAX_CHARS = 20_000;
 export const AGREEMENT_TITLE_MAX_CHARS = 200;
 
@@ -47,6 +49,15 @@ export function validateAgreementTemplate(
   }
   if (DISALLOWED_CONTROL_CHARS.test(title) || DISALLOWED_CONTROL_CHARS.test(body)) {
     return { ok: false, reason: 'text must not contain control characters' };
+  }
+
+  // Signing refuses text the PDF font cannot draw, so it must not be saved in the first place.
+  if (!isRenderableAgreementText(title) || !isRenderableAgreementText(body)) {
+    return {
+      ok: false,
+      reason:
+        'text contains characters the signed agreement cannot display; use Latin, Greek or Cyrillic letters and no emoji',
+    };
   }
 
   // Any `{{` or `}}` left once the known fields are removed is an unknown or malformed field.
