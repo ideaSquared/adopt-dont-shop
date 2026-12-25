@@ -237,10 +237,8 @@ export function makeSignAgreement(sign: SignAgreementDeps) {
             'the agreement template has changed; review the current version'
           );
         }
-        if (
-          req.contentSha256 !== undefined &&
-          req.contentSha256 !== agreementContentSha256(template.version_id, names)
-        ) {
+        // A missing hash is refused too: a page that does not send it cannot say which names it showed.
+        if (req.contentSha256 !== agreementContentSha256(template.version_id, names)) {
           throw new HandlerError(
             'FAILED_PRECONDITION',
             'the pet or rescue name has changed; review the current agreement'

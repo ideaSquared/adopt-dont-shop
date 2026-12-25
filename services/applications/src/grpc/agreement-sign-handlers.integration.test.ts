@@ -24,7 +24,7 @@ import {
 } from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from './adapter.js';
-import { makeSignAgreement } from './agreement-sign-handlers.js';
+import { agreementContentSha256, makeSignAgreement } from './agreement-sign-handlers.js';
 import { makeGetAgreementToSign } from './agreement-to-sign-handlers.js';
 import {
   saveAgreementTemplateVersion,
@@ -117,6 +117,10 @@ describe.skipIf(!process.env.DATABASE_URL)('SignAgreement (real Postgres)', () =
       templateVersionId,
       typedName: 'Jamie Rivers',
       consent: true,
+      contentSha256: agreementContentSha256(templateVersionId, {
+        petName: 'Biscuit',
+        rescueName: 'Happy Tails Rescue',
+      }),
       ...overrides,
     });
 
@@ -424,6 +428,17 @@ describe.skipIf(!process.env.DATABASE_URL)('SignAgreement (real Postgres)', () =
         expect(await agreementCount()).toBe(0);
       }
     );
+
+    it('refuses a signature that does not say which text was read, storing nothing', async () => {
+      await enable();
+      const versionId = await publishTemplate();
+      const applicationId = await seedApplication();
+
+      await expect(
+        sign(applicationId, versionId, { contentSha256: undefined })
+      ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+      expect(await agreementCount()).toBe(0);
+    });
 
     it('signs when nothing has changed', async () => {
       await enable();

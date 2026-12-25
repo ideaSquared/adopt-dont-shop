@@ -27,7 +27,7 @@ import {
 } from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from '../grpc/adapter.js';
-import { makeSignAgreement } from '../grpc/agreement-sign-handlers.js';
+import { agreementContentSha256, makeSignAgreement } from '../grpc/agreement-sign-handlers.js';
 import {
   saveAgreementTemplateVersion,
   updateAgreementSettings,
@@ -145,6 +145,10 @@ describe.skipIf(!process.env.DATABASE_URL)('agreement retention purge (real Post
     await signAgreement(deps, adopter, {
       applicationId,
       templateVersionId,
+      contentSha256: agreementContentSha256(templateVersionId, {
+        petName: 'Biscuit',
+        rescueName: 'Happy Tails Rescue',
+      }),
       typedName: 'Jamie Rivers',
       consent: true,
     });

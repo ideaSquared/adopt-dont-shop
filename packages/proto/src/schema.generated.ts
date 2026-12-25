@@ -3619,7 +3619,7 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: true,
           sensitivity: 'INTERNAL',
           comment:
-            'AgreementToSign.content_sha256 as the adopter was shown it. Rejected with FAILED_PRECONDITION\nwhen the version, pet name or rescue name has changed since. Unset only by clients that\npredate it, whose signature is pinned to the version alone.',
+            'AgreementToSign.content_sha256 as the adopter was shown it. Rejected with FAILED_PRECONDITION\nwhen it is missing, or when the version, pet name or rescue name has changed since.',
         },
       ],
     },

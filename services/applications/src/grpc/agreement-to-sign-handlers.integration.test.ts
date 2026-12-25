@@ -140,6 +140,7 @@ describe.skipIf(!process.env.DATABASE_URL)('GetAgreementToSign (real Postgres)',
     await signAgreement(deps, adopter(), {
       applicationId,
       templateVersionId: shown.agreement?.templateVersionId ?? '',
+      contentSha256: shown.agreement?.contentSha256,
       typedName: 'Jamie Rivers',
       consent: true,
     });

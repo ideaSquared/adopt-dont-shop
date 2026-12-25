@@ -1202,8 +1202,7 @@ export interface SignAgreementRequest {
   consent: boolean;
   /**
    * AgreementToSign.content_sha256 as the adopter was shown it. Rejected with FAILED_PRECONDITION
-   * when the version, pet name or rescue name has changed since. Unset only by clients that
-   * predate it, whose signature is pinned to the version alone.
+   * when it is missing, or when the version, pet name or rescue name has changed since.
    */
   contentSha256?: string | undefined;
 }
