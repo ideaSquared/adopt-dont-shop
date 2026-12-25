@@ -189,6 +189,8 @@ There is no general "immutable `created_at`" trigger on every table.
   (`auth/024_hash_auth_tokens.ts`, `025_hash_refresh_tokens.ts`).
 - TOTP secrets are encrypted at rest with AES-256-GCM under an application-level key
   (`auth/027_encrypt_totp_secrets.ts`).
+- Passkeys are stored as public keys only, so they need no encryption
+  (`auth/048_create_passkeys.ts`).
 - Generate unsubscribe/opaque tokens with `crypto.randomBytes(32).toString('base64url')`, never
   a human-readable id generator.
 

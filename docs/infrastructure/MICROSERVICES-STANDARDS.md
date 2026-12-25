@@ -99,7 +99,7 @@ The canonical index with links is in [`docs/libraries/README.md`](../libraries/R
 
 **Auth & access (3)**
 
-- `lib.auth` — sessions, two-factor, `AuthProvider` / `useAuth`
+- `lib.auth` — sessions, two-factor, passkeys, `AuthProvider` / `useAuth`
 - `lib.permissions` — RBAC + field-level permissions
 - `lib.invitations` — staff/user invitations
 

@@ -61,7 +61,9 @@ Least disruptive first.
    [`maintenance-mode.md`](./maintenance-mode.md).
 3. If any guessed login succeeded: admin app → Security Center → **Active
    Sessions** → filter by the user → **Revoke all for user**, and have them
-   reset their password. Treat it as a possible personal data breach: under
+   reset their password with the "Forgot your password?" link. The reset also
+   deletes the account's passkeys; changing the password in settings does not.
+   Treat it as a possible personal data breach: under
    UK GDPR a reportable breach must reach the ICO within 72 hours of being
    found. Open [`personal-data-breach.md`](./personal-data-breach.md) and note
    the time you found out.

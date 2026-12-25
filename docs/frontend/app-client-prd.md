@@ -57,6 +57,7 @@ _Status: Shipped._
 - Secure login/logout with JWT (15-min access tokens + httpOnly refresh cookie)
 - Password reset and recovery (`ForgotPasswordPage`, `ResetPasswordPage`)
 - 2FA via `TwoFactorSettings` from `lib.auth`
+- Passkeys: sign in from `LoginForm` (`lib.auth`), add and remove in `AccountSettings` (`lib.account`)
 - Complete profile with preferences (`ProfilePage`, `ProfileEditForm`)
 - Account settings management (`SettingsForm`)
 - Account deletion via `authService.deleteAccount`

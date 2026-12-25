@@ -41,7 +41,9 @@ Browser apps authenticate with cookies, not a hand-managed bearer token. `apiSer
 `@adopt-dont-shop/lib.api` sends `credentials: 'include'` and attaches a CSRF token
 automatically:
 
-1. `POST /api/v1/auth/login` — establishes the session.
+1. `POST /api/v1/auth/login` — establishes the session. With a passkey, use
+   `POST /api/v1/auth/passkeys/login/options` then `/login/verify` instead (no email, password
+   or TOTP code).
 2. `GET /api/v1/csrf-token` — issues the double-submit `csrfToken` cookie (ADS-919).
 3. State-changing requests (POST/PUT/PATCH/DELETE) must echo that value in the `x-csrf-token`
    header; the gateway rejects a mutating request that carries the cookie but not the header.

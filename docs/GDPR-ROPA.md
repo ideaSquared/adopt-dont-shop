@@ -19,17 +19,17 @@ both companions.
 
 ## 1. Account management
 
-|                         |                                                                                                                                                                      |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose                 | Create and authenticate user accounts; deliver core service                                                                                                          |
-| Lawful basis            | Art. 6(1)(b) — performance of a contract                                                                                                                             |
-| Categories of subjects  | Adopters, rescue staff, admins, moderators                                                                                                                           |
-| Categories of data      | Name, email, hashed password, phone, date of birth, address, profile image, IP, device tokens                                                                        |
-| Source tables           | `users`, `refresh_tokens`, `revoked_tokens`, `device_tokens`                                                                                                         |
-| Recipients              | None outside the controller (no data sharing for this purpose)                                                                                                       |
-| International transfers | None                                                                                                                                                                 |
-| Retention               | Active life of account + 30 days post-deactivation. Anonymisation on erasure request (`gdpr.service.anonymizeUser`). Audit / log retention covered separately below. |
-| Security measures       | bcrypt password hashing; 2FA secrets encrypted at rest; refresh tokens hashed; row-level RBAC; field-level masking via `lib.permissions`                             |
+|                         |                                                                                                                                                                               |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose                 | Create and authenticate user accounts; deliver core service                                                                                                                   |
+| Lawful basis            | Art. 6(1)(b) — performance of a contract                                                                                                                                      |
+| Categories of subjects  | Adopters, rescue staff, admins, moderators                                                                                                                                    |
+| Categories of data      | Name, email, hashed password, phone, date of birth, address, profile image, IP, device tokens, passkeys (public key, name, dates; no biometric data)                          |
+| Source tables           | `users`, `refresh_tokens`, `revoked_tokens`, `device_tokens`, `passkeys`, `webauthn_challenges`                                                                               |
+| Recipients              | None outside the controller (no data sharing for this purpose)                                                                                                                |
+| International transfers | None                                                                                                                                                                          |
+| Retention               | Active life of account + 30 days post-deactivation. Anonymisation on erasure request (`gdpr.service.anonymizeUser`). Audit / log retention covered separately below.          |
+| Security measures       | bcrypt password hashing; 2FA secrets encrypted at rest; refresh tokens hashed; passkeys stored as public keys only; row-level RBAC; field-level masking via `lib.permissions` |
 
 ## 2. Adoption applications
 
@@ -270,3 +270,4 @@ section whenever a provider changes, on either side.
 | 2026-05-08 | Engineering | Initial ROPA created alongside `lib.gdpr` service                                                                                                                                                                                                                                                 |
 | 2026-09-07 | Engineering | ADS-1320: replaced six non-existent monolith `/api/v1/gdpr/me/*` endpoints in the data-subject rights map with the real gateway routes (including the new self-service `GET /api/v1/users/me/export`); added the two browser-side sub-processors (GlitchTip, Statsig) that were missing entirely. |
 | 2026-12-10 | Engineering | #1954: added section 2a (signed adoption agreements): retained through erasure for 6 years after approval (UK GDPR Art 17(3)(e)), then purged. Owner decision; DPO confirmation outstanding.                                                                                                      |
+| 2026-12-25 | Engineering | Added passkeys to section 1 (account management). The published notice does not mention them yet: see `docs/legal/DRAFT-privacy-notice-passkeys.md`.                                                                                                                                              |

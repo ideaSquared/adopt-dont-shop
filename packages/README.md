@@ -17,12 +17,12 @@ this is just the map. The `lib.*` references are also indexed from
 
 | Package                                                | Purpose                                                                                           |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| [lib.account](./lib.account/README.md)                 | Shared personal account settings — notifications, two-factor, theme.                              |
+| [lib.account](./lib.account/README.md)                 | Shared personal account settings — notifications, two-factor, passkeys, theme.                    |
 | [lib.analytics](./lib.analytics/README.md)             | Saved-report data layer — templates, execution, schedules, sharing.                               |
 | [lib.api](./lib.api/README.md)                         | HTTP transport: typed `ApiService`, interceptors, auth-token injection, CSRF, PostGIS transforms. |
 | [lib.applications](./lib.applications/README.md)       | Adoption-application lifecycle client — submit, update, transition, documents.                    |
 | [lib.audit-logs](./lib.audit-logs/README.md)           | Audit-log data access — filtering, pagination, date ranges.                                       |
-| [lib.auth](./lib.auth/README.md)                       | Auth flows (login, registration, sessions, 2FA), `AuthProvider` / `useAuth`.                      |
+| [lib.auth](./lib.auth/README.md)                       | Auth flows (login, registration, sessions, 2FA, passkeys), `AuthProvider` / `useAuth`.            |
 | [lib.chat](./lib.chat/README.md)                       | Real-time chat / messaging on Socket.IO.                                                          |
 | [lib.components](./lib.components/README.md)           | Shared React component library / design system (vanilla-extract).                                 |
 | [lib.dev-tools](./lib.dev-tools/README.md)             | Dev-only utilities — seeded-user login, Ethereal mail preview, env guards (tree-shaken in prod).  |

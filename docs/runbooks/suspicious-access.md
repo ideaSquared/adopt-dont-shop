@@ -71,7 +71,10 @@ Least disruptive first.
 2. For a compromised or probing account: admin app → Security Center →
    **Account Recovery** → enter the user ID and a reason → **Force-lock &
    revoke**. Or **Active Sessions** → filter by the user → **Revoke all for
-   user**. The user must reset their password afterwards.
+   user**. The user must reset their password afterwards, with the
+   "Forgot your password?" link: that also deletes any passkey an attacker
+   added. Changing it in settings keeps passkeys, and revoking sessions alone
+   does not stop a passkey signing in again.
 3. A confirmed takeover is a possible personal data breach: under UK GDPR a
    reportable breach must reach the ICO within 72 hours of being found.
 
