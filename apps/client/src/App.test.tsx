@@ -72,6 +72,10 @@ vi.mock('@adopt-dont-shop/lib.auth', async () => {
   };
 });
 
+vi.mock('@/pages/FosterRequestPage', () => ({
+  FosterRequestPage: () => <div data-testid='foster-request-page-sentinel' />,
+}));
+
 import App from './App';
 
 const baseAuth = {
@@ -88,9 +92,9 @@ afterEach(() => {
   useAuthMock.mockReset();
 });
 
-const renderApp = () =>
+const renderApp = (path = '/login') =>
   render(
-    <MemoryRouter initialEntries={['/login']}>
+    <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>
   );
@@ -126,6 +130,17 @@ describe('App notifications wiring', () => {
       expect(notificationsProviderUserIdSpy).toHaveBeenCalled();
     });
     expect(notificationsProviderUserIdSpy).toHaveBeenLastCalledWith('user-abc');
+  });
+});
+
+describe('App placement request link', () => {
+  // The path services/notifications links to (buildFosterRequestSentCreate).
+  it('opens the foster reply page at /foster/requests/:requestId', async () => {
+    useAuthMock.mockReturnValue({ ...baseAuth, user: null, isAuthenticated: false });
+
+    renderApp('/foster/requests/req-1');
+
+    expect(await screen.findByTestId('foster-request-page-sentinel')).toBeInTheDocument();
   });
 });
 

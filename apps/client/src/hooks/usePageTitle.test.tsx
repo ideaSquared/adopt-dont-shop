@@ -17,6 +17,7 @@ describe('page titles', () => {
     ['/match/top-picks', "Top picks | Adopt Don't Shop"],
     ['/onboarding/quiz', "Welcome | Adopt Don't Shop"],
     ['/chat/conversation-1', "Messages | Adopt Don't Shop"],
+    ['/foster/requests/request-1', "Foster request | Adopt Don't Shop"],
     ['/nowhere', "Adopt Don't Shop"],
   ])('%s is titled %s', (path, title) => {
     expect(pageTitleFor(path)).toBe(title);

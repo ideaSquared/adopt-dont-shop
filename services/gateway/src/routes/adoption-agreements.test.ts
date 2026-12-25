@@ -170,7 +170,12 @@ describe('adoption agreement routes', () => {
   describe('POST /api/v1/applications/:applicationId/agreement/sign', () => {
     const URL = '/api/v1/applications/app-1/agreement/sign';
     const ADOPTER = { 'x-user-id': 'adopter-1', 'x-user-roles': 'adopter' };
-    const PAYLOAD = { templateVersionId: 'ver-1', typedName: 'Jamie Rivers', consent: true };
+    const PAYLOAD = {
+      templateVersionId: 'ver-1',
+      typedName: 'Jamie Rivers',
+      consent: true,
+      contentSha256: 'c'.repeat(64),
+    };
     const SIGNED = {
       agreementId: 'agr-1',
       applicationId: 'app-1',
@@ -243,6 +248,7 @@ describe('adoption agreement routes', () => {
         body: 'I will care for {{pet_name}}.',
         petName: 'Biscuit',
         rescueName: 'Happy Tails',
+        contentSha256: 'c'.repeat(64),
       };
       mocks.getAgreementToSign.mockResolvedValueOnce({ agreement }).mockResolvedValueOnce({});
 
@@ -269,14 +275,15 @@ describe('adoption agreement routes', () => {
 
     it('returns the status, with a null agreement until it is signed', async () => {
       const agreement = { agreementId: 'agr-1', templateVersionNumber: 2 };
+      const names = { petNameUnprintable: true, rescueNameUnprintable: false };
       mocks.getAgreementStatus
-        .mockResolvedValueOnce({ enabled: true, awaitingSignature: true })
+        .mockResolvedValueOnce({ enabled: true, awaitingSignature: true, ...names })
         .mockResolvedValueOnce({ enabled: true, awaitingSignature: false, agreement });
 
       const waiting = await app.inject({ method: 'GET', url, headers: STAFF });
       expect(waiting.json()).toEqual({
         success: true,
-        data: { enabled: true, awaitingSignature: true, agreement: null },
+        data: { enabled: true, awaitingSignature: true, ...names, agreement: null },
       });
       expect(mocks.getAgreementStatus.mock.calls[0][0]).toEqual({ applicationId: 'app-1' });
 

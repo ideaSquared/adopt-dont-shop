@@ -164,6 +164,16 @@ export async function readNames(
   return { petName, rescueName };
 }
 
+// Pins everything the adopter reads that can change under them: the template version (its text is
+// immutable) and the names merged into it. JSON keeps the parts apart, so no two sets collide.
+export const agreementContentSha256 = (
+  templateVersionId: string,
+  names: { petName: string; rescueName: string }
+): string =>
+  createHash('sha256')
+    .update(JSON.stringify([templateVersionId, names.petName, names.rescueName]))
+    .digest('hex');
+
 export function makeSignAgreement(sign: SignAgreementDeps) {
   return async function signAgreement(
     deps: HandlerDeps,
@@ -225,6 +235,15 @@ export function makeSignAgreement(sign: SignAgreementDeps) {
           throw new HandlerError(
             'FAILED_PRECONDITION',
             'the agreement template has changed; review the current version'
+          );
+        }
+        if (
+          req.contentSha256 !== undefined &&
+          req.contentSha256 !== agreementContentSha256(template.version_id, names)
+        ) {
+          throw new HandlerError(
+            'FAILED_PRECONDITION',
+            'the pet or rescue name has changed; review the current agreement'
           );
         }
 
