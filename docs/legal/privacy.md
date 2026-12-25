@@ -11,10 +11,11 @@
 > automation claim, an incomplete data inventory) but shipped without bumping
 > `PRIVACY_VERSION` (ADS-1320) — this revision adds the missing recipients /
 > processors / international-transfers disclosure (GDPR Art. 13(1)(e)-(f)) and
-> bumps the version so existing users are re-prompted.
+> bumps the version so existing users are re-prompted. The 2026-12-25 revision
+> adds passkeys (§2, §4, §5).
 
-**Version:** 2026-09-07-v2
-**Last updated:** 7 September 2026
+**Version:** 2026-12-25-v3
+**Last updated:** 25 December 2026
 
 > **Placeholder copy — must be reviewed and approved by legal counsel before
 > production launch.** Bracketed items (company legal name, registered address,
@@ -48,7 +49,11 @@ at privacy@adoptdontshop.app.
 - **Communications:** messages you send through the in-app chat with
   rescues, and support requests you raise with us.
 - **Account security:** sign-in history, failed sign-in attempts, and — if
-  you turn it on — two-factor authentication data.
+  you turn them on — two-factor authentication data and passkeys. For each
+  passkey we store a public key, the name you give it, basic technical
+  details (such as whether it is synced between your devices), and when it
+  was added and last used. Your fingerprint, face or PIN is checked by your
+  own device and is never sent to us.
 - **Cookies and similar technologies:** see our [Cookies Policy](./cookies.md)
   for the full list and how to manage them.
 - **Technical data:** IP address, browser and device information, and log
@@ -80,8 +85,8 @@ You may at any time:
 - **Request a copy of your data.** In-app: `Account Settings → Download my
 data`, or directly via `GET /api/v1/users/me/export` (limited to 5 requests
   per hour per account). This downloads your profile and privacy-preference
-  data immediately. It does not yet include applications, messages, or swipe
-  history — email privacy@adoptdontshop.app for those, and a member of our
+  data immediately. It does not yet include applications, messages, swipe
+  history, or passkey details — email privacy@adoptdontshop.app for those, and a member of our
   team will verify your identity and provide the rest.
 - **Request erasure of your account**, in-app: `Account Settings → Delete
 account`, or directly via `POST /api/v1/users/me/erasure-request`
@@ -116,6 +121,7 @@ before that commitment is fully automated:
 | ----------------------------------------- | --------------------------------------------------------------------------- |
 | Soft-deleted / inactive accounts          | Anonymised on erasure request; otherwise retained while the account is open |
 | Expired or revoked refresh tokens         | 30 days                                                                     |
+| Passkeys                                  | Until you remove them, reset your password, or your account is erased       |
 | Read notifications                        | 90 days from being read                                                     |
 | Sent transactional emails (queue records) | 1 year                                                                      |
 | Swipe/discovery interactions              | 24-month rolling window                                                     |
