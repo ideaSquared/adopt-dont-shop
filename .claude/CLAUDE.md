@@ -8,44 +8,20 @@ descriptive and may lag the code, so verify them against source before relying o
 
 ## 1. How to work here
 
-- State assumptions before coding. If a requirement has more than one reading, present the
-  options; do not pick silently. If something is unclear, stop and ask.
-- Write the minimum code that solves the problem. No speculative abstractions, no configurability
-  nobody asked for, no error handling for impossible cases.
-- Touch only what the task needs. Match the surrounding style. Do not refactor, reformat, or
-  "improve" adjacent code. Remove only the orphans your own change created; mention other dead
-  code, do not delete it.
-- Every change traces to the request, and every behaviour change ships with a test. Turn the task
-  into a verifiable goal first (red test, green code, refactor), then loop until it is verified:
-  `pnpm exec turbo test --filter=<package>` and `pnpm ci:local:quick` before you call it done.
-- If a simpler approach exists, say so. Push back when warranted.
+- Keep each change to what was asked, and ask when a request can be read in more than one way.
+- Every behaviour change ships with a test. Run `pnpm exec turbo test --filter=<package>` and `pnpm ci:local:quick` before
+  you call it done.
 - Every UI change ships with before and after screenshots in the PR description: all of them,
   however small. See the `pr-followup` skill for how to capture and attach them.
 
 ## 2. Repo map
 
-```
-adopt-dont-shop/
-├── apps/                    # React 19 + Vite frontends
-│   ├── admin/               #   app.admin  — admin dashboard        (port 3001)
-│   ├── client/              #   app.client — public adoption portal (port 3000)
-│   ├── dev/                 #   app.dev    — local test-data tool   (port 3003, never deployed)
-│   └── rescue/              #   app.rescue — rescue org portal      (port 3002)
-├── services/                # Fastify gateway + gRPC microservices
-│   ├── gateway/             #   REST/WS edge on port 4000 — the only public HTTP surface
-│   ├── auth/ pets/ rescue/ applications/ chat/
-│   ├── notifications/ moderation/ matching/ cms/ audit/
-│   └── ops/                 #   dev ops CLI backend (HTTP, host loopback only, via SSH tunnel)
-├── packages/
-│   ├── lib.*/               #   frontend-shared libs (lib.api, lib.components, lib.types, …)
-│   │                        #   see docs/libraries/README.md; lib.av-scan is service-only
-│   ├── authz/ config-secrets/ db/ events/ observability/ ops-cli/ ops-contract/ proto/
-│   ├── scheduler/ seed-faker/ service-bootstrap/ storage/ test-utils/
-│   └── eslint-config-{base,node,react}/
-├── e2e/                     # Playwright cross-app suite
-├── docs/                    # descriptive docs, ADRs, runbooks
-└── scripts/                 # host-side tooling (bootstrap, seed, ci checks)
-```
+The full tree and ports are in `README.md`. What it does not make obvious:
+
+- `services/gateway` is the only public HTTP surface. `services/ops` listens on the host's loopback only, through an SSH tunnel.
+- `apps/dev` (`app.dev`) is a local test-data tool on port 3003 and is never deployed.
+- `packages/lib.*` are the apps' shared libraries. Services also use `lib.types` and `lib.validation`, and `lib.av-scan` is
+  service-only. The other packages are service-only or tooling. `CONTRIBUTING.md` ("Where does my code go?") says where new code belongs.
 
 Package scoping, all under `@adopt-dont-shop/`:
 
@@ -148,9 +124,8 @@ Commits
   `feat` is a minor, anything else is a patch. Check the diff for a breaking change before opening a
   PR. Never bump versions by hand. ADS is in alpha (`v1.0.0-alpha.N`). See `commit-conventions`.
 - Every commit is a complete, working change with its tests. One feature or fix per PR.
-- Never stack PRs. Every PR's base is `main`, and its branch starts from the latest `main`. Work
-  that builds on an open PR waits until that PR has merged. A PR based on another PR's branch
-  blocks the merge queue ("base branch is the protected head branch of a queued pull request").
+- Never stack PRs: every PR branches from the latest `main` and targets it. One based on another PR's branch blocks the
+  merge queue ("base branch is the protected head branch of a queued pull request").
 - A feature that needs backend and frontend ships as two PRs, backend first. The frontend is
   built against staging once the backend is deployed there. See the `staging-web-dev` skill.
 
