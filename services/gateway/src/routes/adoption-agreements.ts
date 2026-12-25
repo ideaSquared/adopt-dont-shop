@@ -265,6 +265,8 @@ export function registerAdoptionAgreementRoutes(
           data: {
             enabled: res.enabled,
             awaitingSignature: res.awaitingSignature,
+            petNameUnprintable: res.petNameUnprintable,
+            rescueNameUnprintable: res.rescueNameUnprintable,
             agreement: res.agreement ?? null,
           },
         });

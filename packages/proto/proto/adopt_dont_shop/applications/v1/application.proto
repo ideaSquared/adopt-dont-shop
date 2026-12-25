@@ -1331,6 +1331,10 @@ message GetAgreementStatusResponse {
   bool awaiting_signature = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   // Set once signed, even if the rescue has switched agreements off since.
   SignedAgreement agreement = 3;
+  // The name has characters the signed PDF cannot display (an emoji, say), so the adopter cannot
+  // sign until the rescue changes it. Only ever set while awaiting_signature is.
+  bool pet_name_unprintable = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  bool rescue_name_unprintable = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 // --- Adoption agreement data export (#1954) ------------------------------
