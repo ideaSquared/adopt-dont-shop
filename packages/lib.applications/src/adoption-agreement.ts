@@ -26,6 +26,8 @@ export const AgreementToSignSchema = z.object({
   body: z.string(),
   petName: z.string(),
   rescueName: z.string(),
+  // Changes with the version or either name. Absent from a server that predates it.
+  contentSha256: z.string().optional(),
 });
 
 export const SignedAgreementSchema = z.object({
@@ -45,4 +47,5 @@ export type SignAgreementForm = z.infer<typeof SignAgreementFormSchema>;
 export type AgreementToSign = z.infer<typeof AgreementToSignSchema>;
 export type SignedAgreement = z.infer<typeof SignedAgreementSchema>;
 export type AgreementStatus = z.infer<typeof AgreementStatusSchema>;
-export type SignAgreementRequest = SignAgreementForm & { templateVersionId: string };
+export type SignAgreementRequest = SignAgreementForm &
+  Pick<AgreementToSign, 'templateVersionId' | 'contentSha256'>;
