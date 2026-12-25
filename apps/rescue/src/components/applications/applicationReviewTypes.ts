@@ -1,4 +1,9 @@
-import type { ReferenceCheck, HomeVisit, ApplicationTimeline } from '../../types/applications';
+import type {
+  ReferenceCheck,
+  HomeVisit,
+  HomeVisitInput,
+  ApplicationTimeline,
+} from '../../types/applications';
 import type { ApplicationStage, StageAction } from '../../types/applicationStages';
 
 export type ApplicationReference = {
@@ -42,12 +47,7 @@ export type ApplicationReviewProps = {
   onStatusUpdate: (status: string, notes?: string) => void;
   onStageTransition: (action: StageAction, notes?: string) => Promise<void>;
   onReferenceUpdate: (referenceId: string, status: string, notes?: string) => void;
-  onScheduleVisit: (visitData: {
-    scheduledDate: string;
-    scheduledTime: string;
-    assignedStaff: string;
-    notes?: string;
-  }) => void;
+  onScheduleVisit: (visitData: HomeVisitInput) => void;
   onUpdateVisit: (visitId: string, updateData: Record<string, unknown>) => void;
   onAddTimelineEvent: (event: string, description: string, data?: Record<string, unknown>) => void;
   onRefresh?: () => void;

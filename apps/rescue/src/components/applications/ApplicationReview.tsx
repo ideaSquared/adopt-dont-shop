@@ -465,7 +465,7 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
             },
             {
               id: 'visits',
-              label: `Home Visits (${homeVisits.length})`,
+              label: `Visits (${homeVisits.length})`,
               content: (
                 <VisitSchedulingContainer
                   homeVisits={homeVisits}

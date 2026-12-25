@@ -1,5 +1,5 @@
 import React from 'react';
-import type { HomeVisit } from '../../../types/applications';
+import type { HomeVisit, HomeVisitInput } from '../../../types/applications';
 import type { StaffMember } from '../../../services/staffService';
 import { useVisitScheduling } from './useVisitScheduling';
 import { VisitScheduling } from './VisitScheduling';
@@ -9,12 +9,7 @@ type VisitSchedulingContainerProps = {
   homeVisitsError?: string | null;
   staff: StaffMember[];
   staffLoading: boolean;
-  onScheduleVisit: (visitData: {
-    scheduledDate: string;
-    scheduledTime: string;
-    assignedStaff: string;
-    notes?: string;
-  }) => void;
+  onScheduleVisit: (visitData: HomeVisitInput) => void;
   onUpdateVisit: (visitId: string, updateData: Record<string, unknown>) => void;
   onRefresh?: () => void;
 };
@@ -51,6 +46,10 @@ export const VisitSchedulingContainer: React.FC<VisitSchedulingContainerProps> =
       setCompleteForm={scheduling.setCompleteForm}
       viewingVisit={scheduling.viewingVisit}
       setViewingVisit={scheduling.setViewingVisit}
+      changingVisit={scheduling.changingVisit}
+      setChangingVisit={scheduling.setChangingVisit}
+      isUpdatingVisit={scheduling.isUpdatingVisit}
+      onChangeVisitDetails={scheduling.handleChangeVisitDetails}
       cancellingVisit={scheduling.cancellingVisit}
       setCancellingVisit={scheduling.setCancellingVisit}
       cancelReason={scheduling.cancelReason}

@@ -591,7 +591,7 @@ describe('ApplicationReview backdrop accessibility (UX P0/P1 #7 + UX P2 I)', () 
       </MemoryRouter>
     );
 
-    fireEvent.click(screen.getByRole('tab', { name: /home visits/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /visits/i }));
     fireEvent.click(screen.getByRole('button', { name: /view details/i }));
 
     // The "Close details" backdrop label should no longer be announced as a button.
@@ -656,8 +656,8 @@ describe('ApplicationReview per-section error indicators (UX P2 G)', () => {
   it('surfaces a home-visits load error without taking down the modal', () => {
     renderWithErrors({ homeVisitsError: 'network down' });
 
-    fireEvent.click(screen.getByRole('tab', { name: /home visits/i }));
-    expect(screen.getByText(/failed to load home visits/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /visits/i }));
+    expect(screen.getByText(/failed to load visits/i)).toBeInTheDocument();
     // The "Schedule Visit" affordance still renders.
     expect(screen.getByRole('button', { name: /schedule visit/i })).toBeInTheDocument();
   });
@@ -706,8 +706,8 @@ describe('ApplicationReview cancel-visit modal (UX P2 B)', () => {
   };
 
   const openCancelModal = () => {
-    // Switch to Home Visits tab.
-    fireEvent.click(screen.getByRole('tab', { name: /home visits/i }));
+    // Switch to the Visits tab.
+    fireEvent.click(screen.getByRole('tab', { name: /visits/i }));
     // Click the visit's Cancel Visit button.
     fireEvent.click(screen.getByRole('button', { name: /cancel visit/i }));
   };
@@ -724,7 +724,7 @@ describe('ApplicationReview cancel-visit modal (UX P2 B)', () => {
     renderWithVisit();
     openCancelModal();
 
-    expect(screen.getByRole('dialog', { name: /cancel home visit/i })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /cancel visit/i })).toBeInTheDocument();
     expect(promptSpy).not.toHaveBeenCalled();
   });
 
@@ -808,7 +808,7 @@ describe('ApplicationReview tabs', () => {
     expect(tabs.map(tab => tab.textContent)).toEqual([
       'Application Details',
       'References (0)',
-      'Home Visits (0)',
+      'Visits (0)',
       'Timeline (0)',
     ]);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');

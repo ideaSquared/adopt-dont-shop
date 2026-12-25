@@ -5,6 +5,7 @@ import type {
   ApplicationSort,
   ReferenceCheck,
   HomeVisit,
+  HomeVisitInput,
   ApplicationTimeline,
   ApplicationStats,
   BulkAction,
@@ -707,24 +708,19 @@ export class RescueApplicationService {
    * optional `note` and returns the updated application (not a standalone
    * visit row). We fold the form's date + time into one ISO timestamp for
    * the request and return the scheduled visit assembled from the submitted
-   * values — the consuming hook re-fetches the application afterwards, so the
-   * assigned-staff field (which the service does not persist) stays local.
+   * values — the consuming hook re-fetches the application afterwards.
    */
-  async scheduleHomeVisit(
-    applicationId: string,
-    visitData: {
-      scheduledDate: string;
-      scheduledTime: string;
-      assignedStaff: string;
-      notes?: string;
-    }
-  ): Promise<HomeVisit> {
+  async scheduleHomeVisit(applicationId: string, visitData: HomeVisitInput): Promise<HomeVisit> {
     try {
       await this.apiService.post<{ application?: unknown }>(
         `/api/v1/applications/${applicationId}/home-visit/schedule`,
         {
           scheduledAt: combineDateTime(visitData.scheduledDate, visitData.scheduledTime),
           note: visitData.notes,
+          visitType: visitData.visitType,
+          mode: visitData.mode,
+          videoLink: visitData.videoLink,
+          assignedStaff: visitData.assignedStaff,
         }
       );
 
@@ -734,6 +730,9 @@ export class RescueApplicationService {
         scheduledDate: visitData.scheduledDate,
         scheduledTime: visitData.scheduledTime,
         assignedStaff: visitData.assignedStaff,
+        visitType: visitData.visitType,
+        mode: visitData.mode,
+        videoLink: visitData.videoLink,
         status: 'scheduled',
         notes: visitData.notes,
       };
@@ -766,6 +765,12 @@ export class RescueApplicationService {
       }
       if (updateData.assignedStaff) {
         apiData.assigned_staff = updateData.assignedStaff;
+      }
+      if (updateData.mode) {
+        apiData.mode = updateData.mode;
+      }
+      if (updateData.videoLink) {
+        apiData.video_link = updateData.videoLink;
       }
       if (updateData.notes) {
         apiData.notes = updateData.notes;

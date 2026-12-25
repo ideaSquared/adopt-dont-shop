@@ -160,13 +160,13 @@ describe('ApplicationReview sub-action failures', () => {
     serviceMocks.scheduleHomeVisit.mockRejectedValue(new Error('boom'));
     const user = await openReview();
 
-    await user.click(screen.getByRole('tab', { name: /home visits/i }));
+    await user.click(screen.getByRole('tab', { name: /visits/i }));
     await user.click(screen.getByRole('button', { name: 'Schedule Visit' }));
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2099-01-01' } });
     fireEvent.change(screen.getByLabelText('Time'), { target: { value: '10:00' } });
     await user.selectOptions(
-      screen.getByRole('combobox', { name: /assigned staff/i }),
-      'Sam Carer'
+      screen.getByRole('combobox', { name: 'Checker' }),
+      'Sam Carer - Coordinator'
     );
     await user.type(screen.getByLabelText(/Visit Notes/), 'Bring ID');
     await user.click(

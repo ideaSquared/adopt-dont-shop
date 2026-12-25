@@ -7,6 +7,7 @@ import type {
   ApplicationSort,
   ReferenceCheck,
   HomeVisit,
+  HomeVisitInput,
   ApplicationTimeline,
 } from '../types/applications';
 import type { ApplicationStage, StageAction } from '../types/applicationStages';
@@ -133,13 +134,6 @@ type DetailsBundle = {
   referencesError: string | null;
   homeVisitsError: string | null;
   timelineError: string | null;
-};
-
-type HomeVisitInput = {
-  scheduledDate: string;
-  scheduledTime: string;
-  assignedStaff: string;
-  notes?: string;
 };
 
 type DetailsChange =

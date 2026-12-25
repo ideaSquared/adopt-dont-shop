@@ -23,24 +23,22 @@ import type { StaffMember } from '../services/staffService';
 import type { NewVisitSlot, VisitMode, VisitSlot, VisitType } from '../services/visitSlotService';
 import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import PageSection from '../components/shared/PageSection';
+import {
+  checkerName,
+  staffName,
+  VIDEO_LINK_MAX,
+  videoLinkError,
+  VISIT_MODE_LABELS,
+  VISIT_MODE_OPTIONS,
+  VISIT_TYPE_LABELS,
+} from '../utils/visits';
 import * as styles from './VisitSlots.css';
-
-const VISIT_TYPE_LABELS: Record<VisitType, string> = {
-  home_check: 'Home check',
-  meet_and_greet: 'Meet and greet',
-};
-
-const MODE_LABELS: Record<VisitMode, string> = {
-  in_person: 'In person',
-  video: 'Video call',
-};
 
 const DURATION_OPTIONS = [30, 45, 60, 90, 120].map(minutes => ({
   value: String(minutes),
   label: `${minutes} minutes`,
 }));
 
-const VIDEO_LINK_MAX = 2048;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const CLOCK_TIME = /^\d{2}:\d{2}$/;
 
@@ -68,15 +66,6 @@ const EMPTY_FORM: SlotFormValues = {
 // The date and time inputs are in the staff member's own time zone.
 const startOf = ({ date, time }: SlotFormValues): Date => new Date(`${date}T${time}`);
 
-const isHttpsUrl = (value: string): boolean => {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && url.hostname !== '' && !/\s/.test(value);
-  } catch {
-    return false;
-  }
-};
-
 const timeError = (values: SlotFormValues): string | undefined => {
   if (!CLOCK_TIME.test(values.time)) {
     return 'Choose a start time';
@@ -87,22 +76,11 @@ const timeError = (values: SlotFormValues): string | undefined => {
   return startOf(values).getTime() <= Date.now() ? 'Choose a time in the future' : undefined;
 };
 
-const videoLinkError = ({ mode, videoLink }: SlotFormValues): string | undefined => {
-  const link = videoLink.trim();
-  if (mode !== 'video' || link === '') {
-    return undefined;
-  }
-  if (link.length > VIDEO_LINK_MAX) {
-    return `Keep the link to ${VIDEO_LINK_MAX} characters`;
-  }
-  return isHttpsUrl(link) ? undefined : 'Enter a link that starts with https://';
-};
-
 // The app has no Zod; the applications service validates again.
 const validate = (values: SlotFormValues): SlotFormErrors => ({
   date: ISO_DAY.test(values.date) ? undefined : 'Choose a date',
   time: timeError(values),
-  videoLink: videoLinkError(values),
+  videoLink: values.mode === 'video' ? videoLinkError(values.videoLink) : undefined,
 });
 
 const toNewSlot = (values: SlotFormValues): NewVisitSlot => {
@@ -116,9 +94,6 @@ const toNewSlot = (values: SlotFormValues): NewVisitSlot => {
     ...(values.checkerUserId !== '' ? { checkerUserId: values.checkerUserId } : {}),
   };
 };
-
-const staffName = (member: StaffMember): string =>
-  `${member.firstName} ${member.lastName}`.trim() || member.email;
 
 type SlotActions = {
   onRemove: (slot: VisitSlot) => void;
@@ -173,13 +148,13 @@ const buildColumns = (
   },
 ];
 
-const toRow = (slot: VisitSlot, checkerName: (userId: string) => string) => ({
+const toRow = (slot: VisitSlot, staff: ReadonlyArray<StaffMember>) => ({
   slotId: slot.slotId,
   when: formatDateTime(slot.startsAt),
   length: `${slot.durationMinutes} min`,
   type: VISIT_TYPE_LABELS[slot.visitType],
-  mode: MODE_LABELS[slot.mode],
-  checker: slot.checkerUserId ? checkerName(slot.checkerUserId) : 'Not assigned',
+  mode: VISIT_MODE_LABELS[slot.mode],
+  checker: slot.checkerUserId ? checkerName(staff, slot.checkerUserId) : 'Not assigned',
   status: slot.booked ? 'Booked' : 'Free',
 });
 
@@ -205,11 +180,6 @@ const VisitSlots: React.FC = () => {
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: undefined }));
     }
-  };
-
-  const checkerName = (userId: string): string => {
-    const member = staff.find(s => s.userId === userId);
-    return member ? staffName(member) : 'A former staff member';
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -284,7 +254,7 @@ const VisitSlots: React.FC = () => {
           onRemove: handleRemove,
           removingSlotId: removeSlot.isPending ? (removeSlot.variables ?? null) : null,
         })}
-        rows={slots.map(slot => toRow(slot, checkerName))}
+        rows={slots.map(slot => toRow(slot, staff))}
         emptyMessage="No upcoming slots. Publish one above so adopters can book a visit."
       />
     );
@@ -349,10 +319,7 @@ const VisitSlots: React.FC = () => {
             <FormField label="How" htmlFor="visit-slot-mode" required>
               <SelectInput
                 data-testid="visit-slot-mode"
-                options={[
-                  { value: 'in_person', label: MODE_LABELS.in_person },
-                  { value: 'video', label: MODE_LABELS.video },
-                ]}
+                options={VISIT_MODE_OPTIONS}
                 value={values.mode}
                 onChange={next => update('mode', next === 'video' ? 'video' : 'in_person')}
                 fullWidth
