@@ -54,6 +54,17 @@ describe('adoption agreement', () => {
     expect(post).toHaveBeenCalledWith('/api/v1/applications/app-1/agreement/sign', request);
   });
 
+  it('returns the agreement status for rescue staff', async () => {
+    const status = {
+      enabled: true,
+      awaitingSignature: false,
+      agreement: { ...SIGNED, templateVersionNumber: 2 },
+    };
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ success: true, data: status });
+    expect(await service.getAgreementStatus('app-1')).toEqual(status);
+    expect(get).toHaveBeenCalledWith('/api/v1/applications/app-1/agreement/status');
+  });
+
   it('downloads the PDF unchanged', async () => {
     vi.spyOn(api, 'fetchRaw').mockResolvedValue(new Response('%PDF-1.7'));
     const pdf = await service.downloadSignedAgreement('app-1');

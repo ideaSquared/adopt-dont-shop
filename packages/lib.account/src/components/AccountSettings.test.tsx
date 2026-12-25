@@ -43,6 +43,13 @@ vi.mock('../hooks/use-notification-preferences', () => ({
   }),
 }));
 
+const mockPasskeys = vi.hoisted(() => ({ current: [] as { passkeyId: string }[] }));
+
+vi.mock('../hooks/use-passkeys', () => ({ usePasskeys: () => ({ data: mockPasskeys.current }) }));
+
+vi.mock('./PasskeySettings', () => ({
+  PasskeySettings: () => <div>Passkey controls</div>,
+}));
 vi.mock('./NotificationPreferencesForm', () => ({
   NotificationPreferencesForm: () => <div>Notification controls</div>,
 }));
@@ -103,6 +110,7 @@ describe('AccountSettings', () => {
       twoFactorEnabled: false,
     };
     mockSetThemeMode.mockClear();
+    mockPasskeys.current = [];
   });
 
   it('lists every personal setting on one page', () => {
@@ -112,6 +120,7 @@ describe('AccountSettings', () => {
       'Your details',
       'Email',
       'Password',
+      'Passkeys',
       'Extra sign-in security',
       'Notifications',
       'Theme',
@@ -133,6 +142,16 @@ describe('AccountSettings', () => {
     render(<Harness />);
 
     expect(row('Extra sign-in security').getByText('On')).toBeInTheDocument();
+  });
+
+  it('says how many passkeys the account has', () => {
+    const { unmount } = render(<Harness />);
+    expect(row('Passkeys').getByText('None')).toBeInTheDocument();
+    unmount();
+
+    mockPasskeys.current = [{ passkeyId: 'p1' }];
+    render(<Harness />);
+    expect(row('Passkeys').getByText('1 passkey')).toBeInTheDocument();
   });
 
   it('keeps every form closed until the user asks to change something', () => {

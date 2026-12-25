@@ -1,7 +1,9 @@
 import { ApiService, NotFoundError } from '@adopt-dont-shop/lib.api';
 import {
+  AgreementStatusSchema,
   AgreementToSignSchema,
   SignedAgreementSchema,
+  type AgreementStatus,
   type AgreementToSign,
   type SignAgreementRequest,
   type SignedAgreement,
@@ -213,6 +215,14 @@ export class ApplicationsService {
       }
       throw error;
     }
+  }
+
+  /** Whether the application has a signed agreement or is waiting for one, for rescue staff. */
+  async getAgreementStatus(applicationId: string): Promise<AgreementStatus> {
+    const response = await this.apiService.get<{ data: unknown }>(
+      `${this.baseUrl}/${applicationId}/agreement/status`
+    );
+    return AgreementStatusSchema.parse(response.data);
   }
 
   async signAgreement(

@@ -44,6 +44,7 @@ test.describe('adopter account settings', () => {
       ).toHaveText([
         'Email',
         'Password',
+        'Passkeys',
         'Extra sign-in security',
         'Notifications',
         'Theme',

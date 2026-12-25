@@ -9,6 +9,7 @@ import { type AuthResponse, type LoginRequest, type User } from '../types';
 // run before imports and need their references defined first.
 const mockAuthService = vi.hoisted(() => ({
   login: vi.fn(),
+  loginWithPasskey: vi.fn(),
   register: vi.fn(),
   logout: vi.fn(),
   getCurrentUser: vi.fn(),
@@ -701,6 +702,46 @@ describe('AuthProvider login app-type enforcement', () => {
       'auth_login_failed',
       expect.objectContaining({ email: adopterUser.email, error_message: 'Invalid credentials' })
     );
+  });
+});
+
+describe('AuthProvider passkey login', () => {
+  beforeEach(() => {
+    mockAuthService.isAuthenticated.mockReturnValue(false);
+    mockAuthService.logout.mockReset().mockResolvedValue(undefined);
+    window.localStorage.clear();
+  });
+
+  const renderAndSignIn = async (user: User): Promise<{ user: User | null; error: unknown }> => {
+    mockAuthService.loginWithPasskey.mockResolvedValue(buildAuthResponse(user));
+    let context: ReturnType<typeof useAuth> | undefined;
+    const Probe = () => {
+      context = useAuth();
+      return null;
+    };
+    render(
+      <AuthProvider allowedUserTypes={ALLOWED_ADOPTER} appType="client">
+        <Probe />
+      </AuthProvider>
+    );
+    await waitFor(() => expect(context?.isInitializing).toBe(false));
+    let error: unknown;
+    await act(async () => {
+      error = await context?.loginWithPasskey().catch((err: unknown) => err);
+    });
+    return { user: context?.user ?? null, error };
+  };
+
+  it('signs the user in', async () => {
+    const result = await renderAndSignIn(adopterUser);
+    expect(result).toEqual({ user: adopterUser, error: undefined });
+  });
+
+  it('ends the session when the account belongs to another app', async () => {
+    const result = await renderAndSignIn(rescueStaffUser);
+    expect(result.user).toBeNull();
+    expect(String(result.error)).toMatch(/please use the Rescue App/i);
+    expect(mockAuthService.logout).toHaveBeenCalled();
   });
 });
 

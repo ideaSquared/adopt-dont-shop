@@ -48,6 +48,7 @@
     "@adopt-dont-shop/lib.permissions": "workspace:*",
     "@adopt-dont-shop/lib.types": "workspace:*",
     "@adopt-dont-shop/lib.validation": "workspace:*",
+    "@simplewebauthn/browser": "^14.2.0",
     "@vanilla-extract/css": "^1.21.3",
     "@vanilla-extract/recipes": "^0.5.7",
     "react": "catalog:",

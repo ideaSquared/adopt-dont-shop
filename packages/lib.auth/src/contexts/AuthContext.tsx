@@ -3,7 +3,7 @@ import { apiService } from '@adopt-dont-shop/lib.api';
 import { toast } from '@adopt-dont-shop/lib.components';
 import { WrongAppError } from '../errors';
 import { authService } from '../services/auth-service';
-import { LoginRequest, RegisterRequest, User, STORAGE_KEYS } from '../types';
+import { AuthResponse, LoginRequest, RegisterRequest, User, STORAGE_KEYS } from '../types';
 import { readDemoLogin, withoutDemoLogin, type DemoLogin } from '../utils/demo-login';
 
 const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please log in again.';
@@ -26,6 +26,7 @@ export interface AuthContextType {
   // unmounts mid-await and its post-success navigate() never fires.
   isInitializing: boolean;
   login: (credentials: LoginRequest) => Promise<void>;
+  loginWithPasskey: () => Promise<void>;
   register: (userData: RegisterRequest) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (profileData: Partial<User>) => Promise<void>;
@@ -238,12 +239,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     return () => window.removeEventListener('storage', onStorageEvent);
   }, []);
 
-  const login = async (credentials: LoginRequest) => {
+  // `attempt` describes the sign-in in analytics events before the user is known.
+  const signIn = async (
+    authenticate: () => Promise<AuthResponse>,
+    attempt: Record<string, unknown>
+  ) => {
     setIsLoading(true);
     try {
-      onAuthEvent?.('auth_login_attempted', { email: credentials.email });
+      onAuthEvent?.('auth_login_attempted', attempt);
 
-      const response = await authService.login(credentials);
+      const response = await authenticate();
 
       // Check if user type is allowed in this app
       if (response.user && !allowedUserTypes.includes(response.user.userType)) {
@@ -301,7 +306,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
       setUser(null);
 
       onAuthEvent?.('auth_login_failed', {
-        email: credentials.email,
+        ...attempt,
         error_message: error instanceof Error ? error.message : 'Unknown error',
       });
       throw error;
@@ -309,6 +314,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
       setIsLoading(false);
     }
   };
+
+  const login = (credentials: LoginRequest) =>
+    signIn(() => authService.login(credentials), { email: credentials.email });
+
+  const loginWithPasskey = () =>
+    signIn(() => authService.loginWithPasskey(), { method: 'passkey' });
 
   const register = async (userData: RegisterRequest) => {
     setIsLoading(true);
@@ -471,6 +482,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     isLoading,
     isInitializing,
     login,
+    loginWithPasskey,
     register,
     logout,
     updateProfile,

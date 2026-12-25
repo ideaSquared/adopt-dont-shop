@@ -12,6 +12,7 @@ const auth: AuthContextType = {
   isLoading: false,
   isInitializing: false,
   login: vi.fn(),
+  loginWithPasskey: vi.fn(),
   register: vi.fn(),
   logout: vi.fn(),
   updateProfile: vi.fn(),

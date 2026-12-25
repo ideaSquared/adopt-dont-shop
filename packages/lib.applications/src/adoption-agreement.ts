@@ -33,7 +33,16 @@ export const SignedAgreementSchema = z.object({
   signedAt: z.string(),
 });
 
+/** Where one application stands with its rescue's agreement, for the rescue's staff. */
+export const AgreementStatusSchema = z.object({
+  enabled: z.boolean(),
+  awaitingSignature: z.boolean(),
+  // Set once signed, even if the rescue has switched agreements off since.
+  agreement: SignedAgreementSchema.extend({ templateVersionNumber: z.number() }).nullable(),
+});
+
 export type SignAgreementForm = z.infer<typeof SignAgreementFormSchema>;
 export type AgreementToSign = z.infer<typeof AgreementToSignSchema>;
 export type SignedAgreement = z.infer<typeof SignedAgreementSchema>;
+export type AgreementStatus = z.infer<typeof AgreementStatusSchema>;
 export type SignAgreementRequest = SignAgreementForm & { templateVersionId: string };
