@@ -16146,6 +16146,10 @@
                           ],
                           "additionalProperties": false,
                           "nullable": true
+                        },
+                        "widgetScriptUrl": {
+                          "type": "string",
+                          "nullable": true
                         }
                       }
                     }
@@ -16269,6 +16273,10 @@
                             "text"
                           ],
                           "additionalProperties": false,
+                          "nullable": true
+                        },
+                        "widgetScriptUrl": {
+                          "type": "string",
                           "nullable": true
                         }
                       }

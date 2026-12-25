@@ -10686,6 +10686,7 @@ export interface paths {
                                     background: string;
                                     text: string;
                                 } | null;
+                                widgetScriptUrl?: string | null;
                             };
                         };
                     };
@@ -10747,6 +10748,7 @@ export interface paths {
                                     background: string;
                                     text: string;
                                 } | null;
+                                widgetScriptUrl?: string | null;
                             };
                         };
                     };
