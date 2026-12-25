@@ -55,6 +55,7 @@ import type { PoolClient } from 'pg';
 import type { ApplicationCommand, HomeVisitOutcome } from '../domain/index.js';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
+import { seesStaffDetail, toAdopterApplication } from './adopter-view.js';
 import { isAgreementReady } from './agreement-ready.js';
 import { homeVisitActionTaken } from './audit.js';
 import { createCheckInsForAdoption } from './check-in-handlers.js';
@@ -600,7 +601,12 @@ export async function withdraw(
     inviteNextOnCommit(slotFreed)
   );
 
-  return { application: stateToProto(state) };
+  const application = stateToProto(state);
+  return {
+    application: seesStaffDetail(principal, state.rescueId)
+      ? application
+      : toAdopterApplication(application),
+  };
 }
 
 // --- MarkAdopted -----------------------------------------------------

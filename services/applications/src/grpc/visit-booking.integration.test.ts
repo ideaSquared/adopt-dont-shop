@@ -320,8 +320,9 @@ describe.skipIf(!process.env.DATABASE_URL)('visit slots and booking (real Postgr
         visitType: 'meet_and_greet',
         mode: 'video',
         videoLink: 'https://meet.example.org/room',
-        assignedStaff: checkerId,
       });
+      // The adopter is not told who the checker is.
+      expect(res.visit).not.toHaveProperty('assignedStaff');
       const { rows } = await db.pool.query<{
         slot_id: string;
         scheduled_at: Date;
@@ -527,14 +528,13 @@ describe.skipIf(!process.env.DATABASE_URL)('visit slots and booking (real Postgr
       });
 
       expect(res.visit).toMatchObject({ visitId, status: 'scheduled' });
-      expect(res.visit?.rescheduleReason).toBe('Work shift changed');
       expect(await openVisitsOnSlot(slotId)).toBe(0);
       expect(await openVisitsOnSlot(next)).toBe(1);
-      const { rows } = await db.pool.query<{ reschedule_count: number }>(
-        `SELECT reschedule_count FROM home_visits WHERE visit_id = $1`,
+      const { rows } = await db.pool.query(
+        `SELECT reschedule_count, reschedule_reason FROM home_visits WHERE visit_id = $1`,
         [visitId]
       );
-      expect(rows[0].reschedule_count).toBe(1);
+      expect(rows).toEqual([{ reschedule_count: 1, reschedule_reason: 'Work shift changed' }]);
       expect(subjects(nats)).toEqual(
         expect.arrayContaining(['applications.visitRescheduled', 'applications.actionTaken'])
       );
@@ -1045,7 +1045,12 @@ describe.skipIf(!process.env.DATABASE_URL)('visit slots and booking (real Postgr
         reason: 'Moved house',
       });
 
-      expect(res.visit).toMatchObject({ status: 'cancelled', cancelledReason: 'Moved house' });
+      expect(res.visit).toMatchObject({ status: 'cancelled' });
+      const stored = await db.pool.query(
+        `SELECT cancelled_reason FROM home_visits WHERE visit_id = $1`,
+        [visit?.visitId]
+      );
+      expect(stored.rows).toEqual([{ cancelled_reason: 'Moved house' }]);
       expect(await openVisitsOnSlot(slotId)).toBe(0);
       const available = await listAvailableVisitSlots(deps, me, { applicationId });
       expect(available.slots.map(s => s.slotId)).toEqual([slotId]);

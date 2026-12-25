@@ -278,6 +278,47 @@ describe('applications routes', () => {
     answersJson: '{"personalInfo":{"firstName":"Jo"}}',
   };
 
+  it('GET /api/v1/applications/:id returns the timeline only when it is asked for', async () => {
+    mocks.get.mockResolvedValue({
+      application: SUBMITTED,
+      timeline: [
+        {
+          entryId: 'tr-1',
+          applicationId: 'app-1',
+          fromStatus: ApplicationsV1.ApplicationStatus.APPLICATION_STATUS_UNSPECIFIED,
+          toStatus: ApplicationsV1.ApplicationStatus.APPLICATION_STATUS_UNSPECIFIED,
+          actorUserId: '',
+          occurredAt: '2026-06-01T10:00:00.000Z',
+          kind: ApplicationsV1.TimelineEntryKind.TIMELINE_ENTRY_KIND_VISIT_BOOKED,
+          visitId: 'visit-1',
+          visitType: 'meet_and_greet',
+          visitScheduledAt: '2026-06-09T10:00:00.000Z',
+        },
+      ],
+    });
+    const read = async (url: string) =>
+      (await app.inject({ method: 'GET', url, headers: ADOPTER })).json() as Record<
+        string,
+        unknown
+      >;
+
+    expect((await read('/api/v1/applications/app-1?timeline=true')).timeline).toEqual([
+      {
+        id: 'tr-1',
+        application_id: 'app-1',
+        event_type: 'visit_booked',
+        title: 'Meet and greet: booked',
+        description: 'Visit booked',
+        created_at: '2026-06-01T10:00:00.000Z',
+        created_by: '',
+        visit_id: 'visit-1',
+        visit_type: 'meet_and_greet',
+        visit_scheduled_at: '2026-06-09T10:00:00.000Z',
+      },
+    ]);
+    expect(await read('/api/v1/applications/app-1')).not.toHaveProperty('timeline');
+  });
+
   it('List returns the frontend view wrapped in { data } and drops drafts', async () => {
     mocks.list.mockResolvedValue({ applications: [SUBMITTED, APP] }); // APP is a draft
     const res = await app.inject({ method: 'GET', url: '/api/v1/applications', headers: STAFF });

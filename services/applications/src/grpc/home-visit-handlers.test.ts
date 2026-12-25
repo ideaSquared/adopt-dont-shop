@@ -140,11 +140,22 @@ describe('listHomeVisits', () => {
     expect(res.visits).toHaveLength(1);
   });
 
-  it('lets the owning adopter list their visits, newest first', async () => {
+  // #1932: who checks the home, what they wrote and what they concluded are staff only.
+  it('shows the owning adopter when and how the visit happens, without staff detail', async () => {
     const { deps, query } = makeDeps();
-    query
-      .mockResolvedValueOnce({ rows: [ownerRow({ user_id: 'usr-1' })] })
-      .mockResolvedValueOnce({ rows: [visitRow] });
+    query.mockResolvedValueOnce({ rows: [ownerRow({ user_id: 'usr-1' })] }).mockResolvedValueOnce({
+      rows: [
+        {
+          ...visitRow,
+          status: 'completed',
+          outcome: 'rejected',
+          outcome_notes: 'garden not secure',
+          reschedule_reason: 'checker unavailable',
+          cancelled_reason: 'staff reason',
+          completed_at: new Date('2026-06-10T15:00:00.000Z'),
+        },
+      ],
+    });
 
     const res = await listHomeVisits(deps, makePrincipal({ userId: 'usr-1' }), {
       applicationId: 'app-1',
@@ -156,9 +167,8 @@ describe('listHomeVisits', () => {
       applicationId: 'app-1',
       scheduledDate: '2026-06-10',
       scheduledTime: '14:00:00',
-      assignedStaff: 'staff-1',
-      status: 'scheduled',
-      notes: 'bring a leash',
+      status: 'completed',
+      completedAt: '2026-06-10T15:00:00.000Z',
       createdAt: '2026-06-01T10:00:00.000Z',
       updatedAt: '2026-06-01T10:00:00.000Z',
     });
@@ -168,7 +178,7 @@ describe('listHomeVisits', () => {
     const { deps, query } = makeDeps();
     query
       .mockResolvedValueOnce({ rows: [ownerRow({ user_id: 'other', rescue_id: 'rsc-9' })] })
-      .mockResolvedValueOnce({ rows: [] });
+      .mockResolvedValueOnce({ rows: [visitRow] });
 
     const res = await listHomeVisits(
       deps,
@@ -176,7 +186,9 @@ describe('listHomeVisits', () => {
       { applicationId: 'app-1' }
     );
 
-    expect(res.visits).toEqual([]);
+    expect(res.visits).toEqual([
+      expect.objectContaining({ assignedStaff: 'staff-1', notes: 'bring a leash' }),
+    ]);
   });
 
   // ADS-1323: the query ran with no LIMIT.

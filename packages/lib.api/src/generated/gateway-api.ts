@@ -15744,6 +15744,21 @@ export interface paths {
                                 petBreed?: string;
                                 rescueName?: string;
                             };
+                            timeline?: {
+                                id?: string;
+                                application_id?: string;
+                                event_type?: string;
+                                title?: string;
+                                description?: string;
+                                created_at?: string;
+                                created_by?: string;
+                                previous_status?: string;
+                                new_status?: string;
+                                visit_id?: string;
+                                visit_type?: string;
+                                visit_scheduled_at?: string;
+                                visit_outcome?: string;
+                            }[];
                         };
                     };
                 };

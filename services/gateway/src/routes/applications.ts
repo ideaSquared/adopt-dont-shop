@@ -69,6 +69,7 @@ import {
   landlordConsentToView,
   referenceCheckToView,
   statsToView,
+  timelineEntryToView,
   timelineNoteToView,
   type ApplicationView,
 } from './applications-view.js';
@@ -131,6 +132,26 @@ const APPLICATION_VIEW_SCHEMA = {
 // The list route serves the base view PLUS the enriched names (ADS-1192).
 // A response schema drops any property it doesn't declare (ADS-1184), so
 // the enrichment fields must be declared here to reach the client.
+// A status change or a visit on the application's timeline (TimelineItemView).
+const TIMELINE_ITEM_SCHEMA = {
+  type: 'object',
+  properties: {
+    id: { type: 'string' },
+    application_id: { type: 'string' },
+    event_type: { type: 'string' },
+    title: { type: 'string' },
+    description: { type: 'string' },
+    created_at: { type: 'string' },
+    created_by: { type: 'string' },
+    previous_status: { type: 'string' },
+    new_status: { type: 'string' },
+    visit_id: { type: 'string' },
+    visit_type: { type: 'string' },
+    visit_scheduled_at: { type: 'string' },
+    visit_outcome: { type: 'string' },
+  },
+} as const;
+
 const APPLICATION_LIST_ITEM_SCHEMA = {
   type: 'object',
   properties: {
@@ -1175,6 +1196,7 @@ export const registerApplicationsRoutes = async (
             type: 'object',
             properties: {
               data: APPLICATION_LIST_ITEM_SCHEMA,
+              timeline: { type: 'array', items: TIMELINE_ITEM_SCHEMA },
             },
           },
           400: {
@@ -1209,7 +1231,12 @@ export const registerApplicationsRoutes = async (
           { petsClient, rescueClient, authClient },
           meta
         );
-        return reply.send({ data });
+        // Status changes and visits only. Staff notes come from /timeline.
+        return reply.send(
+          q.timeline === 'true'
+            ? { data, timeline: res.timeline.map(timelineEntryToView) }
+            : { data }
+        );
       } catch (err) {
         return handleGrpcError(err, reply);
       }

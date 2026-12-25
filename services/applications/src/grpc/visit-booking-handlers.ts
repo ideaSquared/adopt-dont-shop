@@ -51,6 +51,7 @@ import type {
 } from '@adopt-dont-shop/proto';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
+import { toAdopterVisit } from './adopter-view.js';
 import { homeVisitActionTaken, visitSlotActionTaken } from './audit.js';
 import {
   parseVideoLink,
@@ -629,7 +630,7 @@ export async function bookVisitSlot(
     })
   );
 
-  return { visit: toHomeVisitRecord(visit) };
+  return { visit: toAdopterVisit(toHomeVisitRecord(visit)) };
 }
 
 // What a booking needs to be changed by its adopter, and the 24-hour rule evaluated by the
@@ -784,7 +785,7 @@ export async function rescheduleVisitBooking(
     })
   );
 
-  return { visit: toHomeVisitRecord(visit) };
+  return { visit: toAdopterVisit(toHomeVisitRecord(visit)) };
 }
 
 export async function cancelVisitBooking(
@@ -845,5 +846,5 @@ export async function cancelVisitBooking(
     return cancelled;
   });
 
-  return { visit: toHomeVisitRecord(visit) };
+  return { visit: toAdopterVisit(toHomeVisitRecord(visit)) };
 }

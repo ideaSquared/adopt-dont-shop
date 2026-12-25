@@ -434,6 +434,26 @@ describe('withdraw', () => {
     );
     expect(publishOf(deps).mock.calls[0][0]).toMatchObject({ type: 'applications.withdrawn' });
   });
+
+  // #1932: the notes and outcome of a home check are staff only.
+  it('answers the adopter without the home check detail, and the rescue with it', async () => {
+    const stream = [
+      ...submittedStream(),
+      ev('homeVisitCompleted', 3, { actorUserId: 's', outcome: 'failed', notes: 'staff only' }),
+    ];
+    const permissions = ['applications.read', 'applications.update'];
+    // No rescueId: an adopter belongs to no rescue.
+    const owner = { ...makePrincipal({ userId: 'usr-1', roles: ['adopter'], permissions }) };
+    delete owner.rescueId;
+
+    const own = await withdraw(makeDeps(stream).deps, owner, { applicationId: 'app-1' });
+    expect(own.application?.homeVisitNotes).toBeUndefined();
+    expect(own.application?.homeVisitOutcome).toBeUndefined();
+
+    const staff = makePrincipal({ permissions });
+    const theirs = await withdraw(makeDeps(stream).deps, staff, { applicationId: 'app-1' });
+    expect(theirs.application?.homeVisitNotes).toBe('staff only');
+  });
 });
 
 // The application stream is owned by rescue rsc-1 / adopter usr-1. A
