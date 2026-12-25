@@ -20,8 +20,8 @@
 x-logging: &default-logging
   driver: json-file
   options:
-    max-size: "50m"
-    max-file: "5"
+    max-size: '50m'
+    max-file: '5'
 
 # ----------------------------------------------------------------------------
 # Shared config for the extracted gRPC services (replaces the service.backend
@@ -89,7 +89,7 @@ x-service-env: &service-env
   # See the comment block above the anchor — the loader prefers the *_FILE
   # path and only consults the raw env var as a documented escape hatch.
   DATABASE_URL_FILE: /run/secrets/database_url
-  NATS_URL: "nats://nats:4222"
+  NATS_URL: 'nats://nats:4222'
   REDIS_URL_FILE: /run/secrets/redis_url
   # ADS-1273: shared token the nats service requires via --auth. Without it
   # any process that can reach NATS could forge *.actionTaken audit events or
@@ -148,7 +148,7 @@ x-app-common: &app-common
   environment:
     SENTRY_RELEASE: ${DEPLOY_SHA:?DEPLOY_SHA must be set to a specific git SHA}
     DEPLOY_ENV: production
-  volumes: []  # No volumes in production
+  volumes: [] # No volumes in production
   # ADS-924: read-only root FS, matching the x-service-common hardened tier.
   # nginx (unprivileged, UID 101) only needs these writable at runtime — the
   # custom nginx.conf baked into Dockerfile.app has no `pid`/temp-path
@@ -166,7 +166,7 @@ x-app-common: &app-common
     - /var/cache/nginx:uid=101,gid=101
   # ADS-701: nginx runs unprivileged and listens on 8080.
   expose:
-    - "8080"
+    - '8080'
   stdin_open: false
   tty: false
   cap_drop:
@@ -216,9 +216,9 @@ services:
     # entrypoint and keeps the value out of `docker inspect` and the host .env.
     environment:
       # NO DEFAULTS - Must be explicitly set
-      POSTGRES_USER: "${POSTGRES_USER:?Error: POSTGRES_USER required in production}"
+      POSTGRES_USER: '${POSTGRES_USER:?Error: POSTGRES_USER required in production}'
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
-      POSTGRES_DB: "${POSTGRES_DB:?Error: POSTGRES_DB required in production}"
+      POSTGRES_DB: '${POSTGRES_DB:?Error: POSTGRES_DB required in production}'
     secrets:
       - db_password
     volumes:
@@ -259,7 +259,7 @@ services:
     image: redis:8.12-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
     container_name: ads_prod_redis
     restart: always
-    ports: []  # Don't expose Redis port to host in production
+    ports: [] # Don't expose Redis port to host in production
     volumes:
       - redis_data:/data
     secrets:
@@ -411,23 +411,23 @@ services:
       # (ADS-915). Left unset it would still default to on under
       # NODE_ENV=production; stated explicitly so per-IP rate limiting can't
       # silently collapse to the nginx address if that default ever changes.
-      TRUST_PROXY: "true"
-      NATS_URL: "nats://nats:4222"
+      TRUST_PROXY: 'true'
+      NATS_URL: 'nats://nats:4222'
       # ADS-1273: same shared token as the domain services — see the nats
       # service's --auth flag.
       NATS_AUTH_TOKEN_FILE: /run/secrets/nats_auth_token
-      CORS_ORIGIN: "${CORS_ORIGIN:?Error: CORS_ORIGIN required}"
+      CORS_ORIGIN: '${CORS_ORIGIN:?Error: CORS_ORIGIN required}'
       # Widget feed (#1944): absolute card links and image URLs. Optional; unset, the feed
       # returns bare paths.
-      FRONTEND_URL: "${FRONTEND_URL:-}"
-      API_URL: "${API_URL:-}"
+      FRONTEND_URL: '${FRONTEND_URL:-}'
+      API_URL: '${API_URL:-}'
       # Frontend error tracking: the DSN the gateway forwards the SPAs' Sentry
       # envelopes to (POST /api/v1/monitoring/errors). Empty leaves the route off.
       SENTRY_TUNNEL_DSN: ${SENTRY_TUNNEL_DSN:-}
       # ADS-1034/ADS-1327: the per-stack nginx serves /uploads directly via a
       # per-category allowlist (deny-by-default) — there is no auth_request
       # gate; disable the gateway's own file streaming in production.
-      SERVE_LOCAL_UPLOADS: "false"
+      SERVE_LOCAL_UPLOADS: 'false'
       # Dockerfile.service sets WORKDIR to the service dir, so the relative
       # default ('uploads') would hit the read-only rootfs. Write to the
       # named volume mounted at /app/uploads instead.
@@ -465,7 +465,7 @@ services:
     volumes:
       - uploads:/app/uploads
     expose:
-      - "4000"
+      - '4000'
     healthcheck:
       <<: *hc-service-timing
       test: ['CMD', 'curl', '-fsS', 'http://localhost:4000/health/ready']
@@ -490,6 +490,10 @@ services:
       JWT_REFRESH_SECRET_FILE: /run/secrets/jwt_refresh_secret
       # ADS-914: AES-256-GCM key for encrypting TOTP 2FA secrets at rest.
       ENCRYPTION_KEY_FILE: /run/secrets/encryption_key
+      # Passkeys: the apps' shared parent domain, and the app origins (the same
+      # list the gateway allows). Changing the domain orphans every passkey.
+      WEBAUTHN_RP_ID: '${WEBAUTHN_RP_ID:-adoptdontshop.app}'
+      WEBAUTHN_ORIGINS: '${CORS_ORIGIN:?Error: CORS_ORIGIN required}'
     # Auth needs the JWT signing secrets + the TOTP encryption key on top of
     # the common DB/Redis ones.
     secrets:
@@ -501,7 +505,7 @@ services:
       - principal_signing_key
       - nats_auth_token
     expose:
-      - "5002"
+      - '5002'
     healthcheck:
       <<: *hc-service-timing
       test: ['CMD', 'curl', '-fsS', 'http://localhost:5002/health/ready']
@@ -521,19 +525,19 @@ services:
       # Resend's verified sending identity. loadEmailProviderConfig requires
       # this literal env var (not the code default) whenever
       # EMAIL_PROVIDER=resend, so it must be set here too or boot still fails.
-      DEFAULT_FROM_EMAIL: "${DEFAULT_FROM_EMAIL:?Error: DEFAULT_FROM_EMAIL required}"
+      DEFAULT_FROM_EMAIL: '${DEFAULT_FROM_EMAIL:?Error: DEFAULT_FROM_EMAIL required}'
       # Client origin for verification / password-reset email links.
-      FRONTEND_URL: "${FRONTEND_URL:?Error: FRONTEND_URL required}"
+      FRONTEND_URL: '${FRONTEND_URL:?Error: FRONTEND_URL required}'
       # Rescue app origin for staff invitation email links.
-      RESCUE_FRONTEND_URL: "${RESCUE_FRONTEND_URL:?Error: RESCUE_FRONTEND_URL required}"
+      RESCUE_FRONTEND_URL: '${RESCUE_FRONTEND_URL:?Error: RESCUE_FRONTEND_URL required}'
       # Admin app origin for admin-side password-reset email links. Optional:
       # when unset the service falls back to FRONTEND_URL.
-      ADMIN_FRONTEND_URL: "${ADMIN_FRONTEND_URL:-}"
+      ADMIN_FRONTEND_URL: '${ADMIN_FRONTEND_URL:-}'
       # Push is off ('none') until an app registers device tokens. To turn it
       # on, set PUSH_PROVIDER=fcm, FCM_PROJECT_ID and FCM_SERVICE_ACCOUNT_JSON
       # in the host .env; deploy.yml then requires both FCM values.
-      PUSH_PROVIDER: "${PUSH_PROVIDER:-none}"
-      FCM_PROJECT_ID: "${FCM_PROJECT_ID:-}"
+      PUSH_PROVIDER: '${PUSH_PROVIDER:-none}'
+      FCM_PROJECT_ID: '${FCM_PROJECT_ID:-}'
       FCM_SERVICE_ACCOUNT_JSON_FILE: /run/secrets/fcm_service_account_json
     # Notifications needs the third-party provider secrets on top of the
     # common DB/Redis ones (ADS-1302).
@@ -545,7 +549,7 @@ services:
       - resend_api_key
       - fcm_service_account_json
     expose:
-      - "5001"
+      - '5001'
     healthcheck:
       <<: *hc-service-timing
       test: ['CMD', 'curl', '-fsS', 'http://localhost:5001/health/ready']
@@ -557,7 +561,7 @@ services:
     environment:
       <<: *service-env
     expose:
-      - "5003"
+      - '5003'
     healthcheck:
       <<: *hc-service-timing
       test: ['CMD', 'curl', '-fsS', 'http://localhost:5003/health/ready']
@@ -569,7 +573,7 @@ services:
     environment:
       <<: *service-env
     expose:
-      - "5004"
+      - '5004'
     healthcheck:
       <<: *hc-service-timing
       test: ['CMD', 'curl', '-fsS', 'http://localhost:5004/health/ready']
@@ -583,9 +587,9 @@ services:
       PETS_GRPC_URL: service-pets:6003
       RESCUE_GRPC_URL: service-rescue:6004
       NOTIFICATIONS_GRPC_URL: service-notifications:6001
-      FRONTEND_URL: "${FRONTEND_URL:?Error: FRONTEND_URL required}"
+      FRONTEND_URL: '${FRONTEND_URL:?Error: FRONTEND_URL required}'
     expose:
-      - "5005"
+      - '5005'
     healthcheck:
       <<: *hc-service-timing
       test: ['CMD', 'curl', '-fsS', 'http://localhost:5005/health/ready']
@@ -597,7 +601,7 @@ services:
     environment:
       <<: *service-env
     expose:
-      - "5006"
+      - '5006'
     healthcheck:
       <<: *hc-service-timing
       test: ['CMD', 'curl', '-fsS', 'http://localhost:5006/health/ready']
@@ -609,7 +613,7 @@ services:
     environment:
       <<: *service-env
     expose:
-      - "5007"
+      - '5007'
     healthcheck:
       <<: *hc-service-timing
       test: ['CMD', 'curl', '-fsS', 'http://localhost:5007/health/ready']
@@ -622,7 +626,7 @@ services:
       <<: *service-env
       PETS_GRPC_URL: service-pets:6003
     expose:
-      - "5008"
+      - '5008'
     healthcheck:
       <<: *hc-service-timing
       test: ['CMD', 'curl', '-fsS', 'http://localhost:5008/health/ready']
@@ -634,7 +638,7 @@ services:
     environment:
       <<: *service-env
     expose:
-      - "5009"
+      - '5009'
     healthcheck:
       <<: *hc-service-timing
       test: ['CMD', 'curl', '-fsS', 'http://localhost:5009/health/ready']
@@ -646,7 +650,7 @@ services:
     environment:
       <<: *service-env
     expose:
-      - "5010"
+      - '5010'
     healthcheck:
       <<: *hc-service-timing
       test: ['CMD', 'curl', '-fsS', 'http://localhost:5010/health/ready']
@@ -666,10 +670,10 @@ services:
       <<: *service-env
       OPS_ENV: prod
       OPS_AUTH_MODE: github
-      OPS_HTTP_PORT: "4100"
+      OPS_HTTP_PORT: '4100'
       # Operator traffic only: a 2-connection pool keeps the Postgres budget
       # (docs/operations/connection-budget.md) at 184 of 200 with ops included.
-      DB_POOL_MAX: "2"
+      DB_POOL_MAX: '2'
       # Non-secret GitHub OAuth app / membership settings from the host .env
       # (docs/infrastructure/DEPLOYMENT-PLAN.md). Required: service-ops refuses
       # to boot without them, and deploy.yml fails early if they are missing.
@@ -689,7 +693,7 @@ services:
       - nats_auth_token
       - alert_secret
     ports:
-      - "127.0.0.1:4102:4100"
+      - '127.0.0.1:4102:4100'
     # Needs the domain services' gRPC endpoints at call time; `service_started`
     # so one unhealthy service never blocks the surface used to diagnose it.
     depends_on:
@@ -767,7 +771,7 @@ services:
     # Plain HTTP only — TLS terminates at the shared edge gateway
     # (deploy/gateway/), which reaches this over the Docker network.
     expose:
-      - "80"
+      - '80'
     cap_drop:
       - ALL
     # The stock nginx image starts as root, chowns its temp dirs and drops

@@ -781,10 +781,11 @@ describe('adminResetPassword', () => {
     });
   });
 
-  it('hashes a generated password, revokes sessions, and publishes the event', async () => {
+  it('hashes a generated password, revokes sessions and passkeys, and publishes the event', async () => {
     mocks.clientScript.push({ rows: [{ user_type: 'adopter', extra_roles: [] }] }); // assertMayActOnTarget (locked)
     mocks.clientScript.push({ rows: [{ user_id: 'usr-1' }] }); // UPDATE auth.users
     mocks.clientScript.push({ rows: [] }); // UPDATE auth.refresh_tokens
+    mocks.clientScript.push({ rows: [] }, { rows: [] }); // DELETE pending challenges, passkeys
 
     const res = await adminResetPassword(mocks.deps, ADMIN, { userId: 'usr-1' });
 
@@ -795,6 +796,7 @@ describe('adminResetPassword', () => {
     expect(hashMock).toHaveBeenCalledTimes(1);
     expect(hashMock).toHaveBeenCalledWith(res.temporaryPassword);
     expect(mocks.natsMock.publish.mock.calls[0][0]).toBe('auth.passwordResetByAdmin');
+    expect(writeSqls(mocks).join()).toContain('DELETE FROM auth.passkeys');
   });
 
   it('always generates a temporary password that satisfies the strong-password rule', async () => {
@@ -803,6 +805,7 @@ describe('adminResetPassword', () => {
       mocks.clientScript.push({ rows: [{ user_type: 'adopter', extra_roles: [] }] }); // assertMayActOnTarget (locked)
       mocks.clientScript.push({ rows: [{ user_id: 'usr-1' }] });
       mocks.clientScript.push({ rows: [] });
+      mocks.clientScript.push({ rows: [] }, { rows: [] }); // DELETE pending challenges, passkeys
       const res = await adminResetPassword(mocks.deps, ADMIN, { userId: 'usr-1' });
       generated.push(res.temporaryPassword);
     }
@@ -824,6 +827,7 @@ describe('adminResetPassword', () => {
     mocks.clientScript.push({ rows: [{ user_type: 'super_admin', extra_roles: [] }] }); // assertMayActOnTarget (locked)
     mocks.clientScript.push({ rows: [{ user_id: 'usr-target' }] }); // UPDATE auth.users
     mocks.clientScript.push({ rows: [] }); // UPDATE auth.refresh_tokens
+    mocks.clientScript.push({ rows: [] }, { rows: [] }); // DELETE pending challenges, passkeys
 
     const res = await adminResetPassword(mocks.deps, SUPER_ADMIN, { userId: 'usr-target' });
     expect(res.temporaryPassword).toBeTruthy();
@@ -835,6 +839,7 @@ describe('adminResetPassword', () => {
     mocks.clientScript.push({ rows: [{ user_type: 'adopter', extra_roles: [] }] }); // assertMayActOnTarget (locked)
     mocks.clientScript.push({ rows: [{ user_id: 'usr-1' }] }); // UPDATE auth.users
     mocks.clientScript.push({ rows: [] }); // UPDATE auth.refresh_tokens
+    mocks.clientScript.push({ rows: [] }, { rows: [] }); // DELETE pending challenges, passkeys
 
     await adminResetPassword(mocks.deps, ADMIN, { userId: 'usr-1' });
 
@@ -848,6 +853,7 @@ describe('adminResetPassword', () => {
     mocks.clientScript.push({ rows: [{ user_type: 'adopter', extra_roles: [] }] }); // assertMayActOnTarget (locked)
     mocks.clientScript.push({ rows: [{ user_id: 'usr-1' }] }); // UPDATE auth.users
     mocks.clientScript.push({ rows: [] }); // UPDATE auth.refresh_tokens
+    mocks.clientScript.push({ rows: [] }, { rows: [] }); // DELETE pending challenges, passkeys
 
     await adminResetPassword(mocks.deps, ADMIN, { userId: 'usr-1' });
 

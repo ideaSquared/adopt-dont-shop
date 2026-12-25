@@ -41,6 +41,7 @@ import {
   regenerateBackupCodes,
   setupTwoFactor,
 } from './two-factor-handlers.js';
+import { createPasskeyHandlers } from './passkey-handlers.js';
 import {
   assignRole,
   getMe,
@@ -123,6 +124,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     tokenIssuer,
     encryptionKey: config.encryptionKey,
   };
+  const passkeys = createPasskeyHandlers(config.webauthn);
   const server = new Server();
 
   server.addService(AuthV1.AuthServiceService, {
@@ -156,6 +158,13 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     enableTwoFactor: adapt(enableTwoFactor, { deps, logger }),
     disableTwoFactor: adapt(disableTwoFactor, { deps, logger }),
     regenerateBackupCodes: adapt(regenerateBackupCodes, { deps, logger }),
+    // Passkeys — login is public (the signed challenge is the credential).
+    beginPasskeyRegistration: adapt(passkeys.beginPasskeyRegistration, { deps, logger }),
+    finishPasskeyRegistration: adapt(passkeys.finishPasskeyRegistration, { deps, logger }),
+    beginPasskeyLogin: adaptUnauth(passkeys.beginPasskeyLogin, { deps, logger }),
+    finishPasskeyLogin: adaptUnauth(passkeys.finishPasskeyLogin, { deps, logger }),
+    listPasskeys: adapt(passkeys.listPasskeys, { deps, logger }),
+    deletePasskey: adapt(passkeys.deletePasskey, { deps, logger }),
     updateAccount: adapt(updateAccount, { deps, logger }),
     // Verified email change: the request is self-scoped (step-up re-auth);
     // the confirm is public - the mailed token is the credential.
@@ -218,7 +227,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     deleteFieldPermission: adapt(deleteFieldPermission, { deps, logger }),
   });
 
-  logger.info('gRPC AuthService registered', { count: 60, grpcPort: config.grpcPort });
+  logger.info('gRPC AuthService registered', { count: 66, grpcPort: config.grpcPort });
 
   return server;
 };

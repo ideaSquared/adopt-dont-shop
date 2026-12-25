@@ -10,6 +10,8 @@ import type { PoolClient } from 'pg';
 
 import type { GdprErasureRequestedPayload } from '@adopt-dont-shop/events';
 
+import { deleteAllPasskeys } from '../grpc/passkey-store.js';
+
 export async function eraseAuth(
   client: PoolClient,
   payload: GdprErasureRequestedPayload
@@ -59,6 +61,8 @@ export async function eraseAuth(
     payload.userId,
   ]);
   total += sessRes.rowCount ?? 0;
+
+  total += await deleteAllPasskeys(client, payload.userId);
 
   // Privacy prefs no longer apply — drop the row.
   const prefsRes = await client.query(`DELETE FROM auth.user_privacy_prefs WHERE user_id = $1`, [

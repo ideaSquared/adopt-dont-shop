@@ -22,15 +22,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { hasPermission } from '@adopt-dont-shop/authz';
 import type { Permission, UserId } from '@adopt-dont-shop/lib.types';
-import {
-  createTestDatabase,
-  makeNatsDouble,
-  testPrincipal,
-  type TestDatabase,
-} from '@adopt-dont-shop/test-utils';
+import { makeNatsDouble, testPrincipal, type TestDatabase } from '@adopt-dont-shop/test-utils';
 
 import { bootstrapSuperAdmin } from '../db/bootstrap-admin-core.js';
+import { createExclusiveTestDatabase } from '../../test/helpers/exclusive-test-database.js';
+import { createSoftwareAuthenticator } from '../../test/helpers/software-authenticator.js';
+import { eraseAuth } from '../gdpr/erase.js';
+import { hashToken, resetPassword } from './account-handlers.js';
 import { loadPrincipal, type HandlerDeps } from './handlers.js';
+import { createPasskeyHandlers } from './passkey-handlers.js';
 
 // Mirrors src/db/migrate.ts's own path resolution — this test file lives at
 // src/grpc/, one directory below src/, same as src/db/.
@@ -58,7 +58,7 @@ const SETUP_TIMEOUT_MS = 120_000;
 let db: TestDatabase;
 
 beforeAll(async () => {
-  db = await createTestDatabase(DB_OPTIONS);
+  db = await createExclusiveTestDatabase(DB_OPTIONS);
 }, SETUP_TIMEOUT_MS);
 
 afterAll(async () => {
@@ -201,3 +201,130 @@ describe.skipIf(!process.env.DATABASE_URL)(
     });
   }
 );
+
+describe.skipIf(!process.env.DATABASE_URL)('passkeys (real Postgres)', () => {
+  const passkeys = createPasskeyHandlers({
+    rpId: 'localhost',
+    origins: ['http://localhost:3000'],
+  });
+
+  const passkeyDeps = (): HandlerDeps => ({
+    ...buildDeps(db.pool),
+    passwordHasher: { compare: async () => true, hash: async () => 'hashed' },
+    tokenIssuer: {
+      ...buildDeps(db.pool).tokenIssuer,
+      mint: async () => ({
+        pair: {
+          accessToken: 'access',
+          refreshToken: randomUUID(),
+          accessExpiresAt: '2030-01-01T00:00:00Z',
+          refreshExpiresAt: '2030-01-01T00:00:00Z',
+        },
+        accessJti: randomUUID(),
+        accessExpiresAt: new Date('2030-01-01'),
+        refreshJti: randomUUID(),
+        refreshExpiresAt: new Date('2030-01-01'),
+      }),
+    },
+  });
+
+  const registerPasskey = async (deps: HandlerDeps) => {
+    const userId = randomUUID();
+    await db.pool.query(
+      `INSERT INTO auth.users (user_id, email, password, user_type, status, email_verified)
+       VALUES ($1, $2, 'hashed', 'adopter', 'active', true)`,
+      [userId, `${userId}@example.test`]
+    );
+    // UserId is a branded string; see the first test in this file.
+    const principal = testPrincipal({ userId: userId as UserId });
+    const device = createSoftwareAuthenticator();
+    const begun = await passkeys.beginPasskeyRegistration(deps, principal, { password: 'pw' });
+    await passkeys.finishPasskeyRegistration(deps, principal, {
+      name: 'Laptop',
+      credentialJson: device.create(begun.optionsJson),
+    });
+    return { userId, principal, device };
+  };
+
+  const signIn = async (
+    deps: HandlerDeps,
+    device: ReturnType<typeof createSoftwareAuthenticator>
+  ) => {
+    const { optionsJson } = await passkeys.beginPasskeyLogin(deps, null, {});
+    return passkeys.finishPasskeyLogin(deps, null, { credentialJson: device.get(optionsJson) });
+  };
+
+  it('registers a passkey, signs in with it and records the use', async () => {
+    const deps = passkeyDeps();
+    const { userId, principal, device } = await registerPasskey(deps);
+
+    const session = await signIn(deps, device);
+
+    expect(session.user?.userId).toBe(userId);
+    expect(session.permissions).toContain('pets.read');
+    const { passkeys: listed } = await passkeys.listPasskeys(deps, principal, {});
+    expect(listed).toEqual([expect.objectContaining({ name: 'Laptop', backedUp: false })]);
+    expect(listed[0]?.lastUsedAt).toBeDefined();
+  });
+
+  it('burns a login challenge when two requests replay it at once', async () => {
+    const deps = passkeyDeps();
+    const { device } = await registerPasskey(deps);
+    const { optionsJson } = await passkeys.beginPasskeyLogin(deps, null, {});
+    const credentialJson = device.get(optionsJson);
+
+    const results = await Promise.allSettled([
+      passkeys.finishPasskeyLogin(deps, null, { credentialJson }),
+      passkeys.finishPasskeyLogin(deps, null, { credentialJson }),
+    ]);
+
+    expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+  });
+
+  it('refuses an expired challenge', async () => {
+    const deps = passkeyDeps();
+    const { device } = await registerPasskey(deps);
+    const { optionsJson } = await passkeys.beginPasskeyLogin(deps, null, {});
+    await db.pool.query(`UPDATE auth.webauthn_challenges SET expires_at = now()`);
+
+    await expect(
+      passkeys.finishPasskeyLogin(deps, null, { credentialJson: device.get(optionsJson) })
+    ).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
+  });
+
+  it('stops working after a password reset', async () => {
+    const deps = passkeyDeps();
+    const { userId, device } = await registerPasskey(deps);
+    await db.pool.query(`UPDATE auth.users SET reset_token_hash = $1 WHERE user_id = $2`, [
+      hashToken('reset-me'),
+      userId,
+    ]);
+
+    await resetPassword(deps, null, {
+      resetToken: 'reset-me',
+      newPassword: 'CorrectHorse-Battery1!',
+    });
+
+    await expect(signIn(deps, device)).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
+  });
+
+  it('is deleted when the account is erased', async () => {
+    const deps = passkeyDeps();
+    const { userId } = await registerPasskey(deps);
+    const client = await db.pool.connect();
+    try {
+      await eraseAuth(client, {
+        userId,
+        correlationId: randomUUID(),
+        requestedAt: new Date().toISOString(),
+      });
+    } finally {
+      client.release();
+    }
+
+    const { rows } = await db.pool.query(`SELECT 1 FROM auth.passkeys WHERE user_id = $1`, [
+      userId,
+    ]);
+    expect(rows).toEqual([]);
+  });
+});

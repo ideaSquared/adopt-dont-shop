@@ -9,8 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { DEMO_USERS_PURGED } from '@adopt-dont-shop/events';
-import { createTestDatabase, makeNatsDouble, type TestDatabase } from '@adopt-dont-shop/test-utils';
+import { makeNatsDouble, type TestDatabase } from '@adopt-dont-shop/test-utils';
 
+import { createExclusiveTestDatabase } from '../test/helpers/exclusive-test-database.js';
 import { purgeExpiredDemoUsers } from './demo-purge-job.js';
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'migrations');
@@ -39,7 +40,7 @@ const decode = (data: Uint8Array | undefined): { payload: unknown } =>
 
 describe.skipIf(!process.env.DATABASE_URL)('purgeExpiredDemoUsers', () => {
   beforeAll(async () => {
-    db = await createTestDatabase({
+    db = await createExclusiveTestDatabase({
       schemaPrefix: 'auth',
       exactSchemaName: true,
       migrationsDir: MIGRATIONS_DIR,

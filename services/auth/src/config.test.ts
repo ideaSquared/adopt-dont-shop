@@ -15,7 +15,39 @@ const REQUIRED = {
   ENCRYPTION_KEY: VALID_ENCRYPTION_KEY,
 };
 
+const PRODUCTION_WEBAUTHN = {
+  WEBAUTHN_RP_ID: 'example.org',
+  WEBAUTHN_ORIGINS: 'https://example.org, https://admin.example.org',
+};
+
 describe('loadConfig', () => {
+  it('binds passkeys to the localhost apps in development', () => {
+    expect(loadConfig({ ...REQUIRED }).webauthn).toEqual({
+      rpId: 'localhost',
+      origins: ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:3002'],
+    });
+  });
+
+  it('reads the passkey domain and origins from the environment', () => {
+    const config = loadConfig({
+      ...REQUIRED,
+      ...PRODUCTION_WEBAUTHN,
+      NODE_ENV: 'production',
+    });
+    expect(config.webauthn).toEqual({
+      rpId: 'example.org',
+      origins: ['https://example.org', 'https://admin.example.org'],
+    });
+  });
+
+  it.each(['WEBAUTHN_RP_ID', 'WEBAUTHN_ORIGINS'])(
+    'refuses to boot in production without %s',
+    missing => {
+      const env = { ...REQUIRED, ...PRODUCTION_WEBAUTHN, NODE_ENV: 'production', [missing]: '' };
+      expect(() => loadConfig(env)).toThrow(/WEBAUTHN_RP_ID and WEBAUTHN_ORIGINS are required/);
+    }
+  );
+
   it('uses the documented defaults when only the required env vars are set', () => {
     const config = loadConfig({ ...REQUIRED });
     expect(config.port).toBe(5002);
@@ -39,6 +71,7 @@ describe('loadConfig', () => {
       AUTH_HOST: '127.0.0.1',
       AUTH_SCHEMA: 'auth_test',
       NODE_ENV: 'production',
+      ...PRODUCTION_WEBAUTHN,
       DATABASE_URL: 'postgres://prod:secret@db.example.com:5432/auth',
       NATS_URL: 'nats://nats.internal:4222',
       APPLICATIONS_GRPC_URL: 'applications.internal:6005',

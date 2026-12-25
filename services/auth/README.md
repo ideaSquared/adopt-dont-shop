@@ -89,7 +89,7 @@ permission checks.
 
 **Public (no principal):** `Login`, `RefreshToken`, `ValidateToken`,
 `Register`, `VerifyEmail`, `ResendVerification`, `ForgotPassword`,
-`ResetPassword`, `RedeemInvitation`.
+`ResetPassword`, `RedeemInvitation`, `BeginPasskeyLogin` / `FinishPasskeyLogin`.
 
 **Service-to-service (unauth adapter, called by other services):**
 `ProvisionInvitedUser`, `VerifyCredentials`.
@@ -98,8 +98,15 @@ permission checks.
 `ListSessions`, `RevokeSession`, `GetPrivacyPreferences` /
 `UpdatePrivacyPreferences` / `ResetPrivacyPreferences`, `SetupTwoFactor` /
 `EnableTwoFactor` / `DisableTwoFactor` / `RegenerateBackupCodes`,
-`RecordConsent` / `GetConsentStatus`, `ExportUserData`,
+`BeginPasskeyRegistration` / `FinishPasskeyRegistration` / `ListPasskeys` /
+`DeletePasskey`, `RecordConsent` / `GetConsentStatus`, `ExportUserData`,
 `RequestAccountDeletion`.
+
+**Passkeys** (`src/grpc/passkey-handlers.ts`): adding one re-checks the password
+and TOTP. Login needs no email and skips the TOTP step, because user
+verification (biometric or PIN) is required. Challenges are single-use and last
+five minutes. A password reset, by email or by an admin, deletes the account's
+passkeys; a normal password change keeps them.
 
 **Application-scoped:** `GetApplicantProfile` returns an applicant's name and
 email to a caller who can read the application (via
@@ -131,9 +138,9 @@ rescue; other ids are silently omitted.
 Schema (`auth`): `users`, `roles` / `permissions`, `role_permissions` /
 `user_roles`, `refresh_tokens`, `revoked_tokens`, `user_privacy_prefs`,
 `field_permissions`, `ip_rules`, `user_invitations`, `consent_events`,
-`permission_grants`, and `event_outbox` (the transactional publish-after-commit
+`permission_grants`, `passkeys`, `webauthn_challenges`, and `event_outbox` (the transactional publish-after-commit
 outbox — see [`packages/events`](../../packages/events/README.md)). Migrations:
-`src/migrations/001`–`034`.
+`src/migrations/001`–`048`.
 
 **NATS** — emits (publish-after-commit): `auth.userLoggedIn`,
 `auth.tokenRevoked`, `auth.tokenRefreshed`, `auth.roleAssigned`,
@@ -156,6 +163,8 @@ subjects; participates in the `gdpr.erasureCompleted` saga. Consumes
 compromise refresh, so the two JWT secrets are distinct by design; the three
 secrets must also be distinct from one another — ADS-1047). `ENCRYPTION_KEY` is
 the AES-256-GCM key (64 hex chars) that encrypts TOTP secrets at rest.
+`WEBAUTHN_RP_ID` and `WEBAUTHN_ORIGINS` (passkeys) are required in production and
+default to the localhost apps in development.
 `AUTH_PORT` (5002), `AUTH_GRPC_PORT`
 (6002), `AUTH_HOST`, `AUTH_SCHEMA` (`auth`), `NATS_URL`, and
 `APPLICATIONS_GRPC_URL` (`service-applications:6005`) have dev defaults,

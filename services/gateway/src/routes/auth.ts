@@ -158,6 +158,12 @@ export const AUTH_RATE_LIMITS = {
   redeemInvitation: { max: authMax(10), timeWindow: '1 minute' },
   changePassword: { max: authMax(10), timeWindow: '1 minute' },
   twoFactor: { max: authMax(10), timeWindow: '1 minute' },
+  // Login pages ask for options on load, to offer passkeys in autofill.
+  passkeyLoginOptions: { max: authMax(30), timeWindow: '1 minute' },
+  passkeyLogin: { max: authMax(10), timeWindow: '1 minute' },
+  // Registration re-checks the password, like changePassword.
+  passkeyRegister: { max: authMax(10), timeWindow: '1 minute' },
+  passkeyManage: { max: authMax(30), timeWindow: '1 minute' },
   updateAccount: { max: authMax(30), timeWindow: '1 minute' },
   // Step-up re-auth on every call, like changePassword.
   requestEmailChange: { max: authMax(10), timeWindow: '1 minute' },

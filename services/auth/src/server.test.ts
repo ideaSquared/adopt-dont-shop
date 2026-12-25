@@ -25,6 +25,7 @@ const baseConfig: AuthConfig = {
   jwtSecret: 'test-access',
   jwtRefreshSecret: 'test-refresh',
   encryptionKey: 'a'.repeat(64),
+  webauthn: { rpId: 'localhost', origins: ['http://localhost:3000'] },
 };
 
 describe('createServer — health endpoint', () => {

@@ -35,21 +35,23 @@ skill).
 
 RBAC, sessions, and privacy. Owns identity and every permission decision's source data.
 
-| Table                | Purpose                                        | Created in                         |
-| -------------------- | ---------------------------------------------- | ---------------------------------- |
-| `users`              | Accounts, credentials, verification, 2FA state | `001_create_users.ts`              |
-| `roles`              | Named roles                                    | `002_create_roles.ts`              |
-| `permissions`        | Named permissions                              | `003_create_permissions.ts`        |
-| `role_permissions`   | Role → permission grants                       | `004_create_role_permissions.ts`   |
-| `user_roles`         | User → role assignments                        | `005_create_user_roles.ts`         |
-| `refresh_tokens`     | Rotating refresh tokens (hashed)               | `006_create_refresh_tokens.ts`     |
-| `revoked_tokens`     | Access-token revocation list                   | `007_create_revoked_tokens.ts`     |
-| `user_privacy_prefs` | Per-user privacy preferences                   | `008_create_user_privacy_prefs.ts` |
-| `field_permissions`  | Field-level read/write rules by role           | `009_create_field_permissions.ts`  |
-| `ip_rules`           | IP allow/deny rules                            | `019_create_ip_rules.ts`           |
-| `user_invitations`   | Pending account invitations                    | `020_create_user_invitations.ts`   |
-| `consent_events`     | Append-only consent log                        | `031_create_consent_events.ts`     |
-| `permission_grants`  | Direct (non-role) permission grants            | `032_create_permission_grants.ts`  |
+| Table                 | Purpose                                        | Created in                         |
+| --------------------- | ---------------------------------------------- | ---------------------------------- |
+| `users`               | Accounts, credentials, verification, 2FA state | `001_create_users.ts`              |
+| `roles`               | Named roles                                    | `002_create_roles.ts`              |
+| `permissions`         | Named permissions                              | `003_create_permissions.ts`        |
+| `role_permissions`    | Role → permission grants                       | `004_create_role_permissions.ts`   |
+| `user_roles`          | User → role assignments                        | `005_create_user_roles.ts`         |
+| `refresh_tokens`      | Rotating refresh tokens (hashed)               | `006_create_refresh_tokens.ts`     |
+| `revoked_tokens`      | Access-token revocation list                   | `007_create_revoked_tokens.ts`     |
+| `user_privacy_prefs`  | Per-user privacy preferences                   | `008_create_user_privacy_prefs.ts` |
+| `field_permissions`   | Field-level read/write rules by role           | `009_create_field_permissions.ts`  |
+| `ip_rules`            | IP allow/deny rules                            | `019_create_ip_rules.ts`           |
+| `user_invitations`    | Pending account invitations                    | `020_create_user_invitations.ts`   |
+| `consent_events`      | Append-only consent log                        | `031_create_consent_events.ts`     |
+| `permission_grants`   | Direct (non-role) permission grants            | `032_create_permission_grants.ts`  |
+| `passkeys`            | Passkey (WebAuthn) public keys                 | `048_create_passkeys.ts`           |
+| `webauthn_challenges` | Single-use passkey challenges (5 minutes)      | `048_create_passkeys.ts`           |
 
 Roles: `adopter | rescue_staff | admin | moderator | super_admin | support_agent`
 (`001_create_users.ts`).

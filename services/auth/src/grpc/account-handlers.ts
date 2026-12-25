@@ -50,6 +50,7 @@ import {
 import { roleToDb } from './enum-map.js';
 import { createAuthMetrics } from './auth-metrics.js';
 import { HandlerError, rowToProtoUser, type HandlerDeps, type UserRow } from './handlers.js';
+import { deleteAllPasskeys } from './passkey-store.js';
 import { publishProfileChanged } from './profile-events.js';
 
 const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
@@ -676,6 +677,9 @@ export async function resetPassword(
         WHERE user_id = $1 AND revoked_at IS NULL AND is_revoked = false`,
       [user.user_id]
     );
+    // Whoever forced this recovery may have added a passkey with the old
+    // password, and it would outlive the reset.
+    await deleteAllPasskeys(client, user.user_id);
     publish({
       type: 'auth.passwordChanged',
       id: `auth.passwordChanged.${user.user_id}.reset.${Date.now()}`,

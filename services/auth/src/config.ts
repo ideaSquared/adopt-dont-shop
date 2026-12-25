@@ -44,6 +44,38 @@ export type AuthConfig = {
   // AES-256-GCM key (64 hex chars / 32 bytes) used to encrypt TOTP secrets
   // at rest (ADS-914a) — a DB read alone must not yield usable 2FA secrets.
   encryptionKey: string;
+  webauthn: WebAuthnConfig;
+};
+
+export type WebAuthnConfig = {
+  // The domain passkeys are bound to. Must be the apps' shared parent domain,
+  // so one passkey works in all three. Changing it orphans every passkey.
+  rpId: string;
+  // The exact app origins a passkey ceremony may come from.
+  origins: string[];
+};
+
+// The dev apps (client, admin, rescue).
+const DEV_WEBAUTHN: WebAuthnConfig = {
+  rpId: 'localhost',
+  origins: ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:3002'],
+};
+
+// Localhost defaults for development only: in production an unset value must
+// stop the boot, not leave passkeys bound to localhost.
+const loadWebAuthnConfig = (env: NodeJS.ProcessEnv): WebAuthnConfig => {
+  const rpId = env.WEBAUTHN_RP_ID?.trim() ?? '';
+  const origins = (env.WEBAUTHN_ORIGINS ?? '')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean);
+  if (env.NODE_ENV?.trim() === 'production' && (!rpId || origins.length === 0)) {
+    throw new Error('WEBAUTHN_RP_ID and WEBAUTHN_ORIGINS are required in production');
+  }
+  return {
+    rpId: rpId || DEV_WEBAUTHN.rpId,
+    origins: origins.length > 0 ? origins : DEV_WEBAUTHN.origins,
+  };
 };
 
 const DEFAULT_PORT = 5002;
@@ -99,5 +131,6 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): AuthConfig => 
     jwtSecret,
     jwtRefreshSecret,
     encryptionKey,
+    webauthn: loadWebAuthnConfig(env),
   };
 };
