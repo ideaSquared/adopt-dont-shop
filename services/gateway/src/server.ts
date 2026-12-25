@@ -744,7 +744,10 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
       authClient: opts.authClient,
     });
     // Per-rescue website-embed settings (off by default, verified rescues only).
-    await registerRescueEmbedRoutes(server, { client: opts.rescueClient });
+    await registerRescueEmbedRoutes(server, {
+      client: opts.rescueClient,
+      clientBaseUrl: config.publicUrls?.clientBaseUrl,
+    });
     // Public widget feed for a rescue's own site. Needs the pets client too.
     if (opts.petsClient) {
       await registerWidgetFeedRoutes(server, {

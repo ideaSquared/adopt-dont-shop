@@ -6,7 +6,9 @@
 // Embedding is off by default and only a verified rescue can turn it on (the
 // service answers FAILED_PRECONDITION otherwise). Colours are strict 6-digit
 // hex (#RRGGBB): the gateway rejects anything else up front, and the service
-// re-validates. Authz is enforced in the service handlers (rescues.read /
+// re-validates. Both responses also carry `widgetScriptUrl`, the public address of the widget
+// script, so the rescue app can build the embed snippet without knowing the client app's origin;
+// it is null when FRONTEND_URL is unset. Authz is enforced in the service handlers (rescues.read /
 // rescues.update scoped to the rescue); the gateway re-rate-limits and threads
 // x-user-* metadata.
 
@@ -21,7 +23,12 @@ import { buildMetadata } from '../middleware/metadata.js';
 
 export type RescueEmbedRoutesOptions = {
   client: RescueClient;
+  // Origin of the client app, which serves the widget script. Unset: `widgetScriptUrl` is null.
+  clientBaseUrl?: string;
 };
+
+// Published by apps/client/vite.config.ts from packages/lib.embed-widget.
+const WIDGET_SCRIPT_PATH = '/embed/v1/widget.js';
 
 const RL_READ = { max: 120, timeWindow: '1 minute' } as const;
 const RL_WRITE = { max: 30, timeWindow: '1 minute' } as const;
@@ -55,21 +62,25 @@ const SETTINGS_RESPONSE_SCHEMA = {
       properties: {
         embedEnabled: { type: 'boolean' },
         embedTheme: { ...THEME_SCHEMA, nullable: true },
+        widgetScriptUrl: { type: 'string', nullable: true },
       },
     },
   },
 } as const;
 
-const toView = (settings: EmbedSettings | undefined) => ({
+const toView = (settings: EmbedSettings | undefined, clientBaseUrl: string | undefined) => ({
   embedEnabled: settings?.embedEnabled ?? false,
   embedTheme: settings?.embedTheme ?? null,
+  widgetScriptUrl: clientBaseUrl
+    ? `${clientBaseUrl.replace(/\/+$/, '')}${WIDGET_SCRIPT_PATH}`
+    : null,
 });
 
 export const registerRescueEmbedRoutes = async (
   app: FastifyInstance,
   opts: RescueEmbedRoutesOptions
 ): Promise<void> => {
-  const { client } = opts;
+  const { client, clientBaseUrl } = opts;
 
   await app.register(rateLimit, { global: false });
 
@@ -90,7 +101,7 @@ export const registerRescueEmbedRoutes = async (
           { rescueId: req.params.rescueId },
           buildMetadata(req)
         );
-        return reply.send({ success: true, data: toView(res.settings) });
+        return reply.send({ success: true, data: toView(res.settings, clientBaseUrl) });
       } catch (err) {
         return handleGrpcError(err, reply);
       }
@@ -128,7 +139,7 @@ export const registerRescueEmbedRoutes = async (
       };
       try {
         const res = await client.updateEmbedSettings(grpcReq, buildMetadata(req));
-        return reply.send({ success: true, data: toView(res.settings) });
+        return reply.send({ success: true, data: toView(res.settings, clientBaseUrl) });
       } catch (err) {
         return handleGrpcError(err, reply);
       }

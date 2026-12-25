@@ -39,7 +39,7 @@ describe('rescue embed settings routes', () => {
       expect(res.statusCode).toBe(200);
       expect(res.json()).toEqual({
         success: true,
-        data: { embedEnabled: false, embedTheme: null },
+        data: { embedEnabled: false, embedTheme: null, widgetScriptUrl: null },
       });
       expect(getEmbedSettings.mock.calls[0][0]).toEqual({ rescueId: 'rsc-1' });
     });
@@ -49,9 +49,36 @@ describe('rescue embed settings routes', () => {
       const res = await app.inject({ method: 'GET', url: EMBED_URL, headers: HEADERS });
       expect(res.json()).toEqual({
         success: true,
-        data: { embedEnabled: true, embedTheme: THEME },
+        data: { embedEnabled: true, embedTheme: THEME, widgetScriptUrl: null },
       });
     });
+
+    it.each(['https://adoptdontshop.test', 'https://adoptdontshop.test/'])(
+      'returns where the widget script is served when the client app is at %s',
+      async clientBaseUrl => {
+        const withOrigin = Fastify({ logger: false });
+        await registerRescueEmbedRoutes(withOrigin, {
+          client: stubClient<RescueClient>({ getEmbedSettings, updateEmbedSettings }),
+          clientBaseUrl,
+        });
+        const settings = { embedEnabled: true, embedTheme: THEME };
+        getEmbedSettings.mockResolvedValue({ settings });
+        updateEmbedSettings.mockResolvedValue({ settings });
+
+        const read = await withOrigin.inject({ method: 'GET', url: EMBED_URL, headers: HEADERS });
+        const saved = await withOrigin.inject({
+          method: 'PATCH',
+          url: EMBED_URL,
+          headers: HEADERS,
+          payload: { embedEnabled: true },
+        });
+        await withOrigin.close();
+
+        const expected = 'https://adoptdontshop.test/embed/v1/widget.js';
+        expect(read.json().data.widgetScriptUrl).toBe(expected);
+        expect(saved.json().data.widgetScriptUrl).toBe(expected);
+      }
+    );
 
     it('maps PERMISSION_DENIED to 403', async () => {
       getEmbedSettings.mockRejectedValue({ code: grpcStatus.PERMISSION_DENIED, details: 'no' });
@@ -79,7 +106,7 @@ describe('rescue embed settings routes', () => {
       });
       expect(res.json()).toEqual({
         success: true,
-        data: { embedEnabled: true, embedTheme: THEME },
+        data: { embedEnabled: true, embedTheme: THEME, widgetScriptUrl: null },
       });
     });
 
