@@ -19,6 +19,7 @@ endpoint) that shape is the requirement.
 - Role-based access control. Active roles: `adopter | rescue_staff | admin | moderator |
 super_admin | support_agent`.
 - Optional TOTP MFA with an encrypted secret at rest and backup codes.
+- Passkey (WebAuthn) sign-in. It needs a fingerprint, face or screen lock, so it skips the TOTP step.
 - CSRF protection on all state-changing routes.
 
 ### 2. User management

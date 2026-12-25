@@ -20,7 +20,7 @@ The monorepo ships **25 frontend-shared libraries** under `@adopt-dont-shop/lib.
 
 ### Auth & access
 
-- [`lib.auth`](../../packages/lib.auth/README.md) — sessions, two-factor, `AuthProvider` / `useAuth`
+- [`lib.auth`](../../packages/lib.auth/README.md) — sessions, two-factor, passkeys, `AuthProvider` / `useAuth`
 - [`lib.permissions`](../../packages/lib.permissions/README.md) — RBAC + field-level permission services
 - [`lib.invitations`](../../packages/lib.invitations/README.md) — staff/user invitations
 

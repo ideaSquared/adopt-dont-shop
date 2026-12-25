@@ -137,6 +137,7 @@ _Out of scope / roadmap:_ Compliance reports UI, system health monitoring UI (Pr
 
 - Role-based access control via `ProtectedRoute` + `requiredRole` prop (now enforced on role-sensitive routes)
 - MFA available via `TwoFactorSettings` from `lib.auth` (enforcement for admin login is roadmap)
+- Passkey sign-in via `LoginForm` from `lib.auth`; managed on `/account`
 - Session management with revoke
 - Audit logging for all admin actions
 - IP restrictions CRUD

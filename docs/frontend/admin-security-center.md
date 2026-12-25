@@ -48,6 +48,10 @@ environments to pick them up.
 
 - Enable 2FA on every admin account before going live. The password-only
   fallback is the highest-risk path into the platform.
+- Admins can also sign in with a passkey, added on `/account`, not in the
+  Security Center. It skips the TOTP step because the device already checks a
+  fingerprint, face or PIN. Adding one does not turn password login off, so
+  keep 2FA on as well.
 - Store backup codes in a secret manager — they are single-use and hashed at
   rest.
 
@@ -85,8 +89,11 @@ environments to pick them up.
   the account and revokes its active sessions. **Unlock** clears the lock and the
   `login_attempts` counter so the user has a full retry budget on their next
   legitimate sign-in.
-- After a confirmed takeover: force-lock, rotate the user's password
-  out-of-band, then unlock.
+- After a confirmed takeover: force-lock, **reset** the user's password
+  out-of-band, then unlock. Force-lock blocks passkey login too, but only while
+  the lock is on. A reset (emailed link or admin reset) also deletes every
+  passkey on the account; a password _change_ in account settings keeps them, so
+  an attacker's passkey would still work.
 
 ### Audit logging
 

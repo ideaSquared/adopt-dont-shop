@@ -99,7 +99,7 @@ Establish what, who, how many and how bad. Read-only; change nothing here.
 3. **Account takeover.** Admin app → Security Center → **Login History**
    (filter by user) and **Active Sessions**. Check for sign-ins from unfamiliar
    times or devices, and whether the attacker then changed email or password
-   (audit trail, step 2).
+   or added a passkey (action `passkey.add`; audit trail, step 2).
 4. **Logs and error reports.** Grafana → Explore → Loki, for example
    `{service=~".+"} |= "<request id>" | json | meta_requestId="<request id>"`
    (see [`operations/observability.md`](../operations/observability.md#from-an-error-to-its-logs)).
@@ -129,6 +129,8 @@ Contain first, assess in parallel. Least disruptive first. Do not delete anythin
 2. **Cut off access.**
    - Compromised accounts: admin app → Security Center → **Active Sessions** →
      filter by the user → **Revoke all for user**, then force a password reset.
+     The reset also deletes every passkey on the account. Revoking sessions
+     alone does not: an attacker's passkey could sign straight back in.
    - A leaked secret or key: rotate the narrowest one that covers the exposure,
      following [`secret-rotation-emergency.md`](./secret-rotation-emergency.md)
      (read its blast-radius table first; `encryption_key` and `db_password` are
