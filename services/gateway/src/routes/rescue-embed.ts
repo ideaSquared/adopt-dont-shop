@@ -71,9 +71,7 @@ const SETTINGS_RESPONSE_SCHEMA = {
 const toView = (settings: EmbedSettings | undefined, clientBaseUrl: string | undefined) => ({
   embedEnabled: settings?.embedEnabled ?? false,
   embedTheme: settings?.embedTheme ?? null,
-  widgetScriptUrl: clientBaseUrl
-    ? `${clientBaseUrl.replace(/\/+$/, '')}${WIDGET_SCRIPT_PATH}`
-    : null,
+  widgetScriptUrl: clientBaseUrl ? new URL(WIDGET_SCRIPT_PATH, clientBaseUrl).href : null,
 });
 
 export const registerRescueEmbedRoutes = async (
