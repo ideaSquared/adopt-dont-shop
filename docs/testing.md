@@ -20,10 +20,11 @@ thresholds (see CONTRIBUTING.md "Coverage thresholds", ADS-1004).
 ## E2E gating
 
 The Playwright `test-e2e` job in `.github/workflows/ci.yml` is opt-in per
-PR — it runs only when the PR carries the `run-e2e` label (or on manual
-dispatch, which is how `ship.yml` runs it on `main` before every deploy). When it runs it is a required check and blocks
-merge on failure; unlabelled PRs skip the job entirely to keep the
-default CI path fast. See CONTRIBUTING.md for the label workflow.
+PR — it runs there only when the PR carries the `run-e2e` label. It always runs
+in the merge queue when the change reaches the stack, and on manual dispatch,
+which is how `ship.yml` runs it on `main` before every deploy. When it runs it is
+a required check and blocks merge on failure; unlabelled PRs skip the job
+until they are queued, to keep the default CI path fast. See CONTRIBUTING.md for the label workflow.
 
 Both CI e2e jobs (and `pnpm e2e:isolated` locally) run against a private,
 throwaway stack (`docker-compose.e2e.yml`, project `ads-e2e`, ports

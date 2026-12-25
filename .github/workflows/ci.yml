@@ -787,10 +787,12 @@ jobs:
     # labelled `run-e2e`, or on workflow_dispatch, which is how ship.yml runs
     # it on main before every deploy: there it runs when anything merged since
     # the commit live on staging (`base`) reaches the stack, and always on a
-    # manual run without `base`. Otherwise skipped — which `ci-required`
-    # treats as success.
+    # manual run without `base`. It also runs in the merge queue when the queued
+    # change reaches the stack, so a regression is stopped before it lands on
+    # main. Otherwise skipped — which `ci-required` treats as success.
     if: |
       (github.event_name == 'workflow_dispatch' && (inputs.base == '' || needs.changes.outputs.e2e == 'true')) ||
+      (github.event_name == 'merge_group' && needs.changes.outputs.e2e == 'true') ||
       (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-e2e'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -878,12 +880,13 @@ jobs:
   # E2E SMOKE — ADS-1242: @smoke subset on PRs that change something the stack
   # is built from or driven by (an app, a service, a package they depend on,
   # e2e/, the compose/Docker files), so the headline journeys (auth, adoption
-  # application, chat, gateway login) get a pre-merge signal instead of being
-  # protected only AFTER merge by the opt-in full suite. REQUIRED (ADS-1321 /
+  # application, chat, gateway login) get a signal while the PR is still being
+  # worked on, before the full suite runs in the merge queue. REQUIRED (ADS-1321 /
   # P1-15): in ci-required's needs — a smoke failure blocks merge. The full
   # test-e2e suite stays opt-in (`run-e2e` label) as before. Skipped when the
   # PR carries `run-e2e` (the full test-e2e job already covers those
-  # journeys), on workflow_dispatch (test-e2e already gates it), or when the
+  # journeys), on workflow_dispatch and in the merge queue (test-e2e already
+  # gates them), or when the
   # change doesn't reach the stack — all of which ci-required's gate treats as
   # passing.
   #
@@ -897,8 +900,7 @@ jobs:
     needs: [changes]
     if: |
       needs.changes.outputs.e2e == 'true' &&
-      (github.event_name == 'merge_group' ||
-        (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'run-e2e')))
+      github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'run-e2e')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # packages: read lets the e2e-suite action pull the prebuilt dev image.
@@ -1027,8 +1029,8 @@ jobs:
   # doesn't require touching the ruleset.
   #
   # Path-filtered jobs (test-frontend, check-production-bundle, test-libs,
-  # dev-auth-guard, validate-observability-config) and test-e2e (opt-in via
-  # `run-e2e`) report
+  # dev-auth-guard, validate-observability-config) and test-e2e (opt-in on PRs
+  # via `run-e2e`) report
   # `skipped` rather than `success` when they don't run. Classic branch
   # protection treats `skipped` as a failure, so this aggregator only fails on
   # `failure`/`cancelled` — the standard "merge gate" pattern — treating
