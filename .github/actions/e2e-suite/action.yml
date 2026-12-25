@@ -7,7 +7,7 @@ description: >-
   to three minutes. Extracted into a composite action purely to shrink ci.yml; the job
   itself (name, needs, if-gating, env, timeout) stays in ci.yml so its
   status-check identity is unchanged. See that job for the opt-in-on-PRs
-  rationale (`run-e2e` label / push to main / workflow_dispatch).
+  rationale (`run-e2e` label / merge queue / workflow_dispatch).
 inputs:
   mode:
     description: >-
@@ -32,7 +32,6 @@ inputs:
 runs:
   using: 'composite'
   steps:
-
     - uses: ./.github/actions/setup-workspace
 
     - name: Pull the shared dev image
@@ -174,7 +173,7 @@ runs:
       # full logs to docker-compose.log for the artifact below.
       #
       # Two callers (ADS-1242):
-      #   - the opt-in test-e2e-shard jobs (main push / `run-e2e` label /
+      #   - the opt-in test-e2e-shard jobs (merge queue / `run-e2e` label /
       #     dispatch) want complete integration coverage -> mode: full, which
       #     also starts the production-limits gateway for the limiter spec.
       #     Each runs one `--shard`; the blob reporter replaces the config's

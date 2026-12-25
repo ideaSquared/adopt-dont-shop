@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { WORKFLOWS } from './ship-verify.mjs';
 
 // The merge queue runs the required checks on `main` plus the queued pull requests (the
-// `merge_group` event). Those runs must do what a pull request run does: the cheap checks, with
-// nothing published. The full E2E suite and the production image boot run once per deploy
-// instead (scripts/ship-verify.mjs).
+// `merge_group` event). Those runs must do what a pull request run does, with nothing published,
+// except that they run the full E2E suite: nothing may land on main with a broken journey. The
+// production image boot runs once per deploy instead (scripts/ship-verify.mjs).
 
 const read = path => readFileSync(join(import.meta.dirname, '..', path), 'utf8');
 const workflow = file => read(join('.github/workflows', file));
@@ -43,7 +43,7 @@ describe('merge queue', () => {
     expect(read('.github/actions/e2e-suite/action.yml')).not.toMatch(/cache-to|docker push/);
   });
 
-  it('runs the smoke E2E subset, not the full suite or the production image boot', () => {
+  it('runs the full E2E suite, not the smoke subset or the production image boot', () => {
     const ci = workflow('ci.yml');
     const smoke = ci.slice(ci.indexOf('  test-e2e-smoke:'), ci.indexOf('  coverage-report:'));
     const full = ci.slice(ci.indexOf('  test-e2e-shard:'), ci.indexOf('  test-e2e-smoke:'));
@@ -52,8 +52,10 @@ describe('merge queue', () => {
       docker.indexOf('  prod-image-smoke:'),
       docker.indexOf('  prod-image-smoke-notify:')
     );
-    expect(smoke).toMatch(/github\.event_name == 'merge_group'/);
-    expect(full).not.toMatch(/merge_group/);
+    expect(full).toMatch(
+      /github\.event_name == 'merge_group' && needs\.changes\.outputs\.e2e == 'true'/
+    );
+    expect(smoke).not.toMatch(/merge_group/);
     expect(boot).not.toMatch(/merge_group/);
   });
 });

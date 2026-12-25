@@ -286,7 +286,7 @@ The CI job also emits a workflow warning listing how many tests needed retries (
 CI splits the suite to keep PR feedback fast while still gating `main` on the full integration set. See `.github/workflows/ci.yml` (the `e2e-suite` composite action both e2e jobs call):
 
 - **Pull requests** run the `@smoke` subset (`pnpm test:e2e:smoke` against the dev stack, `pnpm e2e:isolated` against the isolated one, which is what CI uses) — Playwright is invoked with `--grep @smoke`, executing only tests whose title contains `@smoke`. This is the critical-journey subset and currently completes in roughly 3–5 minutes.
-- **Push to `main` / `develop`** runs the full suite (`pnpm e2e:isolated:full`'s equivalent in CI). This is the integration gate before deploy.
+- **The merge queue** runs the full suite (`pnpm e2e:isolated:full`'s equivalent in CI) before a change that reaches the stack lands on `main`, and `ship.yml` runs it again before each deploy.
 
 Existing `@smoke` tests:
 

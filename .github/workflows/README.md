@@ -45,6 +45,7 @@ during development. It runs when:
 
 - **PR labelled `run-e2e`**: opt in when the branch is ready. Adding the label
   re-triggers CI (the `pull_request: labeled` event), so no extra push is needed.
+- **Merge queue** (`merge_group`): before a PR that reaches the stack can land.
 - **Manual dispatch** (`workflow_dispatch`), which is how `ship.yml` runs it on
   `main`: the integration gate before every deploy.
 
@@ -205,12 +206,13 @@ lands on `main` as one push and `ship.yml` deploys it once.
 - The queue tests what will land, so a PR does not have to be updated with
   `main` first: `strict_required_status_checks_policy` is `false` (it was `true`
   under ADS-1316, when checks on the PR branch were the only gate).
-- A queue run does what a default pull request run does and nothing more:
-  path-filtered unit, lint and contract jobs, the `@smoke` E2E subset, and no
-  image publish or cache write. It never runs the full E2E suite or boots the
-  production images: `ship.yml` runs those once on the commit it deploys. In
-  the workflows, `merge_group` is always grouped with `pull_request`;
-  `scripts/merge-queue-workflows.test.mjs` checks that.
+- A queue run does what a default pull request run does:
+  path-filtered unit, lint and contract jobs, and no image publish or cache
+  write. The one difference is E2E: when the change reaches the stack, the
+  queue runs the full suite instead of the `@smoke` subset, so a broken journey
+  never lands on `main`. It takes about as long as the other queue jobs. The
+  queue never boots the production images: `ship.yml` does that on the commit
+  it deploys. `scripts/merge-queue-workflows.test.mjs` checks all of this.
 - A PR whose queue run fails is removed from the queue and the PRs behind it are
   re-tested without it. Fix it and queue it again.
 - Every workflow behind a required check must trigger on `merge_group`, or the
@@ -224,9 +226,9 @@ The set is filtered to **HIGH-accuracy, no-regression-allowed** signals:
   deterministic checks. No flake, no false positives.
 - **Backend / Frontend / Library Tests** — coverage-thresholded in
   `vitest.config.ts`, so a behaviour regression fails the build directly.
-- **E2E (Playwright)** — opt-in integration signal: runs on `main` before every
-  deploy (started by `ship.yml`), on PRs labelled `run-e2e`, and on manual
-  dispatch; skipped (treated as success) on
+- **E2E (Playwright)** — integration signal: runs in the merge queue, on `main`
+  before every deploy (started by `ship.yml`), on PRs labelled `run-e2e`, and on
+  manual dispatch; skipped (treated as success) on
   other PRs so it never blocks in-progress work. Retries are set to `1` in CI in
   `e2e/playwright.config.ts` to absorb browser/timing flake without hiding real
   breakage.
@@ -234,7 +236,7 @@ The set is filtered to **HIGH-accuracy, no-regression-allowed** signals:
   blocks merge too (it was advisory-only before): any of the headline
   journeys (auth, adoption application, chat, gateway login) regressing could
   previously merge green. It runs on the same PRs the full suite would skip,
-  so between the two, every merged PR gets at least the smoke signal.
+  so a PR gets a signal before it is queued.
 - **Production Image Smoke (ADS-1314 / P1-8)** — the only check that boots the
   actual `production`-target images (E2E only exercises `development`-target
   images); catches config-validation-at-boot and missing-file-in-image classes
