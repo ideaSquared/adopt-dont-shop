@@ -37,12 +37,12 @@
     "@grpc/grpc-js": "^1.14.7",
     "nats": "catalog:",
     "pg": "catalog:",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "vitest": "catalog:"
   },
   "devDependencies": {
     "@adopt-dont-shop/proto": "workspace:*",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@types/pg": "catalog:",
     "typescript": "catalog:"
   },
