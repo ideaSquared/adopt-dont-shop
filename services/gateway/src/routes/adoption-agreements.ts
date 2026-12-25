@@ -187,7 +187,8 @@ export function registerAdoptionAgreementRoutes(
             templateVersionId: BODY_BOUNDS.token,
             typedName: { type: 'string', maxLength: TYPED_NAME_MAX },
             consent: { type: 'boolean' },
-            // Optional until every client sends it; the service checks it when present.
+            // Not required here: the service answers 409 without it, which the client shows as
+            // "cannot be signed". A 400 would be shown as a problem with the typed name.
             contentSha256: BODY_BOUNDS.token,
           },
         },

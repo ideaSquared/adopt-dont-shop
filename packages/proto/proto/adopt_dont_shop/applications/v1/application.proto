@@ -1256,8 +1256,7 @@ message SignAgreementRequest {
   // Must be true: the adopter explicitly agreed to sign.
   bool consent = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   // AgreementToSign.content_sha256 as the adopter was shown it. Rejected with FAILED_PRECONDITION
-  // when the version, pet name or rescue name has changed since. Unset only by clients that
-  // predate it, whose signature is pinned to the version alone.
+  // when it is missing, or when the version, pet name or rescue name has changed since.
   optional string content_sha256 = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
