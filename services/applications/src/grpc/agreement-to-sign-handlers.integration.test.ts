@@ -127,6 +127,7 @@ describe.skipIf(!process.env.DATABASE_URL)('GetAgreementToSign (real Postgres)',
       body: 'I, {{adopter_name}}, will love {{pet_name}}.',
       petName: 'Biscuit',
       rescueName: 'Happy Tails Rescue',
+      contentSha256: expect.stringMatching(/^[0-9a-f]{64}$/),
     });
   });
 

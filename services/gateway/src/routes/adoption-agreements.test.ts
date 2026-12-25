@@ -170,7 +170,12 @@ describe('adoption agreement routes', () => {
   describe('POST /api/v1/applications/:applicationId/agreement/sign', () => {
     const URL = '/api/v1/applications/app-1/agreement/sign';
     const ADOPTER = { 'x-user-id': 'adopter-1', 'x-user-roles': 'adopter' };
-    const PAYLOAD = { templateVersionId: 'ver-1', typedName: 'Jamie Rivers', consent: true };
+    const PAYLOAD = {
+      templateVersionId: 'ver-1',
+      typedName: 'Jamie Rivers',
+      consent: true,
+      contentSha256: 'c'.repeat(64),
+    };
     const SIGNED = {
       agreementId: 'agr-1',
       applicationId: 'app-1',
@@ -243,6 +248,7 @@ describe('adoption agreement routes', () => {
         body: 'I will care for {{pet_name}}.',
         petName: 'Biscuit',
         rescueName: 'Happy Tails',
+        contentSha256: 'c'.repeat(64),
       };
       mocks.getAgreementToSign.mockResolvedValueOnce({ agreement }).mockResolvedValueOnce({});
 

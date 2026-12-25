@@ -1,6 +1,7 @@
 // gRPC handler: GetAgreementToSign (issue #1956, step 6 of #1758).
 //
-// The text the owning adopter is asked to sign, with the version id SignAgreement pins. The merge
+// The text the owning adopter is asked to sign, with the version id and content hash SignAgreement
+// pins. The merge
 // fields are returned unfilled beside the pet and rescue names, because {{adopter_name}} is the
 // name the adopter types while signing.
 //
@@ -16,7 +17,11 @@ import { APPLICATIONS_VIEW, type UserId } from '@adopt-dont-shop/lib.types';
 import type { GetAgreementToSignRequest, GetAgreementToSignResponse } from '@adopt-dont-shop/proto';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
-import { readNames, type SignAgreementDeps } from './agreement-sign-handlers.js';
+import {
+  agreementContentSha256,
+  readNames,
+  type SignAgreementDeps,
+} from './agreement-sign-handlers.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -83,6 +88,7 @@ export function makeGetAgreementToSign(clients: SignAgreementDeps) {
         body: version.body,
         petName,
         rescueName,
+        contentSha256: agreementContentSha256(version.version_id, { petName, rescueName }),
       },
     };
   };
