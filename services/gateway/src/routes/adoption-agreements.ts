@@ -9,6 +9,7 @@
 //   POST /api/v1/applications/:applicationId/agreement/sign              → SignAgreement (#1952)
 //   GET  /api/v1/applications/:applicationId/agreement/to-sign           → GetAgreementToSign (#1956)
 //   GET  /api/v1/applications/:applicationId/agreement                   → GetAgreement (#1953)
+//   GET  /api/v1/applications/:applicationId/agreement/status            → GetAgreementStatus (#1958)
 //   GET  /api/v1/applications/:applicationId/agreement/download          → DownloadAgreement (#1953)
 //
 // No business logic and no authorisation here: validation of the template text, the
@@ -238,6 +239,35 @@ export function registerAdoptionAgreementRoutes(
           buildMetadata(req)
         );
         return reply.send({ success: true, data: res.agreement });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
+
+  app.get<{ Params: { applicationId: string } }>(
+    '/api/v1/applications/:applicationId/agreement/status',
+    {
+      config: { rateLimit: RL_READ },
+      schema: {
+        tags: ['adoption-agreements'],
+        summary: 'Get whether an application has a signed agreement or is waiting for one',
+      },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.getAgreementStatus(
+          { applicationId: req.params.applicationId },
+          buildMetadata(req)
+        );
+        return reply.send({
+          success: true,
+          data: {
+            enabled: res.enabled,
+            awaitingSignature: res.awaitingSignature,
+            agreement: res.agreement ?? null,
+          },
+        });
       } catch (err) {
         return handleGrpcError(err, reply);
       }

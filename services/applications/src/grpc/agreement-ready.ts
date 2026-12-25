@@ -1,11 +1,14 @@
-// Whether approving an application for this rescue should prompt the adopter to sign (#1957).
+// Whether this rescue asks adopters to sign: approving an application then prompts them (#1957).
 // True only when the rescue has adoption agreements switched on and has published a template, the
 // same two preconditions SignAgreement enforces, so the adopter is never told to sign something
-// they could not sign. Runs on the approval's transaction client so the answer is consistent with
-// the status change it accompanies.
-import type { PoolClient } from 'pg';
+// they could not sign. The approval passes its transaction client so the answer is
+// consistent with the status change it accompanies.
+import type { Pool, PoolClient } from 'pg';
 
-export async function isAgreementReady(client: PoolClient, rescueId: string): Promise<boolean> {
+export async function isAgreementReady(
+  client: Pool | PoolClient,
+  rescueId: string
+): Promise<boolean> {
   const { rows } = await client.query<{ ready: boolean }>(
     `SELECT EXISTS (
        SELECT 1

@@ -301,6 +301,11 @@ service ApplicationService {
   rpc GetAgreement(GetAgreementRequest) returns (GetAgreementResponse);
   rpc DownloadAgreement(DownloadAgreementRequest) returns (DownloadAgreementResponse);
 
+  // Issue #1958, step 8 of #1758. Where one application stands with the rescue's agreement, for
+  // staff who may view applications but not the rescue's settings. Same readers as GetAgreement;
+  // anyone else, and a draft application, gets NOT_FOUND.
+  rpc GetAgreementStatus(GetAgreementStatusRequest) returns (GetAgreementStatusResponse);
+
   // Issue #1954 (GDPR Art. 15/20). Every signed agreement of the calling adopter, with the
   // typed name and the stored PDF bytes, for the self-service data export. Self-only: the
   // request user_id must equal the principal's user id, otherwise PERMISSION_DENIED. Agreements
@@ -1311,6 +1316,21 @@ message DownloadAgreementRequest {
 message DownloadAgreementResponse {
   bytes pdf = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
   string pdf_sha256 = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+// --- Adoption agreement status (#1958) -----------------------------------
+
+message GetAgreementStatusRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message GetAgreementStatusResponse {
+  // The rescue has agreements switched on and has saved one.
+  bool enabled = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // The adopter can sign now: enabled, approved and not signed yet.
+  bool awaiting_signature = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Set once signed, even if the rescue has switched agreements off since.
+  SignedAgreement agreement = 3;
 }
 
 // --- Adoption agreement data export (#1954) ------------------------------

@@ -1261,6 +1261,19 @@ export interface DownloadAgreementResponse {
   pdfSha256: string;
 }
 
+export interface GetAgreementStatusRequest {
+  applicationId: string;
+}
+
+export interface GetAgreementStatusResponse {
+  /** The rescue has agreements switched on and has saved one. */
+  enabled: boolean;
+  /** The adopter can sign now: enabled, approved and not signed yet. */
+  awaitingSignature: boolean;
+  /** Set once signed, even if the rescue has switched agreements off since. */
+  agreement?: SignedAgreement | undefined;
+}
+
 export interface ExportUserAgreementsRequest {
   userId: string;
 }
@@ -13997,6 +14010,186 @@ export const DownloadAgreementResponse: MessageFns<DownloadAgreementResponse> = 
   },
 };
 
+function createBaseGetAgreementStatusRequest(): GetAgreementStatusRequest {
+  return { applicationId: "" };
+}
+
+export const GetAgreementStatusRequest: MessageFns<GetAgreementStatusRequest> = {
+  encode(message: GetAgreementStatusRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetAgreementStatusRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetAgreementStatusRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetAgreementStatusRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetAgreementStatusRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetAgreementStatusRequest>, I>>(base?: I): GetAgreementStatusRequest {
+    return GetAgreementStatusRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetAgreementStatusRequest>, I>>(object: I): GetAgreementStatusRequest {
+    const message = createBaseGetAgreementStatusRequest();
+    message.applicationId = object.applicationId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetAgreementStatusResponse(): GetAgreementStatusResponse {
+  return { enabled: false, awaitingSignature: false, agreement: undefined };
+}
+
+export const GetAgreementStatusResponse: MessageFns<GetAgreementStatusResponse> = {
+  encode(message: GetAgreementStatusResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enabled !== false) {
+      writer.uint32(8).bool(message.enabled);
+    }
+    if (message.awaitingSignature !== false) {
+      writer.uint32(16).bool(message.awaitingSignature);
+    }
+    if (message.agreement !== undefined) {
+      SignedAgreement.encode(message.agreement, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetAgreementStatusResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetAgreementStatusResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.enabled = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.awaitingSignature = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.agreement = SignedAgreement.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetAgreementStatusResponse {
+    return {
+      enabled: isSet(object.enabled) ? globalThis.Boolean(object.enabled) : false,
+      awaitingSignature: isSet(object.awaitingSignature)
+        ? globalThis.Boolean(object.awaitingSignature)
+        : isSet(object.awaiting_signature)
+        ? globalThis.Boolean(object.awaiting_signature)
+        : false,
+      agreement: isSet(object.agreement) ? SignedAgreement.fromJSON(object.agreement) : undefined,
+    };
+  },
+
+  toJSON(message: GetAgreementStatusResponse): unknown {
+    const obj: any = {};
+    if (message.enabled !== false) {
+      obj.enabled = message.enabled;
+    }
+    if (message.awaitingSignature !== false) {
+      obj.awaitingSignature = message.awaitingSignature;
+    }
+    if (message.agreement !== undefined) {
+      obj.agreement = SignedAgreement.toJSON(message.agreement);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetAgreementStatusResponse>, I>>(base?: I): GetAgreementStatusResponse {
+    return GetAgreementStatusResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetAgreementStatusResponse>, I>>(object: I): GetAgreementStatusResponse {
+    const message = createBaseGetAgreementStatusResponse();
+    message.enabled = object.enabled ?? false;
+    message.awaitingSignature = object.awaitingSignature ?? false;
+    message.agreement = (object.agreement !== undefined && object.agreement !== null)
+      ? SignedAgreement.fromPartial(object.agreement)
+      : undefined;
+    return message;
+  },
+};
+
 function createBaseExportUserAgreementsRequest(): ExportUserAgreementsRequest {
   return { userId: "" };
 }
@@ -17901,6 +18094,22 @@ export const ApplicationServiceService = {
     responseDeserialize: (value: Buffer): DownloadAgreementResponse => DownloadAgreementResponse.decode(value),
   },
   /**
+   * Issue #1958, step 8 of #1758. Where one application stands with the rescue's agreement, for
+   * staff who may view applications but not the rescue's settings. Same readers as GetAgreement;
+   * anyone else, and a draft application, gets NOT_FOUND.
+   */
+  getAgreementStatus: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/GetAgreementStatus" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetAgreementStatusRequest): Buffer =>
+      Buffer.from(GetAgreementStatusRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetAgreementStatusRequest => GetAgreementStatusRequest.decode(value),
+    responseSerialize: (value: GetAgreementStatusResponse): Buffer =>
+      Buffer.from(GetAgreementStatusResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetAgreementStatusResponse => GetAgreementStatusResponse.decode(value),
+  },
+  /**
    * Issue #1954 (GDPR Art. 15/20). Every signed agreement of the calling adopter, with the
    * typed name and the stored PDF bytes, for the self-service data export. Self-only: the
    * request user_id must equal the principal's user id, otherwise PERMISSION_DENIED. Agreements
@@ -18348,6 +18557,12 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
    */
   getAgreement: handleUnaryCall<GetAgreementRequest, GetAgreementResponse>;
   downloadAgreement: handleUnaryCall<DownloadAgreementRequest, DownloadAgreementResponse>;
+  /**
+   * Issue #1958, step 8 of #1758. Where one application stands with the rescue's agreement, for
+   * staff who may view applications but not the rescue's settings. Same readers as GetAgreement;
+   * anyone else, and a draft application, gets NOT_FOUND.
+   */
+  getAgreementStatus: handleUnaryCall<GetAgreementStatusRequest, GetAgreementStatusResponse>;
   /**
    * Issue #1954 (GDPR Art. 15/20). Every signed agreement of the calling adopter, with the
    * typed name and the stored PDF bytes, for the self-service data export. Self-only: the
@@ -19293,6 +19508,26 @@ export interface ApplicationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: DownloadAgreementResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Issue #1958, step 8 of #1758. Where one application stands with the rescue's agreement, for
+   * staff who may view applications but not the rescue's settings. Same readers as GetAgreement;
+   * anyone else, and a draft application, gets NOT_FOUND.
+   */
+  getAgreementStatus(
+    request: GetAgreementStatusRequest,
+    callback: (error: ServiceError | null, response: GetAgreementStatusResponse) => void,
+  ): ClientUnaryCall;
+  getAgreementStatus(
+    request: GetAgreementStatusRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetAgreementStatusResponse) => void,
+  ): ClientUnaryCall;
+  getAgreementStatus(
+    request: GetAgreementStatusRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetAgreementStatusResponse) => void,
   ): ClientUnaryCall;
   /**
    * Issue #1954 (GDPR Art. 15/20). Every signed agreement of the calling adopter, with the

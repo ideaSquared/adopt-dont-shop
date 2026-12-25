@@ -42,7 +42,7 @@ import { listMyPendingCheckIns, respondToCheckIn } from './check-in-response-han
 import { makeStartDraft, makeSubmitDraft, saveDraftAnswers } from './handlers.js';
 import { listHomeVisits, listMyHomeVisits, updateHomeVisit } from './home-visit-handlers.js';
 import { exportUserAgreements } from './agreement-export-handlers.js';
-import { downloadAgreement, getAgreement } from './agreement-read-handlers.js';
+import { downloadAgreement, getAgreement, getAgreementStatus } from './agreement-read-handlers.js';
 import { makeSignAgreement } from './agreement-sign-handlers.js';
 import { makeGetAgreementToSign } from './agreement-to-sign-handlers.js';
 import { createPetsClient, type PetsClient } from './pets-client.js';
@@ -204,6 +204,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     }),
     getAgreement: adapt(getAgreement, { deps, logger }),
     downloadAgreement: adapt(downloadAgreement, { deps, logger }),
+    getAgreementStatus: adapt(getAgreementStatus, { deps, logger }),
     exportUserAgreements: adapt(exportUserAgreements, { deps, logger }),
     // Landlord consent (landlord-consent-handlers.ts)
     getLandlordConsent: adapt(getLandlordConsent, { deps, logger }),
