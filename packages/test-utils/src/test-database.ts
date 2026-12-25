@@ -142,6 +142,12 @@ async function dropSchemaQuietly(databaseUrl: string, schema: string): Promise<v
   }
 }
 
+// node-pg-migrate's lock covers the whole database, and in CI every service's
+// real-Postgres suites migrate the same one at once. The runner's default wait
+// (about 16 seconds in all) is sized for services booting and can run out there.
+// This waits about 81 seconds, inside the suites' 120-second setup timeout.
+const MIGRATION_LOCK_MAX_RETRIES = 26;
+
 export type TestDatabase = {
   // A real `pg.Pool` scoped to the migrated schema.
   pool: DbClient;
@@ -196,7 +202,12 @@ export async function createTestDatabase(options: WithTestDatabaseOptions): Prom
   // From here the schema is ours (the exact-name guard above created it), so
   // a failure while building it must not leave it behind.
   try {
-    await runMigrations({ databaseUrl, schema, migrationsDir: options.migrationsDir });
+    await runMigrations({
+      databaseUrl,
+      schema,
+      migrationsDir: options.migrationsDir,
+      maxRetries: MIGRATION_LOCK_MAX_RETRIES,
+    });
   } catch (error) {
     await dropSchemaQuietly(databaseUrl, schema);
     throw error;
