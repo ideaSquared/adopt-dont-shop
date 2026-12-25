@@ -17,6 +17,7 @@
 <!-- Mirrors the most-failed CI checks — see CONTRIBUTING.md "Before opening a PR". -->
 
 - [ ] Commit messages follow Conventional Commits (`feat:`, `fix:`, …) — the `commit-lint` CI job fails otherwise
+- [ ] PR title sets the right version bump: `feat!:` breaking = major, `feat:` = minor, anything else = patch
 - [ ] Ran `pnpm ci:local:quick` (format + lint + type-check), or the pre-push hook is enabled
 - [ ] Ran `pnpm exec turbo run test:coverage --filter=<package-you-changed>` — CI enforces each package's coverage thresholds; plain `pnpm test` does not
 - [ ] New behaviour has a test written first (TDD)

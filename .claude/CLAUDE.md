@@ -144,6 +144,9 @@ Commits
   `fix(gateway): reject blank tokens (ADS-1255)`. The ticket is a team convention, not a gate:
   commitlint (`config-conventional`) checks only the type and format, so a ticket-less subject
   still passes the hook and CI.
+- The PR title sets the version bump: `!` after the type (`feat!:`) for a breaking change is a major,
+  `feat` is a minor, anything else is a patch. Check the diff for a breaking change before opening a
+  PR. Never bump versions by hand. ADS is in alpha (`v1.0.0-alpha.N`). See `commit-conventions`.
 - Every commit is a complete, working change with its tests. One feature or fix per PR.
 - Never stack PRs. Every PR's base is `main`, and its branch starts from the latest `main`. Work
   that builds on an open PR waits until that PR has merged. A PR based on another PR's branch

@@ -1,0 +1,67 @@
+name: Cut Release
+
+# The one step to release a version: Actions → Cut Release → Run workflow, or
+# `gh workflow run cut-release.yml`. It tags main's head with the next semantic version, publishes
+# the GitHub Release (scripts/release.mjs) and starts release.yml to publish the images. It does not
+# deploy.
+#
+# It commits nothing, so there is no release pull request. The one release-please used to open could
+# not merge: GitHub holds the required checks of a pull request opened with GITHUB_TOKEN until
+# someone approves them, and every merge to main reset it.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: ADS is in alpha (v1.0.0-alpha.1). Then beta (v1.0.0-beta.1), then stable (v1.0.0)
+        type: choice
+        options: [alpha, beta, stable]
+        # The stage the product is in. Change it when ADS moves to beta, then to stable at launch.
+        default: alpha
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cut-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Tag and release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - id: release
+        run: node scripts/release.mjs "$CHANNEL"
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          GH_TOKEN: ${{ github.token }}
+
+  # GitHub does not start workflow runs for events caused by GITHUB_TOKEN, so the `push: tags`
+  # trigger on release.yml never fires for the tag created above. workflow_dispatch is exempt from
+  # that safeguard, so start release.yml on the new tag directly: github.ref is then
+  # refs/tags/v<version> and release.yml emits the semver tag, plus `:latest` for a stable one. [ADS-1430]
+  publish-images:
+    name: Publish release images
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: release
+    if: needs.release.outputs.tag != ''
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch release.yml on the release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ needs.release.outputs.tag }}
+        run: gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG_NAME"
