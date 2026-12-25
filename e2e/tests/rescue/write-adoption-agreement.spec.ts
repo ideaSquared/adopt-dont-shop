@@ -1,5 +1,7 @@
 import { test, expect } from '../../fixtures';
+import { loginAccountViaApi } from '../../helpers/accounts';
 import { dismissCookieBannerWhenShown } from '../../helpers/cookie-banner';
+import { postWithCsrf } from '../../helpers/seeds';
 import { openAccountContext } from '../../helpers/cross-app-sessions';
 import { createRescueWithOwner } from '../../helpers/throwaway-rescue';
 import { URLS } from '../../playwright.config';
@@ -19,6 +21,7 @@ test.describe('writing the adoption agreement', () => {
   }) => {
     const rescue = await createRescueWithOwner(await apiAs('admin'), 'WelshAgreement');
     const context = await openAccountContext(browser, rescue.owner, URLS.rescue);
+    const rescueApi = await loginAccountViaApi(rescue.owner);
     try {
       const page = await context.newPage();
       await dismissCookieBannerWhenShown(page);
@@ -29,6 +32,19 @@ test.describe('writing the adoption agreement', () => {
 
       await page.goto('/settings#agreement');
       await title.fill('Cytundeb mabwysiadu');
+
+      // The signed PDF has no emoji, so the editor names the character and nothing is saved. The
+      // server refuses it as well, for a caller that skips the editor.
+      await body.fill('I will love {{pet_name}} 🐶');
+      await page.getByRole('button', { name: 'Save as new version' }).click();
+      await expect(page.getByRole('alert').filter({ hasText: '🐶' })).toBeVisible();
+      const refused = await postWithCsrf(
+        rescueApi.context,
+        `/api/v1/rescues/${rescue.rescueId}/adoption-agreement/template/versions`,
+        { title: 'Agreement', body: 'I will love {{pet_name}} 🐶' }
+      );
+      expect(refused.status()).toBe(400);
+
       await body.fill(welsh);
       await page.getByRole('button', { name: 'Save as new version' }).click();
       await expect(page.getByText('Version 1 (current)')).toBeVisible();
@@ -40,6 +56,7 @@ test.describe('writing the adoption agreement', () => {
       await expect(body).toHaveValue(welsh);
       await expect(askToSign).toBeChecked();
     } finally {
+      await rescueApi.dispose();
       await context.close();
     }
   });

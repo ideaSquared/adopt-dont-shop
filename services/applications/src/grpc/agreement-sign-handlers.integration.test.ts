@@ -294,10 +294,20 @@ describe.skipIf(!process.env.DATABASE_URL)('SignAgreement (real Postgres)', () =
 
   it('refuses a template the PDF font cannot draw, storing nothing', async () => {
     await enable();
-    const versionId = await publishTemplate('欢迎');
+    const versionId = await publishTemplate();
+    // Saving now refuses this text, so store it as a version saved before that check existed.
+    const { rows } = await db.pool.query<{ version_id: string }>(
+      `INSERT INTO adoption_agreement_template_versions
+         (version_id, template_id, version_number, title, body, body_sha256, created_by)
+       SELECT $1, template_id, version_number + 1, title, '欢迎', body_sha256, created_by
+         FROM adoption_agreement_template_versions
+        WHERE version_id = $2
+       RETURNING version_id`,
+      [randomUUID(), versionId]
+    );
     const applicationId = await seedApplication();
 
-    await expect(sign(applicationId, versionId)).rejects.toMatchObject({
+    await expect(sign(applicationId, rows[0].version_id)).rejects.toMatchObject({
       code: 'FAILED_PRECONDITION',
     });
     expect(await agreementCount()).toBe(0);
