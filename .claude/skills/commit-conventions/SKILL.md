@@ -42,6 +42,27 @@ test: gate coverage on non-lib packages, restore disabled lib gates (ADS-1243)
 docs(backend): correct stale command and migration-naming examples
 ```
 
+## The PR title sets the version
+
+`main` only takes squash merges, so the PR title becomes the commit subject that
+`scripts/release.mjs` reads. With a single commit GitHub uses that commit's
+subject instead, so keep the two the same. Pick the type by what the change does
+to the people using the product:
+
+| Change                                                                      | Title                        | Bump  |
+| --------------------------------------------------------------------------- | ---------------------------- | ----- |
+| Breaks something people or API callers rely on (removed, renamed, reshaped) | `feat!:`, `fix!:` (any type) | major |
+| Adds something new they can use                                             | `feat:`                      | minor |
+| Anything else                                                               | `fix:`, `chore:`, …          | patch |
+
+If one PR does several, title it for the biggest. Before opening a PR, check the
+diff for a breaking change: a missing `!` ships it as a minor or patch. If you
+are unsure whether it breaks anyone, ask. Never write a version number, tag or
+edit `version` in a `package.json` by hand.
+
+ADS is in **alpha**: releases are `v1.0.0-alpha.N` until the first stable one.
+Use `!` and `feat` correctly now all the same.
+
 ## Types
 
 | Type       | Use for                                               | Triggers release? |

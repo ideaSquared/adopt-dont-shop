@@ -348,17 +348,17 @@ See the [README Deployment section](../../README.md#deployment) and `docs/operat
 Run **Actions → Cut Release → Run workflow**, or:
 
 ```bash
-gh workflow run cut-release.yml                     # beta, the default until production exists
-gh workflow run cut-release.yml -f channel=stable
+gh workflow run cut-release.yml                     # alpha, the stage ADS is in
+gh workflow run cut-release.yml -f channel=beta     # or stable
 ```
 
 `cut-release.yml` tags `main`'s head with the next version, publishes a GitHub Release listing the merged pull requests, and dispatches `release.yml` on the tag, which publishes the semver images (and `:latest`, for a stable release) to Docker Hub. It does not deploy, and running it again with nothing new merged does nothing.
 
 `scripts/release.mjs` picks the version from the commits since the last stable `v*` tag: a `!` or `BREAKING CHANGE:` footer is a major, any `feat` is a minor, anything else is a patch. The first version is `1.0.0`.
 
-Pre-releases count towards that next stable version: `v1.0.0-alpha.1`, `v1.0.0-beta.1`, `v1.0.0-beta.2`, then `v1.0.0`. Use `alpha` for incomplete work, `beta` for complete but still being tested, and `stable` to finish. GitHub marks alpha and beta releases as pre-releases.
+Pre-releases count towards that next stable version: `v1.0.0-alpha.1`, `v1.0.0-beta.1`, `v1.0.0-beta.2`, then `v1.0.0`. ADS is in alpha, so until the first stable release every version is `v1.0.0-alpha.N` whatever was merged; the major, minor and patch rules show from `v1.0.0` on. When ADS moves to beta or launches, change the `channel` default in `cut-release.yml`. GitHub marks alpha and beta releases as pre-releases.
 
-The git tag is the version; the `version` fields in `package.json` files are not used. To preview it, run `git fetch --tags && node scripts/release.mjs beta --dry-run`.
+The git tag is the version; the `version` fields in `package.json` files are not used. To preview it, run `git fetch --tags && node scripts/release.mjs alpha --dry-run`.
 
 Hotfix or recovery without `cut-release.yml`: push the tag by hand (`git tag v1.0.1 && git push origin v1.0.1`) or run `gh workflow run release.yml --ref v1.0.1`.
 

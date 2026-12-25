@@ -12,11 +12,11 @@ on:
   workflow_dispatch:
     inputs:
       channel:
-        description: beta and alpha are pre-releases (v1.0.0-beta.1); stable is the real version (v1.0.0)
+        description: ADS is in alpha (v1.0.0-alpha.1). Then beta (v1.0.0-beta.1), then stable (v1.0.0)
         type: choice
-        options: [beta, alpha, stable]
-        # Make `stable` the default when the production environment exists (see ship.yaml).
-        default: beta
+        options: [alpha, beta, stable]
+        # The stage the product is in. Change it when ADS moves to beta, then to stable at launch.
+        default: alpha
 
 permissions:
   contents: read

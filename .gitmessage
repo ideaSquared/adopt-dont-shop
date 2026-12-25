@@ -1,6 +1,8 @@
 # <type>(<scope>): <subject> (ADS-NNN)
 #
 # Types: feat | fix | refactor | test | docs | chore | ci | perf | style | build | revert
+#   The type sets the version bump: feat = minor, anything else = patch.
+#   Add ! for a breaking change = major, e.g. feat(gateway)!: remove /v1/pets
 #
 # Scope (optional, advisory — not enforced by commitlint):
 #   the area affected. Scopes seen on main include:
