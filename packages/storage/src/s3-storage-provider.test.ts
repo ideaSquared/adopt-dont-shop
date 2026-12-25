@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PutObjectCommand, type S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  type S3Client,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import sharp from 'sharp';
 import { S3StorageProvider } from './s3-storage-provider.js';
@@ -154,6 +159,69 @@ describe('S3StorageProvider', () => {
     expect(getSignedUrl).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
       expiresIn: 120,
     });
+  });
+
+  it('deletes the object stored under the category and filename', async () => {
+    const client = makeClient();
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+
+    await provider.deleteFile('form.pdf', 'documents');
+
+    const command = client.send.mock.calls[0][0];
+    expect(command).toBeInstanceOf(DeleteObjectCommand);
+    expect(command.input).toEqual({ Bucket: 'my-bucket', Key: 'documents/form.pdf' });
+  });
+
+  it('surfaces a failed delete to the caller', async () => {
+    const client = makeClient();
+    client.send.mockRejectedValueOnce(new Error('AccessDenied'));
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+
+    await expect(provider.deleteFile('form.pdf')).rejects.toThrow('AccessDenied');
+  });
+
+  it('refuses to delete outside the category', async () => {
+    const client = makeClient();
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+
+    await expect(provider.deleteFile('../secret.pdf')).rejects.toThrow();
+
+    expect(client.send).not.toHaveBeenCalled();
+  });
+
+  it('reports the size and modified date of a stored object', async () => {
+    const client = makeClient();
+    const modified = new Date('2026-01-02T03:04:05Z');
+    client.send.mockResolvedValueOnce({ ContentLength: 42, LastModified: modified });
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+
+    const info = await provider.getFileInfo('form.pdf');
+
+    expect(client.send.mock.calls[0][0]).toBeInstanceOf(HeadObjectCommand);
+    expect(info).toEqual({ exists: true, size: 42, modified });
+  });
+
+  it.each([
+    ['a NotFound name', { name: 'NotFound' }],
+    ['a NoSuchKey code', { Code: 'NoSuchKey' }],
+    ['a 404 status', { $metadata: { httpStatusCode: 404 } }],
+  ])('reports a missing object as not existing (%s)', async (_label, error) => {
+    const client = makeClient();
+    client.send.mockRejectedValueOnce(error);
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+
+    expect(await provider.getFileInfo('gone.pdf')).toEqual({ exists: false });
+  });
+
+  it('does not report an object as missing when S3 denies access', async () => {
+    const client = makeClient();
+    const denied = Object.assign(new Error('AccessDenied'), {
+      $metadata: { httpStatusCode: 403 },
+    });
+    client.send.mockRejectedValueOnce(denied);
+    const provider = new S3StorageProvider(fullConfig, undefined, asClient(client));
+
+    await expect(provider.getFileInfo('form.pdf')).rejects.toThrow('AccessDenied');
   });
 
   it('identifies itself and supports signed urls', () => {
