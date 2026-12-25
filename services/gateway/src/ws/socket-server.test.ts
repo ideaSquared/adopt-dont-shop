@@ -236,6 +236,15 @@ function awaitConnectOutcome(client: ClientSocket): Promise<boolean> {
   });
 }
 
+// Call before awaiting the connect. A server that disconnects straight after
+// the handshake can have both packets arrive together on a busy machine, and a
+// listener added after the connect resolves would then never fire.
+function awaitDisconnect(client: ClientSocket): Promise<string> {
+  return new Promise<string>(resolve => {
+    client.on('disconnect', reason => resolve(reason));
+  });
+}
+
 const VALID_RES: ValidateTokenResponse = {
   principal: {
     userId: 'usr-from-principal',
@@ -746,11 +755,8 @@ describe('periodic revalidation (ADS-1036)', () => {
     });
 
     const client = connectClient(url, { auth: { token: 'good.jwt' } });
+    const disconnected = awaitDisconnect(client);
     expect(await awaitConnectOutcome(client)).toBe(true);
-
-    const disconnected = new Promise<string>(resolve => {
-      client.on('disconnect', reason => resolve(reason));
-    });
 
     await expect(disconnected).resolves.toBeTruthy();
     // Handshake validation + exactly one revalidation tick before eviction.
@@ -769,9 +775,9 @@ describe('periodic revalidation (ADS-1036)', () => {
     });
 
     const client = connectClient(url, { auth: { token: 'reused.jwt' } });
+    const disconnected = awaitDisconnect(client);
     expect(await awaitConnectOutcome(client)).toBe(true);
-
-    await new Promise<void>(resolve => client.on('disconnect', () => resolve()));
+    await disconnected;
 
     for (const call of validateMock.mock.calls) {
       expect(call[0]).toEqual({ accessToken: 'reused.jwt' });
@@ -842,8 +848,9 @@ describe('periodic revalidation (ADS-1036)', () => {
     });
 
     const client = connectClient(url, { auth: { token: 'good.jwt' } });
+    const disconnected = awaitDisconnect(client);
     expect(await awaitConnectOutcome(client)).toBe(true);
-    await new Promise<void>(resolve => client.on('disconnect', () => resolve()));
+    await disconnected;
 
     expect(await readReason('revalidation_failed')).toBe(before + 1);
   });
