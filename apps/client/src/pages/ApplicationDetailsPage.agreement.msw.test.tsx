@@ -327,10 +327,66 @@ describe('signing the adoption agreement', () => {
     expect(await screen.findByText(/no longer asking you to sign/i)).toBeInTheDocument();
   });
 
+  describe('when signing fails without saying whether the signature was saved', () => {
+    it('shows the signed agreement if it was saved', async () => {
+      const user = userEvent.setup();
+      server.use(
+        http.post(`${APPLICATION}/agreement/sign`, () => {
+          server.use(toSign(null), signed(SIGNED));
+          return HttpResponse.error();
+        })
+      );
+      renderPage();
+      await fillAndSign(user);
+
+      expect(
+        await screen.findByRole('heading', { name: 'Your adoption agreement is signed' })
+      ).toHaveFocus();
+      expect(screen.queryByText(/not signed|nothing has been signed/i)).not.toBeInTheDocument();
+    });
+
+    it('claims nothing and blocks a second attempt while it checks', async () => {
+      const user = userEvent.setup();
+      server.use(signFails(504));
+      renderPage();
+      await screen.findByRole('heading', SIGN_HEADING);
+      server.use(http.get(`${APPLICATION}/agreement/to-sign`, () => delay('infinite')));
+      await fillAndSign(user);
+
+      expect(
+        await screen.findByText(/checking whether your agreement was signed/i)
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/not signed|nothing has been signed/i)).not.toBeInTheDocument();
+      expect(signButton()).toBeDisabled();
+    });
+
+    it('offers to check again when the check fails too', async () => {
+      const user = userEvent.setup();
+      server.use(signFails(504));
+      renderPage();
+      await screen.findByRole('heading', SIGN_HEADING);
+      server.use(
+        http.get(`${APPLICATION}/agreement/to-sign`, () =>
+          HttpResponse.json({ error: 'down' }, { status: 503 })
+        )
+      );
+      await fillAndSign(user);
+      expect(
+        await screen.findByText(/could not check whether your agreement was signed/i)
+      ).toBeInTheDocument();
+
+      server.use(toSign(null), signed(SIGNED));
+      await user.click(screen.getByRole('button', { name: 'Check again' }));
+      expect(
+        await screen.findByRole('heading', { name: 'Your adoption agreement is signed' })
+      ).toBeInTheDocument();
+    });
+  });
+
   it.each([
     [409, /cannot be signed at the moment/i],
     [400, /letters the signed agreement cannot show.*in latin letters/i],
-    [503, /could not sign your agreement/i],
+    [503, /could not sign your agreement.*not signed yet/i],
   ])('keeps the form and explains a %i refusal of the same version', async (status, message) => {
     const user = userEvent.setup();
     server.use(signFails(status));

@@ -30,11 +30,9 @@ const saveFile = (file: Blob, name: string) => {
   URL.revokeObjectURL(url);
 };
 
-const signingErrorMessage = (error: unknown): string =>
-  // The form has already checked everything else the server can reject as invalid.
-  error instanceof ValidationError
-    ? 'Your name has letters the signed agreement cannot show. Type it in Latin letters (A to Z, with accents if you need them).'
-    : 'We could not sign your agreement. Nothing has been signed. Please try again.';
+// The form has already checked everything else the server can reject as invalid.
+const UNPRINTABLE_NAME_MESSAGE =
+  'Your name has letters the signed agreement cannot show. Type it in Latin letters (A to Z, with accents if you need them).';
 
 type AgreementTextProps = { agreement: AgreementToSign; adopterName: string };
 
@@ -72,11 +70,20 @@ const AgreementText = ({ agreement, adopterName }: AgreementTextProps) => {
 type SignFormProps = {
   applicationId: string;
   agreement: AgreementToSign;
+  isChecking: boolean;
   onSigned: () => void;
   onOutdated: () => void;
+  onUnconfirmed: () => void;
 };
 
-const SignForm = ({ applicationId, agreement, onSigned, onOutdated }: SignFormProps) => {
+const SignForm = ({
+  applicationId,
+  agreement,
+  isChecking,
+  onSigned,
+  onOutdated,
+  onUnconfirmed,
+}: SignFormProps) => {
   const { user } = useAuth();
   const [typedName, setTypedName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
@@ -89,11 +96,12 @@ const SignForm = ({ applicationId, agreement, onSigned, onOutdated }: SignFormPr
   const form = SignAgreementFormSchema.safeParse({ typedName, consent });
   const nameError =
     SignAgreementFormSchema.shape.typedName.safeParse(typedName).error?.issues[0].message;
+  const isBusy = signAgreement.isPending || isChecking;
   const profileName = [user?.firstName, user?.lastName].filter(Boolean).join(' ');
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!form.success || signAgreement.isPending) {
+    if (!form.success || isBusy) {
       return;
     }
     signAgreement.mutate(
@@ -102,13 +110,18 @@ const SignForm = ({ applicationId, agreement, onSigned, onOutdated }: SignFormPr
         onError: error => {
           if (error instanceof ConflictError) {
             onOutdated();
+          } else if (!(error instanceof ValidationError)) {
+            // A timeout or a server error can arrive after the signature was saved.
+            onUnconfirmed();
           }
         },
       }
     );
   };
 
-  const isConflict = signAgreement.error instanceof ConflictError;
+  const isInvalidName = signAgreement.error instanceof ValidationError;
+  const isUnconfirmed =
+    signAgreement.isError && !isInvalidName && !(signAgreement.error instanceof ConflictError);
 
   return (
     <>
@@ -138,11 +151,20 @@ const SignForm = ({ applicationId, agreement, onSigned, onOutdated }: SignFormPr
           />
         </FormField>
         <p className={styles.hint}>Typing your name is a simple electronic signature.</p>
-        {signAgreement.isError && !isConflict && (
-          <Alert variant='error'>{signingErrorMessage(signAgreement.error)}</Alert>
-        )}
+        {isInvalidName && <Alert variant='error'>{UNPRINTABLE_NAME_MESSAGE}</Alert>}
+        {isUnconfirmed &&
+          (isChecking ? (
+            <Alert variant='info'>
+              Something went wrong. We are checking whether your agreement was signed.
+            </Alert>
+          ) : (
+            <Alert variant='error'>
+              We could not sign your agreement. We checked, and it is not signed yet. Please try
+              again.
+            </Alert>
+          ))}
         <div className={styles.actions}>
-          <Button type='submit' disabled={!form.success || signAgreement.isPending}>
+          <Button type='submit' disabled={!form.success || isBusy}>
             {signAgreement.isPending ? 'Signing…' : 'Sign agreement'}
           </Button>
         </div>
@@ -200,19 +222,25 @@ type AdoptionAgreementStepProps = { applicationId: string };
 export const AdoptionAgreementStep = ({ applicationId }: AdoptionAgreementStepProps) => {
   const [justSigned, setJustSigned] = useState(false);
   const [refusedVersionId, setRefusedVersionId] = useState<string | null>(null);
+  // Signing failed without saying whether the signature was saved, so the server was asked again.
+  const [wasUnconfirmed, setWasUnconfirmed] = useState(false);
   const toSignQuery = useAgreementToSign(applicationId);
   const signedQuery = useSignedAgreement(applicationId, toSignQuery.data === null);
 
   if (toSignQuery.isError || signedQuery.isError) {
     return (
       <section className={styles.step} aria-label='Adoption agreement'>
-        <Alert variant='error'>We could not load your adoption agreement.</Alert>
+        <Alert variant='error'>
+          {wasUnconfirmed
+            ? 'We could not check whether your agreement was signed. Please check again.'
+            : 'We could not load your adoption agreement.'}
+        </Alert>
         <div className={styles.actions}>
           <Button
             variant='secondary'
             onClick={() => void (toSignQuery.isError ? toSignQuery : signedQuery).refetch()}
           >
-            Try again
+            {wasUnconfirmed ? 'Check again' : 'Try again'}
           </Button>
         </div>
       </section>
@@ -224,14 +252,14 @@ export const AdoptionAgreementStep = ({ applicationId }: AdoptionAgreementStepPr
       <SignedConfirmation
         applicationId={applicationId}
         signed={signedQuery.data}
-        focusOnMount={justSigned || refusedVersionId !== null}
+        focusOnMount={justSigned || wasUnconfirmed || refusedVersionId !== null}
       />
     );
   }
 
   const agreement = toSignQuery.data;
   if (!agreement) {
-    return refusedVersionId !== null && signedQuery.isSuccess ? (
+    return (wasUnconfirmed || refusedVersionId !== null) && signedQuery.isSuccess ? (
       <Alert variant='info'>
         The rescue is no longer asking you to sign an agreement. Nothing has been signed.
       </Alert>
@@ -263,9 +291,14 @@ export const AdoptionAgreementStep = ({ applicationId }: AdoptionAgreementStepPr
       <SignForm
         applicationId={applicationId}
         agreement={agreement}
+        isChecking={wasUnconfirmed && toSignQuery.isFetching}
         onSigned={() => setJustSigned(true)}
         onOutdated={() => {
           setRefusedVersionId(agreement.templateVersionId);
+          void toSignQuery.refetch();
+        }}
+        onUnconfirmed={() => {
+          setWasUnconfirmed(true);
           void toSignQuery.refetch();
         }}
       />
