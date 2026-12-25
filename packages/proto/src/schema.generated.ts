@@ -446,6 +446,17 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: false,
           sensitivity: 'INTERNAL',
         },
+        {
+          name: 'content_sha256',
+          jsonName: 'contentSha256',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment:
+            'Lower-case hex SHA-256 of the version id and both names. Send back as\nSignAgreementRequest.content_sha256, so what is signed is what was shown.',
+        },
       ],
     },
     'adopt_dont_shop.applications.v1.Application': {
@@ -3578,6 +3589,17 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: false,
           sensitivity: 'INTERNAL',
           comment: 'Must be true: the adopter explicitly agreed to sign.',
+        },
+        {
+          name: 'content_sha256',
+          jsonName: 'contentSha256',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+          comment:
+            'AgreementToSign.content_sha256 as the adopter was shown it. Rejected with FAILED_PRECONDITION\nwhen the version, pet name or rescue name has changed since. Unset only by clients that\npredate it, whose signature is pinned to the version alone.',
         },
       ],
     },

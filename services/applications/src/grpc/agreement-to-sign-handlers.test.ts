@@ -63,6 +63,7 @@ describe('getAgreementToSign', () => {
       body: 'Text.',
       petName: 'Biscuit',
       rescueName: 'Happy Tails',
+      contentSha256: expect.stringMatching(/^[0-9a-f]{64}$/),
     });
   });
 

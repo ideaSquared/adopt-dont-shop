@@ -17863,6 +17863,7 @@ export interface paths {
                         templateVersionId: string;
                         typedName: string;
                         consent: boolean;
+                        contentSha256?: string;
                     };
                 };
             };

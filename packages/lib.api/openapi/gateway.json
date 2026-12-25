@@ -25031,6 +25031,10 @@
                   },
                   "consent": {
                     "type": "boolean"
+                  },
+                  "contentSha256": {
+                    "type": "string",
+                    "maxLength": 100
                   }
                 }
               }

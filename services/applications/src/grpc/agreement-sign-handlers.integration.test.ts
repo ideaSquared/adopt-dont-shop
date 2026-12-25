@@ -10,6 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import {
   APPLICATIONS_UPDATE,
+  APPLICATIONS_VIEW,
   RESCUE_SETTINGS_UPDATE,
   type RescueId,
   type UserId,
@@ -24,6 +25,7 @@ import {
 
 import type { HandlerDeps } from './adapter.js';
 import { makeSignAgreement } from './agreement-sign-handlers.js';
+import { makeGetAgreementToSign } from './agreement-to-sign-handlers.js';
 import {
   saveAgreementTemplateVersion,
   updateAgreementSettings,
@@ -46,7 +48,7 @@ const adopter = (userId = ADOPTER_ID) =>
   testPrincipal({
     userId: userId as UserId,
     roles: ['adopter'],
-    permissions: [APPLICATIONS_UPDATE],
+    permissions: [APPLICATIONS_UPDATE, APPLICATIONS_VIEW],
   });
 const staff = testPrincipal({
   userId: APPROVER_ID as UserId,
@@ -64,10 +66,9 @@ const rescueClient = {
   getRescue: vi.fn().mockResolvedValue({ rescue: { name: 'Happy Tails Rescue' } }),
   close: vi.fn(),
 };
-const signAgreement = makeSignAgreement({
-  petsClient: petsClient as never,
-  rescueClient: rescueClient as never,
-});
+const clients = { petsClient: petsClient as never, rescueClient: rescueClient as never };
+const signAgreement = makeSignAgreement(clients);
+const getAgreementToSign = makeGetAgreementToSign(clients);
 
 describe.skipIf(!process.env.DATABASE_URL)('SignAgreement (real Postgres)', () => {
   let db: TestDatabase;
@@ -395,6 +396,44 @@ describe.skipIf(!process.env.DATABASE_URL)('SignAgreement (real Postgres)', () =
       code: 'FAILED_PRECONDITION',
     });
     expect(await agreementCount()).toBe(0);
+  });
+
+  describe('when a name in the text changes between reading and signing', () => {
+    const rename = {
+      pet: () => petsClient.getPet.mockResolvedValueOnce({ pet: { name: 'Rex' } }),
+      rescue: () => rescueClient.getRescue.mockResolvedValueOnce({ rescue: { name: 'New Name' } }),
+    };
+    const read = async (applicationId: string) => {
+      const { agreement } = await getAgreementToSign(deps, adopter(), { applicationId });
+      if (agreement === undefined) throw new Error('expected an agreement to sign');
+      return agreement;
+    };
+
+    it.each(['pet', 'rescue'] as const)(
+      'refuses the signature after a %s rename, storing nothing',
+      async renamed => {
+        await enable();
+        await publishTemplate();
+        const applicationId = await seedApplication();
+        const { templateVersionId, contentSha256 } = await read(applicationId);
+
+        rename[renamed]();
+        await expect(
+          sign(applicationId, templateVersionId, { contentSha256 })
+        ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+        expect(await agreementCount()).toBe(0);
+      }
+    );
+
+    it('signs when nothing has changed', async () => {
+      await enable();
+      await publishTemplate();
+      const applicationId = await seedApplication();
+      const { templateVersionId, contentSha256 } = await read(applicationId);
+
+      await sign(applicationId, templateVersionId, { contentSha256 });
+      expect(await agreementCount()).toBe(1);
+    });
   });
 
   it('rejects an unknown application with NOT_FOUND', async () => {

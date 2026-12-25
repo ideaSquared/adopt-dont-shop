@@ -167,7 +167,12 @@ export function registerAdoptionAgreementRoutes(
   // this route is a bug or an attack.
   app.post<{
     Params: { applicationId: string };
-    Body: { templateVersionId: string; typedName: string; consent: boolean };
+    Body: {
+      templateVersionId: string;
+      typedName: string;
+      consent: boolean;
+      contentSha256?: string;
+    };
   }>(
     '/api/v1/applications/:applicationId/agreement/sign',
     {
@@ -182,6 +187,8 @@ export function registerAdoptionAgreementRoutes(
             templateVersionId: BODY_BOUNDS.token,
             typedName: { type: 'string', maxLength: TYPED_NAME_MAX },
             consent: { type: 'boolean' },
+            // Optional until every client sends it; the service checks it when present.
+            contentSha256: BODY_BOUNDS.token,
           },
         },
       },
@@ -194,6 +201,7 @@ export function registerAdoptionAgreementRoutes(
             templateVersionId: req.body.templateVersionId,
             typedName: req.body.typedName,
             consent: req.body.consent,
+            contentSha256: req.body.contentSha256,
           },
           buildMetadata(req)
         );

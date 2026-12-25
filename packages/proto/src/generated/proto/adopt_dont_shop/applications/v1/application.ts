@@ -1200,6 +1200,12 @@ export interface SignAgreementRequest {
   typedName: string;
   /** Must be true: the adopter explicitly agreed to sign. */
   consent: boolean;
+  /**
+   * AgreementToSign.content_sha256 as the adopter was shown it. Rejected with FAILED_PRECONDITION
+   * when the version, pet name or rescue name has changed since. Unset only by clients that
+   * predate it, whose signature is pinned to the version alone.
+   */
+  contentSha256?: string | undefined;
 }
 
 /**
@@ -1236,6 +1242,11 @@ export interface AgreementToSign {
   body: string;
   petName: string;
   rescueName: string;
+  /**
+   * Lower-case hex SHA-256 of the version id and both names. Send back as
+   * SignAgreementRequest.content_sha256, so what is signed is what was shown.
+   */
+  contentSha256: string;
 }
 
 export interface GetAgreementToSignResponse {
@@ -13000,7 +13011,7 @@ export const UpdateAgreementSettingsResponse: MessageFns<UpdateAgreementSettings
 };
 
 function createBaseSignAgreementRequest(): SignAgreementRequest {
-  return { applicationId: "", templateVersionId: "", typedName: "", consent: false };
+  return { applicationId: "", templateVersionId: "", typedName: "", consent: false, contentSha256: undefined };
 }
 
 export const SignAgreementRequest: MessageFns<SignAgreementRequest> = {
@@ -13016,6 +13027,9 @@ export const SignAgreementRequest: MessageFns<SignAgreementRequest> = {
     }
     if (message.consent !== false) {
       writer.uint32(32).bool(message.consent);
+    }
+    if (message.contentSha256 !== undefined) {
+      writer.uint32(42).string(message.contentSha256);
     }
     return writer;
   },
@@ -13065,6 +13079,14 @@ export const SignAgreementRequest: MessageFns<SignAgreementRequest> = {
             message.consent = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.contentSha256 = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -13095,6 +13117,11 @@ export const SignAgreementRequest: MessageFns<SignAgreementRequest> = {
         ? globalThis.String(object.typed_name)
         : "",
       consent: isSet(object.consent) ? globalThis.Boolean(object.consent) : false,
+      contentSha256: isSet(object.contentSha256)
+        ? globalThis.String(object.contentSha256)
+        : isSet(object.content_sha256)
+        ? globalThis.String(object.content_sha256)
+        : undefined,
     };
   },
 
@@ -13112,6 +13139,9 @@ export const SignAgreementRequest: MessageFns<SignAgreementRequest> = {
     if (message.consent !== false) {
       obj.consent = message.consent;
     }
+    if (message.contentSha256 !== undefined) {
+      obj.contentSha256 = message.contentSha256;
+    }
     return obj;
   },
 
@@ -13124,6 +13154,7 @@ export const SignAgreementRequest: MessageFns<SignAgreementRequest> = {
     message.templateVersionId = object.templateVersionId ?? "";
     message.typedName = object.typedName ?? "";
     message.consent = object.consent ?? false;
+    message.contentSha256 = object.contentSha256 ?? undefined;
     return message;
   },
 };
@@ -13493,7 +13524,7 @@ export const GetAgreementToSignRequest: MessageFns<GetAgreementToSignRequest> = 
 };
 
 function createBaseAgreementToSign(): AgreementToSign {
-  return { templateVersionId: "", title: "", body: "", petName: "", rescueName: "" };
+  return { templateVersionId: "", title: "", body: "", petName: "", rescueName: "", contentSha256: "" };
 }
 
 export const AgreementToSign: MessageFns<AgreementToSign> = {
@@ -13512,6 +13543,9 @@ export const AgreementToSign: MessageFns<AgreementToSign> = {
     }
     if (message.rescueName !== "") {
       writer.uint32(42).string(message.rescueName);
+    }
+    if (message.contentSha256 !== "") {
+      writer.uint32(50).string(message.contentSha256);
     }
     return writer;
   },
@@ -13569,6 +13603,14 @@ export const AgreementToSign: MessageFns<AgreementToSign> = {
             message.rescueName = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.contentSha256 = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -13600,6 +13642,11 @@ export const AgreementToSign: MessageFns<AgreementToSign> = {
         : isSet(object.rescue_name)
         ? globalThis.String(object.rescue_name)
         : "",
+      contentSha256: isSet(object.contentSha256)
+        ? globalThis.String(object.contentSha256)
+        : isSet(object.content_sha256)
+        ? globalThis.String(object.content_sha256)
+        : "",
     };
   },
 
@@ -13620,6 +13667,9 @@ export const AgreementToSign: MessageFns<AgreementToSign> = {
     if (message.rescueName !== "") {
       obj.rescueName = message.rescueName;
     }
+    if (message.contentSha256 !== "") {
+      obj.contentSha256 = message.contentSha256;
+    }
     return obj;
   },
 
@@ -13633,6 +13683,7 @@ export const AgreementToSign: MessageFns<AgreementToSign> = {
     message.body = object.body ?? "";
     message.petName = object.petName ?? "";
     message.rescueName = object.rescueName ?? "";
+    message.contentSha256 = object.contentSha256 ?? "";
     return message;
   },
 };
