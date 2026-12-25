@@ -56,6 +56,7 @@ Tools the runbooks call, and where each comes from:
 | [`migration-failure.md`](./migration-failure.md)                             | A schema-owning service stuck in `restarting` after a deploy ran a migration                                |
 | [`maintenance-mode.md`](./maintenance-mode.md)                               | Planned outage, controlled brownout, or kill-switch needed (`GatewayRateLimitSpike`)                        |
 | [`jetstream-backlog.md`](./jetstream-backlog.md)                             | NATS JetStream consumer lag / DLQ growth                                                                    |
+| [`jetstream-consumer-limit.md`](./jetstream-consumer-limit.md)               | `JetStreamConsumersNearLimit`; gateway logs `maximum consumers limit reached`                               |
 | [`outbox-backlog.md`](./outbox-backlog.md)                                   | `events_outbox_pending` climbs — events staged but not reaching JetStream                                   |
 | [`nats-down.md`](./nats-down.md)                                             | `nats` container down; every service depends on it                                                          |
 | [`gdpr-erasure-incident.md`](./gdpr-erasure-incident.md)                     | GDPR erasure saga failed / timed out                                                                        |

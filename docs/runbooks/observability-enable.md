@@ -58,7 +58,7 @@ host. For reference, the host ends up with:
 ```
 
 `docker-compose.observability.yml` also brings up `node-exporter`, `cadvisor`,
-`postgres-exporter`, `redis-exporter` and `blackbox-exporter` (ADS-1313 /
+`postgres-exporter`, `redis-exporter`, `nats-exporter` and `blackbox-exporter` (ADS-1313 /
 ADS-1307d) — no separate provisioning step for these; they start with the rest
 of the overlay and reuse the `db_password` / `redis_password` secrets the base
 compose file already provisions.
@@ -498,8 +498,8 @@ set` or `client-invalid-key` CORS/401 errors. (`ERR_BLOCKED_BY_CLIENT` on
 
 - **Metrics:** Grafana → `service-overview` populates; Prometheus → Status →
   Targets shows all 11 `service-*` jobs `UP` (incl. `service-chat`, `service-cms`),
-  plus `node-exporter`, `cadvisor`, `postgres-exporter`, `redis-exporter` and
-  `blackbox-public-endpoints` `UP` (ADS-1313 / ADS-1307d). The blackbox job
+  plus `node-exporter`, `cadvisor`, `postgres-exporter`, `redis-exporter`,
+  `nats-exporter` and `blackbox-public-endpoints` `UP` (ADS-1313 / ADS-1307d). The blackbox job
   should list this environment's host from step 2a; `probe_success` for it
   should be `1`.
 - **Logs:** Grafana → Explore → Loki → `{service="service.gateway"}` returns lines.
