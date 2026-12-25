@@ -40,7 +40,7 @@
     "@adopt-dont-shop/lib.types": "workspace:*",
     "@adopt-dont-shop/observability": "workspace:*",
     "@grpc/grpc-js": "^1.14.7",
-    "fastify": "^5.12.6",
+    "fastify": "^5.12.10",
     "nats": "catalog:",
     "pg": "catalog:",
     "zod": "^4.6.6"
