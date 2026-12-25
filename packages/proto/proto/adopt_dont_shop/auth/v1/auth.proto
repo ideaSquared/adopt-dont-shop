@@ -162,6 +162,30 @@ service AuthService {
   rpc RegenerateBackupCodes(RegenerateBackupCodesRequest)
       returns (RegenerateBackupCodesResponse);
 
+  // --- Passkeys (WebAuthn) --------------------------------------------
+  // Registration is self-scoped (x-user-id metadata). Login is public: the
+  // browser offers whichever passkey the user picks, so no email is sent and
+  // nothing reveals whether an account exists. A passkey login requires user
+  // verification (biometric / PIN), so it stands in for password + TOTP.
+
+  // Re-verifies the caller's password (and a current TOTP for 2FA accounts)
+  // like VerifyCredentials, then returns the options for
+  // navigator.credentials.create().
+  rpc BeginPasskeyRegistration(BeginPasskeyRegistrationRequest)
+      returns (BeginPasskeyRegistrationResponse);
+  // Verifies the new credential against the challenge and stores it.
+  // ALREADY_EXISTS when the passkey is already registered.
+  rpc FinishPasskeyRegistration(FinishPasskeyRegistrationRequest)
+      returns (FinishPasskeyRegistrationResponse);
+  // Returns the options for navigator.credentials.get().
+  rpc BeginPasskeyLogin(BeginPasskeyLoginRequest) returns (BeginPasskeyLoginResponse);
+  // Verifies the assertion and mints tokens, like Login. Every invalid
+  // passkey, unknown ones included, is the same UNAUTHENTICATED.
+  rpc FinishPasskeyLogin(FinishPasskeyLoginRequest) returns (FinishPasskeyLoginResponse);
+  rpc ListPasskeys(ListPasskeysRequest) returns (ListPasskeysResponse);
+  // Removes one of the caller's own passkeys; NOT_FOUND for anyone else's.
+  rpc DeletePasskey(DeletePasskeyRequest) returns (DeletePasskeyResponse);
+
   // Authenticated profile edit (first_name, last_name, phone_number,
   // bio, timezone, language, country, city, address). Email changes go
   // through the re-verification flow below (RequestEmailChange +
@@ -845,6 +869,80 @@ message RegenerateBackupCodesResponse {
   // The fresh set of 10 plaintext backup codes, returned exactly once.
   // Any codes from a prior enrolment/regeneration are invalidated.
   repeated string backup_codes = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+}
+
+// --- Passkeys (WebAuthn) ----------------------------------------------
+// The WebAuthn options and credentials cross the wire as JSON strings: their
+// shape is the W3C *JSON dictionaries, owned by the browser and the WebAuthn
+// library, not by this contract.
+
+message Passkey {
+  string passkey_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Label the user gave it, e.g. "Work laptop".
+  string name = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // True when the passkey is synced by a provider (iCloud Keychain, Google
+  // Password Manager, ...) rather than held on one device.
+  bool backed_up = 3;
+  string created_at = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  optional string last_used_at = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message BeginPasskeyRegistrationRequest {
+  string password = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  optional string two_factor_token = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+}
+
+message BeginPasskeyRegistrationResponse {
+  // False when the credentials were rejected or a TOTP is still needed;
+  // options_json is empty in both cases.
+  bool verified = 1;
+  bool two_factor_required = 2;
+  // PublicKeyCredentialCreationOptionsJSON.
+  string options_json = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+}
+
+message FinishPasskeyRegistrationRequest {
+  // RegistrationResponseJSON.
+  string credential_json = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  string name = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+}
+
+message FinishPasskeyRegistrationResponse {
+  Passkey passkey = 1;
+}
+
+message BeginPasskeyLoginRequest {}
+
+message BeginPasskeyLoginResponse {
+  // PublicKeyCredentialRequestOptionsJSON.
+  string options_json = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+}
+
+message FinishPasskeyLoginRequest {
+  // AuthenticationResponseJSON.
+  string credential_json = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_SPECIAL];
+  optional string ip_address = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  optional string user_agent = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+}
+
+message FinishPasskeyLoginResponse {
+  User user = 1;
+  TokenPair tokens = 2;
+  repeated string permissions = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ListPasskeysRequest {}
+
+message ListPasskeysResponse {
+  repeated Passkey passkeys = 1;
+}
+
+message DeletePasskeyRequest {
+  string passkey_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message DeletePasskeyResponse {
+  bool deleted = 1;
 }
 
 message UpdateAccountRequest {

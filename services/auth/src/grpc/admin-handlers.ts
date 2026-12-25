@@ -67,6 +67,7 @@ import {
 } from '@adopt-dont-shop/proto';
 
 import { roleToDb, statusFromDb, statusToDb } from './enum-map.js';
+import { deleteAllPasskeys } from './passkey-store.js';
 import { publishProfileChanged } from './profile-events.js';
 import {
   HandlerError,
@@ -936,6 +937,9 @@ export async function adminResetPassword(
       `,
       [req.userId]
     );
+
+    // Nor through a passkey added with the old password.
+    await deleteAllPasskeys(client, req.userId);
 
     publish({
       type: 'auth.passwordResetByAdmin',

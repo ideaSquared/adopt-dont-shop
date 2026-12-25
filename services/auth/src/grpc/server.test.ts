@@ -30,6 +30,7 @@ const config: AuthConfig = {
   jwtSecret: 'access-secret',
   jwtRefreshSecret: 'refresh-secret',
   encryptionKey: 'a'.repeat(64),
+  webauthn: { rpId: 'localhost', origins: ['http://localhost:3000'] },
 };
 
 const pool = {} as unknown as Pool;

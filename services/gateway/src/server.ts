@@ -62,6 +62,7 @@ import { registerAdoptionAgreementRoutes } from './routes/adoption-agreements.js
 import { registerApplicationsRoutes } from './routes/applications.js';
 import { registerAuditRoutes } from './routes/audit.js';
 import { registerAuthRoutes } from './routes/auth.js';
+import { registerPasskeyRoutes } from './routes/auth-passkeys.js';
 import { registerChatRoutes } from './routes/chat.js';
 import { registerCmsRoutes } from './routes/cms.js';
 import { registerConfigRoutes } from './routes/config.js';
@@ -632,6 +633,10 @@ export const createServer = async (opts: CreateServerOptions): Promise<FastifyIn
       emailRateLimiter,
       loginEmailRateLimiter,
       onLoginEmailRateLimitTrip: () => loginEmailRateLimitTripsTotal.inc(),
+      environment: config.environment,
+    });
+    await registerPasskeyRoutes(server, {
+      client: opts.authClient,
       environment: config.environment,
     });
     // /api/v1/sessions/* — list/revoke. Same auth client because it's the

@@ -58,6 +58,9 @@ posture, in the auth service:
 | `users.backup_codes`             | bcrypt (per code)                      | `services/auth/src/grpc/` 2FA handlers                                                                                                                                      |
 | auth / refresh single-use tokens | SHA-256 hash at rest                   | `services/auth/src/migrations/024_hash_auth_tokens.ts`, `025_hash_refresh_tokens.ts`                                                                                        |
 
+Passkeys (`auth.passkeys`) need no encryption: the table holds public keys only.
+The private keys never leave the user's device or password manager.
+
 Anything **not** listed above is plaintext at the application layer and
 relies on the storage layer for at-rest confidentiality.
 

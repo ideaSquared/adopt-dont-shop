@@ -33,6 +33,18 @@ import {
   type ForgotPasswordResponse,
   type RegenerateBackupCodesRequest,
   type RegenerateBackupCodesResponse,
+  type BeginPasskeyRegistrationRequest,
+  type BeginPasskeyRegistrationResponse,
+  type FinishPasskeyRegistrationRequest,
+  type FinishPasskeyRegistrationResponse,
+  type BeginPasskeyLoginRequest,
+  type BeginPasskeyLoginResponse,
+  type FinishPasskeyLoginRequest,
+  type FinishPasskeyLoginResponse,
+  type ListPasskeysRequest,
+  type ListPasskeysResponse,
+  type DeletePasskeyRequest,
+  type DeletePasskeyResponse,
   type RequestAccountDeletionRequest,
   type RequestAccountDeletionResponse,
   type SetupTwoFactorRequest,
@@ -198,6 +210,24 @@ export type AuthClient = {
     req: RegenerateBackupCodesRequest,
     metadata: Metadata
   ): Promise<RegenerateBackupCodesResponse>;
+  beginPasskeyRegistration(
+    req: BeginPasskeyRegistrationRequest,
+    metadata: Metadata
+  ): Promise<BeginPasskeyRegistrationResponse>;
+  finishPasskeyRegistration(
+    req: FinishPasskeyRegistrationRequest,
+    metadata: Metadata
+  ): Promise<FinishPasskeyRegistrationResponse>;
+  beginPasskeyLogin(
+    req: BeginPasskeyLoginRequest,
+    metadata: Metadata
+  ): Promise<BeginPasskeyLoginResponse>;
+  finishPasskeyLogin(
+    req: FinishPasskeyLoginRequest,
+    metadata: Metadata
+  ): Promise<FinishPasskeyLoginResponse>;
+  listPasskeys(req: ListPasskeysRequest, metadata: Metadata): Promise<ListPasskeysResponse>;
+  deletePasskey(req: DeletePasskeyRequest, metadata: Metadata): Promise<DeletePasskeyResponse>;
   updateAccount(req: UpdateAccountRequest, metadata: Metadata): Promise<UpdateAccountResponse>;
   requestEmailChange(
     req: RequestEmailChangeRequest,
@@ -415,6 +445,15 @@ export const createAuthClient = (opts: CreateAuthClientOptions): AuthClient => {
     disableTwoFactor: (req, metadata) => callUnary(stub.disableTwoFactor, req, metadata, false),
     regenerateBackupCodes: (req, metadata) =>
       callUnary(stub.regenerateBackupCodes, req, metadata, false),
+    // NON-idempotent: Begin's step-up consumes a 2FA code, Finish its challenge.
+    beginPasskeyRegistration: (req, metadata) =>
+      callUnary(stub.beginPasskeyRegistration, req, metadata, false),
+    finishPasskeyRegistration: (req, metadata) =>
+      callUnary(stub.finishPasskeyRegistration, req, metadata, false),
+    beginPasskeyLogin: (req, metadata) => callUnary(stub.beginPasskeyLogin, req, metadata, false),
+    finishPasskeyLogin: (req, metadata) => callUnary(stub.finishPasskeyLogin, req, metadata, false),
+    listPasskeys: (req, metadata) => callUnary(stub.listPasskeys, req, metadata, true),
+    deletePasskey: (req, metadata) => callUnary(stub.deletePasskey, req, metadata, false),
     updateAccount: (req, metadata) => callUnary(stub.updateAccount, req, metadata, false),
     // NON-idempotent: the step-up check consumes a 2FA code's replay
     // watermark, and the confirm consumes its single-use token.

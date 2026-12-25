@@ -24,13 +24,13 @@ function fakeClient(rowCounts: number[]): PoolClient {
 }
 
 describe('eraseAuth', () => {
-  it('scrubs the users row + drops sessions / prefs / roles', async () => {
-    const client = fakeClient([1, 3, 1, 2]); // UPDATE users (1), DELETE refresh (3), prefs (1), roles (2)
+  it('scrubs the users row + drops sessions / passkeys / prefs / roles', async () => {
+    const client = fakeClient([1, 3, 0, 2, 1, 2]); // UPDATE users (1), DELETE refresh (3), challenges (0), passkeys (2), prefs (1), roles (2)
     const total = await eraseAuth(client, PAYLOAD);
-    expect(total).toBe(7);
+    expect(total).toBe(9);
 
     const calls = (client.query as ReturnType<typeof vi.fn>).mock.calls;
-    expect(calls).toHaveLength(4);
+    expect(calls).toHaveLength(6);
 
     const usersSql = String(calls[0][0]);
     expect(usersSql).toContain('UPDATE auth.users');
@@ -48,10 +48,12 @@ describe('eraseAuth', () => {
     expect(usersSql).not.toContain('reset_token = NULL');
     expect(usersSql).not.toContain('verification_token = NULL');
 
-    // refresh_tokens / privacy_prefs / user_roles deleted by user_id.
+    // refresh_tokens / passkeys / privacy_prefs / user_roles deleted by user_id.
     expect(String(calls[1][0])).toContain('DELETE FROM auth.refresh_tokens');
-    expect(String(calls[2][0])).toContain('DELETE FROM auth.user_privacy_prefs');
-    expect(String(calls[3][0])).toContain('DELETE FROM auth.user_roles');
+    expect(String(calls[2][0])).toContain('DELETE FROM auth.webauthn_challenges');
+    expect(String(calls[3][0])).toContain('DELETE FROM auth.passkeys');
+    expect(String(calls[4][0])).toContain('DELETE FROM auth.user_privacy_prefs');
+    expect(String(calls[5][0])).toContain('DELETE FROM auth.user_roles');
     for (const c of calls) {
       expect((c[1] as unknown[])[0]).toBe('usr-1');
     }

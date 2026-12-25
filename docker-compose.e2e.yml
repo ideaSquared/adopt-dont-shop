@@ -63,8 +63,7 @@ x-shared-mounts: &e2e-shared-mounts
     - service-gateway
   healthcheck: *e2e-fast-health
 
-x-app-env: &e2e-app-env
-  # The browser reaches the e2e gateway's WebSocket, not :4000.
+x-app-env: &e2e-app-env # The browser reaches the e2e gateway's WebSocket, not :4000.
   VITE_WS_BASE_URL: ws://localhost:${E2E_API_PORT:-14000}
   # Never talk to Statsig / Sentry from a throwaway run, whatever the dev .env has.
   VITE_STATSIG_CLIENT_KEY: ''
@@ -84,7 +83,8 @@ services:
     mem_limit: 768m
     cpus: 2
     # Throwaway data: trade durability for speed.
-    command: ['postgres', '-c', 'fsync=off', '-c', 'synchronous_commit=off', '-c', 'full_page_writes=off']
+    command:
+      ['postgres', '-c', 'fsync=off', '-c', 'synchronous_commit=off', '-c', 'full_page_writes=off']
   nats:
     ports: !override []
     mem_limit: 128m
@@ -118,6 +118,8 @@ services:
   service-auth:
     <<: *e2e-shared-mounts
     ports: !override []
+    environment:
+      WEBAUTHN_ORIGINS: ${CORS_ORIGIN:-http://localhost:13000,http://localhost:13001,http://localhost:13002}
     mem_limit: 640m
     cpus: 1
     # db:migrate + db:seed (bootstrap super_admin) only; no db:spam.

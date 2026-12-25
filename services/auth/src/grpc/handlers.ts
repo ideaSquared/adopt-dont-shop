@@ -369,7 +369,7 @@ const LOGIN_LOCK_MAX_SECONDS = 900;
 // top of this file. `outcome` is 'denied' rather than 'failure' for
 // every rejected attempt — none of these are server-side exceptions,
 // they're all the system declining the login.
-async function publishLoginActionTaken(
+export async function publishLoginActionTaken(
   deps: HandlerDeps,
   params: {
     outcome: 'success' | 'denied';
@@ -450,6 +450,71 @@ async function verifySecondFactor(
     req.twoFactorToken ?? ''
   );
   return { ok, backupCodesExhausted: false };
+}
+
+// Opens the session once every login check has passed: mints the tokens,
+// stores the refresh token, resets the soft-lock and publishes the login
+// events. Shared by password login and passkey login.
+export type LoginContext = { ipAddress?: string; userAgent?: string };
+export type LoginMethod = 'password' | 'passkey';
+
+export async function openSession(
+  deps: HandlerDeps,
+  user: UserRow,
+  method: LoginMethod,
+  context: LoginContext
+): Promise<{ user: AuthUser; tokens: TokenPair; permissions: Permission[] }> {
+  const minted = await deps.tokenIssuer.mint(user.user_id);
+
+  await withTransaction(deps, async ({ client, publish }) => {
+    await client.query(
+      `
+      INSERT INTO auth.refresh_tokens (token_hash, user_id, expires_at, revoked_at, created_at, updated_at)
+      VALUES ($1, $2, $3, NULL, now(), now())
+      `,
+      [hashRefreshToken(minted.pair.refreshToken), user.user_id, minted.refreshExpiresAt]
+    );
+    await client.query(
+      `UPDATE auth.users SET last_login_at = now(), login_attempts = 0, locked_until = NULL, updated_at = now() WHERE user_id = $1`,
+      [user.user_id]
+    );
+
+    publish({
+      type: 'auth.userLoggedIn',
+      id: `auth.userLoggedIn.${minted.accessJti}`,
+      payload: {
+        userId: user.user_id,
+        ipAddress: context.ipAddress ?? null,
+        userAgent: context.userAgent ?? null,
+      },
+    });
+    publish({
+      type: 'auth.actionTaken',
+      id: `auth.actionTaken.${minted.accessJti}`,
+      payload: {
+        eventId: randomUUID(),
+        service: 'service.auth',
+        subject: 'auth.actionTaken',
+        aggregateType: 'user',
+        aggregateId: user.user_id,
+        actorUserId: user.user_id,
+        actorEmailSnapshot: user.email,
+        action: 'login',
+        outcome: 'success',
+        occurredAt: new Date().toISOString(),
+        ipAddress: context.ipAddress,
+        userAgent: context.userAgent,
+        payload: { method },
+      },
+    });
+  });
+
+  // Aggregate the principal AFTER the commit — the row read is cheap
+  // and avoids muddying the transaction with read concerns.
+  const principal = await loadPrincipal(deps, user.user_id);
+
+  createAuthMetrics().loginCounter.inc({ outcome: 'success' });
+  return { user: rowToProtoUser(user), tokens: minted.pair, permissions: principal.permissions };
 }
 
 export async function login(
@@ -704,59 +769,9 @@ export async function login(
     backupCodesExhausted = secondFactor.backupCodesExhausted;
   }
 
-  const minted = await deps.tokenIssuer.mint(user.user_id);
-
-  await withTransaction(deps, async ({ client, publish }) => {
-    await client.query(
-      `
-      INSERT INTO auth.refresh_tokens (token_hash, user_id, expires_at, revoked_at, created_at, updated_at)
-      VALUES ($1, $2, $3, NULL, now(), now())
-      `,
-      [hashRefreshToken(minted.pair.refreshToken), user.user_id, minted.refreshExpiresAt]
-    );
-    await client.query(
-      `UPDATE auth.users SET last_login_at = now(), login_attempts = 0, locked_until = NULL, updated_at = now() WHERE user_id = $1`,
-      [user.user_id]
-    );
-
-    publish({
-      type: 'auth.userLoggedIn',
-      id: `auth.userLoggedIn.${minted.accessJti}`,
-      payload: {
-        userId: user.user_id,
-        ipAddress: req.ipAddress ?? null,
-        userAgent: req.userAgent ?? null,
-      },
-    });
-    publish({
-      type: 'auth.actionTaken',
-      id: `auth.actionTaken.${minted.accessJti}`,
-      payload: {
-        eventId: randomUUID(),
-        service: 'service.auth',
-        subject: 'auth.actionTaken',
-        aggregateType: 'user',
-        aggregateId: user.user_id,
-        actorUserId: user.user_id,
-        actorEmailSnapshot: user.email,
-        action: 'login',
-        outcome: 'success',
-        occurredAt: new Date().toISOString(),
-        ipAddress: req.ipAddress,
-        userAgent: req.userAgent,
-      },
-    });
-  });
-
-  // Aggregate the principal AFTER the commit — the row read is cheap
-  // and avoids muddying the transaction with read concerns.
-  const principal = await loadPrincipal(deps, user.user_id);
-
-  loginCounter.inc({ outcome: 'success' });
+  const session = await openSession(deps, user, 'password', req);
   return {
-    user: rowToProtoUser(user),
-    tokens: minted.pair,
-    permissions: principal.permissions,
+    ...session,
     twoFactorRequired: false,
     emailVerificationRequired: false,
     backupCodesExhausted,

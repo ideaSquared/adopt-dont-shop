@@ -6721,6 +6721,83 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.auth.v1.BeginPasskeyLoginRequest': {
+      fullName: 'adopt_dont_shop.auth.v1.BeginPasskeyLoginRequest',
+      fields: [],
+    },
+    'adopt_dont_shop.auth.v1.BeginPasskeyLoginResponse': {
+      fullName: 'adopt_dont_shop.auth.v1.BeginPasskeyLoginResponse',
+      fields: [
+        {
+          name: 'options_json',
+          jsonName: 'optionsJson',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'SPECIAL',
+          comment: 'PublicKeyCredentialRequestOptionsJSON.',
+        },
+      ],
+    },
+    'adopt_dont_shop.auth.v1.BeginPasskeyRegistrationRequest': {
+      fullName: 'adopt_dont_shop.auth.v1.BeginPasskeyRegistrationRequest',
+      fields: [
+        {
+          name: 'password',
+          jsonName: 'password',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'SPECIAL',
+        },
+        {
+          name: 'two_factor_token',
+          jsonName: 'twoFactorToken',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'SPECIAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.auth.v1.BeginPasskeyRegistrationResponse': {
+      fullName: 'adopt_dont_shop.auth.v1.BeginPasskeyRegistrationResponse',
+      fields: [
+        {
+          name: 'verified',
+          jsonName: 'verified',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment:
+            'False when the credentials were rejected or a TOTP is still needed;\noptions_json is empty in both cases.',
+        },
+        {
+          name: 'two_factor_required',
+          jsonName: 'twoFactorRequired',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+        {
+          name: 'options_json',
+          jsonName: 'optionsJson',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'SPECIAL',
+          comment: 'PublicKeyCredentialCreationOptionsJSON.',
+        },
+      ],
+    },
     'adopt_dont_shop.auth.v1.BulkUpdateUserResult': {
       fullName: 'adopt_dont_shop.auth.v1.BulkUpdateUserResult',
       fields: [
@@ -7217,6 +7294,34 @@ export const PROTO_SCHEMA: ProtoSchema = {
       fullName: 'adopt_dont_shop.auth.v1.DeleteIpRuleResponse',
       fields: [],
     },
+    'adopt_dont_shop.auth.v1.DeletePasskeyRequest': {
+      fullName: 'adopt_dont_shop.auth.v1.DeletePasskeyRequest',
+      fields: [
+        {
+          name: 'passkey_id',
+          jsonName: 'passkeyId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.auth.v1.DeletePasskeyResponse': {
+      fullName: 'adopt_dont_shop.auth.v1.DeletePasskeyResponse',
+      fields: [
+        {
+          name: 'deleted',
+          jsonName: 'deleted',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+      ],
+    },
     'adopt_dont_shop.auth.v1.DeleteUnverifiedRescueOwnerRequest': {
       fullName: 'adopt_dont_shop.auth.v1.DeleteUnverifiedRescueOwnerRequest',
       fields: [
@@ -7488,6 +7593,109 @@ export const PROTO_SCHEMA: ProtoSchema = {
           jsonName: 'accessLevel',
           kind: 'enum',
           typeName: 'adopt_dont_shop.auth.v1.FieldAccessLevel',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+      ],
+    },
+    'adopt_dont_shop.auth.v1.FinishPasskeyLoginRequest': {
+      fullName: 'adopt_dont_shop.auth.v1.FinishPasskeyLoginRequest',
+      fields: [
+        {
+          name: 'credential_json',
+          jsonName: 'credentialJson',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'SPECIAL',
+          comment: 'AuthenticationResponseJSON.',
+        },
+        {
+          name: 'ip_address',
+          jsonName: 'ipAddress',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'PII',
+        },
+        {
+          name: 'user_agent',
+          jsonName: 'userAgent',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'PII',
+        },
+      ],
+    },
+    'adopt_dont_shop.auth.v1.FinishPasskeyLoginResponse': {
+      fullName: 'adopt_dont_shop.auth.v1.FinishPasskeyLoginResponse',
+      fields: [
+        {
+          name: 'user',
+          jsonName: 'user',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.auth.v1.User',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+        {
+          name: 'tokens',
+          jsonName: 'tokens',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.auth.v1.TokenPair',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+        },
+        {
+          name: 'permissions',
+          jsonName: 'permissions',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: true,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.auth.v1.FinishPasskeyRegistrationRequest': {
+      fullName: 'adopt_dont_shop.auth.v1.FinishPasskeyRegistrationRequest',
+      fields: [
+        {
+          name: 'credential_json',
+          jsonName: 'credentialJson',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'SPECIAL',
+          comment: 'RegistrationResponseJSON.',
+        },
+        {
+          name: 'name',
+          jsonName: 'name',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'PII',
+        },
+      ],
+    },
+    'adopt_dont_shop.auth.v1.FinishPasskeyRegistrationResponse': {
+      fullName: 'adopt_dont_shop.auth.v1.FinishPasskeyRegistrationResponse',
+      fields: [
+        {
+          name: 'passkey',
+          jsonName: 'passkey',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.auth.v1.Passkey',
           repeated: false,
           optional: false,
           sensitivity: null,
@@ -8064,6 +8272,24 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.auth.v1.ListPasskeysRequest': {
+      fullName: 'adopt_dont_shop.auth.v1.ListPasskeysRequest',
+      fields: [],
+    },
+    'adopt_dont_shop.auth.v1.ListPasskeysResponse': {
+      fullName: 'adopt_dont_shop.auth.v1.ListPasskeysResponse',
+      fields: [
+        {
+          name: 'passkeys',
+          jsonName: 'passkeys',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.auth.v1.Passkey',
+          repeated: true,
+          optional: false,
+          sensitivity: null,
+        },
+      ],
+    },
     'adopt_dont_shop.auth.v1.ListSessionsRequest': {
       fullName: 'adopt_dont_shop.auth.v1.ListSessionsRequest',
       fields: [],
@@ -8341,6 +8567,59 @@ export const PROTO_SCHEMA: ProtoSchema = {
           sensitivity: null,
           comment:
             "Empty body — success is signalled by gRPC status OK. The field is\npresent so future additions don't break the wire format.",
+        },
+      ],
+    },
+    'adopt_dont_shop.auth.v1.Passkey': {
+      fullName: 'adopt_dont_shop.auth.v1.Passkey',
+      fields: [
+        {
+          name: 'passkey_id',
+          jsonName: 'passkeyId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'name',
+          jsonName: 'name',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'PII',
+          comment: 'Label the user gave it, e.g. "Work laptop".',
+        },
+        {
+          name: 'backed_up',
+          jsonName: 'backedUp',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment:
+            'True when the passkey is synced by a provider (iCloud Keychain, Google\nPassword Manager, ...) rather than held on one device.',
+        },
+        {
+          name: 'created_at',
+          jsonName: 'createdAt',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'last_used_at',
+          jsonName: 'lastUsedAt',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
         },
       ],
     },
@@ -29284,6 +29563,44 @@ export const PROTO_SCHEMA: ProtoSchema = {
           outputType: 'adopt_dont_shop.auth.v1.RegenerateBackupCodesResponse',
           comment:
             'Mint a fresh set of 10 backup/recovery codes, invalidating any\nstill-unused codes from a prior enrolment or regeneration. Requires a\ncurrent TOTP code (proves possession of the authenticator, same bar as\nDisableTwoFactor) and 2FA must already be enabled. The plaintext codes\nare returned exactly once — only their hashes are persisted.',
+        },
+        {
+          name: 'BeginPasskeyRegistration',
+          inputType: 'adopt_dont_shop.auth.v1.BeginPasskeyRegistrationRequest',
+          outputType: 'adopt_dont_shop.auth.v1.BeginPasskeyRegistrationResponse',
+          comment:
+            "Re-verifies the caller's password (and a current TOTP for 2FA accounts)\nlike VerifyCredentials, then returns the options for\nnavigator.credentials.create().",
+        },
+        {
+          name: 'FinishPasskeyRegistration',
+          inputType: 'adopt_dont_shop.auth.v1.FinishPasskeyRegistrationRequest',
+          outputType: 'adopt_dont_shop.auth.v1.FinishPasskeyRegistrationResponse',
+          comment:
+            'Verifies the new credential against the challenge and stores it.\nALREADY_EXISTS when the passkey is already registered.',
+        },
+        {
+          name: 'BeginPasskeyLogin',
+          inputType: 'adopt_dont_shop.auth.v1.BeginPasskeyLoginRequest',
+          outputType: 'adopt_dont_shop.auth.v1.BeginPasskeyLoginResponse',
+          comment: 'Returns the options for navigator.credentials.get().',
+        },
+        {
+          name: 'FinishPasskeyLogin',
+          inputType: 'adopt_dont_shop.auth.v1.FinishPasskeyLoginRequest',
+          outputType: 'adopt_dont_shop.auth.v1.FinishPasskeyLoginResponse',
+          comment:
+            'Verifies the assertion and mints tokens, like Login. Every invalid\npasskey, unknown ones included, is the same UNAUTHENTICATED.',
+        },
+        {
+          name: 'ListPasskeys',
+          inputType: 'adopt_dont_shop.auth.v1.ListPasskeysRequest',
+          outputType: 'adopt_dont_shop.auth.v1.ListPasskeysResponse',
+        },
+        {
+          name: 'DeletePasskey',
+          inputType: 'adopt_dont_shop.auth.v1.DeletePasskeyRequest',
+          outputType: 'adopt_dont_shop.auth.v1.DeletePasskeyResponse',
+          comment: "Removes one of the caller's own passkeys; NOT_FOUND for anyone else's.",
         },
         {
           name: 'UpdateAccount',
