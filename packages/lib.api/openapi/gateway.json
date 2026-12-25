@@ -23152,6 +23152,10 @@
                   "videoLink": {
                     "type": "string",
                     "maxLength": 2048
+                  },
+                  "assignedStaff": {
+                    "type": "string",
+                    "maxLength": 100
                   }
                 },
                 "required": [

@@ -3,15 +3,25 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApplicationsV1 } from '@adopt-dont-shop/proto';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
+import type { RescueClient } from './rescue-client.js';
 import {
   approve,
   completeHomeVisit,
   markAdopted,
   reject,
-  scheduleHomeVisit,
+  scheduleHomeVisit as scheduleHomeVisitHandler,
   startReview,
   withdraw,
 } from './review-handlers.js';
+
+const listStaffMembers = vi.fn();
+// Only listStaffMembers is ever called, so the rest of the gRPC client surface is cast away.
+const rescueClient = { listStaffMembers } as unknown as RescueClient;
+const scheduleHomeVisit = (
+  deps: HandlerDeps,
+  principal: Parameters<typeof scheduleHomeVisitHandler>[1],
+  req: Parameters<typeof scheduleHomeVisitHandler>[2]
+) => scheduleHomeVisitHandler(deps, principal, req, rescueClient);
 
 function makePrincipal(
   overrides: Partial<{ userId: string; permissions: string[]; roles: string[] }> = {}
@@ -150,6 +160,21 @@ describe('scheduleHomeVisit', () => {
     expect(publishOf(deps).mock.calls[0][0]).toMatchObject({
       type: 'applications.homeVisitScheduled',
     });
+  });
+
+  it('does not ask for the rescue staff when the caller may not schedule for that rescue', async () => {
+    const { deps } = makeDeps([
+      ev('draftCreated', 1, { adopterId: 'usr-1', petId: 'pet-1', rescueId: 'rsc-other' }),
+      ev('draftSubmitted', 2),
+    ]);
+    await expect(
+      scheduleHomeVisit(deps, makePrincipal(), {
+        applicationId: 'app-1',
+        scheduledAt: '2026-07-01T10:00:00.000Z',
+        assignedStaff: 'usr-checker',
+      })
+    ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+    expect(listStaffMembers).not.toHaveBeenCalled();
   });
 
   // ADS-1152: scheduleHomeVisit seeds the granular home_visits row that

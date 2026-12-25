@@ -16093,6 +16093,7 @@ export interface paths {
                         visitType?: string;
                         mode?: string;
                         videoLink?: string;
+                        assignedStaff?: string;
                     };
                 };
             };

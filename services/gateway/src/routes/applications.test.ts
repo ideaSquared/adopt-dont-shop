@@ -1073,6 +1073,21 @@ describe('applications routes', () => {
       });
     });
 
+    it('POST /:id/home-visit/schedule forwards the chosen checker (#1931)', async () => {
+      mocks.scheduleHomeVisit.mockResolvedValue({ application: SUBMITTED });
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/v1/applications/app-1/home-visit/schedule',
+        headers: STAFF,
+        payload: { scheduledAt: '2026-07-01T10:00:00.000Z', assignedStaff: 'usr-checker' },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(mocks.scheduleHomeVisit.mock.calls[0][0]).toMatchObject({
+        applicationId: 'app-1',
+        assignedStaff: 'usr-checker',
+      });
+    });
+
     it('PUT forwards mode and video_link as mode / videoLink', async () => {
       mocks.updateHomeVisit.mockResolvedValue({ visit: { ...VISIT, mode: 'video' } });
       const res = await app.inject({

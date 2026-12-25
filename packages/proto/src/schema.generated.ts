@@ -3484,6 +3484,17 @@ export const PROTO_SCHEMA: ProtoSchema = {
           sensitivity: 'PII',
           comment: "Pasted absolute https URL; required when mode is 'video', rejected otherwise.",
         },
+        {
+          name: 'assigned_staff',
+          jsonName: 'assignedStaff',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: true,
+          sensitivity: 'INTERNAL',
+          comment:
+            "User id of the checker, who must be staff of the application's rescue. Omitted or empty\nleaves the visit's checker as it is.",
+        },
       ],
     },
     'adopt_dont_shop.applications.v1.ScheduleHomeVisitResponse': {

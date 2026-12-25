@@ -29,12 +29,13 @@ import { makeNatsDouble, testPrincipal } from '@adopt-dont-shop/test-utils';
 import type { HandlerDeps } from '../../src/grpc/adapter.js';
 import { makeSubmitDraft } from '../../src/grpc/handlers.js';
 import type { PetsClient } from '../../src/grpc/pets-client.js';
+import type { RescueClient } from '../../src/grpc/rescue-client.js';
 import {
   approve,
   completeHomeVisit,
   markAdopted,
   reject,
-  scheduleHomeVisit,
+  scheduleHomeVisit as scheduleHomeVisitHandler,
 } from '../../src/grpc/review-handlers.js';
 
 // The pet has no application cap, so submitting never consults the waitlist tables.
@@ -42,6 +43,14 @@ import {
 const submitDraft = makeSubmitDraft({
   getPet: () => Promise.resolve({ pet: { rescueId: 'rescue-1' } }),
 } as unknown as PetsClient);
+
+// No checker is picked in these tests, so the rescue service is never called.
+const rescueClient = {} as unknown as RescueClient;
+const scheduleHomeVisit = (
+  deps: HandlerDeps,
+  principal: Parameters<typeof scheduleHomeVisitHandler>[1],
+  req: Parameters<typeof scheduleHomeVisitHandler>[2]
+) => scheduleHomeVisitHandler(deps, principal, req, rescueClient);
 
 // Repo-root pacts/ directory: test/contracts/ → test/ → applications/ → services/ → root/ → pacts/
 const PACT_DIR = resolve(__dirname, '../../../../pacts');

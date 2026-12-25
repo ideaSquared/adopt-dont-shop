@@ -28,8 +28,12 @@ import {
 import type { HandlerDeps } from '../grpc/adapter.js';
 import { makeStartDraft, makeSubmitDraft } from '../grpc/handlers.js';
 import { updateHomeVisit } from '../grpc/home-visit-handlers.js';
-import { scheduleHomeVisit, startReview } from '../grpc/review-handlers.js';
+import {
+  scheduleHomeVisit as scheduleHomeVisitHandler,
+  startReview,
+} from '../grpc/review-handlers.js';
 import type { PetsClient } from '../grpc/pets-client.js';
+import type { RescueClient } from '../grpc/rescue-client.js';
 import { sendVisitReminders } from './visit-reminders.js';
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
@@ -54,6 +58,13 @@ const rescueStaff = testPrincipal({
 const petsClient = { getPet: vi.fn().mockResolvedValue({ pet: { rescueId: RESCUE_ID } }) };
 const startDraft = makeStartDraft(petsClient as unknown as PetsClient);
 const submitDraft = makeSubmitDraft(petsClient as unknown as PetsClient);
+// No checker is picked in these tests, so the rescue service is never called.
+const rescueClient = {} as unknown as RescueClient;
+const scheduleHomeVisit = (
+  deps: HandlerDeps,
+  principal: Parameters<typeof scheduleHomeVisitHandler>[1],
+  req: Parameters<typeof scheduleHomeVisitHandler>[2]
+) => scheduleHomeVisitHandler(deps, principal, req, rescueClient);
 
 type Submitted = { applicationId: string; adopterId: string };
 

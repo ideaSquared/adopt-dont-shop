@@ -26,6 +26,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { requirePermission, type Principal } from '@adopt-dont-shop/authz';
+import { withTransaction } from '@adopt-dont-shop/events';
 import {
   APPLICATIONS_APPROVE,
   APPLICATIONS_PROCESS,
@@ -55,6 +56,7 @@ import type { ApplicationCommand, HomeVisitOutcome } from '../domain/index.js';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
 import { isAgreementReady } from './agreement-ready.js';
+import { homeVisitActionTaken } from './audit.js';
 import { createCheckInsForAdoption } from './check-in-handlers.js';
 import {
   requireOwnerOrRescueScope,
@@ -65,6 +67,8 @@ import {
 import { homeVisitOutcomeToDb } from './enum-map.js';
 import { loadAggregate } from './event-store.js';
 import { resolveScheduleFormat, type VisitFormat } from './home-visit-format.js';
+import { requireRescueStaffMember } from './home-visit-handlers.js';
+import type { RescueClient } from './rescue-client.js';
 import { stateToProto } from './state-mapper.js';
 import { inviteOnSlotFreed, type SlotFreedDeps } from './waitlist-invites.js';
 
@@ -129,7 +133,8 @@ export async function startReview(
 export async function scheduleHomeVisit(
   deps: HandlerDeps,
   principal: Principal,
-  req: ScheduleHomeVisitRequest
+  req: ScheduleHomeVisitRequest,
+  rescueClient: RescueClient
 ): Promise<ScheduleHomeVisitResponse> {
   ensure(principal, APPLICATIONS_PROCESS);
   const id = requireApplicationId(req.applicationId);
@@ -144,6 +149,18 @@ export async function scheduleHomeVisit(
   // Validate before any write. null = the caller did not touch type/mode/link.
   const format = resolveScheduleFormat(req);
 
+  // Checked before any write too, so a refused checker leaves no visit behind. An empty string
+  // means "not supplied", as it does for the format fields.
+  const assignedStaff = req.assignedStaff === '' ? undefined : req.assignedStaff;
+  if (assignedStaff !== undefined) {
+    const current = await loadAggregate(deps.pool, id);
+    if (current.version === 0) {
+      throw new HandlerError('NOT_FOUND', `application ${id} not found`);
+    }
+    requireRescueScope(principal, APPLICATIONS_PROCESS, current);
+    await requireRescueStaffMember(rescueClient, principal, current.rescueId, assignedStaff);
+  }
+
   // Decision (approved on #1928): a meet-and-greet never changes the
   // application status. Only a home_check drives the aggregate's
   // home_visit_scheduled transition; a meet-and-greet writes the granular
@@ -157,7 +174,15 @@ export async function scheduleHomeVisit(
     if (state.status === 'draft') {
       throw new HandlerError('PERMISSION_DENIED', 'application is a draft');
     }
-    await ensureHomeVisitRow(deps, id, scheduledAt, req.note ?? null, principal.userId, format);
+    const visitId = await ensureHomeVisitRow(
+      deps,
+      id,
+      scheduledAt,
+      req.note ?? null,
+      principal.userId,
+      format
+    );
+    await assignChecker(deps, principal, state, visitId, assignedStaff);
     return { application: stateToProto(state) };
   }
 
@@ -191,7 +216,15 @@ export async function scheduleHomeVisit(
   // (home-visit-handlers.ts) has something to drive. Runs outside the
   // aggregate's transaction — same auxiliary-table convention as
   // document-handlers.ts.
-  await ensureHomeVisitRow(deps, id, scheduledAt, req.note ?? null, principal.userId, format);
+  const visitId = await ensureHomeVisitRow(
+    deps,
+    id,
+    scheduledAt,
+    req.note ?? null,
+    principal.userId,
+    format
+  );
+  await assignChecker(deps, principal, state, visitId, assignedStaff);
 
   return { application: stateToProto(state) };
 }
@@ -209,7 +242,7 @@ async function ensureHomeVisitRow(
   note: string | null,
   actorUserId: string,
   format: VisitFormat | null
-): Promise<void> {
+): Promise<string> {
   const visitType = format?.visitType ?? 'home_check';
 
   const { rows } = await deps.pool.query<{ visit_id: string }>(
@@ -250,7 +283,7 @@ async function ensureHomeVisitRow(
       [instant, note, actorUserId, rows[0].visit_id, randomUUID()]
     );
     await writeVisitFormat(deps, rows[0].visit_id, format);
-    return;
+    return rows[0].visit_id;
   }
 
   const visitId = randomUUID();
@@ -267,6 +300,48 @@ async function ensureHomeVisitRow(
     [randomUUID(), visitId, actorUserId]
   );
   await writeVisitFormat(deps, visitId, format);
+  return visitId;
+}
+
+// Records the checker staff picked while scheduling (#1931), audited like an UpdateHomeVisit
+// assignment. Re-sending the current checker writes and audits nothing.
+async function assignChecker(
+  deps: HandlerDeps,
+  principal: Principal,
+  application: { applicationId: string; rescueId: string },
+  visitId: string,
+  assignedStaff: string | undefined
+): Promise<void> {
+  if (assignedStaff === undefined) {
+    return;
+  }
+  await withTransaction(deps, async ({ client, publish }) => {
+    const { rows } = await client.query<{ assigned_staff: string | null }>(
+      `SELECT assigned_staff FROM home_visits WHERE visit_id = $1 FOR UPDATE`,
+      [visitId]
+    );
+    const previousAssignedStaff = rows[0]?.assigned_staff ?? null;
+    if (previousAssignedStaff === assignedStaff) {
+      return;
+    }
+    await client.query(
+      `UPDATE home_visits SET assigned_staff = $1, updated_by = $2, updated_at = now()
+        WHERE visit_id = $3`,
+      [assignedStaff, principal.userId, visitId]
+    );
+    publish(
+      homeVisitActionTaken(visitId, randomUUID(), {
+        action: 'assign',
+        actorUserId: principal.userId,
+        details: {
+          applicationId: application.applicationId,
+          rescueId: application.rescueId,
+          previousAssignedStaff,
+          assignedStaff,
+        },
+      })
+    );
+  });
 }
 
 async function writeVisitFormat(

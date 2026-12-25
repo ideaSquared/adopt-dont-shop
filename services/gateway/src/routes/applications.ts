@@ -707,6 +707,7 @@ export const registerApplicationsRoutes = async (
             visitType: BODY_BOUNDS.token,
             mode: BODY_BOUNDS.token,
             videoLink: BODY_BOUNDS.url,
+            assignedStaff: BODY_BOUNDS.token,
           },
           required: ['scheduledAt'],
         },
@@ -733,6 +734,7 @@ export const registerApplicationsRoutes = async (
         visitType: b.visitType as string | undefined,
         mode: b.mode as string | undefined,
         videoLink: b.videoLink as string | undefined,
+        assignedStaff: b.assignedStaff as string | undefined,
       };
       try {
         const res = await client.scheduleHomeVisit(grpcReq, buildMetadata(req));

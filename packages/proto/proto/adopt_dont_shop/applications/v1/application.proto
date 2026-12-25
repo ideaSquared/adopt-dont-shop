@@ -548,6 +548,9 @@ message ScheduleHomeVisitRequest {
   optional string mode = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   // Pasted absolute https URL; required when mode is 'video', rejected otherwise.
   optional string video_link = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // User id of the checker, who must be staff of the application's rescue. Omitted or empty
+  // leaves the visit's checker as it is.
+  optional string assigned_staff = 7 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 message ScheduleHomeVisitResponse {
