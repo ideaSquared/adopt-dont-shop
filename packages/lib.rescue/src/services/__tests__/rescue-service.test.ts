@@ -111,6 +111,7 @@ describe('RescueService', () => {
       get: vi.fn(),
       post: vi.fn(),
       put: vi.fn(),
+      patch: vi.fn(),
       delete: vi.fn(),
       updateConfig: vi.fn(),
     } as unknown as Mocked<ApiService>;
@@ -733,6 +734,41 @@ describe('RescueService', () => {
       mockApiService.get.mockResolvedValue({ success: true, data: { title: 'No id' } });
 
       await expect(rescueService.getAgreementTemplate('rescue-123')).rejects.toThrow();
+    });
+  });
+
+  describe('website widget settings', () => {
+    const url = '/api/v1/rescues/rescue-123/embed-settings';
+    const settings = {
+      embedEnabled: true,
+      embedTheme: { primary: '#112233', background: '#ffffff', text: '#000000' },
+      widgetScriptUrl: 'https://example.org/embed/v1/widget.js',
+    };
+
+    it('reads the settings, including a rescue that has not chosen colours', async () => {
+      const unset = { embedEnabled: false, embedTheme: null, widgetScriptUrl: null };
+      mockApiService.get.mockResolvedValue({ success: true, data: unset });
+
+      await expect(rescueService.getEmbedSettings('rescue-123')).resolves.toEqual(unset);
+      expect(mockApiService.get).toHaveBeenCalledWith(url);
+    });
+
+    it('sends only what changed and returns the saved settings', async () => {
+      mockApiService.patch.mockResolvedValue({ success: true, data: settings });
+
+      await expect(
+        rescueService.updateEmbedSettings('rescue-123', { embedEnabled: true })
+      ).resolves.toEqual(settings);
+      expect(mockApiService.patch).toHaveBeenCalledWith(url, { embedEnabled: true });
+    });
+
+    it('rejects a response it does not understand', async () => {
+      mockApiService.get.mockResolvedValue({
+        success: true,
+        data: { ...settings, embedTheme: { ...settings.embedTheme, text: 'red' } },
+      });
+
+      await expect(rescueService.getEmbedSettings('rescue-123')).rejects.toThrow();
     });
   });
 });

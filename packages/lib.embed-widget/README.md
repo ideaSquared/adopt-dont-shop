@@ -7,8 +7,8 @@ Framework-free embeddable pet listing web component
 The script a rescue pastes into its own website. It registers a Shadow DOM custom element,
 `<ads-pets>`, that reads the rescue's public widget feed and renders a keyboard-accessible grid of
 cards, each a real link to `/pets/:id` on the platform. It has no runtime dependencies and ships no
-React: one self-contained file, about 3.3 KB gzipped. It is a build-output package, not a library
-the apps import. The client app copies its output into its own `dist/`.
+React: one self-contained file, about 3.3 KB gzipped. The client app copies its output into its own
+`dist/`. The rescue app imports `./preview` to draw the same widget with example pets in Settings.
 
 The snippet:
 
@@ -39,7 +39,7 @@ Behaviour:
 
 Built by Vite (library mode, IIFE) to `dist/embed/v1/widget.js`.
 `apps/client/vite.config.ts` copies `dist/embed/` into the client build, which serves it at
-`/embed/v1/widget.js`. See [`docs/README.md`](../../docs/README.md#libraries).
+`/embed/v1/widget.js`; its dev server bundles the current source at the same path. See [`docs/README.md`](../../docs/README.md#libraries).
 
 Caching: the URL is not hashed, so both nginx configs serve `/embed/` with `max-age=300, must-revalidate` instead of the one-year `immutable` rule for app assets, and the client service worker does not precache it.
 
@@ -60,11 +60,18 @@ The size budget (5,000 B gzip) is checked by `pnpm check:bundle-size` after `pnp
 
 ## Public API / exports
 
-There is no importable API; `src/index.ts` registers the element when the script loads.
+The script (`src/index.ts`) registers the element when it loads:
 
 - Element: `<ads-pets>`, attributes `data-rescue` (required) and `data-api` (optional).
 - CSS variables set on the shadow root: `--ads-primary`, `--ads-bg`, `--ads-text`, `--ads-accent`,
   `--ads-ring`.
+
+`@adopt-dont-shop/lib.embed-widget/preview` (TypeScript source, compiled by the importing app) is for
+the rescue app's settings page and registers nothing:
+
+- `renderWidgetPreview(host, colours)` draws the widget with example pets into `host`'s shadow root.
+- `findContrastProblems(colours)` says which chosen colours the widget will not use.
+- `DEFAULT_WIDGET_COLOURS` are the colours used until a rescue saves its own.
 
 ## Environment variables consumed
 
@@ -85,5 +92,5 @@ See [`.github/CODEOWNERS`](../../.github/CODEOWNERS) for the current owner of
 
 ## Consumers
 
-1 workspace package(s) depend on this library. See [lib.embed-widget-consumers.md](../../docs/libraries/lib.embed-widget-consumers.md) for the auto-generated list — check it before making a breaking change.
+2 workspace package(s) depend on this library. See [lib.embed-widget-consumers.md](../../docs/libraries/lib.embed-widget-consumers.md) for the auto-generated list — check it before making a breaking change.
 <!-- CONSUMERS:END -->

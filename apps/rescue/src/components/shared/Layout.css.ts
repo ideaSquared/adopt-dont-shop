@@ -20,6 +20,8 @@ export const appLayout = style({
 
 export const mainColumn = style({
   flex: 1,
+  // Lets wide content (a long tab strip, a table) scroll in its own box, not widen the page.
+  minWidth: 0,
   display: 'flex',
   flexDirection: 'column',
   minHeight: ['100vh', '100dvh'],

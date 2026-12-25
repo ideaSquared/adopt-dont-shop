@@ -812,6 +812,9 @@ importers:
       '@adopt-dont-shop/lib.discovery':
         specifier: workspace:*
         version: link:../../packages/lib.discovery
+      '@adopt-dont-shop/lib.embed-widget':
+        specifier: workspace:*
+        version: link:../../packages/lib.embed-widget
       '@adopt-dont-shop/lib.feature-flags':
         specifier: workspace:*
         version: link:../../packages/lib.feature-flags

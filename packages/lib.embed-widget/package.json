@@ -7,7 +7,15 @@
   "description": "Framework-free embeddable pet listing web component",
   "type": "module",
   "main": "dist/embed/v1/widget.js",
-  "sideEffects": true,
+  "exports": {
+    ".": "./dist/embed/v1/widget.js",
+    "./preview": "./src/preview.ts",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": [
+    "./src/index.ts",
+    "./dist/**"
+  ],
   "files": [
     "dist",
     "README.md"

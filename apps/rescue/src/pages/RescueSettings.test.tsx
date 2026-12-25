@@ -68,6 +68,12 @@ vi.mock('../components/rescue/AdoptionAgreementForm', () => ({
   ),
 }));
 
+vi.mock('../components/rescue/WebsiteWidgetForm', () => ({
+  default: ({ rescueId, verified }: { rescueId: string; verified: boolean }) => (
+    <div data-testid="widget-form">{`${rescueId} ${verified ? 'verified' : 'not verified'}`}</div>
+  ),
+}));
+
 vi.mock('../components/rescue/QuestionsBuilder', () => ({
   default: () => <div data-testid="questions-builder">Questions</div>,
 }));
@@ -119,6 +125,7 @@ describe('RescueSettings tab persistence via URL hash', () => {
       'Adoption Policies',
       'Adoption Agreement',
       'Application Questions',
+      'Website Widget',
     ]);
   });
 
@@ -149,6 +156,18 @@ describe('RescueSettings adoption agreement tab', () => {
       'true'
     );
     expect(screen.getByTestId('agreement-form')).toHaveTextContent('r1');
+  });
+});
+
+describe('RescueSettings website widget tab', () => {
+  it('opens from its link with the widget settings for this rescue', async () => {
+    renderWithRoute('/settings#widget');
+    await waitForTabsToLoad();
+    expect(screen.getByRole('tab', { name: /website widget/i })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.getByTestId('widget-form')).toHaveTextContent('r1 not verified');
   });
 });
 

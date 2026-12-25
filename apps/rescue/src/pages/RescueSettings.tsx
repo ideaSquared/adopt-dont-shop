@@ -9,19 +9,21 @@ import { RESCUE_SETTINGS_UPDATE } from '@adopt-dont-shop/lib.permissions';
 import RescueProfileForm from '../components/rescue/RescueProfileForm';
 import AdoptionPolicyForm from '../components/rescue/AdoptionPolicyForm';
 import AdoptionAgreementForm from '../components/rescue/AdoptionAgreementForm';
+import WebsiteWidgetForm from '../components/rescue/WebsiteWidgetForm';
 import QuestionsBuilder from '../components/rescue/QuestionsBuilder';
 import AdminOnlyNotice from '../components/staff/AdminOnlyNotice';
 import type { RescueProfile, AdoptionPolicy } from '../types/rescue';
 import { pageHeaderCard, pageStack } from '../components/shared/page.css';
 import * as styles from './RescueSettings.css';
 
-type TabType = 'profile' | 'policies' | 'agreement' | 'questions';
+type TabType = 'profile' | 'policies' | 'agreement' | 'questions' | 'widget';
 
 const VALID_TABS: ReadonlySet<string> = new Set<TabType>([
   'profile',
   'policies',
   'agreement',
   'questions',
+  'widget',
 ]);
 
 // Personal settings moved to /user-settings; keep old links and bookmarks working.
@@ -263,6 +265,13 @@ const RescueSettings: React.FC = () => {
                 <p>Loading rescue information...</p>
               </div>
             ),
+          },
+          {
+            id: 'widget',
+            label: 'Website Widget',
+            content: rescue?.rescueId ? (
+              <WebsiteWidgetForm rescueId={rescue.rescueId} verified={rescue.verified} />
+            ) : null,
           },
         ]}
       />

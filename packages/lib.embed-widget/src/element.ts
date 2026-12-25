@@ -1,8 +1,8 @@
 import { parseFeed } from './feed';
 import { renderList } from './render';
 import { toSafeUrl } from './safe-url';
-import { STYLES } from './styles';
-import { themeVariables } from './theme';
+import { adoptStyles } from './styles';
+import { applyTheme } from './theme';
 
 export const TAG_NAME = 'ads-pets';
 
@@ -42,7 +42,7 @@ export const createAdsPetsElement = (defaultOrigin: string) =>
       this.#status.setAttribute('role', 'status');
       this.#alert.className = 'msg';
       this.#alert.setAttribute('role', 'alert');
-      this.#adoptStyles();
+      adoptStyles(this.#root);
       this.#root.append(this.#container);
     }
 
@@ -75,23 +75,6 @@ export const createAdsPetsElement = (defaultOrigin: string) =>
       });
     }
 
-    #adoptStyles() {
-      const doc = this.ownerDocument;
-      if ('adoptedStyleSheets' in this.#root && typeof CSSStyleSheet !== 'undefined') {
-        try {
-          const sheet = new CSSStyleSheet();
-          sheet.replaceSync(STYLES);
-          this.#root.adoptedStyleSheets = [sheet];
-          return;
-        } catch {
-          // Fall through to a <style> element.
-        }
-      }
-      const style = doc.createElement('style');
-      style.textContent = STYLES;
-      this.#root.prepend(style);
-    }
-
     #show(view: View) {
       const doc = this.ownerDocument;
       this.#status.textContent = '';
@@ -114,9 +97,7 @@ export const createAdsPetsElement = (defaultOrigin: string) =>
         this.#alert.textContent = MESSAGES.error;
         return;
       }
-      Object.entries(themeVariables(view.feed.theme)).forEach(([name, value]) =>
-        this.#container.style.setProperty(name, value)
-      );
+      applyTheme(this.#container, view.feed.theme);
       if (view.feed.pets.length === 0) {
         this.#status.textContent = MESSAGES.empty;
         return;

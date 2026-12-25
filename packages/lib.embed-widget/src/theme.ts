@@ -10,10 +10,14 @@ export type Theme = {
   ring: string;
 };
 
-const DEFAULTS = { primary: '#e11d48', background: '#ffffff', text: '#1f2937' } as const;
+export const DEFAULT_COLOURS = {
+  primary: '#e11d48',
+  background: '#ffffff',
+  text: '#1f2937',
+} as const;
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
-const MIN_TEXT_CONTRAST = 4.5;
+export const MIN_TEXT_CONTRAST = 4.5;
 const MIN_UI_CONTRAST = 3;
 
 // Only #rgb / #rrggbb survive, normalised to #rrggbb: anything else could carry CSS.
@@ -42,12 +46,12 @@ export const contrastRatio = (a: string, b: string): number => {
 // back to the defaults, and a brand colour that is too faint is kept for decoration only.
 export const resolveTheme = (input: unknown): Theme => {
   const raw = isRecord(input) ? input : {};
-  const chosenBackground = toHex(raw.background) ?? DEFAULTS.background;
-  const chosenText = toHex(raw.text) ?? DEFAULTS.text;
+  const chosenBackground = toHex(raw.background) ?? DEFAULT_COLOURS.background;
+  const chosenText = toHex(raw.text) ?? DEFAULT_COLOURS.text;
   const readable = contrastRatio(chosenText, chosenBackground) >= MIN_TEXT_CONTRAST;
-  const background = readable ? chosenBackground : DEFAULTS.background;
-  const text = readable ? chosenText : DEFAULTS.text;
-  const primary = toHex(raw.primary) ?? DEFAULTS.primary;
+  const background = readable ? chosenBackground : DEFAULT_COLOURS.background;
+  const text = readable ? chosenText : DEFAULT_COLOURS.text;
+  const primary = toHex(raw.primary) ?? DEFAULT_COLOURS.primary;
   const primaryContrast = contrastRatio(primary, background);
   return {
     primary,
@@ -58,10 +62,15 @@ export const resolveTheme = (input: unknown): Theme => {
   };
 };
 
-export const themeVariables = (theme: Theme): Record<string, string> => ({
+const themeVariables = (theme: Theme): Record<string, string> => ({
   '--ads-primary': theme.primary,
   '--ads-bg': theme.background,
   '--ads-text': theme.text,
   '--ads-accent': theme.accent,
   '--ads-ring': theme.ring,
 });
+
+export const applyTheme = (container: HTMLElement, theme: Theme): void =>
+  Object.entries(themeVariables(theme)).forEach(([name, value]) =>
+    container.style.setProperty(name, value)
+  );
