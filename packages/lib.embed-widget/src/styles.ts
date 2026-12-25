@@ -1,4 +1,3 @@
-// Constructed stylesheet, so a host page's `style-src` CSP (no 'unsafe-inline') does not block it.
 export const STYLES = `
 :host{display:block}
 *{box-sizing:border-box}
@@ -22,3 +21,20 @@ export const STYLES = `
 .msg:empty{display:none}
 @media (forced-colors:active){.card{border-color:CanvasText}}
 `;
+
+// Constructed stylesheet, so a host page's `style-src` CSP (no 'unsafe-inline') does not block it.
+export const adoptStyles = (root: ShadowRoot): void => {
+  if ('adoptedStyleSheets' in root && typeof CSSStyleSheet !== 'undefined') {
+    try {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(STYLES);
+      root.adoptedStyleSheets = [sheet];
+      return;
+    } catch {
+      // Fall through to a <style> element.
+    }
+  }
+  const style = root.ownerDocument.createElement('style');
+  style.textContent = STYLES;
+  root.prepend(style);
+};

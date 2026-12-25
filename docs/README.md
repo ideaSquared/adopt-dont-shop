@@ -219,7 +219,7 @@ Documentation for the adopt-don't-shop monorepo, organised by audience: **Start 
 - [lib.components consumers](./libraries/lib.components-consumers.md) — 8 consumer(s)
 - [lib.dev-tools consumers](./libraries/lib.dev-tools-consumers.md) — 3 consumer(s)
 - [lib.discovery consumers](./libraries/lib.discovery-consumers.md) — 2 consumer(s)
-- [lib.embed-widget consumers](./libraries/lib.embed-widget-consumers.md) — 1 consumer(s)
+- [lib.embed-widget consumers](./libraries/lib.embed-widget-consumers.md) — 2 consumer(s)
 - [lib.feature-flags consumers](./libraries/lib.feature-flags-consumers.md) — 3 consumer(s)
 - [lib.invitations consumers](./libraries/lib.invitations-consumers.md) — 1 consumer(s)
 - [lib.legal consumers](./libraries/lib.legal-consumers.md) — 3 consumer(s)

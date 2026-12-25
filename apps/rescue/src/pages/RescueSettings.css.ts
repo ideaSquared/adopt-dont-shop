@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
-import { vars } from '@adopt-dont-shop/lib.components/theme';
+import { media, vars } from '@adopt-dont-shop/lib.components/theme';
 
 export const placeholderSection = style({
   background: vars.background.body,
@@ -27,4 +27,13 @@ export const settingsTabs = style({});
 
 globalStyle(`${settingsTabs} [role='tablist']`, {
   marginBottom: vars.spacing['3'],
+});
+
+// Five tabs fit beside the sidebar on a laptop only with less padding than Tabs ships.
+globalStyle(`${settingsTabs} [role='tab']`, {
+  '@media': {
+    [media.up('md')]: {
+      paddingInline: vars.spacing['4'],
+    },
+  },
 });

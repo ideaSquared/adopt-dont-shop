@@ -182,6 +182,24 @@ export const AdoptionPolicyResponseSchema = z.object({
   message: z.string().optional(),
 });
 
+// ── Website widget (embed) settings ───────────────────────────────────────────
+
+const HexColourSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
+
+export const EmbedThemeSchema = z.object({
+  primary: HexColourSchema,
+  background: HexColourSchema,
+  text: HexColourSchema,
+});
+
+export const EmbedSettingsSchema = z.object({
+  embedEnabled: z.boolean(),
+  // null until the rescue saves its own colours.
+  embedTheme: EmbedThemeSchema.nullable(),
+  // Where the public site serves the widget script; null when the server does not know.
+  widgetScriptUrl: z.string().nullable(),
+});
+
 // ── Inferred types ─────────────────────────────────────────────────────────────
 
 export type { RescueStatus, RescueType } from '@adopt-dont-shop/lib.types';
@@ -191,3 +209,6 @@ export type AdoptionPolicy = z.infer<typeof AdoptionPolicySchema>;
 export type Rescue = z.infer<typeof RescueSchema>;
 export type RescueAPIResponse = z.infer<typeof RescueAPIResponseSchema>;
 export type RescueSearchFilters = z.infer<typeof RescueSearchFiltersSchema>;
+export type EmbedTheme = z.infer<typeof EmbedThemeSchema>;
+export type EmbedSettings = z.infer<typeof EmbedSettingsSchema>;
+export type EmbedSettingsUpdate = { embedEnabled?: boolean; embedTheme?: EmbedTheme };

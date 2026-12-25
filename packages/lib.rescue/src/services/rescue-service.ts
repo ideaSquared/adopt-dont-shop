@@ -13,6 +13,9 @@ import {
   AdoptionPolicySchema,
   FeaturedRescuesResponseSchema,
   AdoptionPolicyResponseSchema,
+  EmbedSettingsSchema,
+  type EmbedSettings,
+  type EmbedSettingsUpdate,
 } from '../schemas';
 import {
   AgreementSettingsSchema,
@@ -421,6 +424,30 @@ export class RescueService {
       settings
     );
     return AgreementSettingsSchema.parse(response.data);
+  }
+
+  /**
+   * Get the settings of the rescue's website widget
+   */
+  async getEmbedSettings(rescueId: string): Promise<EmbedSettings> {
+    const response = await this.apiService.get<{ data: unknown }>(
+      `${this.baseUrl}/${rescueId}/embed-settings`
+    );
+    return EmbedSettingsSchema.parse(response.data);
+  }
+
+  /**
+   * Turn the rescue's website widget on or off, or change its colours
+   */
+  async updateEmbedSettings(
+    rescueId: string,
+    changes: EmbedSettingsUpdate
+  ): Promise<EmbedSettings> {
+    const response = await this.apiService.patch<{ data: unknown }>(
+      `${this.baseUrl}/${rescueId}/embed-settings`,
+      changes
+    );
+    return EmbedSettingsSchema.parse(response.data);
   }
 }
 
