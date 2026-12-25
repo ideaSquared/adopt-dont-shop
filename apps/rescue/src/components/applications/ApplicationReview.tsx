@@ -33,6 +33,7 @@ import {
 import { VisitSchedulingContainer } from './VisitScheduling/VisitSchedulingContainer';
 import { ReferenceChecksContainer } from './ReferenceChecks/ReferenceChecksContainer';
 import { ApplicationTimelineContainer } from './ApplicationTimeline/ApplicationTimelineContainer';
+import { AgreementPanel } from './AgreementPanel/AgreementPanel';
 import { ApplicationDetails } from './ApplicationDetails/ApplicationDetails';
 import { extractReferences } from './extractReferences';
 import { useIsPhone, vars } from '@adopt-dont-shop/lib.components/theme';
@@ -436,6 +437,8 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
             />
           </div>
         )}
+
+        <AgreementPanel applicationId={application.id} applicationStatus={currentStatus} />
 
         <Tabs
           className={styles.content}
