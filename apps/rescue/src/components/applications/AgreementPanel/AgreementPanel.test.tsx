@@ -43,6 +43,8 @@ const respondWith = (status: {
   enabled: boolean;
   awaitingSignature: boolean;
   agreement: typeof SIGNED | null;
+  petNameUnprintable?: boolean;
+  rescueNameUnprintable?: boolean;
 }) =>
   server.use(
     http.get(`${AGREEMENT}/status`, () => HttpResponse.json({ success: true, data: status }))
@@ -73,6 +75,35 @@ describe('AgreementPanel', () => {
     expect(await screen.findByText(/awaiting the adopter’s signature/i)).toBeInTheDocument();
     expect(downloadButton()).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it.each([
+    [{ petNameUnprintable: true }, /characters in the pet’s name, such/i],
+    [{ rescueNameUnprintable: true }, /characters in your rescue’s name, such/i],
+    [
+      { petNameUnprintable: true, rescueNameUnprintable: true },
+      /characters in the pet’s name and your rescue’s name, such/i,
+    ],
+  ])('says which name stops the adopter signing: %o', async (names, message) => {
+    respondWith({ enabled: true, awaitingSignature: true, agreement: null, ...names });
+    const { container } = renderPanel();
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('shows no warning when both names can be printed', async () => {
+    respondWith({
+      enabled: true,
+      awaitingSignature: true,
+      agreement: null,
+      petNameUnprintable: false,
+      rescueNameUnprintable: false,
+    });
+    renderPanel();
+
+    await screen.findByText(/awaiting the adopter’s signature/i);
+    expect(screen.queryByText(/cannot sign yet/i)).not.toBeInTheDocument();
   });
 
   it('says no signature is required before the application is approved', async () => {

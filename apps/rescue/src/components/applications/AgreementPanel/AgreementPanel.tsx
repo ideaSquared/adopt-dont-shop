@@ -26,6 +26,14 @@ const statusText = ({ agreement, awaitingSignature }: AgreementStatus): string =
     : 'Not required. Adopters are only asked to sign while their application is approved.';
 };
 
+const unprintableNames = (status: AgreementStatus): string =>
+  [
+    status.petNameUnprintable && 'the pet’s name',
+    status.rescueNameUnprintable && 'your rescue’s name',
+  ]
+    .filter(Boolean)
+    .join(' and ');
+
 /** The application's adoption agreement: its status, and the signed copy to download. */
 export const AgreementPanel = ({ applicationId, applicationStatus }: AgreementPanelProps) => {
   const statusQuery = useAgreementStatus(applicationId, applicationStatus);
@@ -48,6 +56,8 @@ export const AgreementPanel = ({ applicationId, applicationStatus }: AgreementPa
     return null;
   }
 
+  const namesToChange = unprintableNames(status);
+
   return (
     <section className={styles.panel} aria-labelledby="agreement-panel-title">
       <div>
@@ -68,6 +78,12 @@ export const AgreementPanel = ({ applicationId, applicationStatus }: AgreementPa
         >
           {download.isPending ? 'Downloading…' : 'Download signed agreement (PDF)'}
         </Button>
+      )}
+      {namesToChange && (
+        <Alert variant="warning">
+          The adopter cannot sign yet. The signed agreement cannot show some of the characters in{' '}
+          {namesToChange}, such as an emoji. Remove them, then ask the adopter to try again.
+        </Alert>
       )}
       {download.isError && (
         <Alert variant="error">We could not download the agreement. Please try again.</Alert>
