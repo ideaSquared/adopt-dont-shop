@@ -71,11 +71,11 @@ jobs:
       contents: read
       checks: read
       deployments: read
-    uses: ideaSquared/shipper/.github/workflows/gate.yml@7839bde2edef52a5e58107bbf83e9b9760d7d52a # v1.0.0
+    uses: ideaSquared/shipper/.github/workflows/gate.yml@d72a2c4b77fc5d8865dcb3a16c1f56a82ee10b24 # v1.2.0
     with:
       environment: ${{ needs.target.outputs.environment }}
       # Same commit as the uses: line (ADS pins every action to a SHA, see workflows/README.md).
-      shipper-ref: 7839bde2edef52a5e58107bbf83e9b9760d7d52a
+      shipper-ref: d72a2c4b77fc5d8865dcb3a16c1f56a82ee10b24
     secrets: inherit
 
   deploy:
@@ -99,9 +99,9 @@ jobs:
     permissions:
       contents: read
       deployments: read
-    uses: ideaSquared/shipper/.github/workflows/report.yml@7839bde2edef52a5e58107bbf83e9b9760d7d52a # v1.0.0
+    uses: ideaSquared/shipper/.github/workflows/report.yml@d72a2c4b77fc5d8865dcb3a16c1f56a82ee10b24 # v1.2.0
     with:
       environment: ${{ needs.target.outputs.environment }}
       outcome: ${{ needs.deploy.result }}
-      shipper-ref: 7839bde2edef52a5e58107bbf83e9b9760d7d52a
+      shipper-ref: d72a2c4b77fc5d8865dcb3a16c1f56a82ee10b24
     secrets: inherit
