@@ -1,0 +1,58 @@
+# promtool unit tests for the JetStream consumer-limit rules. Run from the repo
+# root:
+#   promtool test rules infra/prometheus/tests/*.test.yml
+# CI runs this in "Validate Observability Config" (.github/workflows/ci.yml).
+rule_files:
+  - ../rules/jetstream-consumers.yml
+evaluation_interval: 30s
+tests:
+  # The normal level, with an hour's worth of expiring gateway consumers on top:
+  # nothing fires.
+  - interval: 1m
+    input_series:
+      - series: 'jetstream_stream_consumer_count{job="nats-exporter",stream_name="DOMAIN_EVENTS"}'
+        values: '150x60'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: JetStreamConsumersNearLimit
+        exp_alerts: []
+
+  # Over half the limit: only the warning fires, once it has held for 10m.
+  - interval: 1m
+    input_series:
+      - series: 'jetstream_stream_consumer_count{job="nats-exporter",stream_name="DOMAIN_EVENTS"}'
+        values: '600x60'
+      - series: 'jetstream_stream_consumer_count{job="nats-exporter",stream_name="DOMAIN_EVENTS_DLQ"}'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: JetStreamConsumersNearLimit
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: JetStreamConsumersNearLimit
+        exp_alerts:
+          - exp_labels: { severity: warning, stream_name: DOMAIN_EVENTS }
+            exp_annotations:
+              summary: 'JetStream stream DOMAIN_EVENTS is over half its 1000-consumer limit'
+              description: 'DOMAIN_EVENTS has 600 of the 1000 consumers NATS allows per stream. The normal level is well under 200, so consumers are leaking. At the limit, any service that creates a consumer at boot (the gateway does) cannot start.'
+              runbook: docs/runbooks/jetstream-consumer-limit.md
+
+  # A leak that keeps climbing past 80%: the critical fires as well.
+  - interval: 1m
+    input_series:
+      - series: 'jetstream_stream_consumer_count{job="nats-exporter",stream_name="DOMAIN_EVENTS"}'
+        values: '850x60'
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: JetStreamConsumersNearLimit
+        exp_alerts:
+          - exp_labels: { severity: warning, stream_name: DOMAIN_EVENTS }
+            exp_annotations:
+              summary: 'JetStream stream DOMAIN_EVENTS is over half its 1000-consumer limit'
+              description: 'DOMAIN_EVENTS has 850 of the 1000 consumers NATS allows per stream. The normal level is well under 200, so consumers are leaking. At the limit, any service that creates a consumer at boot (the gateway does) cannot start.'
+              runbook: docs/runbooks/jetstream-consumer-limit.md
+          - exp_labels: { severity: critical, stream_name: DOMAIN_EVENTS }
+            exp_annotations:
+              summary: 'JetStream stream DOMAIN_EVENTS is over 80% of its 1000-consumer limit'
+              description: 'DOMAIN_EVENTS has 850 of the 1000 consumers NATS allows per stream. At the limit the gateway cannot start, so the next restart or deploy takes the whole API down. Delete the stale consumers now.'
+              runbook: docs/runbooks/jetstream-consumer-limit.md

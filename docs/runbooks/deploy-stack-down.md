@@ -173,7 +173,7 @@ switch overlays off without deleting their volumes. To undo step 1, set the flag
    ```bash
    docker compose -f $COMPOSE -f docker-compose.observability.yml --env-file .env up -d --no-deps \
      loki tempo prometheus alertmanager grafana node-exporter docker-socket-proxy cadvisor \
-     postgres-exporter redis-exporter blackbox-exporter
+     postgres-exporter redis-exporter nats-exporter blackbox-exporter
    ```
 
    For GlitchTip, use `-f docker-compose.glitchtip.yml` and `glitchtip-postgres glitchtip-redis

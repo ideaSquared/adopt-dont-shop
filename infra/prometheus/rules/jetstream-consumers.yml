@@ -1,0 +1,41 @@
+# JetStream consumer-limit rules.
+#
+# NATS allows 1000 consumers per stream by default (default_max_consumers in
+# /jsz) and we don't override it. The exporter doesn't publish that limit, so
+# the thresholds are hard-coded to match. On 25 Dec 2026 leaked gateway
+# consumers filled DOMAIN_EVENTS on staging and the gateway could not boot;
+# nothing had warned about it.
+#
+#   jetstream_stream_consumer_count  gauge{stream_name} — nats-exporter
+#                                    (docker-compose.observability.yml).
+groups:
+  - name: ads-jetstream-consumers
+    interval: 30s
+    rules:
+      - alert: JetStreamConsumersNearLimit
+        expr: max by (stream_name) (jetstream_stream_consumer_count) > 500
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'JetStream stream {{ $labels.stream_name }} is over half its 1000-consumer limit'
+          description: >-
+            {{ $labels.stream_name }} has {{ $value }} of the 1000 consumers
+            NATS allows per stream. The normal level is well under 200, so
+            consumers are leaking. At the limit, any service that creates a
+            consumer at boot (the gateway does) cannot start.
+          runbook: docs/runbooks/jetstream-consumer-limit.md
+
+      - alert: JetStreamConsumersNearLimit
+        expr: max by (stream_name) (jetstream_stream_consumer_count) > 800
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'JetStream stream {{ $labels.stream_name }} is over 80% of its 1000-consumer limit'
+          description: >-
+            {{ $labels.stream_name }} has {{ $value }} of the 1000 consumers
+            NATS allows per stream. At the limit the gateway cannot start, so
+            the next restart or deploy takes the whole API down. Delete the
+            stale consumers now.
+          runbook: docs/runbooks/jetstream-consumer-limit.md

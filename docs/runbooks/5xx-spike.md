@@ -16,6 +16,9 @@ See [`README.md`](./README.md#preconditions): prod SSH, `cd /opt/ads/production`
 
 ## Symptoms
 
+`ServiceDown` for `service-gateway`, with `maximum consumers limit reached` in its
+log → stop here and open [`jetstream-consumer-limit.md`](./jetstream-consumer-limit.md).
+
 - Alertmanager (`ads-bot`): `HighErrorRate — service-<name> HTTP 5xx rate >1% (5m)`.
 - Grafana "Error rate by route" panel shows one or more routes climbing.
 - Users / support reporting "internal server error".

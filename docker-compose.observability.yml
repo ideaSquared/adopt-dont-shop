@@ -451,6 +451,31 @@ services:
           cpus: '0.05'
           memory: 32m
 
+  # NATS JetStream metrics, read from the nats service's monitoring port (8222,
+  # no auth, reachable only on this network). Feeds
+  # infra/prometheus/rules/jetstream-consumers.yml.
+  nats-exporter:
+    <<: *obs-hardening
+    image: natsio/prometheus-nats-exporter:0.20.3@sha256:4b8ddc1c86fec360b5cd3d5e1fbc6fb52bdafd5805bba3901cc52926538af255
+    command: ['-port', '7777', '-jsz=streams', 'http://nats:8222']
+    read_only: true
+    expose:
+      - '7777'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget --no-verbose --tries=1 --spider http://localhost:7777/metrics || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 128m
+        reservations:
+          cpus: '0.05'
+          memory: 32m
+
   # External synthetic probe (ADS-1307d). Still runs on the same host as
   # everything it probes — see docs/runbooks/observability-enable.md §7 and
   # the Watchdog alert (infra/prometheus/rules/watchdog.yml) for the

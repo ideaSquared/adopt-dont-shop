@@ -97,7 +97,8 @@ scrape_configs:
 
   # Host / datastore / container exporters (ADS-1313). Only exist when the
   # docker-compose.observability.yml overlay is up — see that file's
-  # node-exporter/cadvisor/postgres-exporter/redis-exporter services.
+  # node-exporter/cadvisor/postgres-exporter/redis-exporter/nats-exporter
+  # services.
   - job_name: node-exporter
     static_configs:
       - targets: ['node-exporter:9100']
@@ -113,6 +114,10 @@ scrape_configs:
   - job_name: redis-exporter
     static_configs:
       - targets: ['redis-exporter:9121']
+
+  - job_name: nats-exporter
+    static_configs:
+      - targets: ['nats-exporter:7777']
 
   # Alertmanager's own metrics: alertmanager_notifications_failed_total drives
   # the AlertmanagerNotificationsFailing rule and the Watchdog gate

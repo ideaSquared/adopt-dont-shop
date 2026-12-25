@@ -48,6 +48,7 @@ from exporter _containers_, not the app services themselves:
 | `container_start_time_seconds`                       | gauge | `cadvisor` (per-container restarts)                   |
 | `pg_stat_database_numbackends`                       | gauge | `postgres-exporter`                                   |
 | `redis_up`, `redis_memory_used_bytes`                | gauge | `redis-exporter`                                      |
+| `jetstream_stream_consumer_count`                    | gauge | `nats-exporter` (`stream_name` label)                 |
 | `probe_success`, `probe_ssl_earliest_cert_expiry`    | gauge | `blackbox-exporter` (`blackbox-public-endpoints` job) |
 
 Notes that shape every rule below:
@@ -132,37 +133,38 @@ rate of unfulfilled erasure requests.
 The committed rules implement the objectives above. Each rule annotates the
 runbook to open on fire.
 
-| Rule (file)                                                       | Watches                                                                                  | SLO it protects                                             |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `ServiceDown` (`service-down.yml`)                                | `up == 0` per job                                                                        | Availability — service is unreachable                       |
-| `HighErrorRate` (`high-error-rate.yml`)                           | 5xx fraction of `http_request_duration_seconds_count`                                    | Availability (HTTP)                                         |
-| `HighGrpcErrorRate` (`high-error-rate.yml`)                       | server-fault fraction (codes 2,4,12,13,14,15) of `grpc_handler_duration_seconds_count`   | Availability (gRPC)                                         |
-| `HttpP95LatencyHigh` (`p95-latency.yml`)                          | `histogram_quantile(0.95, …http_request_duration_seconds_bucket…)`                       | Latency (HTTP)                                              |
-| `GrpcP95LatencyHigh` (`p95-latency.yml`)                          | `histogram_quantile(0.95, …grpc_handler_duration_seconds_bucket…)`                       | Latency (gRPC)                                              |
-| `GdprSagaFailed` (`gdpr-saga.yml`)                                | `gdpr_sagas{state="failed"} > 0`                                                         | GDPR saga correctness                                       |
-| `GdprSagaTimedOut` (`gdpr-saga.yml`)                              | `gdpr_sagas{state="timed_out"} > 0`                                                      | GDPR saga correctness                                       |
-| `GdprErasureRequestedNotCompleted` (`gdpr-saga.yml`)              | `in_progress` backlog persisting beyond the saga deadline                                | GDPR saga correctness                                       |
-| `GatewayCircuitOpen` (`gateway-resilience.yml`)                   | `grpc_circuit_state == 2`                                                                | Availability — downstream dependency unhealthy              |
-| `GatewayRateLimitSpike` (`gateway-resilience.yml`)                | surge in `gateway_rate_limit_hits_total`                                                 | Abuse / capacity signal                                     |
-| `ErrorLogsRising` (`rising-errors.yml`)                           | error-level `log_events_total` over 3x the same service's previous 24 hours              | Early warning — errors outside requests (jobs, subscribers) |
-| `FailedLoginsRising` (`rising-errors.yml`)                        | `auth_logins_total{outcome="invalid_credentials"}` over 3x the previous 24 hours         | Security signal — credential stuffing / password spraying   |
-| `PermissionDenialsRising` (`rising-errors.yml`)                   | `PERMISSION_DENIED` (`code="7"`) gRPC handler calls over 3x the previous 24 hours        | Security signal — probing with a stolen or weak account     |
-| `FailedTokenRefreshesRising` (`rising-errors.yml`)                | `auth_token_refreshes_total{outcome!="success"}` over 3x the previous 24 hours           | Security signal — replayed or stolen refresh tokens         |
-| `FrontendErrorsRising` (`rising-errors.yml`)                      | forwarded `gateway_frontend_error_reports_total` over 3x the previous 24 hours           | Early warning — errors in the browser apps                  |
-| `CspViolationsRising` (`csp.yml`)                                 | `gateway_csp_violations_total` over 3x the previous 24 hours                             | Security signal — broken policy / blocked injection         |
-| `SLOBurnRateFastHttp`/`SLOBurnRateSlowHttp` (`slo-burn-rate.yml`) | HTTP 5xx burn rate vs. each job's own target (recording rules), 2-window (5m/1h, 30m/6h) | Availability (HTTP) — per-service, not one flat threshold   |
-| `SLOBurnRateFastGrpc`/`SLOBurnRateSlowGrpc` (`slo-burn-rate.yml`) | gRPC server-fault burn rate vs. each service's own target, same 2-window shape           | Availability (gRPC) — per-service                           |
-| `HostDiskSpaceLow` (`host-resources.yml`)                         | host root filesystem free % (`node_filesystem_*`)                                        | Host capacity — see `postgres-disk-full.md`                 |
-| `HostMemoryPressure` (`host-resources.yml`)                       | host memory available % (`node_memory_*`)                                                | Host capacity                                               |
-| `ContainerRestarting` (`host-resources.yml`)                      | `changes(container_start_time_seconds[15m]) > 2`                                         | Crash-loop detection                                        |
-| `PostgresConnectionsNearMax` (`datastore.yml`)                    | `pg_stat_database_numbackends` vs. `max_connections=200`                                 | Datastore capacity — see `postgres-disk-full.md`            |
-| `RedisDown` / `RedisMemoryHigh` (`datastore.yml`)                 | `redis_up`, `redis_memory_used_bytes`                                                    | Datastore availability/capacity — see `redis-outage.md`     |
-| `PublicEndpointDown` (`external-probes.yml`)                      | `probe_success` from an external blackbox probe                                          | Availability — as seen from outside the app process         |
-| `TlsCertificateExpiringSoon` (`external-probes.yml`)              | `probe_ssl_earliest_cert_expiry` <14 days out                                            | Cert renewal — see `tls-cert-renewal.md`                    |
-| `OutboxBacklogGrowing` (`outbox.yml`)                             | `events_outbox_pending > 100` for 10m                                                    | Event delivery lag — see `outbox-backlog.md`                |
-| `DeadLetterIncreasing` (`outbox.yml`)                             | `rate(events_dead_letter_total[15m]) > 0`                                                | DLQ growth — see `jetstream-backlog.md`                     |
-| `AlertmanagerNotificationsFailing` (`watchdog.yml`)               | `increase(alertmanager_notifications_failed_total[20m]) >= 2` (repeated, not one-off)    | Alert delivery — see `observability-stack-down.md`          |
-| `Watchdog` (`watchdog.yml`)                                       | `vector(1)` — always firing, except while delivery repeatedly fails                      | Dead-man's switch — pipeline/host itself is up              |
+| Rule (file)                                                       | Watches                                                                                  | SLO it protects                                                 |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `ServiceDown` (`service-down.yml`)                                | `up == 0` per job                                                                        | Availability — service is unreachable                           |
+| `HighErrorRate` (`high-error-rate.yml`)                           | 5xx fraction of `http_request_duration_seconds_count`                                    | Availability (HTTP)                                             |
+| `HighGrpcErrorRate` (`high-error-rate.yml`)                       | server-fault fraction (codes 2,4,12,13,14,15) of `grpc_handler_duration_seconds_count`   | Availability (gRPC)                                             |
+| `HttpP95LatencyHigh` (`p95-latency.yml`)                          | `histogram_quantile(0.95, …http_request_duration_seconds_bucket…)`                       | Latency (HTTP)                                                  |
+| `GrpcP95LatencyHigh` (`p95-latency.yml`)                          | `histogram_quantile(0.95, …grpc_handler_duration_seconds_bucket…)`                       | Latency (gRPC)                                                  |
+| `GdprSagaFailed` (`gdpr-saga.yml`)                                | `gdpr_sagas{state="failed"} > 0`                                                         | GDPR saga correctness                                           |
+| `GdprSagaTimedOut` (`gdpr-saga.yml`)                              | `gdpr_sagas{state="timed_out"} > 0`                                                      | GDPR saga correctness                                           |
+| `GdprErasureRequestedNotCompleted` (`gdpr-saga.yml`)              | `in_progress` backlog persisting beyond the saga deadline                                | GDPR saga correctness                                           |
+| `GatewayCircuitOpen` (`gateway-resilience.yml`)                   | `grpc_circuit_state == 2`                                                                | Availability — downstream dependency unhealthy                  |
+| `GatewayRateLimitSpike` (`gateway-resilience.yml`)                | surge in `gateway_rate_limit_hits_total`                                                 | Abuse / capacity signal                                         |
+| `ErrorLogsRising` (`rising-errors.yml`)                           | error-level `log_events_total` over 3x the same service's previous 24 hours              | Early warning — errors outside requests (jobs, subscribers)     |
+| `FailedLoginsRising` (`rising-errors.yml`)                        | `auth_logins_total{outcome="invalid_credentials"}` over 3x the previous 24 hours         | Security signal — credential stuffing / password spraying       |
+| `PermissionDenialsRising` (`rising-errors.yml`)                   | `PERMISSION_DENIED` (`code="7"`) gRPC handler calls over 3x the previous 24 hours        | Security signal — probing with a stolen or weak account         |
+| `FailedTokenRefreshesRising` (`rising-errors.yml`)                | `auth_token_refreshes_total{outcome!="success"}` over 3x the previous 24 hours           | Security signal — replayed or stolen refresh tokens             |
+| `FrontendErrorsRising` (`rising-errors.yml`)                      | forwarded `gateway_frontend_error_reports_total` over 3x the previous 24 hours           | Early warning — errors in the browser apps                      |
+| `CspViolationsRising` (`csp.yml`)                                 | `gateway_csp_violations_total` over 3x the previous 24 hours                             | Security signal — broken policy / blocked injection             |
+| `SLOBurnRateFastHttp`/`SLOBurnRateSlowHttp` (`slo-burn-rate.yml`) | HTTP 5xx burn rate vs. each job's own target (recording rules), 2-window (5m/1h, 30m/6h) | Availability (HTTP) — per-service, not one flat threshold       |
+| `SLOBurnRateFastGrpc`/`SLOBurnRateSlowGrpc` (`slo-burn-rate.yml`) | gRPC server-fault burn rate vs. each service's own target, same 2-window shape           | Availability (gRPC) — per-service                               |
+| `HostDiskSpaceLow` (`host-resources.yml`)                         | host root filesystem free % (`node_filesystem_*`)                                        | Host capacity — see `postgres-disk-full.md`                     |
+| `HostMemoryPressure` (`host-resources.yml`)                       | host memory available % (`node_memory_*`)                                                | Host capacity                                                   |
+| `ContainerRestarting` (`host-resources.yml`)                      | `changes(container_start_time_seconds[15m]) > 2`                                         | Crash-loop detection                                            |
+| `PostgresConnectionsNearMax` (`datastore.yml`)                    | `pg_stat_database_numbackends` vs. `max_connections=200`                                 | Datastore capacity — see `postgres-disk-full.md`                |
+| `RedisDown` / `RedisMemoryHigh` (`datastore.yml`)                 | `redis_up`, `redis_memory_used_bytes`                                                    | Datastore availability/capacity — see `redis-outage.md`         |
+| `PublicEndpointDown` (`external-probes.yml`)                      | `probe_success` from an external blackbox probe                                          | Availability — as seen from outside the app process             |
+| `TlsCertificateExpiringSoon` (`external-probes.yml`)              | `probe_ssl_earliest_cert_expiry` <14 days out                                            | Cert renewal — see `tls-cert-renewal.md`                        |
+| `OutboxBacklogGrowing` (`outbox.yml`)                             | `events_outbox_pending > 100` for 10m                                                    | Event delivery lag — see `outbox-backlog.md`                    |
+| `DeadLetterIncreasing` (`outbox.yml`)                             | `rate(events_dead_letter_total[15m]) > 0`                                                | DLQ growth — see `jetstream-backlog.md`                         |
+| `JetStreamConsumersNearLimit` (`jetstream-consumers.yml`)         | consumers on a stream > 500 for 10m (`critical`: > 800 for 5m)                           | Gateway cannot boot at 1000 — see `jetstream-consumer-limit.md` |
+| `AlertmanagerNotificationsFailing` (`watchdog.yml`)               | `increase(alertmanager_notifications_failed_total[20m]) >= 2` (repeated, not one-off)    | Alert delivery — see `observability-stack-down.md`              |
+| `Watchdog` (`watchdog.yml`)                                       | `vector(1)` — always firing, except while delivery repeatedly fails                      | Dead-man's switch — pipeline/host itself is up                  |
 
 ## Severity & on-call
 

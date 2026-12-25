@@ -89,6 +89,7 @@ Documentation for the adopt-don't-shop monorepo, organised by audience: **Start 
 - [NATS down](./runbooks/nats-down.md) — the NATS/JetStream broker is down and events can't flow
 - [Outbox backlog](./runbooks/outbox-backlog.md) — staged events aren't reaching JetStream
 - [JetStream backlog](./runbooks/jetstream-backlog.md) — drain a stalled durable consumer / DLQ
+- [JetStream consumer limit](./runbooks/jetstream-consumer-limit.md) — gateway can't boot because NATS is out of consumers
 - [Migration failure](./runbooks/migration-failure.md) — recover from a failed DB migration
 - [Redis outage](./runbooks/redis-outage.md) — degrade gracefully when Redis is down
 - [Maintenance mode](./runbooks/maintenance-mode.md) — engage / disengage maintenance mode
