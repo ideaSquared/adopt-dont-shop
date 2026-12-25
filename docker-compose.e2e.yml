@@ -197,6 +197,8 @@ services:
       # The apps call the gateway's WebSocket directly (VITE_WS_BASE_URL), from
       # the e2e app origins; the built-in dev allowlist only knows :3000-3002.
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:13000,http://localhost:13001,http://localhost:13002}
+      # The website widget's code snippet points at the client app of this stack.
+      FRONTEND_URL: http://localhost:${E2E_CLIENT_PORT:-13000}
       GATEWAY_RATE_LIMIT_MAX: '100000'
       GATEWAY_AUTH_RATE_LIMIT_MAX: '100000'
       # Pet-enquiry daily caps (per IP and per user): every e2e spec enquires from
