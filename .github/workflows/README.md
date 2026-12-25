@@ -313,6 +313,8 @@ Deploys go through [ideaSquared/shipper](https://github.com/ideaSquared/shipper)
   Discord report, which also updates the `#ship-status` board.
 - `deploy.yml` lists every image's result (`deployed`, `skipped`, `rolled-back` or `failed`) in the
   run summary and as its `components` output, a JSON array (`scripts/deploy-components.mjs`).
+  `ship.yml` passes that list to shipper's report, so the Discord message names every image by
+  status.
 - `ship status ads` shows what is live where; `ship rollback ads <env>` runs `rollback.yml`.
 - Install the command with `pnpm add -g github:ideaSquared/shipper`.
 
