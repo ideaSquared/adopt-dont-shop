@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   APPLICATIONS_VIEW,
@@ -21,7 +21,11 @@ import {
 } from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from './adapter.js';
-import { downloadAgreement, getAgreement, getAgreementStatus } from './agreement-read-handlers.js';
+import {
+  downloadAgreement,
+  getAgreement,
+  makeGetAgreementStatus,
+} from './agreement-read-handlers.js';
 import {
   saveAgreementTemplateVersion,
   updateAgreementSettings,
@@ -50,6 +54,19 @@ const staffOf = (rescueId: string, permissions: Permission[] = [APPLICATIONS_VIE
     permissions,
   });
 const admin = testPrincipal({ userId: randomUUID() as UserId, roles: ['super_admin'] });
+
+const petsClient = {
+  getPet: vi.fn().mockResolvedValue({ pet: { name: 'Biscuit' } }),
+  close: vi.fn(),
+};
+const rescueClient = {
+  getRescue: vi.fn().mockResolvedValue({ rescue: { name: 'Happy Tails' } }),
+  close: vi.fn(),
+};
+const getAgreementStatus = makeGetAgreementStatus({
+  petsClient: petsClient as never,
+  rescueClient: rescueClient as never,
+});
 
 describe.skipIf(!process.env.DATABASE_URL)(
   'GetAgreement / DownloadAgreement (real Postgres)',
@@ -234,6 +251,35 @@ describe.skipIf(!process.env.DATABASE_URL)(
           enabled: true,
           awaitingSignature: true,
           agreement: undefined,
+          petNameUnprintable: false,
+          rescueNameUnprintable: false,
+        });
+      });
+
+      it('tells staff which name stops the adopter signing', async () => {
+        await enable();
+        const id = await seedApplication(false);
+
+        petsClient.getPet.mockResolvedValueOnce({ pet: { name: 'Biscuit 🐶' } });
+        expect(await statusFor(id)).toMatchObject({
+          awaitingSignature: true,
+          petNameUnprintable: true,
+          rescueNameUnprintable: false,
+        });
+
+        rescueClient.getRescue.mockResolvedValueOnce({ rescue: { name: 'Happy Tails ❤️' } });
+        expect(await statusFor(id)).toMatchObject({
+          petNameUnprintable: false,
+          rescueNameUnprintable: true,
+        });
+      });
+
+      it('still gives the status when the names cannot be read', async () => {
+        await enable();
+        petsClient.getPet.mockRejectedValueOnce({ code: 14 });
+        expect(await statusFor(await seedApplication(false))).toMatchObject({
+          awaitingSignature: true,
+          petNameUnprintable: false,
         });
       });
 

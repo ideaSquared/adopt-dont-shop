@@ -275,14 +275,15 @@ describe('adoption agreement routes', () => {
 
     it('returns the status, with a null agreement until it is signed', async () => {
       const agreement = { agreementId: 'agr-1', templateVersionNumber: 2 };
+      const names = { petNameUnprintable: true, rescueNameUnprintable: false };
       mocks.getAgreementStatus
-        .mockResolvedValueOnce({ enabled: true, awaitingSignature: true })
+        .mockResolvedValueOnce({ enabled: true, awaitingSignature: true, ...names })
         .mockResolvedValueOnce({ enabled: true, awaitingSignature: false, agreement });
 
       const waiting = await app.inject({ method: 'GET', url, headers: STAFF });
       expect(waiting.json()).toEqual({
         success: true,
-        data: { enabled: true, awaitingSignature: true, agreement: null },
+        data: { enabled: true, awaitingSignature: true, ...names, agreement: null },
       });
       expect(mocks.getAgreementStatus.mock.calls[0][0]).toEqual({ applicationId: 'app-1' });
 

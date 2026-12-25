@@ -1282,7 +1282,15 @@ export interface GetAgreementStatusResponse {
   /** The adopter can sign now: enabled, approved and not signed yet. */
   awaitingSignature: boolean;
   /** Set once signed, even if the rescue has switched agreements off since. */
-  agreement?: SignedAgreement | undefined;
+  agreement?:
+    | SignedAgreement
+    | undefined;
+  /**
+   * The name has characters the signed PDF cannot display (an emoji, say), so the adopter cannot
+   * sign until the rescue changes it. Only ever set while awaiting_signature is.
+   */
+  petNameUnprintable: boolean;
+  rescueNameUnprintable: boolean;
 }
 
 export interface ExportUserAgreementsRequest {
@@ -14135,7 +14143,13 @@ export const GetAgreementStatusRequest: MessageFns<GetAgreementStatusRequest> = 
 };
 
 function createBaseGetAgreementStatusResponse(): GetAgreementStatusResponse {
-  return { enabled: false, awaitingSignature: false, agreement: undefined };
+  return {
+    enabled: false,
+    awaitingSignature: false,
+    agreement: undefined,
+    petNameUnprintable: false,
+    rescueNameUnprintable: false,
+  };
 }
 
 export const GetAgreementStatusResponse: MessageFns<GetAgreementStatusResponse> = {
@@ -14148,6 +14162,12 @@ export const GetAgreementStatusResponse: MessageFns<GetAgreementStatusResponse> 
     }
     if (message.agreement !== undefined) {
       SignedAgreement.encode(message.agreement, writer.uint32(26).fork()).join();
+    }
+    if (message.petNameUnprintable !== false) {
+      writer.uint32(32).bool(message.petNameUnprintable);
+    }
+    if (message.rescueNameUnprintable !== false) {
+      writer.uint32(40).bool(message.rescueNameUnprintable);
     }
     return writer;
   },
@@ -14189,6 +14209,22 @@ export const GetAgreementStatusResponse: MessageFns<GetAgreementStatusResponse> 
             message.agreement = SignedAgreement.decode(reader, reader.uint32());
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.petNameUnprintable = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.rescueNameUnprintable = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -14210,6 +14246,16 @@ export const GetAgreementStatusResponse: MessageFns<GetAgreementStatusResponse> 
         ? globalThis.Boolean(object.awaiting_signature)
         : false,
       agreement: isSet(object.agreement) ? SignedAgreement.fromJSON(object.agreement) : undefined,
+      petNameUnprintable: isSet(object.petNameUnprintable)
+        ? globalThis.Boolean(object.petNameUnprintable)
+        : isSet(object.pet_name_unprintable)
+        ? globalThis.Boolean(object.pet_name_unprintable)
+        : false,
+      rescueNameUnprintable: isSet(object.rescueNameUnprintable)
+        ? globalThis.Boolean(object.rescueNameUnprintable)
+        : isSet(object.rescue_name_unprintable)
+        ? globalThis.Boolean(object.rescue_name_unprintable)
+        : false,
     };
   },
 
@@ -14224,6 +14270,12 @@ export const GetAgreementStatusResponse: MessageFns<GetAgreementStatusResponse> 
     if (message.agreement !== undefined) {
       obj.agreement = SignedAgreement.toJSON(message.agreement);
     }
+    if (message.petNameUnprintable !== false) {
+      obj.petNameUnprintable = message.petNameUnprintable;
+    }
+    if (message.rescueNameUnprintable !== false) {
+      obj.rescueNameUnprintable = message.rescueNameUnprintable;
+    }
     return obj;
   },
 
@@ -14237,6 +14289,8 @@ export const GetAgreementStatusResponse: MessageFns<GetAgreementStatusResponse> 
     message.agreement = (object.agreement !== undefined && object.agreement !== null)
       ? SignedAgreement.fromPartial(object.agreement)
       : undefined;
+    message.petNameUnprintable = object.petNameUnprintable ?? false;
+    message.rescueNameUnprintable = object.rescueNameUnprintable ?? false;
     return message;
   },
 };

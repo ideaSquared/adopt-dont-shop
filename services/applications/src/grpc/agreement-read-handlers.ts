@@ -27,8 +27,11 @@ import type {
   SignedAgreement,
 } from '@adopt-dont-shop/proto';
 
+import { isRenderableAgreementText } from '../domain/agreement-pdf.js';
+
 import { HandlerError, type HandlerDeps } from './adapter.js';
 import { isAgreementReady } from './agreement-ready.js';
+import { readNames, type SignAgreementDeps } from './agreement-sign-handlers.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -119,34 +122,58 @@ export async function getAgreement(
   return { agreement: toProto(row) };
 }
 
-type ApplicationRow = { adopter_id: string; rescue_id: string; status: string };
+type ApplicationRow = { adopter_id: string; pet_id: string; rescue_id: string; status: string };
 
-export async function getAgreementStatus(
-  deps: HandlerDeps,
-  principal: Principal,
-  req: GetAgreementStatusRequest
-): Promise<GetAgreementStatusResponse> {
-  requireApplicationId(req.applicationId);
-  // A draft is private to the adopter, so staff must not learn that it exists.
-  const { rows } = await deps.pool.query<ApplicationRow>(
-    `SELECT user_id AS adopter_id, rescue_id, status
-       FROM applications
-      WHERE application_id = $1 AND deleted_at IS NULL AND status <> 'draft'`,
-    [req.applicationId]
-  );
-  const application = rows[0];
-  if (application === undefined || !canRead(principal, application)) {
-    throw new HandlerError('NOT_FOUND', 'application not found');
+const PRINTABLE = { petNameUnprintable: false, rescueNameUnprintable: false };
+
+// SignAgreement refuses these names, but only once the adopter has read, typed and pressed Sign.
+// Checking them here tells the rescue, who can fix them, before that.
+async function findUnprintableNames(
+  clients: SignAgreementDeps,
+  application: ApplicationRow
+): Promise<typeof PRINTABLE> {
+  try {
+    const { petName, rescueName } = await readNames(clients, application);
+    return {
+      petNameUnprintable: !isRenderableAgreementText(petName),
+      rescueNameUnprintable: !isRenderableAgreementText(rescueName),
+    };
+  } catch (err) {
+    // The names are a hint on top of the status. A pet that is gone, or a service that is down,
+    // must not hide the status itself, and signing checks the names again.
+    if (err instanceof HandlerError) {
+      return PRINTABLE;
+    }
+    throw err;
   }
+}
 
-  const [enabled, signed] = await Promise.all([
-    isAgreementReady(deps.pool, application.rescue_id),
-    findAgreement(deps, req.applicationId),
-  ]);
-  return {
-    enabled,
-    awaitingSignature: enabled && application.status === 'approved' && signed === undefined,
-    agreement: signed && toProto(signed),
+export function makeGetAgreementStatus(clients: SignAgreementDeps) {
+  return async function getAgreementStatus(
+    deps: HandlerDeps,
+    principal: Principal,
+    req: GetAgreementStatusRequest
+  ): Promise<GetAgreementStatusResponse> {
+    requireApplicationId(req.applicationId);
+    // A draft is private to the adopter, so staff must not learn that it exists.
+    const { rows } = await deps.pool.query<ApplicationRow>(
+      `SELECT user_id AS adopter_id, pet_id, rescue_id, status
+         FROM applications
+        WHERE application_id = $1 AND deleted_at IS NULL AND status <> 'draft'`,
+      [req.applicationId]
+    );
+    const application = rows[0];
+    if (application === undefined || !canRead(principal, application)) {
+      throw new HandlerError('NOT_FOUND', 'application not found');
+    }
+
+    const [enabled, signed] = await Promise.all([
+      isAgreementReady(deps.pool, application.rescue_id),
+      findAgreement(deps, req.applicationId),
+    ]);
+    const awaitingSignature = enabled && application.status === 'approved' && signed === undefined;
+    const names = awaitingSignature ? await findUnprintableNames(clients, application) : PRINTABLE;
+    return { enabled, awaitingSignature, agreement: signed && toProto(signed), ...names };
   };
 }
 

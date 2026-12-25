@@ -1349,6 +1349,26 @@ export const PROTO_SCHEMA: ProtoSchema = {
           sensitivity: null,
           comment: 'Set once signed, even if the rescue has switched agreements off since.',
         },
+        {
+          name: 'pet_name_unprintable',
+          jsonName: 'petNameUnprintable',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment:
+            'The name has characters the signed PDF cannot display (an emoji, say), so the adopter cannot\nsign until the rescue changes it. Only ever set while awaiting_signature is.',
+        },
+        {
+          name: 'rescue_name_unprintable',
+          jsonName: 'rescueNameUnprintable',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
       ],
     },
     'adopt_dont_shop.applications.v1.GetAgreementToSignRequest': {
