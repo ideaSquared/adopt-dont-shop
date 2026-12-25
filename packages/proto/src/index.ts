@@ -567,6 +567,8 @@ export type {
   AgreementToSign,
   GetAgreementRequest,
   GetAgreementResponse,
+  GetAgreementStatusRequest,
+  GetAgreementStatusResponse,
   DownloadAgreementRequest,
   DownloadAgreementResponse,
   ExportUserAgreementsRequest,

@@ -24761,6 +24761,29 @@
         }
       }
     },
+    "/api/v1/applications/{applicationId}/agreement/status": {
+      "get": {
+        "summary": "Get whether an application has a signed agreement or is waiting for one",
+        "tags": [
+          "adoption-agreements"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "applicationId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/applications/{applicationId}/agreement/download": {
       "get": {
         "summary": "Download the signed agreement PDF",

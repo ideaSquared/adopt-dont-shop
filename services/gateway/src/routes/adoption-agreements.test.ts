@@ -17,6 +17,7 @@ const METHODS = [
   'getAgreementToSign',
   'getAgreement',
   'downloadAgreement',
+  'getAgreementStatus',
 ] as const;
 
 const BASE = '/api/v1/rescues/rsc-1/adoption-agreement';
@@ -260,6 +261,38 @@ describe('adoption agreement routes', () => {
         details: 'application not found',
       });
       expect((await app.inject({ method: 'GET', url, headers })).statusCode).toBe(404);
+    });
+  });
+
+  describe('GET /api/v1/applications/:applicationId/agreement/status', () => {
+    const url = '/api/v1/applications/app-1/agreement/status';
+
+    it('returns the status, with a null agreement until it is signed', async () => {
+      const agreement = { agreementId: 'agr-1', templateVersionNumber: 2 };
+      mocks.getAgreementStatus
+        .mockResolvedValueOnce({ enabled: true, awaitingSignature: true })
+        .mockResolvedValueOnce({ enabled: true, awaitingSignature: false, agreement });
+
+      const waiting = await app.inject({ method: 'GET', url, headers: STAFF });
+      expect(waiting.json()).toEqual({
+        success: true,
+        data: { enabled: true, awaitingSignature: true, agreement: null },
+      });
+      expect(mocks.getAgreementStatus.mock.calls[0][0]).toEqual({ applicationId: 'app-1' });
+
+      const signed = await app.inject({ method: 'GET', url, headers: STAFF });
+      expect(signed.json()).toEqual({
+        success: true,
+        data: { enabled: true, awaitingSignature: false, agreement },
+      });
+    });
+
+    it('answers 404 when the service hides the application', async () => {
+      mocks.getAgreementStatus.mockRejectedValue({
+        code: grpcStatus.NOT_FOUND,
+        details: 'application not found',
+      });
+      expect((await app.inject({ method: 'GET', url, headers: STAFF })).statusCode).toBe(404);
     });
   });
 

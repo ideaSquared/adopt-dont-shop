@@ -20,6 +20,8 @@ import {
   type DownloadAgreementResponse,
   type GetAgreementRequest,
   type GetAgreementResponse,
+  type GetAgreementStatusRequest,
+  type GetAgreementStatusResponse,
   type GetAgreementSettingsRequest,
   type GetAgreementSettingsResponse,
   type GetAgreementToSignRequest,
@@ -254,6 +256,10 @@ export type ApplicationsClient = {
     metadata: Metadata
   ): Promise<GetAgreementToSignResponse>;
   getAgreement(req: GetAgreementRequest, metadata: Metadata): Promise<GetAgreementResponse>;
+  getAgreementStatus(
+    req: GetAgreementStatusRequest,
+    metadata: Metadata
+  ): Promise<GetAgreementStatusResponse>;
   downloadAgreement(
     req: DownloadAgreementRequest,
     metadata: Metadata
@@ -406,6 +412,7 @@ export const createApplicationsClient = (
     signAgreement: (req, metadata) => callUnary(stub.signAgreement, req, metadata, false),
     getAgreementToSign: (req, metadata) => callUnary(stub.getAgreementToSign, req, metadata, true),
     getAgreement: (req, metadata) => callUnary(stub.getAgreement, req, metadata, true),
+    getAgreementStatus: (req, metadata) => callUnary(stub.getAgreementStatus, req, metadata, true),
     downloadAgreement: (req, metadata) => callUnary(stub.downloadAgreement, req, metadata, true),
     exportUserAgreements: (req, metadata) =>
       callUnary(stub.exportUserAgreements, req, metadata, true),

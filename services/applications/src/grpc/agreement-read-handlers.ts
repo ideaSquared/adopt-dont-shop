@@ -1,4 +1,5 @@
-// gRPC handlers: GetAgreement and DownloadAgreement (issue #1953, step 3 of #1758).
+// gRPC handlers: GetAgreement and DownloadAgreement (issue #1953, step 3 of #1758), and
+// GetAgreementStatus (issue #1958, step 8).
 //
 // Read access to the signed adoption agreement of an application: the owning adopter, rescue
 // staff of the application's rescue holding APPLICATIONS_VIEW, and admins (requirePermission's
@@ -21,10 +22,13 @@ import type {
   DownloadAgreementResponse,
   GetAgreementRequest,
   GetAgreementResponse,
+  GetAgreementStatusRequest,
+  GetAgreementStatusResponse,
   SignedAgreement,
 } from '@adopt-dont-shop/proto';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
+import { isAgreementReady } from './agreement-ready.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -50,7 +54,10 @@ function requireApplicationId(applicationId: string): void {
 
 // UserId / RescueId are branded strings with no runtime form; the values are the row's uuids,
 // so a cast is the only way to scope the check.
-function canRead(principal: Principal, row: AgreementRow): boolean {
+function canRead(
+  principal: Principal,
+  row: Pick<AgreementRow, 'adopter_id' | 'rescue_id'>
+): boolean {
   return (
     requirePermission(principal, APPLICATIONS_VIEW, { userId: row.adopter_id as UserId }) ||
     requirePermission(principal, APPLICATIONS_VIEW, { rescueId: row.rescue_id as RescueId })
@@ -63,12 +70,10 @@ const COLUMNS = `g.agreement_id, g.application_id, g.rescue_id, g.signer_user_id
 
 // Access is decided on the small metadata row alone; the PDF bytes are read only afterwards, so
 // a refused caller costs the same read as a missing agreement (no timing oracle).
-async function loadAgreement(
+async function findAgreement(
   deps: HandlerDeps,
-  principal: Principal,
   applicationId: string
-): Promise<AgreementRow> {
-  requireApplicationId(applicationId);
+): Promise<AgreementRow | undefined> {
   const { rows } = await deps.pool.query<AgreementRow>(
     `SELECT ${COLUMNS}
        FROM adoption_agreements g
@@ -76,7 +81,16 @@ async function loadAgreement(
       WHERE g.application_id = $1 AND a.deleted_at IS NULL`,
     [applicationId]
   );
-  const row = rows[0];
+  return rows[0];
+}
+
+async function loadAgreement(
+  deps: HandlerDeps,
+  principal: Principal,
+  applicationId: string
+): Promise<AgreementRow> {
+  requireApplicationId(applicationId);
+  const row = await findAgreement(deps, applicationId);
   if (row === undefined || !canRead(principal, row)) {
     throw NOT_SIGNED();
   }
@@ -103,6 +117,37 @@ export async function getAgreement(
 ): Promise<GetAgreementResponse> {
   const row = await loadAgreement(deps, principal, req.applicationId);
   return { agreement: toProto(row) };
+}
+
+type ApplicationRow = { adopter_id: string; rescue_id: string; status: string };
+
+export async function getAgreementStatus(
+  deps: HandlerDeps,
+  principal: Principal,
+  req: GetAgreementStatusRequest
+): Promise<GetAgreementStatusResponse> {
+  requireApplicationId(req.applicationId);
+  // A draft is private to the adopter, so staff must not learn that it exists.
+  const { rows } = await deps.pool.query<ApplicationRow>(
+    `SELECT user_id AS adopter_id, rescue_id, status
+       FROM applications
+      WHERE application_id = $1 AND deleted_at IS NULL AND status <> 'draft'`,
+    [req.applicationId]
+  );
+  const application = rows[0];
+  if (application === undefined || !canRead(principal, application)) {
+    throw new HandlerError('NOT_FOUND', 'application not found');
+  }
+
+  const [enabled, signed] = await Promise.all([
+    isAgreementReady(deps.pool, application.rescue_id),
+    findAgreement(deps, req.applicationId),
+  ]);
+  return {
+    enabled,
+    awaitingSignature: enabled && application.status === 'approved' && signed === undefined,
+    agreement: signed && toProto(signed),
+  };
 }
 
 function hashMatches(pdf: Buffer, expectedHex: string): boolean {

@@ -1291,6 +1291,55 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.applications.v1.GetAgreementStatusRequest': {
+      fullName: 'adopt_dont_shop.applications.v1.GetAgreementStatusRequest',
+      fields: [
+        {
+          name: 'application_id',
+          jsonName: 'applicationId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.GetAgreementStatusResponse': {
+      fullName: 'adopt_dont_shop.applications.v1.GetAgreementStatusResponse',
+      fields: [
+        {
+          name: 'enabled',
+          jsonName: 'enabled',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment: 'The rescue has agreements switched on and has saved one.',
+        },
+        {
+          name: 'awaiting_signature',
+          jsonName: 'awaitingSignature',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment: 'The adopter can sign now: enabled, approved and not signed yet.',
+        },
+        {
+          name: 'agreement',
+          jsonName: 'agreement',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.applications.v1.SignedAgreement',
+          repeated: false,
+          optional: false,
+          sensitivity: null,
+          comment: 'Set once signed, even if the rescue has switched agreements off since.',
+        },
+      ],
+    },
     'adopt_dont_shop.applications.v1.GetAgreementToSignRequest': {
       fullName: 'adopt_dont_shop.applications.v1.GetAgreementToSignRequest',
       fields: [
@@ -28881,6 +28930,13 @@ export const PROTO_SCHEMA: ProtoSchema = {
           name: 'DownloadAgreement',
           inputType: 'adopt_dont_shop.applications.v1.DownloadAgreementRequest',
           outputType: 'adopt_dont_shop.applications.v1.DownloadAgreementResponse',
+        },
+        {
+          name: 'GetAgreementStatus',
+          inputType: 'adopt_dont_shop.applications.v1.GetAgreementStatusRequest',
+          outputType: 'adopt_dont_shop.applications.v1.GetAgreementStatusResponse',
+          comment:
+            "Issue #1958, step 8 of #1758. Where one application stands with the rescue's agreement, for\nstaff who may view applications but not the rescue's settings. Same readers as GetAgreement;\nanyone else, and a draft application, gets NOT_FOUND.",
         },
         {
           name: 'ExportUserAgreements',

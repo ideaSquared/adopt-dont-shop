@@ -1,4 +1,4 @@
-// Real-Postgres coverage for GetAgreement / DownloadAgreement (#1953): access scoping, the
+// Real-Postgres coverage for GetAgreement / DownloadAgreement (#1953) and GetAgreementStatus (#1958): access scoping, the
 // no-existence-oracle rule and the tamper check. Skipped when DATABASE_URL is not set.
 import { createHash, randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
@@ -21,8 +21,11 @@ import {
 } from '@adopt-dont-shop/test-utils';
 
 import type { HandlerDeps } from './adapter.js';
-import { downloadAgreement, getAgreement } from './agreement-read-handlers.js';
-import { saveAgreementTemplateVersion } from './agreement-template-handlers.js';
+import { downloadAgreement, getAgreement, getAgreementStatus } from './agreement-read-handlers.js';
+import {
+  saveAgreementTemplateVersion,
+  updateAgreementSettings,
+} from './agreement-template-handlers.js';
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
@@ -67,12 +70,16 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await db.drop();
     });
 
-    const seedApplication = async (signed = true, pdfSha256?: string): Promise<string> => {
+    const seedApplication = async (
+      signed = true,
+      pdfSha256?: string,
+      status = 'approved'
+    ): Promise<string> => {
       const id = randomUUID();
       await db.pool.query(
         `INSERT INTO applications (application_id, user_id, pet_id, rescue_id, status)
-       VALUES ($1, $2, $3, $4, 'approved')`,
-        [id, ADOPTER_ID, randomUUID(), RESCUE_ID]
+       VALUES ($1, $2, $3, $4, $5)`,
+        [id, ADOPTER_ID, randomUUID(), RESCUE_ID, status]
       );
       if (!signed) {
         return id;
@@ -100,7 +107,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
     beforeEach(async () => {
       await db.pool.query(
         `TRUNCATE adoption_agreements, adoption_agreement_templates,
-                adoption_agreement_template_versions, applications, event_outbox CASCADE`
+                adoption_agreement_template_versions, rescue_agreement_settings,
+                applications, event_outbox CASCADE`
       );
       deps = { pool: db.pool, nats: makeNatsDouble().connection };
       const saved = await saveAgreementTemplateVersion(
@@ -209,6 +217,82 @@ describe.skipIf(!process.env.DATABASE_URL)(
       }).catch((e: unknown) => e);
       expect(result).toMatchObject({ code: 'INTERNAL' });
       expect(result).not.toHaveProperty('pdf');
+    });
+
+    describe('GetAgreementStatus', () => {
+      const enable = (enabled = true) =>
+        updateAgreementSettings(deps, staffOf(RESCUE_ID, [RESCUE_SETTINGS_UPDATE]), {
+          rescueId: RESCUE_ID,
+          enabled,
+        });
+      const statusFor = (id: string) =>
+        getAgreementStatus(deps, staffOf(RESCUE_ID), { applicationId: id });
+
+      it('tells staff without settings access that an approved application is unsigned', async () => {
+        await enable();
+        expect(await statusFor(await seedApplication(false))).toEqual({
+          enabled: true,
+          awaitingSignature: true,
+          agreement: undefined,
+        });
+      });
+
+      it.each(['submitted', 'rejected', 'withdrawn', 'adopted'])(
+        'is not waiting for a signature when the application is %s',
+        async status => {
+          await enable();
+          expect(await statusFor(await seedApplication(false, undefined, status))).toMatchObject({
+            enabled: true,
+            awaitingSignature: false,
+          });
+        }
+      );
+
+      it('reports the signed date and version, without the typed name', async () => {
+        await enable();
+        const res = await statusFor(applicationId);
+        expect(res).toMatchObject({
+          enabled: true,
+          awaitingSignature: false,
+          agreement: { templateVersionNumber: 3, signedAt: SIGNED_AT.toISOString() },
+        });
+        expect(JSON.stringify(res)).not.toContain('Jamie');
+      });
+
+      it('is off for a rescue that never switched agreements on', async () => {
+        expect(await statusFor(await seedApplication(false))).toMatchObject({
+          enabled: false,
+          awaitingSignature: false,
+        });
+      });
+
+      it('still reports a signed agreement after the rescue switches agreements off', async () => {
+        await enable();
+        await enable(false);
+        expect(await statusFor(applicationId)).toMatchObject({
+          enabled: false,
+          awaitingSignature: false,
+          agreement: { applicationId },
+        });
+      });
+
+      it('hides the application from other rescues, staff without access and other adopters', async () => {
+        const refused = [staffOf(OTHER_RESCUE_ID), staffOf(RESCUE_ID, []), adopter(randomUUID())];
+        await Promise.all(
+          refused.map(principal =>
+            expect(getAgreementStatus(deps, principal, { applicationId })).rejects.toMatchObject({
+              code: 'NOT_FOUND',
+              message: 'application not found',
+            })
+          )
+        );
+      });
+
+      it('answers a draft or missing application as not found', async () => {
+        const draft = await seedApplication(false, undefined, 'draft');
+        await expect(statusFor(draft)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+        await expect(statusFor(randomUUID())).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      });
     });
   }
 );
