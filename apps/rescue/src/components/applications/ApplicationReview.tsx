@@ -36,6 +36,7 @@ import { ApplicationTimelineContainer } from './ApplicationTimeline/ApplicationT
 import { AgreementPanel } from './AgreementPanel/AgreementPanel';
 import { ApplicationDetails } from './ApplicationDetails/ApplicationDetails';
 import { extractReferences } from './extractReferences';
+import { staffName } from '../../utils/visits';
 import { useIsPhone, vars } from '@adopt-dont-shop/lib.components/theme';
 import * as styles from './ApplicationReview.css';
 import type { ApplicationReviewProps } from './applicationReviewTypes';
@@ -309,6 +310,18 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
     </>
   );
 
+  const applicantName =
+    application.applicantName ||
+    application.userName ||
+    `${getStr('personalInfo.firstName') || 'Unknown'} ${getStr('personalInfo.lastName') || ''}`.trim() ||
+    'Unknown Applicant';
+
+  // The timeline records people by id: the rescue's staff, and the applicant who books visits.
+  const people = new Map([
+    ...(application.userId ? [[application.userId, applicantName] as const] : []),
+    ...staff.map(member => [member.userId, staffName(member)] as const),
+  ]);
+
   return (
     <>
       <Modal
@@ -325,12 +338,7 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
           <div className={styles.headerContent}>
             <div className={styles.headerLeft}>
               <p className={styles.headerSubtitle}>
-                Submitted by{' '}
-                {application.applicantName ||
-                  application.userName ||
-                  `${getStr('personalInfo.firstName') || 'Unknown'} ${getStr('personalInfo.lastName') || ''}`.trim() ||
-                  'Unknown Applicant'}{' '}
-                •{' '}
+                Submitted by {applicantName} •{' '}
                 {application.submittedDaysAgo !== undefined
                   ? application.submittedDaysAgo === 0
                     ? 'Today'
@@ -485,6 +493,7 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
                 <ApplicationTimelineContainer
                   timeline={timeline}
                   timelineError={timelineError}
+                  people={people}
                   onAddTimelineEvent={onAddTimelineEvent}
                 />
               ),

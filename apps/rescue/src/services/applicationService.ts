@@ -872,6 +872,9 @@ export class RescueApplicationService {
         newStage: item.new_stage,
         previousStatus: item.previous_status,
         newStatus: item.new_status,
+        visitType: item.visit_type,
+        visitScheduledAt: item.visit_scheduled_at,
+        visitOutcome: item.visit_outcome,
       }));
     } catch (error) {
       // UX P0/P1 #6: previously this returned `[]` on error, which was

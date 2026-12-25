@@ -133,6 +133,10 @@ export interface ApplicationTimeline {
   newStage?: string;
   previousStatus?: string;
   newStatus?: string;
+  /** Set on visit entries. A visit is not a status change, so these never carry a status. */
+  visitType?: VisitType;
+  visitScheduledAt?: string;
+  visitOutcome?: string;
 }
 
 export interface ApplicationStats {
@@ -230,6 +234,9 @@ export interface RawTimelineItem {
   new_stage?: string;
   previous_status?: string;
   new_status?: string;
+  visit_type?: VisitType;
+  visit_scheduled_at?: string;
+  visit_outcome?: string;
 }
 
 export interface RawApplicationPersonalInfo {

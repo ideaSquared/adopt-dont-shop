@@ -24,6 +24,8 @@ export type ApplicationData = {
   petName?: string;
   petId?: string;
   rescueId?: string;
+  /** The applicant. */
+  userId?: string;
   applicantName?: string;
   userName?: string;
   submittedDaysAgo?: number;
