@@ -49,7 +49,7 @@
     "@adopt-dont-shop/seed-faker": "workspace:*",
     "@adopt-dont-shop/service-bootstrap": "workspace:*",
     "@grpc/grpc-js": "^1.14.7",
-    "fastify": "^5.12.6",
+    "fastify": "^5.12.10",
     "nats": "catalog:",
     "node-pg-migrate": "catalog:",
     "pg": "catalog:"
@@ -57,7 +57,7 @@
   "devDependencies": {
     "@adopt-dont-shop/eslint-config-node": "workspace:*",
     "@adopt-dont-shop/test-utils": "workspace:*",
-    "@pact-foundation/pact": "^17.1.4",
+    "@pact-foundation/pact": "^17.1.5",
     "@types/pg": "catalog:"
   }
 }

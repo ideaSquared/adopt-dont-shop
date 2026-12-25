@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-query';
 import { createContext, useContext, ReactNode, useMemo, useCallback } from 'react';
 import { z } from 'zod';
+import { fosterRequestPath } from '@/components/rescue/recruitment';
 
 interface NotificationsContextType {
   notificationsService: NotificationsService;
@@ -39,7 +40,7 @@ interface NotificationsProviderProps {
 }
 
 // The gateway lists notifications as proto JSON: the id is `notificationId` and the link target
-// is `relatedEntityType` / `relatedEntityId` (plus `dataJson` for messages) rather than an
+// is `relatedEntityType` / `relatedEntityId` (plus `dataJson` for messages and placement requests) rather than an
 // `actionUrl`.
 const WireNotificationFieldsSchema = z.object({
   notificationId: z.string().optional(),
@@ -53,10 +54,13 @@ type WireNotificationFields = z.infer<typeof WireNotificationFieldsSchema>;
 // data payload (services/notifications buildChatMessageReceivedCreate).
 const MessageDataSchema = z.object({ chatId: z.string().min(1) });
 
-const chatIdFrom = (dataJson: string | undefined): string | undefined => {
+// A placement request notification's related entity is the rescue; the request is in its data
+// payload (services/notifications buildFosterRequestSentCreate and buildFosterRequestFilledCreate).
+const FosterRequestDataSchema = z.object({ fosterRequestId: z.string().min(1) });
+
+const parseData = <T,>(schema: z.ZodType<T>, dataJson: string | undefined): T | undefined => {
   try {
-    const parsed = MessageDataSchema.safeParse(JSON.parse(dataJson ?? ''));
-    return parsed.success ? parsed.data.chatId : undefined;
+    return schema.safeParse(JSON.parse(dataJson ?? '')).data;
   } catch {
     return undefined;
   }
@@ -75,8 +79,12 @@ const ENTITY_ROUTES: Record<string, (wire: WireNotificationFields) => string | u
   NOTIFICATION_RELATED_ENTITY_TYPE_CONVERSATION: ({ relatedEntityId }) =>
     relatedEntityId && `/chat/${relatedEntityId}`,
   NOTIFICATION_RELATED_ENTITY_TYPE_MESSAGE: ({ dataJson }) => {
-    const chatId = chatIdFrom(dataJson);
+    const chatId = parseData(MessageDataSchema, dataJson)?.chatId;
     return chatId && `/chat/${chatId}`;
+  },
+  NOTIFICATION_RELATED_ENTITY_TYPE_RESCUE: ({ dataJson }) => {
+    const requestId = parseData(FosterRequestDataSchema, dataJson)?.fosterRequestId;
+    return requestId && fosterRequestPath(requestId);
   },
 };
 

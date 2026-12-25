@@ -126,4 +126,30 @@ describe('NotificationsProvider with the gateway wire shape', () => {
       '/applications/app-3',
     ]);
   });
+
+  it('opens the reply page for a placement request, and nothing for other rescue notifications', async () => {
+    getUserNotificationsMock.mockReset();
+    getUserNotificationsMock.mockResolvedValue({
+      data: [
+        {
+          ...wireNotification('n-foster', 'NOTIFICATION_RELATED_ENTITY_TYPE_RESCUE', 'rescue-1'),
+          // As services/notifications buildFosterRequestSentCreate writes it.
+          dataJson: JSON.stringify({
+            fosterRequestId: 'req-1',
+            rescueId: 'rescue-1',
+            neededBy: '2027-01-04',
+            actionUrl: 'https://client.example/foster/requests/req-1',
+          }),
+        },
+        wireNotification('n-rescue', 'NOTIFICATION_RELATED_ENTITY_TYPE_RESCUE', 'rescue-1'),
+      ],
+    });
+    const { getCtx } = renderWithProvider();
+    await waitFor(() => expect(getCtx().notifications).toHaveLength(2));
+
+    expect(getCtx().notifications.map(n => n.actionUrl)).toEqual([
+      '/foster/requests/req-1',
+      undefined,
+    ]);
+  });
 });

@@ -1255,6 +1255,10 @@ message SignAgreementRequest {
   string typed_name = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
   // Must be true: the adopter explicitly agreed to sign.
   bool consent = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // AgreementToSign.content_sha256 as the adopter was shown it. Rejected with FAILED_PRECONDITION
+  // when the version, pet name or rescue name has changed since. Unset only by clients that
+  // predate it, whose signature is pinned to the version alone.
+  optional string content_sha256 = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 // The signed record, without the PDF bytes (download is a separate step, #1953).
@@ -1291,6 +1295,9 @@ message AgreementToSign {
   string body = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string pet_name = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string rescue_name = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Lower-case hex SHA-256 of the version id and both names. Send back as
+  // SignAgreementRequest.content_sha256, so what is signed is what was shown.
+  string content_sha256 = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 message GetAgreementToSignResponse {
@@ -1331,6 +1338,10 @@ message GetAgreementStatusResponse {
   bool awaiting_signature = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   // Set once signed, even if the rescue has switched agreements off since.
   SignedAgreement agreement = 3;
+  // The name has characters the signed PDF cannot display (an emoji, say), so the adopter cannot
+  // sign until the rescue changes it. Only ever set while awaiting_signature is.
+  bool pet_name_unprintable = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  bool rescue_name_unprintable = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 // --- Adoption agreement data export (#1954) ------------------------------

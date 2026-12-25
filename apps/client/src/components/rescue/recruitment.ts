@@ -20,6 +20,10 @@ export const recruitmentApplyPath = (rescueId: string, kind: RecruitmentKind): s
 export const fosterAvailabilityPath = (rescueId: string): string =>
   `/rescues/${encodeURIComponent(rescueId)}/foster/availability`;
 
+// Must match the link services/notifications puts in placement request notifications.
+export const fosterRequestPath = (requestId: string): string =>
+  `/foster/requests/${encodeURIComponent(requestId)}`;
+
 export const loginPathFor = (returnPath: string): string =>
   `/login?redirect=${encodeURIComponent(returnPath)}`;
 
