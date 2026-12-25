@@ -454,6 +454,99 @@ describe('listApplications', () => {
   });
 });
 
+// #1932: a home check's notes and outcome are the rescue's own assessment.
+describe('home-visit detail on an application', () => {
+  const at = '2026-06-03T12:00:00.000Z';
+  const events: ApplicationEvent[] = [
+    draftCreated,
+    draftSubmitted,
+    { type: 'reviewStarted', applicationId: 'app-1', actorUserId: 's', note: 'staff: review', at },
+    {
+      type: 'homeVisitScheduled',
+      applicationId: 'app-1',
+      actorUserId: 's',
+      scheduledAt: at,
+      note: 'staff: schedule',
+      at,
+    },
+    {
+      type: 'homeVisitCompleted',
+      applicationId: 'app-1',
+      actorUserId: 's',
+      outcome: 'failed',
+      notes: 'staff: outcome',
+      at,
+    },
+    { type: 'rejected', applicationId: 'app-1', actorUserId: 's', reason: 'no garden', at },
+  ];
+  // The adopter starts and submits it; staff 's' does the rest.
+  const rows = events.map((event, i) => storeRow(i + 1, event, i < 2 ? 'usr-1' : 's'));
+  const adopter = makePrincipal();
+  const staff = makePrincipal({ userId: 's', roles: ['rescue_staff'], rescueId: 'rsc-1' });
+  const platform = makePrincipal({
+    userId: 'admin-1',
+    roles: ['admin'],
+    permissions: ['applications.read', 'applications.read:any'],
+  });
+
+  const read = async (principal: typeof adopter) => {
+    const { deps, query } = makeDeps();
+    query.mockResolvedValueOnce({ rows }).mockResolvedValueOnce({ rows: [] });
+    return getApplication(deps, principal, { applicationId: 'app-1', includeTimeline: true });
+  };
+  const list = async (principal: typeof adopter, paging: { page?: number }) => {
+    const { deps, query } = makeDeps();
+    query.mockImplementation(async (sql: string) => {
+      if (sql.includes('COUNT(*)')) {
+        return { rows: [{ total: '1' }] };
+      }
+      return sql.includes('FROM applications')
+        ? { rows: [{ application_id: 'app-1', created_at: new Date(at) }] }
+        : { rows };
+    });
+    const res = await listApplications(deps, principal, {
+      limit: 20,
+      statusFilter: S.APPLICATION_STATUS_UNSPECIFIED,
+      ...paging,
+    });
+    return res.applications[0];
+  };
+
+  it('is left out of what the adopter reads, who still sees the decision and its reason', async () => {
+    const res = await read(adopter);
+
+    expect(res.application).not.toHaveProperty('homeVisitNotes');
+    expect(res.application).not.toHaveProperty('homeVisitOutcome');
+    expect(res.application?.homeVisitCompletedAt).toBe(at);
+    expect(res.application?.rejectionReason).toBe('no garden');
+    expect(res.timeline).toHaveLength(6);
+    expect(res.timeline.flatMap(e => e.note ?? [])).toEqual(['no garden']);
+    // Their own steps carry their id. Who acted for the rescue is not theirs to see.
+    expect([...new Set(res.timeline.map(e => e.actorUserId))].sort()).toEqual(['', 'usr-1']);
+  });
+
+  it('is there for the rescue', async () => {
+    const res = await read(staff);
+
+    expect(res.application?.homeVisitNotes).toBe('staff: outcome');
+    expect(res.application?.homeVisitOutcome).toBeDefined();
+    expect(res.timeline.at(-1)?.actorUserId).toBe('s');
+    expect(res.timeline.flatMap(e => e.note ?? [])).toEqual([
+      'staff: review',
+      'staff: schedule',
+      'staff: outcome',
+      'no garden',
+    ]);
+  });
+
+  it.each([{ page: 1 }, {}])('follows the same rule in a list (%o)', async paging => {
+    expect(await list(adopter, paging)).not.toHaveProperty('homeVisitNotes');
+    expect(await list(adopter, paging)).not.toHaveProperty('homeVisitOutcome');
+    expect((await list(staff, paging)).homeVisitNotes).toBe('staff: outcome');
+    expect((await list(platform, paging)).homeVisitNotes).toBe('staff: outcome');
+  });
+});
+
 describe('getApplication timeline with visits', () => {
   const K = ApplicationsV1.TimelineEntryKind;
 

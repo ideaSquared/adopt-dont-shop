@@ -22762,6 +22762,53 @@
                           "type": "string"
                         }
                       }
+                    },
+                    "timeline": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "application_id": {
+                            "type": "string"
+                          },
+                          "event_type": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "created_by": {
+                            "type": "string"
+                          },
+                          "previous_status": {
+                            "type": "string"
+                          },
+                          "new_status": {
+                            "type": "string"
+                          },
+                          "visit_id": {
+                            "type": "string"
+                          },
+                          "visit_type": {
+                            "type": "string"
+                          },
+                          "visit_scheduled_at": {
+                            "type": "string"
+                          },
+                          "visit_outcome": {
+                            "type": "string"
+                          }
+                        }
+                      }
                     }
                   }
                 }

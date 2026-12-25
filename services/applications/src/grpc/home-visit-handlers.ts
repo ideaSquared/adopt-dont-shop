@@ -46,6 +46,7 @@ import type {
 } from '@adopt-dont-shop/proto';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
+import { seesStaffDetail, toAdopterVisit } from './adopter-view.js';
 import { homeVisitActionTaken } from './audit.js';
 import { requireDraftAwareReadScope } from './command-runner.js';
 import { resolveUpdateFormat } from './home-visit-format.js';
@@ -194,7 +195,10 @@ export async function listHomeVisits(
     [applicationId]
   );
 
-  return { visits: rows.map(toHomeVisitRecord) };
+  const visits = rows.map(toHomeVisitRecord);
+  return {
+    visits: seesStaffDetail(principal, owner.rescue_id) ? visits : visits.map(toAdopterVisit),
+  };
 }
 
 // --- ListMyHomeVisits ----------------------------------------------------

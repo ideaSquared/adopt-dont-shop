@@ -31,15 +31,17 @@ import {
 } from '@adopt-dont-shop/lib.types';
 import {
   ApplicationsV1,
+  type Application,
   type GetApplicationRequest,
   type GetApplicationResponse,
   type ListApplicationsRequest,
   type ListApplicationsResponse,
 } from '@adopt-dont-shop/proto';
 
-import { fold } from '../domain/index.js';
+import { fold, type ApplicationState } from '../domain/index.js';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
+import { seesStaffDetail, toAdopterApplication, toAdopterTimeline } from './adopter-view.js';
 import { escapeLikePattern } from './escape-like.js';
 import { requireDraftAwareReadScope } from './command-runner.js';
 import { decodeCursor, encodeCursor, InvalidCursorError } from './cursor.js';
@@ -66,6 +68,13 @@ type IndexRow = {
   application_id: string;
   created_at: Date;
 };
+
+function applicationFor(principal: Principal, state: ApplicationState): Application {
+  const application = stateToProto(state);
+  return seesStaffDetail(principal, state.rescueId)
+    ? application
+    : toAdopterApplication(application);
+}
 
 // --- Get -------------------------------------------------------------
 
@@ -96,11 +105,11 @@ export async function getApplication(
   });
 
   const response: GetApplicationResponse = {
-    application: stateToProto(state),
+    application: applicationFor(principal, state),
     timeline: [],
   };
   if (req.includeTimeline === true) {
-    response.timeline = mergeTimelines(
+    const timeline = mergeTimelines(
       buildTimeline(rows),
       await loadVisitTimeline(deps.pool, req.applicationId, {
         // The outcome of a visit is staff only; an adopter sees that it was completed.
@@ -111,6 +120,9 @@ export async function getApplication(
           }),
       })
     );
+    response.timeline = seesStaffDetail(principal, state.rescueId)
+      ? timeline
+      : toAdopterTimeline(timeline, state.adopterId);
   }
 
   return response;
@@ -244,7 +256,7 @@ export async function listApplications(
     );
     const applications = await Promise.all(
       pageResult.rows.map(async row =>
-        stateToProto(await loadAggregate(deps.pool, row.application_id))
+        applicationFor(principal, await loadAggregate(deps.pool, row.application_id))
       )
     );
     return { applications, total: Number(countResult.rows[0]?.total ?? 0) };
@@ -285,7 +297,9 @@ export async function listApplications(
   // row guarantees the aggregate exists, so loadAggregate never returns
   // the empty INITIAL_STATE here.
   const applications = await Promise.all(
-    pageRows.map(async row => stateToProto(await loadAggregate(deps.pool, row.application_id)))
+    pageRows.map(async row =>
+      applicationFor(principal, await loadAggregate(deps.pool, row.application_id))
+    )
   );
 
   const response: ListApplicationsResponse = { applications };
