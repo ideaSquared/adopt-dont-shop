@@ -1,24 +1,20 @@
 ---
 name: commit-conventions
 description: >
-  Conventional Commits rules used by this repo's commitlint + release-please
-  pipeline. Apply when writing any commit message, PR title, or release-relevant
+  Conventional Commits rules used by this repo's commitlint and
+  release script. Apply when writing any commit message, PR title, or release-relevant
   changelog entry.
 ---
 
 # Commit & PR Conventions
 
 This repo enforces **Conventional Commits** via `@commitlint/config-conventional`
-(see `commitlint.config.js`). The release pipeline (release-please) reads commit
-messages to:
-
-1. Decide the next version (major / minor / patch)
-2. Generate the changelog automatically
-3. Group commits by section
+(see `commitlint.config.js`). `scripts/release.mjs`
+(run by `cut-release.yml`) reads commit messages to decide the next version
+(major / minor / patch). GitHub generates the release notes from PR titles.
 
 A commit that doesn't follow the convention is rejected by the husky commit-msg
-hook, and even if force-pushed, lands in the changelog as "Other" — invisible
-to reviewers.
+hook, and if it lands anyway it only counts as a patch.
 
 ## The format
 
@@ -61,11 +57,10 @@ docs(backend): correct stale command and migration-naming examples
 | `ci`       | CI config (GitHub Actions, etc.)                      | no bump           |
 | `build`    | Build system / external deps (Webpack, npm scripts)   | no bump           |
 
-`docs`, `test`, `ci`, `chore`, `build` and `style` are hidden from the generated
-changelog (`release-please-config.json`). commitlint accepts `revert:` (so the
-subject `git revert` generates passes), but there is **no `revert` changelog
-section** — a revert is not a recognised release type here; write the reversal as
-the appropriate `fix`/`chore` instead.
+"No bump" means the commit does not raise the version by itself. A release always
+gets a new version, so one made only of these commits is a patch. commitlint
+accepts `revert:` (so the subject `git revert` generates passes); it counts as a
+patch.
 
 **Use `feat` only for things a user can observe.** Internal additions that don't
 change behaviour are usually `refactor` or `chore`.
@@ -102,8 +97,8 @@ BAD:  fix: I added a thing that reaps stuck rows in the queue
 
 ## Body
 
-Use the body when the change deserves explanation. It survives in `git log` and
-in the changelog (release-please includes it).
+Use the body when the change deserves explanation. It survives in `git log` but
+is not copied into the release notes.
 
 - Wrap around 72 cols
 - Explain WHY, not WHAT (the diff shows the what)
@@ -150,8 +145,8 @@ The Linear ticket does **not** go in a footer — it goes in the subject as
 
 ## PR titles
 
-PR titles follow the same convention — they end up as squash-merge commits when
-release-please runs, so they ARE the changelog entry. Match the format used by
+PR titles follow the same convention — they end up as squash-merge commits and as the
+lines of the release notes, so they ARE the changelog entry. Match the format used by
 recent merges on `main`.
 
 ## What about WIP / multi-step work?
@@ -160,9 +155,8 @@ Within a feature branch you can commit anything you like locally. Before PR /
 squash-merge, the squashed commit (or the rebased commits if you're rebasing)
 must conform.
 
-If a single PR contains multiple atomic changes worth separate changelog
-entries, keep them as separate commits and don't squash. The release pipeline
-handles a multi-commit PR fine.
+`main` only takes squash merges, so a PR is one changelog entry. Split changes
+worth separate entries into separate PRs.
 
 ## Common mistakes
 

@@ -6,16 +6,16 @@ name: Release
 # Triggered in three ways:
 #   1. workflow_run — fires only after CI passes on main (prevents pushing broken
 #      images). The docker push happens against the same SHA that CI validated.
-#   2. workflow_dispatch on a tag ref — how release-please releases publish.
-#      release-please.yml creates the v* tag with the default GITHUB_TOKEN, and
+#   2. workflow_dispatch on a tag ref — how releases publish.
+#      cut-release.yml creates the v* tag with the default GITHUB_TOKEN, and
 #      GitHub does not start workflow runs for events caused by that token, so
-#      the tag push below never fires. Instead release-please.yml dispatches
+#      the tag push below never fires. Instead cut-release.yml dispatches
 #      this workflow with `--ref <tag>` (workflow_dispatch is exempt from that
 #      safeguard). github.ref is then refs/tags/v<version>, so the semver and
 #      `:latest` tags below are emitted exactly as for a tag push. [ADS-1430]
 #   3. push tags (v*) — manual tagged releases / hotfix tags, regardless of CI
 #      state. Only fires for a tag pushed with user credentials; do not also
-#      point release-please at a PAT, or a release would publish twice.
+#      point cut-release.yml at a PAT, or a release would publish twice.
 #   4. workflow_dispatch — manual image publish of the selected ref, branch or
 #      tag (takes no inputs; there is no staging/production choice because
 #      nothing deploys). Dispatching against a v* tag publishes its semver set.
@@ -71,9 +71,9 @@ jobs:
         run: echo "CI passed — proceeding with release"
 
   # ============================================================================
-  # GITHUB RELEASE — handled by release-please (see release-please.yml).
-  # release-please creates tags and GitHub Releases with auto-generated
-  # changelogs from conventional commits, then dispatches this workflow on the
+  # GITHUB RELEASE — handled by cut-release.yml, which creates the tag and
+  # the GitHub Release (notes generated from the merged pull requests, version
+  # from the conventional commits), then dispatches this workflow on the
   # new tag (see the header) so the Docker builds below run for it.
   # ============================================================================
 

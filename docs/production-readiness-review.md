@@ -17,7 +17,7 @@ ticket/ADR for it; "new" means this review surfaced it.
 ## Executive summary
 
 **This is a mature, unusually well-engineered codebase.** It actively patches
-CVEs, ships contract tests, release-please, Dependabot, cosign-signed images,
+CVEs, ships contract tests, one-click semver releases, Dependabot, cosign-signed images,
 digest-pinned CI, runbooks, SLO-mapped alert rules, graceful shutdown, circuit
 breakers, JetStream DLQs, and hardened non-root containers. Genuine code debt is
 tiny — **6 `TODO`/`FIXME` markers in all production source**, no skipped/focused
