@@ -37,6 +37,9 @@ export const SignedAgreementSchema = z.object({
 export const AgreementStatusSchema = z.object({
   enabled: z.boolean(),
   awaitingSignature: z.boolean(),
+  // The adopter cannot sign until the rescue changes this name. Absent from an older server.
+  petNameUnprintable: z.boolean().optional(),
+  rescueNameUnprintable: z.boolean().optional(),
   // Set once signed, even if the rescue has switched agreements off since.
   agreement: SignedAgreementSchema.extend({ templateVersionNumber: z.number() }).nullable(),
 });
