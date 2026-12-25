@@ -60,6 +60,15 @@ describe('withTestDatabase with an exact schema name', () => {
     expect(pool.query).toHaveBeenCalledWith('DROP SCHEMA IF EXISTS "pets" CASCADE');
   });
 
+  it('waits longer than a service boot would for other suites to finish migrating', async () => {
+    clientQuery.mockResolvedValue({ rows: [] });
+    createDbClient.mockReturnValue({ query: vi.fn().mockResolvedValue({}), end: vi.fn() });
+
+    await withTestDatabase(OPTIONS, async () => undefined);
+
+    expect(runMigrations).toHaveBeenCalledWith(expect.objectContaining({ maxRetries: 26 }));
+  });
+
   it('drops the schema it created when a migration fails, so the next run is not blocked', async () => {
     clientQuery.mockResolvedValue({ rows: [] });
     runMigrations.mockRejectedValue(new Error('migration 003 failed'));
