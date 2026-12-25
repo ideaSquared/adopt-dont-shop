@@ -71,3 +71,7 @@ docs/tasks.md
 
 # Canonical copy shared byte-for-byte across ideaSquared repos; never reformat.
 .claude/skills/logging/SKILL.md
+
+# Written by release-please on every release PR, never by hand. Its output is not
+# Prettier-formatted, so checking it would fail CI on every release.
+CHANGELOG.md
