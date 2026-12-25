@@ -1,7 +1,7 @@
 # Errors rising
 
 > **Audience:** on-call, shell access on the host, no context.
-> **Last reviewed:** 2026-11-29
+> **Last reviewed:** 2026-12-25
 > **Related alerts:** `ErrorLogsRising`, `FrontendErrorsRising` (`warning`,
 > `infra/prometheus/rules/rising-errors.yml`); a GlitchTip `🐞` post in Discord
 > (new issue, or an issue passing its event threshold).
@@ -33,6 +33,9 @@ idea logs ads --level error --env staging --since 1
 idea errors ads --env staging --frames
 ```
 
+`Unknown option` means your `idea` is out of date. Update it with
+`pnpm add -g github:ideaSquared/agent-idea`.
+
 If HTTP responses are failing too (`HighErrorRate`, `SLOBurnRate*` firing),
 this is an outage: switch to [`5xx-spike.md`](./5xx-spike.md).
 
@@ -60,13 +63,14 @@ this is an outage: switch to [`5xx-spike.md`](./5xx-spike.md).
 
 5. Match the message to a cause:
 
-   | Signal                                        | Open                                               |
-   | --------------------------------------------- | -------------------------------------------------- |
-   | `acquire timeout`, pool errors                | [`db-pool-exhaustion.md`](./db-pool-exhaustion.md) |
-   | Redis connection errors                       | [`redis-outage.md`](./redis-outage.md)             |
-   | NATS publish or subscribe errors              | [`nats-down.md`](./nats-down.md)                   |
-   | Outbox relay or dead-letter errors            | [`outbox-backlog.md`](./outbox-backlog.md)         |
-   | Started right after a deploy with a migration | [`migration-failure.md`](./migration-failure.md)   |
+   | Signal                                                                                      | Open                                                                                                                                                                                                   |
+   | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+   | `acquire timeout`, pool errors                                                              | [`db-pool-exhaustion.md`](./db-pool-exhaustion.md)                                                                                                                                                     |
+   | Redis connection errors                                                                     | [`redis-outage.md`](./redis-outage.md)                                                                                                                                                                 |
+   | NATS publish or subscribe errors                                                            | [`nats-down.md`](./nats-down.md)                                                                                                                                                                       |
+   | Outbox relay or dead-letter errors                                                          | [`outbox-backlog.md`](./outbox-backlog.md)                                                                                                                                                             |
+   | `outbox relay tick failed` from several services at once, for a few seconds during a deploy | The deploy replaced the database container (a new Postgres image or setting). Each service logs one a second while it is down. Nothing to do if they stopped; the alert clears about 15 minutes later. |
+   | Started right after a deploy with a migration                                               | [`migration-failure.md`](./migration-failure.md)                                                                                                                                                       |
 
 ## Browser errors
 
