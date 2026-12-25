@@ -48,6 +48,7 @@ const AGREEMENT = {
   body: '# Your promise\n\nI, {{adopter_name}}, will care for {{pet_name}} from {{rescue_name}}.',
   petName: 'Biscuit',
   rescueName: 'Happy Tails',
+  contentSha256: 'hash-1',
 };
 const SIGNED = { agreementId: 'agr-1', signedAt: '2026-06-01T10:00:00.000Z' };
 
@@ -239,7 +240,12 @@ describe('signing the adoption agreement', () => {
     expect(heading).toHaveFocus();
     expect(screen.getByText(/signed on 1 jun 2026, \d\d:00/i)).toBeInTheDocument();
     expect(signBodies).toEqual([
-      { templateVersionId: 'ver-1', typedName: 'Jamie Rivers', consent: true },
+      {
+        templateVersionId: 'ver-1',
+        contentSha256: 'hash-1',
+        typedName: 'Jamie Rivers',
+        consent: true,
+      },
     ]);
     expect(await axe(container)).toHaveNoViolations();
   });
@@ -294,7 +300,12 @@ describe('signing the adoption agreement', () => {
     renderPage();
     await screen.findByRole('heading', SIGN_HEADING);
     server.use(
-      toSign({ ...AGREEMENT, templateVersionId: 'ver-2', body: 'The new terms for {{pet_name}}.' })
+      toSign({
+        ...AGREEMENT,
+        templateVersionId: 'ver-2',
+        contentSha256: 'hash-2',
+        body: 'The new terms for {{pet_name}}.',
+      })
     );
     await fillAndSign(user);
 
@@ -302,6 +313,20 @@ describe('signing the adoption agreement', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('The rescue has changed this agreement');
     expect(consentBox()).not.toBeChecked();
     expect(nameInput()).toHaveValue('Jamie Rivers');
+    expect(signButton()).toBeDisabled();
+  });
+
+  it('asks for consent again when only the pet name has changed', async () => {
+    const user = userEvent.setup();
+    server.use(signFails(409));
+    renderPage();
+    await screen.findByRole('heading', SIGN_HEADING);
+    server.use(toSign({ ...AGREEMENT, petName: 'Rex', contentSha256: 'hash-2' }));
+    await fillAndSign(user);
+
+    expect(await screen.findByRole('heading', { name: 'Adopting Rex' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('The rescue has changed this agreement');
+    expect(consentBox()).not.toBeChecked();
     expect(signButton()).toBeDisabled();
   });
 

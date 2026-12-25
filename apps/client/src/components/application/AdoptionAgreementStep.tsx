@@ -34,6 +34,10 @@ const saveFile = (file: Blob, name: string) => {
 const UNPRINTABLE_NAME_MESSAGE =
   'Your name has letters the signed agreement cannot show. Type it in Latin letters (A to Z, with accents if you need them).';
 
+// Identifies the exact text shown: the template version and the names filled into it.
+const textIdOf = ({ contentSha256, templateVersionId }: AgreementToSign): string =>
+  contentSha256 ?? templateVersionId;
+
 type AgreementTextProps = { agreement: AgreementToSign; adopterName: string };
 
 const AgreementText = ({ agreement, adopterName }: AgreementTextProps) => {
@@ -87,12 +91,13 @@ const SignForm = ({
   const { user } = useAuth();
   const [typedName, setTypedName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
-  // Consent is to one version of the text, so a new version clears it.
-  const [consentedVersionId, setConsentedVersionId] = useState<string | null>(null);
+  // Consent is to the exact text shown, so a new version or a changed name clears it.
+  const [consentedTextId, setConsentedTextId] = useState<string | null>(null);
   const signAgreement = useSignAgreement(applicationId, onSigned);
 
-  const { templateVersionId } = agreement;
-  const consent = consentedVersionId === templateVersionId;
+  const { templateVersionId, contentSha256 } = agreement;
+  const textId = textIdOf(agreement);
+  const consent = consentedTextId === textId;
   const form = SignAgreementFormSchema.safeParse({ typedName, consent });
   const nameError =
     SignAgreementFormSchema.shape.typedName.safeParse(typedName).error?.issues[0].message;
@@ -105,7 +110,7 @@ const SignForm = ({
       return;
     }
     signAgreement.mutate(
-      { ...form.data, templateVersionId },
+      { ...form.data, templateVersionId, contentSha256 },
       {
         onError: error => {
           if (error instanceof ConflictError) {
@@ -131,7 +136,7 @@ const SignForm = ({
           id='agreement-consent'
           label='I have read and agree to this adoption agreement'
           checked={consent}
-          onChange={event => setConsentedVersionId(event.target.checked ? templateVersionId : null)}
+          onChange={event => setConsentedTextId(event.target.checked ? textId : null)}
           required
         />
         <FormField
@@ -221,7 +226,7 @@ type AdoptionAgreementStepProps = { applicationId: string };
 /** Shown for an approved application: sign the rescue's agreement, or download the signed copy. */
 export const AdoptionAgreementStep = ({ applicationId }: AdoptionAgreementStepProps) => {
   const [justSigned, setJustSigned] = useState(false);
-  const [refusedVersionId, setRefusedVersionId] = useState<string | null>(null);
+  const [refusedTextId, setRefusedTextId] = useState<string | null>(null);
   // Signing failed without saying whether the signature was saved, so the server was asked again.
   const [wasUnconfirmed, setWasUnconfirmed] = useState(false);
   const toSignQuery = useAgreementToSign(applicationId);
@@ -252,24 +257,22 @@ export const AdoptionAgreementStep = ({ applicationId }: AdoptionAgreementStepPr
       <SignedConfirmation
         applicationId={applicationId}
         signed={signedQuery.data}
-        focusOnMount={justSigned || wasUnconfirmed || refusedVersionId !== null}
+        focusOnMount={justSigned || wasUnconfirmed || refusedTextId !== null}
       />
     );
   }
 
   const agreement = toSignQuery.data;
   if (!agreement) {
-    return (wasUnconfirmed || refusedVersionId !== null) && signedQuery.isSuccess ? (
+    return (wasUnconfirmed || refusedTextId !== null) && signedQuery.isSuccess ? (
       <Alert variant='info'>
         The rescue is no longer asking you to sign an agreement. Nothing has been signed.
       </Alert>
     ) : null;
   }
 
-  const isNewVersion =
-    refusedVersionId !== null && refusedVersionId !== agreement.templateVersionId;
-  const isStillRefused =
-    refusedVersionId === agreement.templateVersionId && !toSignQuery.isFetching;
+  const isNewVersion = refusedTextId !== null && refusedTextId !== textIdOf(agreement);
+  const isStillRefused = refusedTextId === textIdOf(agreement) && !toSignQuery.isFetching;
 
   return (
     <section className={styles.step} aria-labelledby='sign-agreement-title'>
@@ -294,7 +297,7 @@ export const AdoptionAgreementStep = ({ applicationId }: AdoptionAgreementStepPr
         isChecking={wasUnconfirmed && toSignQuery.isFetching}
         onSigned={() => setJustSigned(true)}
         onOutdated={() => {
-          setRefusedVersionId(agreement.templateVersionId);
+          setRefusedTextId(textIdOf(agreement));
           void toSignQuery.refetch();
         }}
         onUnconfirmed={() => {
