@@ -2,6 +2,15 @@
 
 // Services
 export { AuthService, authService } from './services/auth-service';
+export {
+  addPasskey,
+  isPasskeyAlreadyAdded,
+  isPasskeyPromptDismissed,
+  listPasskeys,
+  passkeysSupported,
+  removePasskey,
+} from './services/passkey-service';
+export type { AddPasskeyRequest, Passkey } from './services/passkey-service';
 
 // Context & Hooks
 export { AuthProvider, AuthContext } from './contexts/AuthContext';

@@ -14,6 +14,10 @@ vi.mock('@adopt-dont-shop/lib.auth', async importOriginal => ({
   useAuth: () => ({ user: { userId: '1' } }),
   useHasPermission: () => ({ allowed: false, isLoading: false, error: null }),
   TwoFactorSettings: () => <div data-testid="two-factor">Two factor</div>,
+  listPasskeys: async () => [],
+  addPasskey: vi.fn(),
+  removePasskey: vi.fn(),
+  passkeysSupported: () => true,
 }));
 
 // Real components (setup-tests stubs them): the list's open/close behaviour is

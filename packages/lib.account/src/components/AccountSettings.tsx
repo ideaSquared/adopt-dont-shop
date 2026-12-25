@@ -1,12 +1,14 @@
 import React from 'react';
 import { TwoFactorSettings, useAuth } from '@adopt-dont-shop/lib.auth';
 import { Button, useTheme, type ThemeMode } from '@adopt-dont-shop/lib.components';
+import { usePasskeys } from '../hooks/use-passkeys';
 import { useNotificationPreferences } from '../hooks/use-notification-preferences';
 import { AccountDetailsForm } from './AccountDetailsForm';
 import { ChangeEmailForm } from './ChangeEmailForm';
 import { ChangePasswordForm } from './ChangePasswordForm';
 import { DeleteAccountSection } from './DeleteAccountSection';
 import { NotificationPreferencesForm } from './NotificationPreferencesForm';
+import { PasskeySettings } from './PasskeySettings';
 import * as styles from './AccountSettings.css';
 
 export type AccountSettingsSection = {
@@ -63,6 +65,18 @@ const NotificationSummary = () => {
     return null;
   }
   return <>{`Email ${onOff(data.emailEnabled)}, this device ${onOff(data.pushEnabled)}`}</>;
+};
+
+const passkeyCount = (count: number): string => {
+  if (count === 0) {
+    return 'None';
+  }
+  return count === 1 ? '1 passkey' : `${count} passkeys`;
+};
+
+const PasskeySummary = () => {
+  const { data } = usePasskeys();
+  return data ? <>{passkeyCount(data.length)}</> : null;
 };
 
 type RowProps = { section: AccountSettingsSection; isOpen: boolean; onToggle: () => void };
@@ -138,6 +152,12 @@ export const AccountSettings = ({
       : []),
     { id: 'email', label: 'Email', summary: user?.email, content: <ChangeEmailForm /> },
     { id: 'password', label: 'Password', summary: '••••••••', content: <ChangePasswordForm /> },
+    {
+      id: 'passkeys',
+      label: 'Passkeys',
+      summary: <PasskeySummary />,
+      content: <PasskeySettings />,
+    },
     {
       id: 'two-factor',
       label: 'Extra sign-in security',

@@ -172,6 +172,9 @@ const UNPARKED: Record<'client' | 'rescue' | 'admin', string[]> = {
     // on throwaway adopters: enter the authenticator code, see the backup
     // codes once; then disable it with a fresh code.
     '**/2fa-setup-via-ui.spec.ts',
+    // Passkeys on a throwaway adopter, with Chromium's virtual authenticator:
+    // add one in Settings, sign in with it, remove it.
+    '**/passkeys.spec.ts',
     // #1956: sign the rescue's agreement and read the name back from the signed PDF.
     '**/sign-adoption-agreement.spec.ts',
   ],

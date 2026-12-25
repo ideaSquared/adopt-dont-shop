@@ -6,7 +6,7 @@ import {
   AuthorizationError,
   NetworkError,
 } from '@adopt-dont-shop/lib.api';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthContext, type AuthContextType } from '../contexts/AuthContext';
 import { authService } from '../services/auth-service';
@@ -19,6 +19,7 @@ const buildAuthValue = (overrides: Partial<AuthContextType> = {}): AuthContextTy
   isLoading: false,
   isInitializing: false,
   login: vi.fn(),
+  loginWithPasskey: vi.fn(),
   register: vi.fn(),
   logout: vi.fn(),
   updateProfile: vi.fn(),
@@ -237,5 +238,54 @@ describe('LoginForm submit button', () => {
     renderLoginForm(buildAuthValue({ isLoading: true }));
 
     expect(screen.getByRole('button', { name: /signing in/i })).toBeDisabled();
+  });
+});
+
+describe('LoginForm passkey sign-in', () => {
+  const passkeyButton = () => screen.queryByRole('button', { name: 'Sign in with a passkey' });
+
+  // What the form checks for: a browser with the WebAuthn API.
+  const stubPasskeyBrowser = () => vi.stubGlobal('PublicKeyCredential', class {});
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('is not offered by a browser without passkey support', () => {
+    renderLoginForm();
+    expect(passkeyButton()).not.toBeInTheDocument();
+  });
+
+  it('signs in without an email or password', async () => {
+    stubPasskeyBrowser();
+    const loginWithPasskey = vi.fn().mockResolvedValue(undefined);
+    const onSuccess = vi.fn();
+    render(
+      <AuthContext.Provider value={buildAuthValue({ loginWithPasskey })}>
+        <LoginForm onSuccess={onSuccess} />
+      </AuthContext.Provider>
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in with a passkey' }));
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+  });
+
+  it.each([
+    [
+      'cancelled prompt',
+      Object.assign(new Error('x'), { name: 'NotAllowedError' }),
+      /was cancelled/i,
+    ],
+    ['removed passkey', new AuthenticationError('invalid passkey'), /that passkey didn't work/i],
+    ['wrong app', new WrongAppError('Please use the Rescue App.'), /use the Rescue App/],
+  ])('explains a %s and keeps the password form', async (_case, failure, message) => {
+    stubPasskeyBrowser();
+    renderLoginForm(buildAuthValue({ loginWithPasskey: vi.fn().mockRejectedValue(failure) }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in with a passkey' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/enter your password/i)).toBeInTheDocument();
   });
 });
