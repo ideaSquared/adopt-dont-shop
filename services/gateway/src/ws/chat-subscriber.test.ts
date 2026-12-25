@@ -12,7 +12,12 @@ function fakeSocket(): Socket & { emit: ReturnType<typeof vi.fn> } {
 
 const quietLogger = () => makeTestLogger().logger;
 
-type AddedConsumer = { durable_name?: string; filter_subject?: string; deliver_policy?: string };
+type AddedConsumer = {
+  durable_name?: string;
+  filter_subject?: string;
+  deliver_policy?: string;
+  inactive_threshold?: number;
+};
 
 // JetStream stand-in for the gateway WS fan-out subscribers. subscribe() now
 // binds a durable consumer (jetstreamManager().consumers.add) then drives
@@ -116,6 +121,8 @@ describe('registerChatSubscribers — wiring', () => {
       // durable, so the fan-out isn't split across replicas.
       expect(cfg.durable_name).toMatch(/^gw-ws-chat-.+-[0-9a-f-]{36}$/);
       expect(cfg.deliver_policy).toBe('new');
+      // Per-boot durable names are reaped by the broker once the replica is gone.
+      expect(cfg.inactive_threshold).toBeGreaterThan(0);
     }
   });
 });

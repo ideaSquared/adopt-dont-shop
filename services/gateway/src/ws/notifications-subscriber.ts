@@ -23,6 +23,7 @@ import type { NatsConnection } from 'nats';
 
 import { subscribe, type SubscriptionHandle } from '@adopt-dont-shop/events';
 
+import { REPLICA_CONSUMER_INACTIVE_THRESHOLD_MS } from './replica-consumer.js';
 import type { SocketRegistry } from './socket-registry.js';
 import { type ServiceLogger } from '../logger.js';
 
@@ -68,6 +69,7 @@ export const registerNotificationSubscribers = (
         subject: 'notifications.created',
         durable: `gw-ws-notifications-created-${REPLICA_ID}`,
         deliverNew: true,
+        inactiveThresholdMs: REPLICA_CONSUMER_INACTIVE_THRESHOLD_MS,
         onError,
       },
       payload => {
@@ -86,6 +88,7 @@ export const registerNotificationSubscribers = (
         subject: 'notifications.dismissed',
         durable: `gw-ws-notifications-dismissed-${REPLICA_ID}`,
         deliverNew: true,
+        inactiveThresholdMs: REPLICA_CONSUMER_INACTIVE_THRESHOLD_MS,
         onError,
       },
       payload => {

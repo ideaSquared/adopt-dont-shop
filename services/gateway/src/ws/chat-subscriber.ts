@@ -30,6 +30,7 @@ import type { NatsConnection } from 'nats';
 
 import { subscribe, type SubscriptionHandle } from '@adopt-dont-shop/events';
 
+import { REPLICA_CONSUMER_INACTIVE_THRESHOLD_MS } from './replica-consumer.js';
 import type { SocketRegistry } from './socket-registry.js';
 import { type ServiceLogger } from '../logger.js';
 
@@ -120,6 +121,7 @@ export const registerChatSubscribers = (
         subject: 'chat.messageCreated',
         durable: durableFor('chat.messageCreated'),
         deliverNew: true,
+        inactiveThresholdMs: REPLICA_CONSUMER_INACTIVE_THRESHOLD_MS,
         onError,
       },
       payload => fanToParticipants(registry, payload, 'chat:message:created')
@@ -133,6 +135,7 @@ export const registerChatSubscribers = (
         subject: 'chat.messageRead',
         durable: durableFor('chat.messageRead'),
         deliverNew: true,
+        inactiveThresholdMs: REPLICA_CONSUMER_INACTIVE_THRESHOLD_MS,
         onError,
       },
       payload => fanToParticipants(registry, payload, 'chat:message:read')
@@ -146,6 +149,7 @@ export const registerChatSubscribers = (
         subject: 'chat.reactionAdded',
         durable: durableFor('chat.reactionAdded'),
         deliverNew: true,
+        inactiveThresholdMs: REPLICA_CONSUMER_INACTIVE_THRESHOLD_MS,
         onError,
       },
       payload => fanToParticipants(registry, payload, 'chat:reaction:added')
@@ -159,6 +163,7 @@ export const registerChatSubscribers = (
         subject: 'chat.reactionRemoved',
         durable: durableFor('chat.reactionRemoved'),
         deliverNew: true,
+        inactiveThresholdMs: REPLICA_CONSUMER_INACTIVE_THRESHOLD_MS,
         onError,
       },
       payload => fanToParticipants(registry, payload, 'chat:reaction:removed')
