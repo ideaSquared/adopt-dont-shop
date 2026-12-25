@@ -22,7 +22,12 @@ function fakeIo(): {
   return { io: { in: inMock } as unknown as IOServer, inMock, disconnectSocketsMock };
 }
 
-type AddedConsumer = { durable_name?: string; filter_subject?: string; deliver_policy?: string };
+type AddedConsumer = {
+  durable_name?: string;
+  filter_subject?: string;
+  deliver_policy?: string;
+  inactive_threshold?: number;
+};
 
 // JetStream stand-in, mirroring notifications-subscriber.test.ts /
 // chat-subscriber.test.ts: subscribe() binds a durable consumer then drives
@@ -110,6 +115,8 @@ describe('registerAuthSubscribers — wiring', () => {
     ]);
     for (const cfg of consumersAdded) {
       expect(cfg.deliver_policy).toBe('new');
+      // Per-boot durable names are reaped by the broker once the replica is gone.
+      expect(cfg.inactive_threshold).toBeGreaterThan(0);
       // Unique per gateway process — every replica fans out independently,
       // never load-shares the revocation stream.
       expect(cfg.durable_name).toMatch(/^gw-ws-auth-.+-[0-9a-f-]{36}$/);

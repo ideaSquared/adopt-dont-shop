@@ -32,6 +32,7 @@ import type { Server as IOServer } from 'socket.io';
 import { subscribe, type SubscriptionHandle } from '@adopt-dont-shop/events';
 
 import { getRevocationDisconnectsCounter } from './metrics.js';
+import { REPLICA_CONSUMER_INACTIVE_THRESHOLD_MS } from './replica-consumer.js';
 import { type ServiceLogger } from '../logger.js';
 
 // Unique per gateway process so replicas fan-out independently (each sees
@@ -99,6 +100,7 @@ export const registerAuthSubscribers = (
         subject: 'auth.sessionRevoked',
         durable: durableFor('auth.sessionRevoked'),
         deliverNew: true,
+        inactiveThresholdMs: REPLICA_CONSUMER_INACTIVE_THRESHOLD_MS,
         onError,
       },
       payload => evictUser(payload.userId, 'session_revoked')
@@ -112,6 +114,7 @@ export const registerAuthSubscribers = (
         subject: 'auth.sessionRevokedByAdmin',
         durable: durableFor('auth.sessionRevokedByAdmin'),
         deliverNew: true,
+        inactiveThresholdMs: REPLICA_CONSUMER_INACTIVE_THRESHOLD_MS,
         onError,
       },
       payload => evictUser(payload.userId, 'session_revoked_by_admin')
@@ -125,6 +128,7 @@ export const registerAuthSubscribers = (
         subject: 'auth.tokenRevoked',
         durable: durableFor('auth.tokenRevoked'),
         deliverNew: true,
+        inactiveThresholdMs: REPLICA_CONSUMER_INACTIVE_THRESHOLD_MS,
         onError,
       },
       payload => evictUser(payload.userId, 'token_revoked')
