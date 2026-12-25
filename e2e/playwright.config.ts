@@ -236,6 +236,8 @@ const UNPARKED: Record<'client' | 'rescue' | 'admin', string[]> = {
     '**/rescue-admin-role.spec.ts',
     // #1955: write the adoption agreement in Settings and turn signing on.
     '**/write-adoption-agreement.spec.ts',
+    // #1958: approve, the adopter signs on desktop and on a phone, the rescue downloads.
+    '**/signed-adoption-agreement.spec.ts',
     '**/gap-*.spec.ts',
     // Shared account settings (lib.account): notification preferences
     // round-trip, change password / email / delete on throwaway accounts, the

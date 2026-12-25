@@ -4,6 +4,7 @@
  */
 
 // Import library services
+import { ApplicationsService } from '@adopt-dont-shop/lib.applications';
 import { PetsService } from '@adopt-dont-shop/lib.pets';
 import { RescueService } from '@adopt-dont-shop/lib.rescue';
 import { ChatService } from '@adopt-dont-shop/lib.chat';
@@ -32,6 +33,7 @@ const serviceConfig = {
 
 // Create configured service instances
 export const petService = new PetsService(globalApiService);
+export const libApplicationsService = new ApplicationsService(globalApiService, serviceConfig);
 export const rescueService = new RescueService(globalApiService, serviceConfig);
 
 // ✅ Configure chatService with the Socket.IO URL. ADS-919: no Authorization
