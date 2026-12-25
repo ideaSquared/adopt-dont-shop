@@ -21,6 +21,9 @@ const AGREEMENT = {
   body: 'I, {{adopter_name}}, will care for {{pet_name}}.',
 };
 
+// "Ł" makes the PDF embed its own font, which embeddedFontText needs to read it back.
+const ADOPTER_NAME = 'Łukasz Wiśniewski';
+
 const renamePet = async (rescueApi: ApiClient, petId: string, name: string): Promise<void> =>
   expectOk(
     await patchWithCsrf(rescueApi.context, `/api/v1/pets/${petId}`, { name }),
@@ -32,7 +35,7 @@ const consentBox = (page: Page) =>
 
 const fillAndSign = async (page: Page): Promise<void> => {
   await page.getByText('I have read and agree to this adoption agreement').click();
-  await page.getByRole('textbox', { name: /type your full name/i }).fill('Jamie Rivers');
+  await page.getByRole('textbox', { name: /type your full name/i }).fill(ADOPTER_NAME);
   await page.getByRole('button', { name: 'Sign agreement' }).click();
 };
 
