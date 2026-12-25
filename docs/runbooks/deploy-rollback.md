@@ -71,7 +71,8 @@ docker compose -f docker-compose.prod.yml images
    is healthy. Investigate the failed build, don't roll again.
    `rollback_failed`: those images could not be restored (unhealthy on their
    previous tag, unchanged by the deploy, or new with no previous tag). Act on
-   them using the steps below.
+   them using the steps below. A second line, `also_rolled_back`, names the
+   images from the same deploy that went back to their previous tags.
 
 2. Did the spike start >30 min after the last deploy, with no deploy in between?
    Then this is probably not a release regression → open

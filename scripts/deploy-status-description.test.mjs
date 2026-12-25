@@ -57,6 +57,17 @@ describe('deploy-status-description.sh', () => {
     });
   });
 
+  it('reads only the outcome when the host’s other records follow it', () => {
+    const marker = [
+      `${RUN_ID} rollback_failed service-pets`,
+      `${RUN_ID} also_rolled_back service-auth`,
+      `${RUN_ID} changed service-auth,service-pets`,
+    ].join('\n');
+    expect(describeOutcome(marker).description).toBe(
+      'Health check failed; could not restore service-pets. Manual action needed.'
+    );
+  });
+
   it('counts the images instead of naming them when the list is too long', () => {
     expect(describeOutcome(`${RUN_ID} rolled_back ${ALL_SERVICES}`).description).toBe(
       'Health check failed; rolled back 12 images. The rest of a1b2c3d is deployed and healthy.'
