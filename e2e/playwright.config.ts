@@ -241,6 +241,8 @@ const UNPARKED: Record<'client' | 'rescue' | 'admin', string[]> = {
     '**/rescue-admin-role.spec.ts',
     // #1955: write the adoption agreement in Settings and turn signing on.
     '**/write-adoption-agreement.spec.ts',
+    // #1947: the website widget, copied from Settings and loaded on a plain page elsewhere.
+    '**/website-widget.spec.ts',
     // #1958: approve, the adopter signs on desktop and on a phone, the rescue downloads.
     '**/signed-adoption-agreement.spec.ts',
     '**/gap-*.spec.ts',
