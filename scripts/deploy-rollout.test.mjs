@@ -189,4 +189,17 @@ describe('deploy-rollout.sh', () => {
     expect(r.outcome).toBe('run-1 rollback_failed service-audit');
     expect(r.status).toBe(1);
   });
+
+  it('also names the images it did roll back when another one needs a person', () => {
+    const r = deploy({
+      changed: ['service-pets', 'service-auth'],
+      bad: 'service-pets',
+      alwaysBad: 'service-audit',
+    });
+    expect(r.outcome.split('\n')).toEqual([
+      'run-1 rollback_failed service-audit',
+      'run-1 also_rolled_back service-auth,service-pets',
+    ]);
+    expect(r.running['service-pets']).toBe(OLD);
+  });
 });

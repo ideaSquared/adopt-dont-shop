@@ -25,6 +25,8 @@
 # Writes "<RUN_ID> <outcome> [images]" to .deploy_outcome (read by
 # scripts/deploy-status-description.sh): `success`, `rolled_back <imgs>` (the
 # stack is healthy without them) or `rollback_failed <imgs>` (manual action).
+# When a failed rollback left other images on their previous tag, a second line
+# "<RUN_ID> also_rolled_back <imgs>" names them (scripts/deploy-components.mjs).
 # Exits 0 only on success.
 #
 # Env: COMPOSE_FILE, OVERLAY_ARGS, SHA, DEPLOY_TIERS ('a b|c|d'),
@@ -176,6 +178,9 @@ list() { printf '%s' "$1" | xargs -n1 2> /dev/null | sort -u | paste -sd, -; }
 if [ -n "$(printf '%s' "$MANUAL" | tr -d ' ')" ]; then
   echo "::error::Manual action needed for: $(list "$MANUAL")" >&2
   echo "$RUN_ID rollback_failed $(list "$MANUAL")" > .deploy_outcome
+  if [ "$ROLLED" != " " ]; then
+    echo "$RUN_ID also_rolled_back $(list "$ROLLED")" >> .deploy_outcome
+  fi
   exit 1
 fi
 if [ -n "$(printf '%s' "$ROLLED" | tr -d ' ')" ]; then

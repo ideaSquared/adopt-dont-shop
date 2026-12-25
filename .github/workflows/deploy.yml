@@ -61,6 +61,10 @@ on:
         description: 'Target environment (staging or production)'
         required: true
         type: string
+    outputs:
+      components:
+        description: 'JSON array of { name, status, detail }, one per image; [] when the deploy never got as far as changing images'
+        value: ${{ jobs.deploy.outputs.components || '[]' }}
 
 permissions:
   contents: read
@@ -558,6 +562,8 @@ jobs:
       # The final "Report deploy status" step posts a described status on
       # this job's GitHub deployment (ideasquared-bot relays it to Discord).
       deployments: write
+    outputs:
+      components: ${{ steps.components.outputs.components }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -875,6 +881,8 @@ jobs:
             CHANGED="$(printf '%s\n' "$PLAN" | sed -n 's/^changed=//p')"
             PREVIOUS="$(printf '%s\n' "$PLAN" | sed -n 's/^previous=//p')"
             echo "Images this deploy changes: ${CHANGED:-none}"
+            # Read back by the "Report each image's result" step.
+            echo "$RUN_ID changed ${CHANGED// /,}" > .deploy_changed
 
             # Pin DEPLOY_SHA and the overrides above (validated again on the
             # host). Clears overrides left by earlier deploys and adds
@@ -1064,7 +1072,8 @@ jobs:
           fingerprint: ${{ secrets.NETCUP_HOST_FINGERPRINT }}
           envs: ENVIRONMENT
           capture_stdout: true
-          script: cat "/opt/ads/$ENVIRONMENT/.deploy_outcome" 2>/dev/null || true
+          # .deploy_outcome first: deploy-status-description.sh reads only line 1.
+          script: cat "/opt/ads/$ENVIRONMENT/.deploy_outcome" "/opt/ads/$ENVIRONMENT/.deploy_changed" 2>/dev/null || true
 
       - name: Report deploy status
         if: always()
@@ -1090,6 +1099,18 @@ jobs:
             -f state="$STATE" \
             -f description="$DESCRIPTION" \
             -f log_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
+
+      # The same outcome per image, as the `components` output and a table in
+      # the run summary. Cannot fail the deploy either.
+      - name: Report each image's result
+        id: components
+        if: always()
+        continue-on-error: true
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          MARKER: ${{ steps.outcome.outputs.stdout }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: node scripts/deploy-components.mjs
 
   # ADS-1324: this workflow previously had no failure notification — a
   # broken deploy was only visible to whoever happened to check the Actions
