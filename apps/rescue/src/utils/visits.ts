@@ -1,5 +1,9 @@
+import type { StatusBadgeVariant } from '@adopt-dont-shop/lib.types';
+import type { VisitOutcome } from '../services/myVisitService';
 import type { StaffMember } from '../services/staffService';
 import type { VisitMode, VisitType } from '../services/visitSlotService';
+import type { HomeVisit } from '../types/applications';
+import { humanise } from './humanise';
 
 export const VISIT_TYPE_LABELS: Record<VisitType, string> = {
   home_check: 'Home check',
@@ -15,6 +19,43 @@ export const VISIT_MODE_OPTIONS: { value: VisitMode; label: string }[] = [
   { value: 'in_person', label: VISIT_MODE_LABELS.in_person },
   { value: 'video', label: VISIT_MODE_LABELS.video },
 ];
+
+export const VISIT_STATUS_BADGES: Record<
+  HomeVisit['status'],
+  { variant: StatusBadgeVariant; label: string }
+> = {
+  scheduled: { variant: 'info', label: 'Scheduled' },
+  in_progress: { variant: 'warning', label: 'In progress' },
+  completed: { variant: 'success', label: 'Completed' },
+  cancelled: { variant: 'error', label: 'Cancelled' },
+};
+
+const VISIT_OUTCOME_LABELS: Record<VisitType, Record<VisitOutcome, string>> = {
+  home_check: {
+    approved: 'Approved - Home is suitable',
+    conditional: 'Conditional - Some concerns need addressing',
+    rejected: 'Rejected - Home is not suitable',
+  },
+  meet_and_greet: {
+    approved: 'Approved - A good match',
+    conditional: 'Conditional - Some concerns need addressing',
+    rejected: 'Rejected - Not a good match',
+  },
+};
+
+const VISIT_OUTCOMES: VisitOutcome[] = ['approved', 'conditional', 'rejected'];
+
+export const isVisitOutcome = (value: string): value is VisitOutcome =>
+  VISIT_OUTCOMES.some(outcome => outcome === value);
+
+export const visitOutcomeOptions = (
+  visitType: VisitType = 'home_check'
+): { value: VisitOutcome; label: string }[] =>
+  VISIT_OUTCOMES.map(value => ({ value, label: VISIT_OUTCOME_LABELS[visitType][value] }));
+
+/** What to show for a stored outcome. */
+export const visitOutcomeLabel = (outcome: string, visitType: VisitType = 'home_check'): string =>
+  isVisitOutcome(outcome) ? VISIT_OUTCOME_LABELS[visitType][outcome] : humanise(outcome);
 
 export const VIDEO_LINK_MAX = 2048;
 

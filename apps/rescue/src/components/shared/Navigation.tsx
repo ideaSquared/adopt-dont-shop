@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import { useAuth, usePermissions } from '@adopt-dont-shop/lib.auth';
 import type { Permission } from '@adopt-dont-shop/lib.permissions';
-import { APPLICATIONS_PROCESS, APPLICATIONS_VIEW } from '@adopt-dont-shop/lib.types';
+import {
+  APPLICATIONS_PROCESS,
+  APPLICATIONS_VIEW,
+  HOME_VISITS_CONDUCT,
+} from '@adopt-dont-shop/lib.types';
 import {
   Avatar,
   Button,
@@ -10,6 +14,7 @@ import {
   type NavSidebarGroup,
 } from '@adopt-dont-shop/lib.components';
 import {
+  CalendarCheck,
   CalendarClock,
   ChartColumnIncreasing,
   ClipboardCheck,
@@ -76,6 +81,13 @@ const Navigation: React.FC = () => {
           icon: <CalendarClock size="1em" />,
           // Publishing and removing slots needs applications.review for this rescue.
           requiresAnyOf: [APPLICATIONS_PROCESS],
+        },
+        {
+          path: '/my-visits',
+          label: 'My visits',
+          icon: <CalendarCheck size="1em" />,
+          // Volunteers and staff who can be assigned a visit.
+          requiresAnyOf: [HOME_VISITS_CONDUCT],
         },
       ],
     },

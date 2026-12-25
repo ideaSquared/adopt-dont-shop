@@ -254,6 +254,22 @@ describe('rescue Navigation [ADS-645 / A7 ADS-1077]', () => {
     expect(screen.queryByRole('link', { name: /Visit slots/ })).not.toBeInTheDocument();
   });
 
+  it('shows My visits to volunteers, who carry visits out', () => {
+    renderNav({ permissions: [...RESCUE_VOLUNTEER_PERMS, 'home_visits.conduct'] as Permission[] });
+
+    const ops = screen.getByRole('group', { name: 'Operations' });
+    expect(within(ops).getByRole('link', { name: /My visits/ })).toHaveAttribute(
+      'href',
+      '/my-visits'
+    );
+  });
+
+  it('hides My visits from users who cannot carry out visits', () => {
+    renderNav({ permissions: ['applications.read'] as Permission[] });
+
+    expect(screen.queryByRole('link', { name: /My visits/ })).not.toBeInTheDocument();
+  });
+
   it('shows Analytics to rescue admins', () => {
     renderNav({ permissions: RESCUE_ADMIN_PERMS });
 

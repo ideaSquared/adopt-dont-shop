@@ -28,6 +28,7 @@ const Communication = lazy(() => import('./pages/Communication'));
 const FosterCoordination = lazy(() => import('./pages/FosterCoordination'));
 const CheckIns = lazy(() => import('./pages/CheckIns'));
 const VisitSlots = lazy(() => import('./pages/VisitSlots'));
+const MyVisits = lazy(() => import('./pages/MyVisits'));
 const AcceptInvitation = lazy(() => import('./pages/AcceptInvitation'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const Analytics = lazy(() => import('./pages/Analytics'));
@@ -140,6 +141,7 @@ function App() {
                       <Route path="/foster" element={<FosterCoordination />} />
                       <Route path="/check-ins" element={<CheckIns />} />
                       <Route path="/visit-slots" element={<VisitSlots />} />
+                      <Route path="/my-visits" element={<MyVisits />} />
                       <Route
                         path="/analytics"
                         element={
