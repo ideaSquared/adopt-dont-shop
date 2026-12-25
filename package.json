@@ -153,6 +153,8 @@
   },
   "overridesDocumentation": {
     "ws": "Floor of ^8.23.0 for GHSA-37g9-w4hg-h9qr (memory exhaustion DoS via unbounded automatic pong responses, high), which affects ws >=8.0.0 <8.23.0. Without it socket.io / engine.io / engine.io-client (gateway, lib.chat) and storybook resolve ws 8.21.x / 8.22.x (engine.io-client declares ~8.21.0). Remove once every consumer's own range resolves to ws >=8.23.0.",
+    "css-what": "Pinned to 8.1.0 for GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4 and GHSA-9j36-46c5-8qff (medium), which affect every release below 8.1.0. @vanilla-extract/css (latest 1.21.3) still declares ^6.1.0. Build-time only. Remove once vanilla-extract moves to css-what 8.",
+    "glob": "Pinned to 14.0.9 for GHSA-3g3m-2fjr-6pw4 (glob <13.0.7) and GHSA-qxr8-q827-836c (glob 13.0.5 to 14.0.5), both medium. glob 14 also brings minimatch 11, which clears GHSA-c859-jr93-m5j4 and GHSA-g3hv-75wg-m249 on minimatch 10. Needed by workbox-build (^11, via vite-plugin-pwa), @fastify/static 10 (^13, via @fastify/swagger-ui) and @joshwooding/vite-plugin-react-docgen-typescript 0.7 (^13, via storybook 10). Remove once they all allow glob >=14.0.6.",
     "eslint-plugin-react": "Override eslint-plugin-react's eslint peer range to accept eslint 10. As of 7.37.5 the plugin still declares `eslint: ^3 || ... || ^9.7`, which blocks `npm ci` under eslint 10 even though the plugin runs fine on flat config. TODO: remove this override once eslint-plugin-react publishes a release that lists eslint 10 in its peerDependencies."
   },
   "engines": {
