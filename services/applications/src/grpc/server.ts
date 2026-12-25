@@ -133,7 +133,10 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     submitDraft: adapt(makeSubmitDraft(petsClient), { deps, logger }),
     // Review / visit / decision (review-handlers.ts)
     startReview: adapt(startReview, { deps, logger }),
-    scheduleHomeVisit: adapt(scheduleHomeVisit, { deps, logger }),
+    scheduleHomeVisit: adapt((d, p, r) => scheduleHomeVisit(d, p, r, rescueClient), {
+      deps,
+      logger,
+    }),
     completeHomeVisit: adapt(completeHomeVisit, { deps, logger }),
     // approve / reject / withdraw free a slot, so they invite the next waitlisted adopter.
     approve: adapt((d, p, r) => approve(d, p, r, slotFreed), { deps, logger }),

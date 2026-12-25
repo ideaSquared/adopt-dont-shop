@@ -38,7 +38,7 @@ import {
 } from './home-visit-handlers.js';
 import type { PetsClient } from './pets-client.js';
 import type { RescueClient } from './rescue-client.js';
-import { scheduleHomeVisit, startReview } from './review-handlers.js';
+import { scheduleHomeVisit as scheduleHomeVisitHandler, startReview } from './review-handlers.js';
 
 const DB_OPTIONS = {
   schemaPrefix: 'applications',
@@ -87,6 +87,11 @@ const updateHomeVisit = (
   principal: typeof rescueStaff,
   req: Parameters<typeof updateHomeVisitHandler>[2]
 ) => updateHomeVisitHandler(deps, principal, req, rescueClient);
+const scheduleHomeVisit = (
+  deps: HandlerDeps,
+  principal: Parameters<typeof scheduleHomeVisitHandler>[1],
+  req: Parameters<typeof scheduleHomeVisitHandler>[2]
+) => scheduleHomeVisitHandler(deps, principal, req, rescueClient);
 
 type Seeded = { applicationId: string; visitId: string };
 
@@ -164,6 +169,71 @@ describe.skipIf(!process.env.DATABASE_URL)('home visit checkers (real Postgres)'
     expect(auditEvents(nats, mine.visitId)).toEqual([
       expect.objectContaining({ action: 'assign' }),
     ]);
+  });
+
+  it('assigns the checker staff picked while scheduling, audited, for either visit type', async () => {
+    const nats = makeNatsDouble();
+    const deps: HandlerDeps = { pool: db.pool, nats: nats.connection };
+    const checker = volunteer();
+    staffUserIds.add(checker.userId);
+    const { applicationId } = await seedVisit(deps);
+
+    for (const visitType of ['home_check', 'meet_and_greet']) {
+      await scheduleHomeVisit(deps, rescueStaff, {
+        applicationId,
+        scheduledAt: SCHEDULED_AT,
+        visitType,
+        assignedStaff: checker.userId,
+      });
+    }
+
+    const { visits } = await listMyHomeVisits(deps, checker, {});
+    expect(visits.map(v => v.visitType).sort()).toEqual(['home_check', 'meet_and_greet']);
+    for (const visit of visits) {
+      expect(auditEvents(nats, visit.visitId)).toEqual([
+        expect.objectContaining({ action: 'assign' }),
+      ]);
+    }
+  });
+
+  it('keeps the checker, unaudited, when a visit is scheduled again without one', async () => {
+    const nats = makeNatsDouble();
+    const deps: HandlerDeps = { pool: db.pool, nats: nats.connection };
+    const checker = volunteer();
+    staffUserIds.add(checker.userId);
+    const seeded = await seedVisit(deps);
+    const again = {
+      applicationId: seeded.applicationId,
+      scheduledAt: SCHEDULED_AT,
+      visitType: 'meet_and_greet',
+    };
+    await scheduleHomeVisit(deps, rescueStaff, { ...again, assignedStaff: checker.userId });
+
+    await scheduleHomeVisit(deps, rescueStaff, again);
+    await scheduleHomeVisit(deps, rescueStaff, { ...again, assignedStaff: '' });
+    await scheduleHomeVisit(deps, rescueStaff, { ...again, assignedStaff: checker.userId });
+
+    const { visits } = await listMyHomeVisits(deps, checker, {});
+    expect(visits).toHaveLength(1);
+    expect(auditEvents(nats, visits[0].visitId)).toHaveLength(1);
+  });
+
+  it('schedules nothing when the picked checker is not staff of the rescue', async () => {
+    const nats = makeNatsDouble();
+    const deps: HandlerDeps = { pool: db.pool, nats: nats.connection };
+    const { applicationId } = await seedVisit(deps);
+
+    await expect(
+      scheduleHomeVisit(deps, rescueStaff, {
+        applicationId,
+        scheduledAt: SCHEDULED_AT,
+        visitType: 'meet_and_greet',
+        assignedStaff: volunteer(OTHER_RESCUE_ID).userId,
+      })
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+
+    const { visits } = await listHomeVisits(deps, rescueStaff, { applicationId });
+    expect(visits.map(v => v.visitType)).toEqual(['home_check']);
   });
 
   it('hides the address on a video visit and skips another rescue and unassigned visits', async () => {

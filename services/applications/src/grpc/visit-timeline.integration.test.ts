@@ -30,7 +30,7 @@ import { getApplication } from './read-handlers.js';
 import { updateHomeVisit } from './home-visit-handlers.js';
 import type { PetsClient } from './pets-client.js';
 import type { RescueClient } from './rescue-client.js';
-import { scheduleHomeVisit, startReview } from './review-handlers.js';
+import { scheduleHomeVisit as scheduleHomeVisitHandler, startReview } from './review-handlers.js';
 import {
   bookVisitSlot,
   cancelVisitBooking,
@@ -70,6 +70,11 @@ const adopter = testPrincipal({
 const rescueClient = {
   listStaffMembers: async () => ({ staffMembers: [{ userId: staffId }] }),
 } as unknown as RescueClient;
+const scheduleHomeVisit = (
+  deps: HandlerDeps,
+  principal: Parameters<typeof scheduleHomeVisitHandler>[1],
+  req: Parameters<typeof scheduleHomeVisitHandler>[2]
+) => scheduleHomeVisitHandler(deps, principal, req, rescueClient);
 
 describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real Postgres)', () => {
   let db: TestDatabase;

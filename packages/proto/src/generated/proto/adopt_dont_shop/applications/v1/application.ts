@@ -412,7 +412,14 @@ export interface ScheduleHomeVisitRequest {
     | string
     | undefined;
   /** Pasted absolute https URL; required when mode is 'video', rejected otherwise. */
-  videoLink?: string | undefined;
+  videoLink?:
+    | string
+    | undefined;
+  /**
+   * User id of the checker, who must be staff of the application's rescue. Omitted or empty
+   * leaves the visit's checker as it is.
+   */
+  assignedStaff?: string | undefined;
 }
 
 export interface ScheduleHomeVisitResponse {
@@ -2976,6 +2983,7 @@ function createBaseScheduleHomeVisitRequest(): ScheduleHomeVisitRequest {
     visitType: undefined,
     mode: undefined,
     videoLink: undefined,
+    assignedStaff: undefined,
   };
 }
 
@@ -2998,6 +3006,9 @@ export const ScheduleHomeVisitRequest: MessageFns<ScheduleHomeVisitRequest> = {
     }
     if (message.videoLink !== undefined) {
       writer.uint32(50).string(message.videoLink);
+    }
+    if (message.assignedStaff !== undefined) {
+      writer.uint32(58).string(message.assignedStaff);
     }
     return writer;
   },
@@ -3063,6 +3074,14 @@ export const ScheduleHomeVisitRequest: MessageFns<ScheduleHomeVisitRequest> = {
             message.videoLink = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.assignedStaff = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3099,6 +3118,11 @@ export const ScheduleHomeVisitRequest: MessageFns<ScheduleHomeVisitRequest> = {
         : isSet(object.video_link)
         ? globalThis.String(object.video_link)
         : undefined,
+      assignedStaff: isSet(object.assignedStaff)
+        ? globalThis.String(object.assignedStaff)
+        : isSet(object.assigned_staff)
+        ? globalThis.String(object.assigned_staff)
+        : undefined,
     };
   },
 
@@ -3122,6 +3146,9 @@ export const ScheduleHomeVisitRequest: MessageFns<ScheduleHomeVisitRequest> = {
     if (message.videoLink !== undefined) {
       obj.videoLink = message.videoLink;
     }
+    if (message.assignedStaff !== undefined) {
+      obj.assignedStaff = message.assignedStaff;
+    }
     return obj;
   },
 
@@ -3136,6 +3163,7 @@ export const ScheduleHomeVisitRequest: MessageFns<ScheduleHomeVisitRequest> = {
     message.visitType = object.visitType ?? undefined;
     message.mode = object.mode ?? undefined;
     message.videoLink = object.videoLink ?? undefined;
+    message.assignedStaff = object.assignedStaff ?? undefined;
     return message;
   },
 };

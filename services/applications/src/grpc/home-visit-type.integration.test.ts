@@ -35,7 +35,7 @@ import {
 } from './home-visit-handlers.js';
 import type { PetsClient } from './pets-client.js';
 import type { RescueClient } from './rescue-client.js';
-import { scheduleHomeVisit, startReview } from './review-handlers.js';
+import { scheduleHomeVisit as scheduleHomeVisitHandler, startReview } from './review-handlers.js';
 
 const DB_OPTIONS = {
   schemaPrefix: 'applications',
@@ -72,6 +72,11 @@ const updateHomeVisit = (
   principal: typeof rescueStaff,
   req: Parameters<typeof updateHomeVisitHandler>[2]
 ) => updateHomeVisitHandler(deps, principal, req, rescueClient);
+const scheduleHomeVisit = (
+  deps: HandlerDeps,
+  principal: Parameters<typeof scheduleHomeVisitHandler>[1],
+  req: Parameters<typeof scheduleHomeVisitHandler>[2]
+) => scheduleHomeVisitHandler(deps, principal, req, rescueClient);
 const startDraft = makeStartDraft(petsClient as unknown as PetsClient);
 const submitDraft = makeSubmitDraft(petsClient as unknown as PetsClient);
 
