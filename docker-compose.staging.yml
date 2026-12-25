@@ -181,7 +181,7 @@ x-app-common: &app-common
 
 services:
   database:
-    image: postgis/postgis:16-3.6@sha256:d07ce3f06f657b6516c7511412232e97174d7e9dcf4c9fe520109b682b44a201
+    image: postgis/postgis:16-3.7@sha256:7c8b8ae51a120441fc62a8ff5a3109dd9d8f5f118394092b43d35615bc42bfbf
     container_name: ads_staging_db
     restart: always
     ports: []
@@ -643,7 +643,7 @@ services:
   # temporary database under /tmp: they are gone when the container is
   # recreated, and only the newest 500 are kept.
   mailpit:
-    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     container_name: ads_staging_mailpit
     restart: always
     environment:

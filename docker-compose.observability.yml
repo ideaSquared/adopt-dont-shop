@@ -40,7 +40,7 @@ x-obs-hardening: &obs-hardening
 services:
   prometheus:
     <<: *obs-hardening
-    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
       # 30d retention covers the 30-day SLO error-budget window (docs/slo.md).
@@ -102,7 +102,7 @@ services:
 
   tempo:
     <<: *obs-hardening
-    image: grafana/tempo:3.1.1@sha256:64e2fbd56d9c2b3412a4b430a58ea59e91a670b1e75f920a0c702213ad145044
+    image: grafana/tempo:3.1.2@sha256:9864b014568ad47fb5e8aab0a7b177c93fd4c0de73d80b2d7375a17cf0b0a731
     command: -config.file=/etc/tempo/tempo.yaml
     volumes:
       - ./observability/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
@@ -162,7 +162,7 @@ services:
 
   grafana:
     <<: *obs-hardening
-    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
+    image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
     # ADS-1376: GF_SECURITY_ADMIN_PASSWORD used to be passed as a plain env
     # var — visible verbatim in this container's `docker inspect` output
     # (Config.Env), which is exactly what cAdvisor's GET /containers/{id}/json
@@ -425,7 +425,7 @@ services:
     # (same version) has /bin/sh, so the redis/nats-style
     # `sh -c '... "$$(cat /run/secrets/...)"'` file-secret wrapper works —
     # REDIS_PASSWORD never lands in `docker inspect`.
-    image: oliver006/redis_exporter:v1.99.0-alpine@sha256:7c3fbd30b73ffa151654f092713ff7b39a98dcbf35266439c4e8f08ad93b005e
+    image: oliver006/redis_exporter:v1.100.0-alpine@sha256:a6fbd5a676ba44e02261aec7796a8e3a8ac53868204133cbaf6d475bac73be77
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777
@@ -458,7 +458,7 @@ services:
   # down, this container is down too and can't report anything).
   blackbox-exporter:
     <<: *obs-hardening
-    image: prom/blackbox-exporter:v0.29.1@sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13
+    image: prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
     volumes:
       - ./observability/blackbox/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
     read_only: true
