@@ -235,6 +235,16 @@ describe('homeVisitToView', () => {
     });
   });
 
+  it('keeps the reschedule reason apart from the visit notes', () => {
+    expect(
+      homeVisitToView({
+        ...visit,
+        notes: 'bring a leash',
+        rescheduleReason: 'volunteer unavailable',
+      })
+    ).toMatchObject({ notes: 'bring a leash', rescheduleReason: 'volunteer unavailable' });
+  });
+
   it('renames cancelledReason → cancelReason and copies optional fields', () => {
     const v = homeVisitToView({
       ...visit,
