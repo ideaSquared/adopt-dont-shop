@@ -315,10 +315,11 @@ Deploys go through [ideaSquared/shipper](https://github.com/ideaSquared/shipper)
   run summary and as its `components` output, a JSON array (`scripts/deploy-components.mjs`).
   `ship.yml` passes that list to shipper's report, so the Discord message names every image by
   status.
-- `ship status ads` shows what is live where; `ship rollback ads <env>` runs `rollback.yml`.
+- `ship status ads` shows what is live where; `ship rollback ads <env>` runs `rollback.yml`, which ends with the same
+  Discord report, naming the commit it put back.
 - Install the command with `pnpm add -g github:ideaSquared/shipper`.
 
-`ship.yml` pins shipper's reusable workflows to a commit SHA, like every other action here; bump
+`ship.yml` and `rollback.yml` pin shipper's reusable workflows to a commit SHA, like every other action here; bump
 the SHA and `shipper-ref` together to take a newer shipper (`pnpm check:shipper-pins` fails CI
 when they disagree).
 

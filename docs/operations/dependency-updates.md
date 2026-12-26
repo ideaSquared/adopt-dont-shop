@@ -54,7 +54,7 @@ group wins, so the specific groups sit ahead of the catch-all:
   needed.
 - **The `NODE_VERSION` build arg** in the Dockerfiles. The tag comes from the arg, so bump `NODE_VERSION` and
   the digest together (see the comment above each `FROM`).
-- **`shipper-ref` inputs** in `ship.yml`. A `uses:` bump of shipper must be matched by hand; `pnpm
+- **`shipper-ref` inputs** in `ship.yml` and `rollback.yml`. A `uses:` bump of shipper must be matched by hand; `pnpm
 check:shipper-pins` fails CI until they agree.
 
 ## Security updates

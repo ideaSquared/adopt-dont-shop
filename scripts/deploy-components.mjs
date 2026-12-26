@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Turns what the deploy host recorded into one result per image of the release.
 //
-// deploy.yml reads two files back from /opt/ads/<env>, both keyed by run id:
+// deploy.yml and rollback.yml read two files back from /opt/ads/<env>, both keyed by run id:
 //
 //   .deploy_outcome  "<run id> <outcome> [<img,img>]" (scripts/deploy-rollout.sh),
 //                    plus "<run id> also_rolled_back <img,img>" when a failed
 //                    rollback left other images on their previous version
 //   .deploy_changed  "<run id> changed <img,img>", the images this deploy changes
-//                    (an empty list when it changes none)
+//                    (an empty list when it changes none); for a rollback,
+//                    every image of the release it puts back
 //
 // Lines from another run are ignored. Without this run's `changed` record
 // the result is `[]`: the deploy stopped before it knew what it would change
@@ -17,6 +18,7 @@
 // Statuses are ideaSquared/shipper's: deployed | failed | rolled-back | skipped.
 //
 // Usage: ENVIRONMENT=staging RUN_ID=<run id> MARKER="<both files>" node scripts/deploy-components.mjs
+// rollback.yml also passes ROLLBACK_SHA, the commit it puts back, and IMAGES, the images that commit has.
 // Writes `components=<json>` to $GITHUB_OUTPUT and a table to $GITHUB_STEP_SUMMARY.
 
 import { appendFileSync } from 'node:fs';
@@ -24,7 +26,7 @@ import { pathToFileURL } from 'node:url';
 
 import { imagesFor } from './image-keys.mjs';
 
-export const deployComponents = ({ images, marker, runId }) => {
+export const deployComponents = ({ images, marker, runId, rollbackSha }) => {
   const records = marker
     .split('\n')
     .map(line => line.trim().split(/\s+/))
@@ -34,6 +36,9 @@ export const deployComponents = ({ images, marker, runId }) => {
   const has = kind => records.some(r => r.kind === kind);
 
   if (!has('changed')) return [];
+
+  const run = rollbackSha ? 'rollback' : 'deploy';
+  const deployed = rollbackSha ? `rolled back to ${rollbackSha.slice(0, 7)}` : 'healthy';
 
   const confirmed = has('success') || has('rolled_back') || has('rollback_failed');
   const result = image => {
@@ -45,8 +50,8 @@ export const deployComponents = ({ images, marker, runId }) => {
     }
     if (!named('changed').includes(image)) return { status: 'skipped', detail: 'unchanged' };
     return confirmed
-      ? { status: 'deployed', detail: 'healthy' }
-      : { status: 'failed', detail: 'deploy stopped before its health was confirmed' };
+      ? { status: 'deployed', detail: deployed }
+      : { status: 'failed', detail: `${run} stopped before its health was confirmed` };
   };
   return images.map(name => ({ name, ...result(name) }));
 };
@@ -66,11 +71,13 @@ export const summaryTable = components =>
   ].join('\n');
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const { ENVIRONMENT, MARKER = '', RUN_ID, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY } = process.env;
+  const { ENVIRONMENT, IMAGES, MARKER = '', ROLLBACK_SHA, RUN_ID } = process.env;
+  const { GITHUB_OUTPUT, GITHUB_STEP_SUMMARY } = process.env;
   const components = deployComponents({
-    images: imagesFor(ENVIRONMENT),
+    images: IMAGES ? IMAGES.split(' ') : imagesFor(ENVIRONMENT),
     marker: MARKER,
     runId: RUN_ID,
+    rollbackSha: ROLLBACK_SHA,
   });
   const text = `components=${JSON.stringify(components)}\n`;
   process.stdout.write(text);

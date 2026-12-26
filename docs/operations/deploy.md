@@ -224,6 +224,8 @@ It must be a full 40-char git SHA whose signed images already exist in GHCR for 
 
 `rollback.yml` is at parity with `deploy.yml` (ADS-1311): it ships the same compose/nginx/observability config before `up -d`, clears any `SERVICE_*_TAG`/`APP_*_TAG` overrides before rewriting `DEPLOY_SHA`, materializes `secrets/nats_auth_token` (and the rest of `secrets/*`), layers in the observability/GlitchTip overlays when enabled, and gates on all 12 services' `/health/ready` (`service-ops` on `:4100`) — not the gateway alone. Rolling back to a SHA from before `service-ops` existed (it has no `service-ops` image) is handled by `scripts/deploy-release-images.sh`: that image is left out of signature verification, pull and the health gate, the newer `service-ops` container is stopped, and the rest of the stack comes up.
 
+After a rollback, `rollback.yml` sends the same Discord report as `ship.yml`, naming the commit that is back, so the `#ship-status` board shows it as live and every image of that release as running it. A rollback that fails after it started moving the stack marks its images failed; one that stops earlier leaves the board's images as they were.
+
 Break-glass single-service pin, on the host (`cd /opt/ads/production`) — not persisted, the next deploy overwrites `.env`:
 
 ```bash
