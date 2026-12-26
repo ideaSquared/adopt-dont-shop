@@ -18,6 +18,7 @@ import {
 } from '@adopt-dont-shop/lib.components';
 import { formatAppointment } from '@adopt-dont-shop/lib.utils';
 import {
+  useApplicationTimeline,
   useApplicationVisits,
   useBookableSlots,
   useChangeVisit,
@@ -40,9 +41,16 @@ const slotLabel = ({ startsAt, durationMinutes, mode }: BookableSlot): string =>
   `${formatAppointment(startsAt)}, ${durationMinutes} minutes, ${VISIT_MODE_LABELS[mode].toLowerCase()}`;
 
 /** Why a visit cannot be changed online, or null when it can. */
-const whyLocked = (visit: ApplicationVisit, changesMade: number): string | null => {
+const whyLocked = (
+  visit: ApplicationVisit,
+  changesMade: number,
+  isClosed: boolean
+): string | null => {
   if (visit.status !== 'scheduled') {
     return null;
+  }
+  if (isClosed) {
+    return 'This application is closed. To change this visit, message the rescue.';
   }
   if (!visit.slotId || !visit.scheduledAt) {
     return 'The rescue arranged this visit. To change it, message the rescue.';
@@ -51,7 +59,7 @@ const whyLocked = (visit: ApplicationVisit, changesMade: number): string | null 
     return 'This visit is less than 24 hours away. To change it, message the rescue.';
   }
   if (changesMade >= MAX_CHANGES) {
-    return 'You have changed your visits twice. To change this one, message the rescue.';
+    return 'You have moved or cancelled visits twice. To change this one, message the rescue.';
   }
   return null;
 };
@@ -209,18 +217,20 @@ type OpenVisitProps = ChangeProps & {
   visit: ApplicationVisit;
   slots: BookableSlot[];
   changesMade: number;
+  isClosed: boolean;
 };
 
 const OpenVisit: React.FC<OpenVisitProps> = ({
   visit,
   slots,
   changesMade,
+  isClosed,
   isPending,
   onChange,
 }) => {
   const [changing, setChanging] = useState<'move' | 'cancel' | null>(null);
   const typeLabel = VISIT_TYPE_LABELS[visit.visitType];
-  const locked = whyLocked(visit, changesMade);
+  const locked = whyLocked(visit, changesMade, isClosed);
   const canChange = visit.status === 'scheduled' && locked === null;
 
   return (
@@ -285,18 +295,27 @@ const failureMessage = (error: unknown): string =>
 
 type ApplicationVisitsProps = {
   applicationId: string;
+  adopterId: string;
   /** False once the application is decided or withdrawn: nothing more can be booked. */
   canBook: boolean;
+  /** True once it is rejected or withdrawn: a booked visit cannot be changed online. */
+  isClosed: boolean;
 };
 
 /**
  * The adopter's visits (#1932): what is booked, the times they can pick, and moving or cancelling
  * a booking. A booking is confirmed straight away.
  */
-export const ApplicationVisits: React.FC<ApplicationVisitsProps> = ({ applicationId, canBook }) => {
+export const ApplicationVisits: React.FC<ApplicationVisitsProps> = ({
+  applicationId,
+  adopterId,
+  canBook,
+  isClosed,
+}) => {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const visitsQuery = useApplicationVisits(applicationId);
   const slotsQuery = useBookableSlots(applicationId, canBook);
+  const timelineQuery = useApplicationTimeline(applicationId);
   const changeVisit = useChangeVisit(applicationId);
 
   const handleChange = async (change: VisitChange, done: string): Promise<boolean> => {
@@ -327,12 +346,23 @@ export const ApplicationVisits: React.FC<ApplicationVisitsProps> = ({ applicatio
         />
       );
     }
-    if (!visitsQuery.data || (canBook && !slotsQuery.data)) {
+    if (!visitsQuery.data || (canBook && !slotsQuery.data) || timelineQuery.isPending) {
       return <Spinner label='Loading your visits' />;
     }
     const openVisits = visitsQuery.data.filter(isOpen);
     const slots = canBook ? (slotsQuery.data ?? []) : [];
-    const changesMade = visitsQuery.data.reduce((sum, visit) => sum + visit.rescheduleCount, 0);
+    const timeline = timelineQuery.data ?? [];
+    // An adopted application is closed too, but the API gives its status as "approved".
+    const isAdopted = timeline.some(entry => entry.new_status === 'adopted');
+    // The service counts moves and the adopter's own cancellations, not the rescue's. Only the
+    // timeline says who cancelled; without it, count the moves and let the service refuse.
+    const cancelledByAdopter = timeline.filter(
+      entry => entry.event_type === 'visit_cancelled' && entry.created_by === adopterId
+    ).length;
+    const changesMade = visitsQuery.data.reduce(
+      (sum, visit) => sum + visit.rescheduleCount,
+      cancelledByAdopter
+    );
     const slotsFor = (visitType: VisitType) => slots.filter(slot => slot.visitType === visitType);
     const bookableTypes = VISIT_TYPES.filter(
       visitType =>
@@ -350,6 +380,7 @@ export const ApplicationVisits: React.FC<ApplicationVisitsProps> = ({ applicatio
                 visit={visit}
                 slots={slotsFor(visit.visitType)}
                 changesMade={changesMade}
+                isClosed={isClosed || isAdopted}
                 isPending={changeVisit.isPending}
                 onChange={handleChange}
               />

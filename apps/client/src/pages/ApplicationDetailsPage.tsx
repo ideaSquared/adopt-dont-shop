@@ -162,7 +162,9 @@ export const ApplicationDetailsPage: React.FC = () => {
 
       <ApplicationVisits
         applicationId={application.id}
+        adopterId={application.userId}
         canBook={application.status === 'submitted'}
+        isClosed={application.status === 'rejected' || application.status === 'withdrawn'}
       />
 
       <div className={styles.section}>

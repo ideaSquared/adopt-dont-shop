@@ -58,6 +58,8 @@ let visits: Visit[];
 let slots: ReturnType<typeof slot>[];
 let sent: { method: string; path: string; body: unknown }[];
 let paths: string[];
+let cancellations: { id: string; created_by: string }[];
+let isAdopted: boolean;
 
 const record = async (request: Request) => {
   const body = (await request.json()) as { slotId?: string; reason?: string };
@@ -99,6 +101,25 @@ const server = setupServer(
           visit_type: 'meet_and_greet',
           visit_scheduled_at: '2026-06-14T10:00:00.000Z',
         },
+        ...cancellations.map(cancellation => ({
+          ...cancellation,
+          event_type: 'visit_cancelled',
+          title: 'Home check: cancelled',
+          created_at: '2026-05-03T09:00:00.000Z',
+          visit_type: 'home_check',
+        })),
+        ...(isAdopted
+          ? [
+              {
+                id: 'evt-2',
+                event_type: 'status_change',
+                title: 'Status changed',
+                created_at: '2026-05-04T09:00:00.000Z',
+                created_by: '',
+                new_status: 'adopted',
+              },
+            ]
+          : []),
       ],
     })
   ),
@@ -126,6 +147,8 @@ beforeEach(() => {
   slots = freeSlots;
   sent = [];
   paths = [];
+  cancellations = [];
+  isAdopted = false;
   vi.mocked(toast.success).mockClear();
   server.events.on('request:start', ({ request }) => {
     paths = [...paths, new URL(request.url).pathname];
@@ -262,7 +285,7 @@ describe('visits on the application page', () => {
 
   it.each([
     ['less than 24 hours away', { scheduledAt: new Date(Date.now() + 3_600_000).toISOString() }],
-    ['You have changed your visits twice', { rescheduleCount: 2 }],
+    ['You have moved or cancelled visits twice', { rescheduleCount: 2 }],
     ['The rescue arranged this visit', { slotId: undefined }],
   ])('sends the adopter to the rescue instead of a refusal: %s', async (message, fields) => {
     visits = [{ ...homeCheck, ...fields }];
@@ -271,6 +294,61 @@ describe('visits on the application page', () => {
 
     expect(await section.findByText(new RegExp(message))).toBeInTheDocument();
     expect(section.queryByRole('button', { name: /^(Move|Cancel)/ })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['rejected', 'rejected', false],
+    ['withdrawn', 'withdrawn', false],
+    // The gateway gives an adopted application the status "approved".
+    ['adopted', 'approved', true],
+  ])(
+    'does not offer to change a booked visit once the application is %s',
+    async (_label, shownStatus, adopted) => {
+      status = shownStatus;
+      isAdopted = adopted;
+      visits = [homeCheck];
+      renderPage();
+      const section = await visitsSection();
+
+      expect(await section.findByText(/This application is closed/)).toBeInTheDocument();
+      expect(section.queryByRole('button', { name: /^(Move|Cancel)/ })).not.toBeInTheDocument();
+    }
+  );
+
+  it('still offers to cancel a booked visit once the application is approved', async () => {
+    status = 'approved';
+    visits = [homeCheck];
+    renderPage();
+    const section = await visitsSection();
+
+    expect(await section.findByRole('button', { name: 'Cancel home check' })).toBeInTheDocument();
+  });
+
+  it('counts the visits the adopter cancelled towards the limit of 2 changes', async () => {
+    visits = [
+      { ...homeCheck, rescheduleCount: 1 },
+      { ...homeCheck, id: 'visit-0', status: 'cancelled' },
+    ];
+    cancellations = [{ id: 'tr-2', created_by: 'user-1' }];
+    renderPage();
+    const section = await visitsSection();
+
+    expect(
+      await section.findByText(/You have moved or cancelled visits twice/)
+    ).toBeInTheDocument();
+    expect(section.queryByRole('button', { name: /^(Move|Cancel)/ })).not.toBeInTheDocument();
+  });
+
+  it('does not count the visits the rescue cancelled', async () => {
+    visits = [
+      { ...homeCheck, rescheduleCount: 1 },
+      { ...homeCheck, id: 'visit-0', status: 'cancelled' },
+    ];
+    cancellations = [{ id: 'tr-2', created_by: '' }];
+    renderPage();
+    const section = await visitsSection();
+
+    expect(await section.findByRole('button', { name: 'Cancel home check' })).toBeInTheDocument();
   });
 
   it('gives the link for a booked video call', async () => {
