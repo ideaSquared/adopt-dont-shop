@@ -23,6 +23,8 @@ export type StatsigWrapperProps = {
   extraCustom?: Record<string, string | number | boolean | undefined>;
   /** Statsig plugins (e.g. consent-gated session replay). Keep the reference stable. */
   plugins?: ClientAsyncInitOptions['plugins'];
+  /** Set to false on a page whose address must not leave the browser. Statsig adds it by default. */
+  includePageUrl?: boolean;
   /** Text shown while the Statsig client initialises. */
   loadingLabel?: string;
   children: ReactNode;
@@ -39,6 +41,7 @@ export const StatsigWrapper = ({
   user,
   extraCustom,
   plugins,
+  includePageUrl = true,
   loadingLabel = 'Loading...',
   children,
 }: StatsigWrapperProps) => {
@@ -67,7 +70,12 @@ export const StatsigWrapper = ({
   const { client } = useClientAsyncInit(
     clientKey || 'client-invalid-key',
     statsigUser,
-    plugins ? { plugins } : undefined
+    plugins || !includePageUrl
+      ? {
+          ...(plugins && { plugins }),
+          ...(!includePageUrl && { includeCurrentPageUrlWithEvents: false }),
+        }
+      : undefined
   );
 
   return (

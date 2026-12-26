@@ -17,6 +17,7 @@ const PAGE_TITLES: ReadonlyArray<readonly [string, string]> = [
   ['/pets', 'Pet details'],
   ['/rescues', 'Rescue details'],
   ['/foster/requests', 'Foster request'],
+  ['/reference-response', 'Give a reference'],
   ['/apply', 'Apply to adopt'],
   ['/applications', 'Applications'],
   ['/profile', 'Profile'],

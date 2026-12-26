@@ -33,6 +33,26 @@ export const tile = style({
   },
 });
 
+export const compactGrid = style({
+  display: 'grid',
+  gridTemplateColumns: '1fr',
+  gap: vars.spacing['2'],
+});
+
+export const compactTile = style({
+  flexDirection: 'row',
+  justifyContent: 'flex-start',
+  textAlign: 'left',
+  minHeight: vars.size.touchTarget,
+  padding: `${vars.spacing['2']} ${vars.spacing['3']}`,
+});
+
+export const radioMark = style({
+  fontSize: vars.typography.size.lg,
+  lineHeight: vars.typography.lineHeight.none,
+  color: vars.text.primary,
+});
+
 export const tileVariants = styleVariants({
   selected: {
     '@media': { '(hover: hover)': { ':hover': { background: vars.colors.primaryBgSubtle } } },
@@ -67,6 +87,10 @@ export const emoji = style({
 export const label = style({
   fontSize: vars.typography.size.xs,
   lineHeight: vars.typography.lineHeight.tight,
+});
+
+export const compactLabel = style({
+  fontSize: vars.typography.size.base,
 });
 
 export const labelVariants = styleVariants({

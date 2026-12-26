@@ -43,6 +43,7 @@
     "@adopt-dont-shop/lib.search": "workspace:*",
     "@adopt-dont-shop/lib.types": "workspace:*",
     "@adopt-dont-shop/lib.utils": "workspace:*",
+    "@adopt-dont-shop/lib.validation": "workspace:*",
     "@hookform/resolvers": "^7.0.24",
     "@radix-ui/react-dropdown-menu": "^2.3.1",
     "@react-spring/web": "^10.1.2",

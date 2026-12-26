@@ -13,6 +13,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { DevLoginPanel } from './components/dev/DevLoginPanel';
 import { AppShell } from './components/layout/AppShell';
 import { PublicAuthLayout } from './components/layout/PublicAuthLayout';
+import { RefereeLayout } from './components/layout/RefereeLayout';
 // ADS-669: legal UI is non-critical to first paint — split it into the
 // `legal-lib` chunk via lazy imports so it loads in parallel with the
 // initial route rather than blocking the main entry bundle. The CookieBanner
@@ -78,6 +79,9 @@ const FosterAvailabilityPage = lazy(() =>
 );
 const FosterRequestPage = lazy(() =>
   import('@/pages/FosterRequestPage').then(m => ({ default: m.FosterRequestPage }))
+);
+const ReferenceResponsePage = lazy(() =>
+  import('@/pages/ReferenceResponsePage').then(m => ({ default: m.ReferenceResponsePage }))
 );
 const NotificationsPage = lazy(() =>
   import('@/pages/NotificationsPage').then(m => ({ default: m.NotificationsPage }))
@@ -178,6 +182,11 @@ function App() {
                     <Route path='/forgot-password' element={<ForgotPasswordPage />} />
                     <Route path='/reset-password' element={<ResetPasswordPage />} />
                     <Route path='/confirm-email-change' element={<ConfirmEmailChangePage />} />
+                  </Route>
+
+                  {/* Public: the token in a referee's emailed link is their only credential. */}
+                  <Route element={<RefereeLayout />}>
+                    <Route path='/reference-response/:token' element={<ReferenceResponsePage />} />
                   </Route>
 
                   <Route element={<AppShell />}>

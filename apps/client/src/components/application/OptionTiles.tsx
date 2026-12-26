@@ -7,7 +7,9 @@ type Props = {
   options: readonly string[];
   value: string | undefined;
   onChange: (value: string | undefined) => void;
-  iconFor: (option: string) => string;
+  iconFor?: (option: string) => string;
+  /** Short full-width rows with a radio mark, for options that have no picture. */
+  compact?: boolean;
   hasError?: boolean;
   // UX P2 F: forwarded by QuestionField when isRequired so the radiogroup
   // announces "required" to screen readers.
@@ -21,12 +23,13 @@ export const OptionTiles: React.FC<Props> = ({
   value,
   onChange,
   iconFor,
+  compact = false,
   hasError = false,
   isRequired = false,
   ariaLabel,
 }) => (
   <div
-    className={styles.grid}
+    className={compact ? styles.compactGrid : styles.grid}
     role='radiogroup'
     aria-required={isRequired ? true : undefined}
     aria-label={ariaLabel}
@@ -38,6 +41,7 @@ export const OptionTiles: React.FC<Props> = ({
           key={option}
           className={clsx(
             styles.tile,
+            compact && styles.compactTile,
             selected
               ? styles.tileVariants.selected
               : hasError
@@ -53,12 +57,20 @@ export const OptionTiles: React.FC<Props> = ({
             checked={selected}
             onChange={() => onChange(option)}
           />
-          <span className={styles.emoji} aria-hidden='true'>
-            {iconFor(option)}
-          </span>
+          {iconFor && (
+            <span className={styles.emoji} aria-hidden='true'>
+              {iconFor(option)}
+            </span>
+          )}
+          {compact && (
+            <span className={styles.radioMark} aria-hidden='true'>
+              {selected ? '●' : '○'}
+            </span>
+          )}
           <span
             className={clsx(
               styles.label,
+              compact && styles.compactLabel,
               selected ? styles.labelVariants.selected : styles.labelVariants.unselected
             )}
           >

@@ -89,6 +89,40 @@ export const redactSentryContext = <
   return event;
 };
 
+// A referee answers a reference request at /reference-response/<token>, through
+// /api/v1/reference-responses/<token>. The token is the whole credential, so it must not be sent.
+const REFERENCE_TOKEN_PATTERN = /(\/reference-responses?\/)[^/?#\s"'<>]+/gi;
+const LINK_BEARING_FIELDS: ReadonlySet<string> = new Set([
+  'message',
+  'transaction',
+  'request',
+  'breadcrumbs',
+  'exception',
+  'extra',
+]);
+
+const dropLinkTokens = (value: unknown): unknown => {
+  if (typeof value === 'string') {
+    return value.replace(REFERENCE_TOKEN_PATTERN, '$1:token');
+  }
+  if (Array.isArray(value)) {
+    return value.map(dropLinkTokens);
+  }
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, dropLinkTokens(v)]));
+};
+
+const redactPrivateLinks = <T extends object>(event: T): T => ({
+  ...event,
+  ...Object.fromEntries(
+    Object.entries(event)
+      .filter(([field]) => LINK_BEARING_FIELDS.has(field))
+      .map(([field, value]) => [field, dropLinkTokens(value)])
+  ),
+});
+
 // The gateway returns its request id in this header; the same value is `requestId` on that
 // request's backend log lines and the `request_id` tag on backend error reports.
 const REQUEST_ID_HEADER = 'x-request-id';
@@ -255,7 +289,8 @@ export const initSentry = (options: SentryInitOptions): void => {
     // Defensive PII scrub: no Sentry.setUser({ email }) call exists in
     // the codebase today, but lock the invariant so a future change
     // can't accidentally ship identifiable user fields to the SaaS.
-    beforeSend: (event, hint) => tagRequestId(redactSentryContext(redactSentryUser(event)), hint),
+    beforeSend: (event, hint) =>
+      tagRequestId(redactPrivateLinks(redactSentryContext(redactSentryUser(event))), hint),
     beforeBreadcrumb: addRequestIdToBreadcrumb,
   });
 };

@@ -38,7 +38,8 @@ The canonical list lives in [`src/index.ts`](src/index.ts):
   that does not exist in Statsig, or a missing client key, reads as `false`.
 - `StatsigWrapper` — the shared Statsig provider all three apps mount. Props: `app`, `clientKey`,
   `user` (passed in, so this lib does not depend on `lib.auth`), optional `extraCustom`, `plugins`
-  (e.g. the client's consent-gated session replay) and `loadingLabel`.
+  (e.g. the client's consent-gated session replay), `includePageUrl` (`false` keeps the page
+  address out of events) and `loadingLabel`.
 - Types: `StatsigUser`.
 
 ## Environment variables consumed
