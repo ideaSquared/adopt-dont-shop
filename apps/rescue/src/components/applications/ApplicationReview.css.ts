@@ -569,6 +569,10 @@ globalStyle(`${visitNotes} strong`, {
   color: vars.text.primary,
 });
 
+globalStyle(`${visitNotes} div`, {
+  whiteSpace: 'pre-wrap',
+});
+
 export const visitCompletedInfo = style({
   margin: `${vars.spacing['3']} 0`,
 });

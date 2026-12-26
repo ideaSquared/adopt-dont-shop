@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { VisitScheduling } from './VisitScheduling';
 
 // The dialogs under test (cancel, visit details) are the shared Modal, so use
@@ -170,6 +170,30 @@ describe('VisitScheduling — home visit list', () => {
     expect(screen.getByText('Volunteer unavailable')).toBeInTheDocument();
   });
 
+  it('shows the outcome notes of a completed visit on its card', () => {
+    const completed = {
+      ...scheduledVisit,
+      status: 'completed' as const,
+      notes: 'Side gate',
+      outcomeNotes: 'Secure garden',
+    };
+    render(<VisitScheduling {...defaultProps} homeVisits={[completed]} />);
+    expect(screen.getByText('Side gate')).toBeInTheDocument();
+    expect(screen.getByText('Outcome Notes:')).toBeInTheDocument();
+    expect(screen.getByText('Secure garden')).toBeInTheDocument();
+  });
+
+  it('will not complete a visit with a summary of only spaces', () => {
+    render(
+      <VisitScheduling
+        {...defaultProps}
+        completingVisit="visit-1"
+        completeForm={{ outcome: 'approved', notes: '   ', conditions: '' }}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Complete Visit' })).toBeDisabled();
+  });
+
   it('shows a home-visits load error when homeVisitsError is set', () => {
     render(<VisitScheduling {...defaultProps} homeVisitsError="network down" homeVisits={[]} />);
     expect(screen.getByRole('alert')).toHaveTextContent(/failed to load visits/i);
@@ -267,6 +291,22 @@ describe('VisitScheduling — visit details dialog', () => {
     expect(dialog).toHaveTextContent(/Completed At01\/06\/2026 at \d{2}:\d{2}/);
     expect(dialog).toHaveTextContent('Approved');
     expect(dialog).toHaveTextContent('Spacious garden');
+  });
+
+  it('shows the visit notes and the outcome notes once each, under their own labels', () => {
+    render(
+      <VisitScheduling
+        {...defaultProps}
+        homeVisits={[{ ...completedVisit, outcomeNotes: 'Secure garden' }]}
+        viewingVisit="visit-1"
+      />
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Visit Details' });
+    expect(within(dialog).getByText('Visit Notes')).toBeInTheDocument();
+    expect(within(dialog).getByText('Spacious garden')).toBeInTheDocument();
+    expect(within(dialog).getByText('Outcome Notes')).toBeInTheDocument();
+    expect(within(dialog).getByText('Secure garden')).toBeInTheDocument();
   });
 
   it('closes the details dialog with Escape', () => {
