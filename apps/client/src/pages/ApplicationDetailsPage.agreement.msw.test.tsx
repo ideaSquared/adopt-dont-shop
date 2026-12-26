@@ -409,6 +409,29 @@ describe('signing the adoption agreement', () => {
         await screen.findByRole('heading', { name: 'Your adoption agreement is signed' })
       ).toBeInTheDocument();
     });
+
+    it('keeps the form and says it is not signed when a later check finds no signature', async () => {
+      const user = userEvent.setup();
+      server.use(signFails(504));
+      renderPage();
+      await screen.findByRole('heading', SIGN_HEADING);
+      server.use(
+        http.get(`${APPLICATION}/agreement/to-sign`, () =>
+          HttpResponse.json({ error: 'down' }, { status: 503 })
+        )
+      );
+      await fillAndSign(user);
+      const checkAgain = await screen.findByRole('button', { name: 'Check again' });
+      expect(signButton()).toBeDisabled();
+
+      server.use(toSign(AGREEMENT));
+      await user.click(checkAgain);
+
+      expect(await screen.findByText(/not signed yet/i)).toBeInTheDocument();
+      expect(nameInput()).toHaveValue('Jamie Rivers');
+      expect(consentBox()).toBeChecked();
+      expect(signButton()).toBeEnabled();
+    });
   });
 
   it.each([

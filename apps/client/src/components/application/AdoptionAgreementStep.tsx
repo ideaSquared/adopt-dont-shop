@@ -34,6 +34,9 @@ const saveFile = (file: Blob, name: string) => {
 const UNPRINTABLE_NAME_MESSAGE =
   'Your name has letters the signed agreement cannot show. Type it in Latin letters (A to Z, with accents if you need them).';
 
+const CHECK_FAILED_MESSAGE =
+  'We could not check whether your agreement was signed. Please check again.';
+
 // Identifies the exact text shown: the template version and the names filled into it.
 const textIdOf = ({ contentSha256, templateVersionId }: AgreementToSign): string =>
   contentSha256 ?? templateVersionId;
@@ -71,22 +74,27 @@ const AgreementText = ({ agreement, adopterName }: AgreementTextProps) => {
   );
 };
 
+/** Where the check for a saved signature has got to, after signing failed without an answer. */
+type SignatureCheck = 'checking' | 'failed' | 'done';
+
 type SignFormProps = {
   applicationId: string;
   agreement: AgreementToSign;
-  isChecking: boolean;
+  signatureCheck: SignatureCheck;
   onSigned: () => void;
   onOutdated: () => void;
   onUnconfirmed: () => void;
+  onCheckAgain: () => void;
 };
 
 const SignForm = ({
   applicationId,
   agreement,
-  isChecking,
+  signatureCheck,
   onSigned,
   onOutdated,
   onUnconfirmed,
+  onCheckAgain,
 }: SignFormProps) => {
   const { user } = useAuth();
   const [typedName, setTypedName] = useState('');
@@ -101,7 +109,7 @@ const SignForm = ({
   const form = SignAgreementFormSchema.safeParse({ typedName, consent });
   const nameError =
     SignAgreementFormSchema.shape.typedName.safeParse(typedName).error?.issues[0].message;
-  const isBusy = signAgreement.isPending || isChecking;
+  const isBusy = signAgreement.isPending || signatureCheck !== 'done';
   const profileName = [user?.firstName, user?.lastName].filter(Boolean).join(' ');
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -157,18 +165,26 @@ const SignForm = ({
         </FormField>
         <p className={styles.hint}>Typing your name is a simple electronic signature.</p>
         {isInvalidName && <Alert variant='error'>{UNPRINTABLE_NAME_MESSAGE}</Alert>}
-        {isUnconfirmed &&
-          (isChecking ? (
-            <Alert variant='info'>
-              Something went wrong. We are checking whether your agreement was signed.
-            </Alert>
-          ) : (
-            <Alert variant='error'>
-              We could not sign your agreement. We checked, and it is not signed yet. Please try
-              again.
-            </Alert>
-          ))}
+        {isUnconfirmed && signatureCheck === 'checking' && (
+          <Alert variant='info'>
+            Something went wrong. We are checking whether your agreement was signed.
+          </Alert>
+        )}
+        {isUnconfirmed && signatureCheck === 'failed' && (
+          <Alert variant='error'>{CHECK_FAILED_MESSAGE}</Alert>
+        )}
+        {isUnconfirmed && signatureCheck === 'done' && (
+          <Alert variant='error'>
+            We could not sign your agreement. We checked, and it is not signed yet. Please try
+            again.
+          </Alert>
+        )}
         <div className={styles.actions}>
+          {isUnconfirmed && signatureCheck === 'failed' && (
+            <Button type='button' variant='secondary' onClick={onCheckAgain}>
+              Check again
+            </Button>
+          )}
           <Button type='submit' disabled={!form.success || isBusy}>
             {signAgreement.isPending ? 'Signing…' : 'Sign agreement'}
           </Button>
@@ -232,13 +248,14 @@ export const AdoptionAgreementStep = ({ applicationId }: AdoptionAgreementStepPr
   const toSignQuery = useAgreementToSign(applicationId);
   const signedQuery = useSignedAgreement(applicationId, toSignQuery.data === null);
 
-  if (toSignQuery.isError || signedQuery.isError) {
+  // The agreement on screen is still loaded, so the form stays, with the name typed into it.
+  const isCheckFailed = wasUnconfirmed && toSignQuery.isError && Boolean(toSignQuery.data);
+
+  if ((toSignQuery.isError && !isCheckFailed) || signedQuery.isError) {
     return (
       <section className={styles.step} aria-label='Adoption agreement'>
         <Alert variant='error'>
-          {wasUnconfirmed
-            ? 'We could not check whether your agreement was signed. Please check again.'
-            : 'We could not load your adoption agreement.'}
+          {wasUnconfirmed ? CHECK_FAILED_MESSAGE : 'We could not load your adoption agreement.'}
         </Alert>
         <div className={styles.actions}>
           <Button
@@ -274,6 +291,13 @@ export const AdoptionAgreementStep = ({ applicationId }: AdoptionAgreementStepPr
   const isNewVersion = refusedTextId !== null && refusedTextId !== textIdOf(agreement);
   const isStillRefused = refusedTextId === textIdOf(agreement) && !toSignQuery.isFetching;
 
+  const signatureCheck = (): SignatureCheck => {
+    if (isCheckFailed) {
+      return 'failed';
+    }
+    return wasUnconfirmed && toSignQuery.isFetching ? 'checking' : 'done';
+  };
+
   return (
     <section className={styles.step} aria-labelledby='sign-agreement-title'>
       <h2 id='sign-agreement-title' className={styles.title}>
@@ -294,7 +318,7 @@ export const AdoptionAgreementStep = ({ applicationId }: AdoptionAgreementStepPr
       <SignForm
         applicationId={applicationId}
         agreement={agreement}
-        isChecking={wasUnconfirmed && toSignQuery.isFetching}
+        signatureCheck={signatureCheck()}
         onSigned={() => setJustSigned(true)}
         onOutdated={() => {
           setRefusedTextId(textIdOf(agreement));
@@ -304,6 +328,7 @@ export const AdoptionAgreementStep = ({ applicationId }: AdoptionAgreementStepPr
           setWasUnconfirmed(true);
           void toSignQuery.refetch();
         }}
+        onCheckAgain={() => void toSignQuery.refetch()}
       />
     </section>
   );
