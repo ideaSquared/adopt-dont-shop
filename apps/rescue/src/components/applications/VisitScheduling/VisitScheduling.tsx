@@ -103,7 +103,7 @@ type VisitSchedulingProps = {
   onScheduleVisit: () => void;
   onMarkVisitInProgress: (visitId: string) => void;
   onRescheduleVisit: (visitId: string) => void;
-  onChangeVisitDetails: (visitId: string, details: VisitDetails) => void;
+  onChangeVisitDetails: (visit: HomeVisit, details: VisitDetails) => void;
   onCompleteVisit: (visitId: string) => void;
   onCancelVisit: (visitId: string) => void;
 };
@@ -453,7 +453,7 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
                 staff={staff}
                 staffLoading={staffLoading}
                 isSaving={isUpdatingVisit}
-                onSave={details => onChangeVisitDetails(visit.id, details)}
+                onSave={details => onChangeVisitDetails(visit, details)}
                 onCancel={() => setChangingVisit(null)}
               />
             )}

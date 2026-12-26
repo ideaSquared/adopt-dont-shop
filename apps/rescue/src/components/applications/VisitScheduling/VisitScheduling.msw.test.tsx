@@ -196,9 +196,23 @@ describe('changing an arranged visit', () => {
     await choose(user, 'How', 'In person');
     await user.click(screen.getByRole('button', { name: 'Save Details' }));
 
-    await waitFor(() =>
-      expect(updated).toEqual([{ assigned_staff: 'user-vera', mode: 'in_person' }])
-    );
+    await waitFor(() => expect(updated).toEqual([{ mode: 'in_person' }]));
+  });
+
+  it('saves other changes when the checker has left the rescue', async () => {
+    visits = [{ ...homeCheck, assignedStaff: 'user-gone' }];
+    const user = userEvent.setup();
+    renderWithProviders(<Harness />);
+
+    await user.click(await screen.findByRole('button', { name: 'Change Details' }));
+    await choose(user, 'How', 'Video call');
+    await user.type(screen.getByLabelText(/Video call link/), LINK);
+    await user.click(screen.getByRole('button', { name: 'Save Details' }));
+
+    // The service refuses a checker who is not staff, so the unchanged one is not sent.
+    await waitFor(() => expect(updated).toEqual([{ mode: 'video', video_link: LINK }]));
+    expect(await screen.findByText('Home check, video call')).toBeInTheDocument();
+    expect(screen.getByText('Checker: A former staff member')).toBeInTheDocument();
   });
 
   it('keeps the form open when saving fails', async () => {

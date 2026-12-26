@@ -33,3 +33,12 @@ export const toVisitDetailsData = ({ mode, videoLink, assignedStaff }: VisitDeta
   ...(mode === 'video' ? { videoLink: videoLink.trim() } : {}),
   assignedStaff,
 });
+
+/**
+ * What to send when changing an arranged visit. The service refuses a checker who is no longer
+ * staff, so an unchanged one is left out: the rest can still be saved after they leave.
+ */
+export const toVisitDetailsUpdate = (visit: HomeVisit, details: VisitDetails) => {
+  const { assignedStaff, ...rest } = toVisitDetailsData(details);
+  return assignedStaff === visit.assignedStaff ? rest : { ...rest, assignedStaff };
+};
