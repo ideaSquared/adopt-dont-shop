@@ -779,6 +779,9 @@ export class RescueApplicationService {
       if (updateData.outcome) {
         apiData.outcome = updateData.outcome;
       }
+      if (updateData.outcomeNotes) {
+        apiData.outcome_notes = updateData.outcomeNotes;
+      }
       if (updateData.completedAt) {
         apiData.completed_at = updateData.completedAt;
       }
@@ -798,9 +801,6 @@ export class RescueApplicationService {
       }
       if ('cancelReason' in updateData) {
         apiData.cancelled_reason = updateData.cancelReason;
-      }
-      if ('conditions' in updateData) {
-        apiData.conditions = updateData.conditions;
       }
 
       const response = await this.apiService.put<{

@@ -340,6 +340,13 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
               </div>
             )}
 
+            {visit.outcomeNotes && (
+              <div className={styles.visitNotes}>
+                <strong>Outcome Notes:</strong>
+                <div>{visit.outcomeNotes}</div>
+              </div>
+            )}
+
             {visit.completedAt && (
               <div className={styles.visitCompletedInfo}>
                 <div className={styles.field}>
@@ -603,7 +610,7 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
                   </Button>
                   <Button
                     onClick={() => onCompleteVisit(visit.id)}
-                    disabled={!completeForm.outcome || !completeForm.notes}
+                    disabled={!completeForm.outcome || !completeForm.notes.trim()}
                   >
                     Complete Visit
                   </Button>
@@ -705,7 +712,7 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
           )}
           {detailVisit.notes && (
             <div className={styles.fieldVertical}>
-              <span className={styles.fieldLabel}>Visit Summary</span>
+              <span className={styles.fieldLabel}>Visit Notes</span>
               <div className={styles.fieldValueFullWidth}>{detailVisit.notes}</div>
             </div>
           )}

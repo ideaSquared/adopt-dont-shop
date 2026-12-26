@@ -75,6 +75,31 @@ describe('useVisitScheduling', () => {
     ]);
   });
 
+  it.each([
+    ['approved', '', 'Secure garden'],
+    ['conditional', ' Fix the gate ', 'Secure garden\n\nConditions to address: Fix the gate'],
+    // Conditions typed before switching the outcome away from conditional.
+    ['rejected', 'Fix the gate', 'Secure garden'],
+  ] as const)(
+    'completes a %s visit with the summary as outcome notes, leaving the visit notes alone',
+    async (outcome, conditions, outcomeNotes) => {
+      const { result, onUpdateVisit } = setup();
+      act(() => {
+        result.current.setCompleteForm({ outcome, notes: ' Secure garden ', conditions });
+      });
+
+      act(() => result.current.handleCompleteVisit('visit-1'));
+
+      await waitFor(() => expect(onUpdateVisit).toHaveBeenCalled());
+      // Exact match: `notes` would replace the visit notes, and the gateway lets `conditions`
+      // replace `outcomeNotes`.
+      expect(onUpdateVisit.mock.calls[0]).toStrictEqual([
+        'visit-1',
+        { status: 'completed', outcome, outcomeNotes, completedAt: expect.any(String) },
+      ]);
+    }
+  );
+
   it('cancels a visit with the trimmed reason and closes the cancel dialog', async () => {
     const { result, onUpdateVisit } = setup();
     act(() => {

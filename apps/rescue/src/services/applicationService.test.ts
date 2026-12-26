@@ -601,6 +601,27 @@ describe('RescueApplicationService.updateHomeVisit cancellation reason (ADS-1175
   });
 });
 
+describe('RescueApplicationService.updateHomeVisit outcome notes', () => {
+  const service = new RescueApplicationService();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    apiServiceMock.put.mockResolvedValue({ success: true, visit: { id: 'visit-1' } });
+  });
+
+  it('sends outcome notes as outcome_notes, without touching the visit notes', async () => {
+    await service.updateHomeVisit('app-1', 'visit-1', {
+      status: 'completed',
+      outcomeNotes: 'Secure garden',
+    });
+
+    expect(apiServiceMock.put.mock.calls[0][1]).toStrictEqual({
+      status: 'completed',
+      outcome_notes: 'Secure garden',
+    });
+  });
+});
+
 /**
  * UX P0/P1 #6: getApplicationTimeline used to swallow every fetch error
  * and return `[]`. That made it impossible for the timeline modal to tell

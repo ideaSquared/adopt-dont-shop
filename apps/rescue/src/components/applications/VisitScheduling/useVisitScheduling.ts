@@ -181,14 +181,19 @@ export const useVisitScheduling = ({
     });
 
   const handleCompleteVisit = (visitId: string) => {
+    const conditions = completeForm.outcome === 'conditional' ? completeForm.conditions.trim() : '';
+    // Both texts go in the outcome notes: `notes` would replace the visit's notes, and the
+    // gateway would drop the summary if `conditions` were sent beside it.
     const data: Record<string, unknown> = {
       status: 'completed',
       outcome: completeForm.outcome,
-      notes: completeForm.notes,
+      outcomeNotes: [
+        completeForm.notes.trim(),
+        conditions && `Conditions to address: ${conditions}`,
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
       completedAt: new Date().toISOString(),
-      ...(completeForm.outcome === 'conditional' && completeForm.conditions
-        ? { conditions: completeForm.conditions }
-        : {}),
     };
     updateVisit.mutate({
       visitId,
