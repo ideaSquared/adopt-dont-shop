@@ -16,7 +16,13 @@ import { formatCustomDate, formatDate, formatTime } from '@adopt-dont-shop/lib.u
 import type { HomeVisit } from '../../../types/applications';
 import type { StaffMember } from '../../../services/staffService';
 import type { VisitType } from '../../../services/visitSlotService';
-import { checkerName, VISIT_MODE_LABELS, VISIT_TYPE_LABELS } from '../../../utils/visits';
+import {
+  checkerName,
+  isVisitOutcome,
+  VISIT_MODE_LABELS,
+  visitOutcomeOptions,
+  VISIT_TYPE_LABELS,
+} from '../../../utils/visits';
 import * as styles from '../ApplicationReview.css';
 import { ChangeVisitDetailsForm } from './ChangeVisitDetailsForm';
 import { canSaveVisitDetails, type VisitDetails } from './visitDetails';
@@ -40,17 +46,6 @@ type CompleteForm = {
   notes: string;
   conditions: string;
 };
-
-type VisitOutcome = 'approved' | 'rejected' | 'conditional';
-
-const OUTCOME_OPTIONS: { value: VisitOutcome; label: string }[] = [
-  { value: 'approved', label: 'Approved - Home is suitable' },
-  { value: 'conditional', label: 'Conditional - Some concerns need addressing' },
-  { value: 'rejected', label: 'Rejected - Home is not suitable' },
-];
-
-const isVisitOutcome = (value: string): value is VisitOutcome =>
-  OUTCOME_OPTIONS.some(option => option.value === value);
 
 const VISIT_STATUS_VARIANTS: Record<string, StatusBadgeVariant> = {
   scheduled: 'info',
@@ -552,7 +547,7 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
                         }))
                       }
                       placeholder="Select outcome..."
-                      options={OUTCOME_OPTIONS}
+                      options={visitOutcomeOptions(visitTypeOf(visit))}
                       fullWidth
                     />
                   </div>
