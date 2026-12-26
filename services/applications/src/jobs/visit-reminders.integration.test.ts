@@ -137,7 +137,7 @@ describe.skipIf(!process.env.DATABASE_URL)('sendVisitReminders (real Postgres)',
   let nats: ReturnType<typeof makeNatsDouble>;
   beforeAll(async () => {
     db = await createTestDatabase(DB_OPTIONS);
-  }, 60_000);
+  }, 120_000);
   afterAll(async () => {
     await db.drop();
   });

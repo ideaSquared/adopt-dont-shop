@@ -66,7 +66,7 @@ describe.skipIf(!process.env.DATABASE_URL)('startDraft (real Postgres)', () => {
   beforeAll(async () => {
     db = await createTestDatabase(DB_OPTIONS);
     deps = { pool: db.pool, nats: makeNatsDouble().connection };
-  }, 60_000);
+  }, 120_000);
   afterAll(async () => {
     await db.drop();
   });

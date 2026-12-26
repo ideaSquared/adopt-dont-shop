@@ -80,7 +80,7 @@ describe.skipIf(!process.env.DATABASE_URL)('visit entries on the timeline (real 
   let db: TestDatabase;
   beforeAll(async () => {
     db = await createTestDatabase(DB_OPTIONS);
-  }, 60_000);
+  }, 120_000);
   afterAll(async () => {
     await db.drop();
   });

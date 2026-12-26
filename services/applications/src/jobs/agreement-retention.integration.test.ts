@@ -83,7 +83,7 @@ describe.skipIf(!process.env.DATABASE_URL)('agreement retention purge (real Post
       migrationsDir: MIGRATIONS_DIR,
       registerTsxLoader: true,
     });
-  }, 60_000);
+  }, 120_000);
   afterAll(async () => {
     await db.drop();
   });
