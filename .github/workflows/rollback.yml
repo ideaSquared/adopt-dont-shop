@@ -30,6 +30,10 @@ jobs:
     permissions:
       contents: read
       packages: read
+    outputs:
+      # Set once the SHA is known to be valid; the report below needs it.
+      sha: ${{ steps.validate.outputs.sha }}
+      components: ${{ steps.components.outputs.components }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -37,6 +41,7 @@ jobs:
       # Images are tagged by full git SHA only, so a short SHA could never be
       # pulled; validating here also keeps the value shell-safe below.
       - name: Validate rollback SHA
+        id: validate
         env:
           ROLLBACK_SHA: ${{ github.event.inputs.sha }}
         run: |
@@ -44,6 +49,7 @@ jobs:
             echo "::error::sha must be a full 40-char lowercase git SHA."
             exit 1
           fi
+          echo "sha=$ROLLBACK_SHA" >> "$GITHUB_OUTPUT"
 
       # Same supply-chain gate as deploy.yml's verify-images: only images
       # signed by this repo's workflows on main may reach the host, so a
@@ -59,6 +65,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify image signatures
+        id: verify
         env:
           SHA: ${{ github.event.inputs.sha }}
           ENVIRONMENT: ${{ github.event.inputs.environment }}
@@ -78,6 +85,7 @@ jobs:
           # verify; every image the release did publish is still verified.
           # shellcheck disable=SC2086
           IMAGES="$(bash scripts/deploy-release-images.sh "$IMAGE_PREFIX" "$SHA" $ALL_IMAGES)"
+          echo "images=$IMAGES" >> "$GITHUB_OUTPUT"
           # Frontend images are baked per environment (VITE_* build args), so
           # their tag is <sha>-<environment>; backend images keep the bare
           # <sha>. A frontend image built for the OTHER environment (or before
@@ -161,6 +169,7 @@ jobs:
       # interpolated into script) to prevent token exposure in process listings.
       # SHA is validated server-side to prevent shell injection.
       - name: Rollback on server
+        id: rollback
         env:
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
           ROLLBACK_SHA: ${{ github.event.inputs.sha }}
@@ -178,13 +187,15 @@ jobs:
           SECRET_NATS_AUTH_TOKEN: ${{ secrets.NATS_AUTH_TOKEN }}
           # ADR 0016: OPTIONAL (empty file written when unset; unlocks stay off).
           SECRET_ALERT_SECRET: ${{ secrets.ALERT_SECRET }}
+          # Tags the markers read back below, as in deploy.yml.
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2  # v1.2.5
         with:
           host: ${{ secrets.NETCUP_HOST }}
           username: deploy
           key: ${{ secrets.NETCUP_SSH_KEY }}
           fingerprint: ${{ secrets.NETCUP_HOST_FINGERPRINT }}
-          envs: GHCR_TOKEN,ROLLBACK_SHA,ROLLBACK_ENV,SECRET_JWT_SECRET,SECRET_JWT_REFRESH_SECRET,SECRET_ENCRYPTION_KEY,SECRET_UPLOAD_SIGNING_SECRET,SECRET_DB_PASSWORD,SECRET_PRINCIPAL_SIGNING_KEY,SECRET_NATS_AUTH_TOKEN,SECRET_ALERT_SECRET
+          envs: GHCR_TOKEN,ROLLBACK_SHA,ROLLBACK_ENV,SECRET_JWT_SECRET,SECRET_JWT_REFRESH_SECRET,SECRET_ENCRYPTION_KEY,SECRET_UPLOAD_SIGNING_SECRET,SECRET_DB_PASSWORD,SECRET_PRINCIPAL_SIGNING_KEY,SECRET_NATS_AUTH_TOKEN,SECRET_ALERT_SECRET,RUN_ID
           script: |
             set -euo pipefail
             # Validate SHA before use to prevent shell injection.
@@ -197,6 +208,8 @@ jobs:
             IMAGE_PREFIX="ghcr.io/ideasquared/adopt-dont-shop"
 
             cd /opt/ads/$ENV
+            # Same markers as deploy.yml, read by scripts/deploy-components.mjs.
+            echo "$RUN_ID started" > .deploy_outcome
 
             printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u ideasquared --password-stdin
 
@@ -222,6 +235,9 @@ jobs:
               esac
               docker pull "$IMAGE_PREFIX/$image:$tag"
             done
+
+            # From here on the stack moves to $SHA: every image of the release.
+            echo "$RUN_ID changed ${IMAGES// /,}" > .deploy_changed
 
             # ADS-1311: clear any per-service tag overrides before rewriting
             # DEPLOY_SHA — mirrors deploy.yml's rollback_and_fail. Without this
@@ -325,4 +341,54 @@ jobs:
             # the same fix in deploy.yml.
 
             echo "$SHA" > .last_sha
+            echo "$RUN_ID success" > .deploy_outcome
             echo "Rolled back $ENV to $SHA."
+
+      # What the rollback did per image, for the report below. Neither step can
+      # fail the rollback, and neither runs when it never got as far as the server.
+      - name: Read rollback outcome
+        id: outcome
+        if: always() && steps.rollback.outcome != 'skipped'
+        continue-on-error: true
+        env:
+          ENVIRONMENT: ${{ github.event.inputs.environment }}
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2  # v1.2.5
+        with:
+          host: ${{ secrets.NETCUP_HOST }}
+          username: deploy
+          key: ${{ secrets.NETCUP_SSH_KEY }}
+          fingerprint: ${{ secrets.NETCUP_HOST_FINGERPRINT }}
+          envs: ENVIRONMENT
+          capture_stdout: true
+          script: cat "/opt/ads/$ENVIRONMENT/.deploy_outcome" "/opt/ads/$ENVIRONMENT/.deploy_changed" 2>/dev/null || true
+
+      - name: Report each image's result
+        id: components
+        if: always() && steps.rollback.outcome != 'skipped'
+        continue-on-error: true
+        env:
+          ENVIRONMENT: ${{ github.event.inputs.environment }}
+          # Only this release's images: one it predates (service-ops) is stopped, not running.
+          IMAGES: ${{ steps.verify.outputs.images }}
+          ROLLBACK_SHA: ${{ github.event.inputs.sha }}
+          MARKER: ${{ steps.outcome.outputs.stdout }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: node scripts/deploy-components.mjs
+
+  # Shipper's Discord report, as in ship.yml, naming the commit that is back
+  # instead of this run's own, so the #ship-status board shows it as live.
+  report:
+    needs: rollback
+    # Nothing to report when the run was refused or its SHA was malformed.
+    if: always() && needs.rollback.outputs.sha != ''
+    permissions:
+      contents: read
+      deployments: read
+    uses: ideaSquared/shipper/.github/workflows/report.yml@7e84a0ad3c02f003de57d67f92749f6473b7453a # v1.3.0
+    with:
+      environment: ${{ github.event.inputs.environment }}
+      outcome: ${{ needs.rollback.result }}
+      sha: ${{ needs.rollback.outputs.sha }}
+      components: ${{ needs.rollback.outputs.components }}
+      shipper-ref: 7e84a0ad3c02f003de57d67f92749f6473b7453a
+    secrets: inherit

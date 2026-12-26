@@ -143,6 +143,34 @@ describe('deploy-components.mjs', () => {
     expect(r.summary).toContain('| service-pets | deployed | healthy |');
   });
 
+  describe('for a rollback', () => {
+    const ROLLBACK_SHA = '1b52b8ae5b29578fd260cf931958cdadf7df321d';
+    const released = ['service-gateway', 'service-auth', 'app-client'];
+    const rollback = outcome =>
+      run({
+        ENVIRONMENT: 'staging',
+        IMAGES: released.join(' '),
+        ROLLBACK_SHA,
+        MARKER: `${RUN_ID} ${outcome}\n${RUN_ID} changed ${released.join(',')}\n`,
+      }).components;
+
+    it('reports every image of the release as deployed, and none the release does not have', () => {
+      expect(rollback('success')).toEqual(
+        released.map(name => ({ name, status: 'deployed', detail: 'rolled back to 1b52b8a' }))
+      );
+    });
+
+    it('reports them as failed when the stack moved but its health was never confirmed', () => {
+      expect(rollback('started')).toEqual(
+        released.map(name => ({
+          name,
+          status: 'failed',
+          detail: 'rollback stopped before its health was confirmed',
+        }))
+      );
+    });
+  });
+
   it('writes an empty list and says so in the summary when there is no record', () => {
     const r = run({ ENVIRONMENT: 'staging', MARKER: '' });
     expect(r.status).toBe(0);
