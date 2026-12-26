@@ -74,7 +74,8 @@ Scope is owner (adopter) or `rescue_id`; `super_admin` bypasses.
 | `Reject`                                                                                                                             | `applications.reject` (rescue scope)                             |
 | `Get` / `List` / `GetStats` / `ListDocuments`                                                                                        | `applications.read` (scope-pinned)                               |
 | `AddDocument` / `RemoveDocument`                                                                                                     | `applications.update` (rescue scope)                             |
-| `GetApplicationDraft` / `GetApplicationDefaults` / `GetApplicationPreferences` / `ListHomeVisits` / `ListTimelineNotes`              | `applications.read` (scope-pinned)                               |
+| `GetApplicationDraft` / `GetApplicationDefaults` / `GetApplicationPreferences` / `ListHomeVisits`                                    | `applications.read` (scope-pinned)                               |
+| `ListTimelineNotes`                                                                                                                  | `applications.read` (rescue scope; never the adopter)            |
 | `SaveApplicationDraft` / `DeleteApplicationDraft` / `UpdateApplicationDefaults` / `UpdateApplicationPreferences` / `AddTimelineNote` | `applications.update` (owner/rescue scope)                       |
 | `UpdateHomeVisit` / `UpdateReferenceCheck` / `SendReferenceRequest`                                                                  | `applications.review` (rescue scope)                             |
 | `CountAdoptedAdopters`                                                                                                               | `admin.reports` (service-to-service attribution read)            |
