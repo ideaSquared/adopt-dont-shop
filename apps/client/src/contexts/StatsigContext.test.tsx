@@ -80,4 +80,32 @@ describe('StatsigWrapper (client)', () => {
     const [, statsigUser] = useClientAsyncInitMock.mock.calls[0];
     expect(statsigUser.custom.rescueId).toBe('rescue-9');
   });
+
+  describe('on a page whose address is a private link', () => {
+    const optionsAt = (path: string) => {
+      window.history.pushState({}, '', path);
+      useAuthMock.mockReturnValue({ user: null });
+      hasAnalyticsConsentMock.mockReturnValue(true);
+      render(
+        <StatsigWrapper>
+          <div>child</div>
+        </StatsigWrapper>
+      );
+      return useClientAsyncInitMock.mock.calls[0][2];
+    };
+
+    afterEach(() => {
+      window.history.pushState({}, '', '/');
+    });
+
+    it('records nothing and sends no address, even with analytics consent', () => {
+      expect(optionsAt('/reference-response/some-token')).toEqual({
+        includeCurrentPageUrlWithEvents: false,
+      });
+    });
+
+    it('still records elsewhere once the visitor has agreed', () => {
+      expect(optionsAt('/discover').plugins).toHaveLength(2);
+    });
+  });
 });

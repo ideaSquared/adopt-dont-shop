@@ -134,6 +134,18 @@ describe('StatsigWrapper', () => {
     expect(mockUseClientAsyncInit.mock.calls[0][2]).toBeUndefined();
   });
 
+  it('keeps the page address out of events when asked to', () => {
+    render(
+      <StatsigWrapper app="client" clientKey="client-key" user={null} includePageUrl={false}>
+        <div />
+      </StatsigWrapper>
+    );
+
+    expect(mockUseClientAsyncInit.mock.calls[0][2]).toEqual({
+      includeCurrentPageUrlWithEvents: false,
+    });
+  });
+
   it('falls back to an invalid key and logs when no client key is configured', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 

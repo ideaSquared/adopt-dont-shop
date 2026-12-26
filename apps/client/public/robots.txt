@@ -26,5 +26,6 @@ Disallow: /chat/
 Disallow: /apply/
 Disallow: /applications
 Disallow: /applications/
+Disallow: /reference-response/
 
 Sitemap: https://adoptdontshop.app/sitemap.xml

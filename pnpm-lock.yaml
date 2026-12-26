@@ -567,6 +567,9 @@ importers:
       '@adopt-dont-shop/lib.utils':
         specifier: workspace:*
         version: link:../../packages/lib.utils
+      '@adopt-dont-shop/lib.validation':
+        specifier: workspace:*
+        version: link:../../packages/lib.validation
       '@hookform/resolvers':
         specifier: ^7.0.24
         version: 7.0.24(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)

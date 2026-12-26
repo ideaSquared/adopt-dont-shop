@@ -7,6 +7,7 @@ import {
 import { StatsigSessionReplayPlugin } from '@statsig/session-replay';
 import { StatsigAutoCapturePlugin } from '@statsig/web-analytics';
 import React, { useEffect, useMemo, useState } from 'react';
+import { isReferenceResponsePath } from '@/utils/referenceResponsePath';
 
 type StatsigWrapperProps = {
   children: React.ReactNode;
@@ -25,6 +26,11 @@ export const StatsigWrapper: React.FC<StatsigWrapperProps> = ({ children }) => {
     return subscribeToAnalyticsConsent(setHasAnalyticsConsent);
   }, []);
 
+  // A referee's address holds the token that lets them answer, and their answers are about someone
+  // else. Record nothing there, whatever the consent. Decided once: the page is only ever entered
+  // and left by a full page load.
+  const [isPrivatePage] = useState(() => isReferenceResponsePath(window.location.pathname));
+
   const plugins = useMemo(
     () =>
       analyticsConsent ? [new StatsigAutoCapturePlugin(), new StatsigSessionReplayPlugin()] : [],
@@ -36,7 +42,8 @@ export const StatsigWrapper: React.FC<StatsigWrapperProps> = ({ children }) => {
       app='client'
       clientKey={import.meta.env.VITE_STATSIG_CLIENT_KEY}
       user={user}
-      plugins={plugins}
+      plugins={isPrivatePage ? undefined : plugins}
+      includePageUrl={!isPrivatePage}
       loadingLabel='Loading analytics...'
     >
       {children}

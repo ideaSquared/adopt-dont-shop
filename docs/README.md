@@ -235,6 +235,6 @@ Documentation for the adopt-don't-shop monorepo, organised by audience: **Start 
 - [lib.support-tickets consumers](./libraries/lib.support-tickets-consumers.md) — 1 consumer(s)
 - [lib.types consumers](./libraries/lib.types-consumers.md) — 31 consumer(s)
 - [lib.utils consumers](./libraries/lib.utils-consumers.md) — 5 consumer(s)
-- [lib.validation consumers](./libraries/lib.validation-consumers.md) — 6 consumer(s)
+- [lib.validation consumers](./libraries/lib.validation-consumers.md) — 7 consumer(s)
 
 <!-- LIB-CONSUMER-LISTS:END -->

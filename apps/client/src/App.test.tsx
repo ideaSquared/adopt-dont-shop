@@ -37,6 +37,10 @@ vi.mock('./components/layout/PublicAuthLayout', async () => {
   const { Outlet } = await import('react-router');
   return { PublicAuthLayout: () => <Outlet /> };
 });
+vi.mock('./components/layout/RefereeLayout', async () => {
+  const { Outlet } = await import('react-router');
+  return { RefereeLayout: () => <Outlet /> };
+});
 
 vi.mock('./components/dev/DevLoginPanel', () => ({
   DevLoginPanel: () => null,
@@ -74,6 +78,10 @@ vi.mock('@adopt-dont-shop/lib.auth', async () => {
 
 vi.mock('@/pages/FosterRequestPage', () => ({
   FosterRequestPage: () => <div data-testid='foster-request-page-sentinel' />,
+}));
+
+vi.mock('@/pages/ReferenceResponsePage', () => ({
+  ReferenceResponsePage: () => <div data-testid='reference-response-page-sentinel' />,
 }));
 
 import App from './App';
@@ -141,6 +149,17 @@ describe('App placement request link', () => {
     renderApp('/foster/requests/req-1');
 
     expect(await screen.findByTestId('foster-request-page-sentinel')).toBeInTheDocument();
+  });
+});
+
+describe('App referee link', () => {
+  // The path services/applications emails (REFERENCE_RESPONSE_PATH).
+  it('opens the reference form at /reference-response/:token without signing in', async () => {
+    useAuthMock.mockReturnValue({ ...baseAuth, user: null, isAuthenticated: false });
+
+    renderApp('/reference-response/token-1');
+
+    expect(await screen.findByTestId('reference-response-page-sentinel')).toBeInTheDocument();
   });
 });
 

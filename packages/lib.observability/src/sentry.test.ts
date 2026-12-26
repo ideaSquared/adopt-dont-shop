@@ -211,6 +211,64 @@ describe('initSentry beforeSend wiring', () => {
   });
 });
 
+describe('private links in error reports', () => {
+  const TOKEN = 'q8Zs_3xT-example-token';
+  const PAGE_URL = `https://adoptdontshop.app/reference-response/${TOKEN}`;
+  const API_URL = `https://api.adoptdontshop.app/api/v1/reference-responses/${TOKEN}`;
+
+  const beforeSend = () => {
+    sentryInitSpy.mockClear();
+    initSentry({
+      dsn: 'https://example@o0.ingest.sentry.io/0',
+      appName: 'client',
+      environment: 'production',
+    });
+    return (
+      sentryInitSpy.mock.calls[0][0] as {
+        beforeSend: (event: Record<string, unknown>) => Record<string, unknown>;
+      }
+    ).beforeSend;
+  };
+
+  it('never sends the token in a referee link', () => {
+    const sent = beforeSend()({
+      message: `failed at ${PAGE_URL}`,
+      transaction: `/reference-response/${TOKEN}`,
+      request: { url: `${PAGE_URL}?from=email`, headers: { Referer: PAGE_URL } },
+      breadcrumbs: [
+        { category: 'navigation', data: { from: '/', to: `/reference-response/${TOKEN}` } },
+        { category: 'fetch', data: { method: 'POST', url: API_URL, status_code: 500 } },
+        { category: 'console', message: `GET ${API_URL} 500` },
+      ],
+      exception: {
+        values: [
+          {
+            value: `Failed: ${API_URL}`,
+            stacktrace: { frames: [{ filename: PAGE_URL, lineno: 3 }] },
+          },
+        ],
+      },
+      extra: { href: PAGE_URL },
+    });
+
+    expect(JSON.stringify(sent)).not.toContain(TOKEN);
+    expect(sent.request).toEqual({
+      url: 'https://adoptdontshop.app/reference-response/:token?from=email',
+      headers: { Referer: 'https://adoptdontshop.app/reference-response/:token' },
+    });
+  });
+
+  it('leaves every other link as it is', () => {
+    const event = {
+      request: { url: 'https://adoptdontshop.app/pets/pet-1' },
+      tags: { app: 'client' },
+      breadcrumbs: [{ category: 'fetch', data: { url: '/api/v1/pets/pet-1', status_code: 200 } }],
+    };
+
+    expect(beforeSend()(structuredClone(event))).toEqual(event);
+  });
+});
+
 describe('initSentry when no DSN is configured', () => {
   afterEach(() => {
     vi.restoreAllMocks();

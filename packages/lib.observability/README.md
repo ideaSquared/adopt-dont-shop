@@ -31,7 +31,8 @@ The canonical list lives in [`src/index.ts`](src/index.ts):
 
 - **Sentry**: `initSentry(options)` (safe no-op on empty DSN; classified
   strictly-necessary and run unconditionally — not gated on analytics consent;
-  replay sample rates default to `0`), `captureException`, `captureMessage`,
+  replay sample rates default to `0`; the token in a referee's link is dropped
+  from reports), `captureException`, `captureMessage`,
   `SentryInitOptions`.
 - **Runtime config**: `runtimeConfig()` reads the deployed `release` (commit
   SHA) and `environment` the app container publishes in `/runtime-config.js`
