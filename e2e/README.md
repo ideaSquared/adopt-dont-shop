@@ -35,6 +35,7 @@ Many specs set up or even complete a journey through the API, which proves the b
 | Adopter | Favourite a pet                                          | `client/favourite-add-via-ui`                                       |
 | Adopter | Apply for a pet (questionnaire → send → My Applications) | `client/apply-via-ui`, `client/custom-question-on-application-form` |
 | Adopter | Message the rescue, get a live reply                     | `client/chat-via-ui`                                                |
+| Adopter | Book, move and cancel a visit; the rescue sees it        | `client/visit-booking`                                              |
 | Adopter | Save notification preferences; they survive a reload     | `client/account-settings`                                           |
 | Adopter | Change password (signed out; only the new one works)     | `client/account-settings`                                           |
 | Adopter | Change email from the emailed link; sign in with it      | `client/account-settings`                                           |

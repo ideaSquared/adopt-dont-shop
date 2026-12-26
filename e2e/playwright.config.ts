@@ -179,6 +179,8 @@ const UNPARKED: Record<'client' | 'rescue' | 'admin', string[]> = {
     '**/sign-adoption-agreement.spec.ts',
     // ENG-1525: the pet is renamed, or its name has an emoji, before the adopter signs.
     '**/agreement-pet-name-changes.spec.ts',
+    // #1753: book, move and cancel a visit; the rescue sees the booking.
+    '**/visit-booking.spec.ts',
   ],
   rescue: [
     // ADS-866 (batch A2) — rescue-staff journeys, unblocked by the ADS-863
