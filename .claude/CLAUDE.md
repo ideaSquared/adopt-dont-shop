@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Adopt Don't Shop is a Turborepo + pnpm monorepo: three React apps (plus a local-only test-data app), a Fastify gateway, ten gRPC
+Adopt Don't Shop is a Turborepo + pnpm monorepo: three React apps (plus a test-data app that never reaches production), a Fastify gateway, ten gRPC
 microservices, and shared packages. This file is the dispatcher. It holds the rules that apply
 everywhere and points at the skill or doc that holds the rest. Skills under `.claude/skills/` are
 normative and load on demand; package READMEs are code-verified; docs under `docs/` are
@@ -19,7 +19,8 @@ descriptive and may lag the code, so verify them against source before relying o
 The full tree and ports are in `README.md`. What it does not make obvious:
 
 - `services/gateway` is the only public HTTP surface. `services/ops` listens on the host's loopback only, through an SSH tunnel.
-- `apps/dev` (`app.dev`) is a local test-data tool on port 3003 and is never deployed.
+- `apps/dev` (`app.dev`) is the test-data tool: local on port 3003, and hosted on staging as the simulator
+  (`staging-simulator.adoptdontshop.app`). It is never built for or deployed to production.
 - `packages/lib.*` are the apps' shared libraries. Services also use `lib.types` and `lib.validation`, and `lib.av-scan` is
   service-only. The other packages are service-only or tooling. `CONTRIBUTING.md` ("Where does my code go?") says where new code belongs.
 
