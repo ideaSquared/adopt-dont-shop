@@ -65,24 +65,25 @@ HTTP surface: `/health/simple`. Everything else is gRPC `ApplicationService`
 (`packages/proto`), proxied by the gateway under `/api/v1/applications/*`.
 Scope is owner (adopter) or `rescue_id`; `super_admin` bypasses.
 
-| RPC                                                                                                                                  | Permission                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| `StartDraft`                                                                                                                         | `applications.create` (resolves pet → rescue via pets gRPC)      |
-| `SaveDraftAnswers` / `SubmitDraft` / `Withdraw`                                                                                      | `applications.update` (owner/rescue scope)                       |
-| `StartReview` / `ScheduleHomeVisit` / `CompleteHomeVisit`                                                                            | `applications.review` (rescue scope)                             |
-| `Approve` / `MarkAdopted`                                                                                                            | `applications.approve` (rescue scope)                            |
-| `Reject`                                                                                                                             | `applications.reject` (rescue scope)                             |
-| `Get` / `List` / `GetStats` / `ListDocuments`                                                                                        | `applications.read` (scope-pinned)                               |
-| `AddDocument` / `RemoveDocument`                                                                                                     | `applications.update` (rescue scope)                             |
-| `GetApplicationDraft` / `GetApplicationDefaults` / `GetApplicationPreferences` / `ListHomeVisits`                                    | `applications.read` (scope-pinned)                               |
-| `ListTimelineNotes`                                                                                                                  | `applications.read` (rescue scope; never the adopter)            |
-| `SaveApplicationDraft` / `DeleteApplicationDraft` / `UpdateApplicationDefaults` / `UpdateApplicationPreferences` / `AddTimelineNote` | `applications.update` (owner/rescue scope)                       |
-| `UpdateHomeVisit` / `UpdateReferenceCheck` / `SendReferenceRequest`                                                                  | `applications.review` (rescue scope)                             |
-| `CountAdoptedAdopters`                                                                                                               | `admin.reports` (service-to-service attribution read)            |
-| `ListMyPendingCheckIns` / `RespondToCheckIn`                                                                                         | `applications.read` / `.update` (caller's own only)              |
-| `ListCheckIns`                                                                                                                       | `applications.read` (members of that rescue only)                |
-| `CreateVisitSlot` / `ListVisitSlots` / `DeleteVisitSlot`                                                                             | `applications.review` (rescue scope)                             |
-| `ListAvailableVisitSlots` / `BookVisitSlot` / `RescheduleVisitBooking` / `CancelVisitBooking`                                        | `applications.read` / `.update` (the application's adopter only) |
+| RPC                                                                                                              | Permission                                                       |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `StartDraft`                                                                                                     | `applications.create` (resolves pet → rescue via pets gRPC)      |
+| `SaveDraftAnswers` / `SubmitDraft` / `Withdraw`                                                                  | `applications.update` (owner/rescue scope)                       |
+| `StartReview` / `ScheduleHomeVisit` / `CompleteHomeVisit`                                                        | `applications.review` (rescue scope)                             |
+| `Approve` / `MarkAdopted`                                                                                        | `applications.approve` (rescue scope)                            |
+| `Reject`                                                                                                         | `applications.reject` (rescue scope)                             |
+| `Get` / `List` / `GetStats` / `ListDocuments`                                                                    | `applications.read` (scope-pinned)                               |
+| `AddDocument` / `RemoveDocument`                                                                                 | `applications.update` (rescue scope)                             |
+| `GetApplicationDraft` / `GetApplicationDefaults` / `GetApplicationPreferences` / `ListHomeVisits`                | `applications.read` (scope-pinned)                               |
+| `ListTimelineNotes`                                                                                              | `applications.read` (rescue scope; never the adopter)            |
+| `AddTimelineNote`                                                                                                | `applications.update` (rescue scope; never the adopter)          |
+| `SaveApplicationDraft` / `DeleteApplicationDraft` / `UpdateApplicationDefaults` / `UpdateApplicationPreferences` | `applications.update` (owner/rescue scope)                       |
+| `UpdateHomeVisit` / `UpdateReferenceCheck` / `SendReferenceRequest`                                              | `applications.review` (rescue scope)                             |
+| `CountAdoptedAdopters`                                                                                           | `admin.reports` (service-to-service attribution read)            |
+| `ListMyPendingCheckIns` / `RespondToCheckIn`                                                                     | `applications.read` / `.update` (caller's own only)              |
+| `ListCheckIns`                                                                                                   | `applications.read` (members of that rescue only)                |
+| `CreateVisitSlot` / `ListVisitSlots` / `DeleteVisitSlot`                                                         | `applications.review` (rescue scope)                             |
+| `ListAvailableVisitSlots` / `BookVisitSlot` / `RescheduleVisitBooking` / `CancelVisitBooking`                    | `applications.read` / `.update` (the application's adopter only) |
 
 Schema (`applications`): `application_events` (append-only event store — the
 source of truth), `applications` (read-model projection),
