@@ -1,7 +1,9 @@
 name: Cut Release
 
-# The one step to release a version: Actions → Cut Release → Run workflow, or
-# `gh workflow run cut-release.yml`. It tags main's head with the next semantic version, publishes
+# Releases the next version. ship.yml calls it after every successful staging deploy, so ADS versions
+# are automatic; run it by hand (Actions → Cut Release → Run workflow, or `gh workflow run
+# cut-release.yml`) only for a different channel. It tags the run's commit with the next semantic
+# version (nothing if that commit is already released), publishes
 # the GitHub Release (scripts/release.mjs) and starts release.yml to publish the images. It does not
 # deploy.
 #
@@ -9,6 +11,12 @@ name: Cut Release
 # not merge: GitHub holds the required checks of a pull request opened with GITHUB_TOKEN until
 # someone approves them, and every merge to main reset it.
 on:
+  workflow_call:
+    inputs:
+      channel:
+        description: What a staging deploy releases. The stage the product is in; keep it the same as the default below.
+        type: string
+        default: alpha
   workflow_dispatch:
     inputs:
       channel:
