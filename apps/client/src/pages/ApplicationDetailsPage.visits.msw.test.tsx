@@ -13,11 +13,6 @@ import { Route, Routes } from 'react-router';
 import { toast } from '@adopt-dont-shop/lib.components';
 import { render } from '@/test-utils/render';
 
-const gateState = vi.hoisted(() => ({ value: true }));
-vi.mock('@adopt-dont-shop/lib.feature-flags', async importOriginal => ({
-  ...(await importOriginal<typeof import('@adopt-dont-shop/lib.feature-flags')>()),
-  useFeatureGate: () => ({ value: gateState.value }),
-}));
 vi.mock('@/contexts/ChatContext', () => ({
   useChat: () => ({ conversations: [], startConversation: vi.fn() }),
 }));
@@ -126,7 +121,6 @@ const server = setupServer(
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }));
 beforeEach(() => {
-  gateState.value = true;
   status = 'submitted';
   visits = [];
   slots = freeSlots;
@@ -327,15 +321,5 @@ describe('visits on the application page', () => {
     expect(booked).toHaveTextContent(/by the rescue$/);
     expect(booked).not.toHaveTextContent(/status|application/i);
     expect(submitted).toHaveTextContent(/^Application sent.*by you$/);
-  });
-
-  it('shows and requests nothing while the gate is off', async () => {
-    gateState.value = false;
-    renderPage();
-
-    expect(await screen.findByRole('heading', { name: 'Application Status' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Visits' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'History' })).not.toBeInTheDocument();
-    expect(paths.filter(path => /home-visits|visit-slots/.test(path))).toEqual([]);
   });
 });

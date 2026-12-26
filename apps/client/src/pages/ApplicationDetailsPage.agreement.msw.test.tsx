@@ -65,6 +65,7 @@ const application = (status: string) =>
         updatedAt: '2026-05-02T00:00:00Z',
         submittedAt: '2026-05-01T00:00:00Z',
       },
+      timeline: [],
     })
   );
 const toSign = (agreement: typeof AGREEMENT | null) =>
@@ -93,6 +94,8 @@ beforeEach(() => {
   signBodies.length = 0;
   server.use(
     http.get('*/api/v1/csrf-token', () => HttpResponse.json({ csrfToken: 'test-token' })),
+    http.get(`${APPLICATION}/home-visits`, () => HttpResponse.json({ visits: [] })),
+    http.get(`${APPLICATION}/visit-slots`, () => HttpResponse.json({ data: [] })),
     application('approved'),
     toSign(AGREEMENT),
     signed(null),

@@ -477,10 +477,9 @@ it to the public URL first (§2).
 ### 6d. Statsig (product analytics)
 
 Statsig receives `logEvent` events and, after analytics consent, autocapture and
-session replay. Three gates are read, all in app.client: `adopter_check_in_page`,
-which shows the adopter check-in page, `rescue_recruitment_forms`, which shows
-the foster and volunteer forms on rescue pages, and `visit_self_booking`, which
-lets adopters book their own visits; create each in each project and
+session replay. Two gates are read, both in app.client: `adopter_check_in_page`,
+which shows the adopter check-in page, and `rescue_recruitment_forms`, which shows
+the foster and volunteer forms on rescue pages; create each in each project and
 turn it on when that feature should roll out. No app reads a dynamic config (settings live in code;
 see the `feature-flags` skill).
 

@@ -6,17 +6,12 @@ import { useChat } from '@/contexts/ChatContext';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { useFeatureGate } from '@adopt-dont-shop/lib.feature-flags';
 import { WithdrawApplicationModal } from '../components/application';
 import { AdoptionAgreementStep } from '../components/application/AdoptionAgreementStep';
 import { ApplicationHistory } from '../components/application/ApplicationHistory';
 import { ApplicationVisits } from '../components/application/ApplicationVisits';
 import { PetsYouMightLike } from '../components/application/PetsYouMightLike';
 import * as styles from './ApplicationDetailsPage.css';
-
-// Rollout gate for adopters booking their own visits (#1932). Off, missing or before Statsig
-// loads, neither the visits nor the history is shown or requested. Remove once fully rolled out.
-const VISIT_SELF_BOOKING_GATE = 'visit_self_booking';
 
 const STATUS_SUMMARY: Record<string, string> = {
   submitted: 'The rescue is reading your application. They usually reply within a few days.',
@@ -35,7 +30,6 @@ export const ApplicationDetailsPage: React.FC = () => {
   const [isOpeningMessages, setIsOpeningMessages] = useState(false);
   const [messageError, setMessageError] = useState<string | null>(null);
   const { conversations, startConversation } = useChat();
-  const { value: visitsEnabled } = useFeatureGate(VISIT_SELF_BOOKING_GATE);
 
   const applicationQuery = useQuery({
     queryKey: ['applications', id],
@@ -166,12 +160,10 @@ export const ApplicationDetailsPage: React.FC = () => {
         </Alert>
       )}
 
-      {visitsEnabled && (
-        <ApplicationVisits
-          applicationId={application.id}
-          canBook={application.status === 'submitted'}
-        />
-      )}
+      <ApplicationVisits
+        applicationId={application.id}
+        canBook={application.status === 'submitted'}
+      />
 
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>Application Status</h2>
@@ -241,9 +233,7 @@ export const ApplicationDetailsPage: React.FC = () => {
         </div>
       </div>
 
-      {visitsEnabled && (
-        <ApplicationHistory applicationId={application.id} adopterId={application.userId} />
-      )}
+      <ApplicationHistory applicationId={application.id} adopterId={application.userId} />
 
       {application.status === 'rejected' && <PetsYouMightLike petId={application.petId} />}
 

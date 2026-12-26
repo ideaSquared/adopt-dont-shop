@@ -140,8 +140,8 @@ Contain first, assess in parallel. Least disruptive first. Do not delete anythin
    - A leaking feature: roll back the release
      ([`deploy-rollback.md`](./deploy-rollback.md)). The only feature
      switches are the Statsig gates `adopter_check_in_page` (the adopter
-     check-in page), `rescue_recruitment_forms` (the foster and volunteer
-     forms) and `visit_self_booking` (adopters booking their own visits); turn one off in Statsig if its feature is the leak.
+     check-in page) and `rescue_recruitment_forms` (the foster and volunteer
+     forms); turn one off in Statsig if its feature is the leak.
    - Still being exposed and nothing narrower works: maintenance mode
      ([`maintenance-mode.md`](./maintenance-mode.md)). It answers every `/api/*`
      call with 503, so use it only when the exposure outweighs the outage.
