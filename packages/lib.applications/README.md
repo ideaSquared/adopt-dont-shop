@@ -34,6 +34,8 @@ The canonical list lives in [`src/index.ts`](src/index.ts):
   `getApplicationStats`. Documents: `uploadDocument`, `removeDocument`,
   `getDocuments`. Adoption agreement (adopter): `getAgreementToSign`,
   `signAgreement`, `getSignedAgreement`, `downloadSignedAgreement`.
+  Visits (adopter): `getVisits`, `getBookableSlots`, `bookVisit`, `rescheduleVisit`,
+  `cancelVisit`, `getApplicationTimeline`.
   Rescue staff: `getAgreementStatus`, `downloadSignedAgreement`.
 - `SignAgreementFormSchema` — the typed name and consent rules for signing.
 - Types: `Application`, `ApplicationData`, `ApplicationStatus`,

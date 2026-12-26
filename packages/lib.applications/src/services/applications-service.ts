@@ -26,6 +26,14 @@ import {
   type ApplicationStats,
 } from '../schemas';
 import { type ApplicationsServiceConfig } from '../types';
+import {
+  ApplicationTimelineEntrySchema,
+  ApplicationVisitSchema,
+  BookableSlotSchema,
+  type ApplicationTimelineEntry,
+  type ApplicationVisit,
+  type BookableSlot,
+} from '../visits';
 
 export class ApplicationsService {
   private apiService: ApiService;
@@ -241,6 +249,49 @@ export class ApplicationsService {
       `${this.baseUrl}/${applicationId}/agreement/download`
     );
     return response.blob();
+  }
+
+  /** The visits on the adopter's own application, open and finished. */
+  async getVisits(applicationId: string): Promise<ApplicationVisit[]> {
+    const response = await this.apiService.get<{ visits: unknown }>(
+      `${this.baseUrl}/${applicationId}/home-visits`
+    );
+    return ApplicationVisitSchema.array().parse(response.visits);
+  }
+
+  /** The times the rescue has free for this application. */
+  async getBookableSlots(applicationId: string): Promise<BookableSlot[]> {
+    const response = await this.apiService.get<{ data: unknown }>(
+      `${this.baseUrl}/${applicationId}/visit-slots`
+    );
+    return BookableSlotSchema.array().parse(response.data);
+  }
+
+  async bookVisit(applicationId: string, slotId: string): Promise<void> {
+    await this.apiService.post(`${this.baseUrl}/${applicationId}/visit-booking`, { slotId });
+  }
+
+  async rescheduleVisit(
+    applicationId: string,
+    visitId: string,
+    request: { slotId: string; reason: string }
+  ): Promise<void> {
+    await this.apiService.put(`${this.baseUrl}/${applicationId}/visit-booking/${visitId}`, request);
+  }
+
+  async cancelVisit(applicationId: string, visitId: string, reason: string): Promise<void> {
+    await this.apiService.post(`${this.baseUrl}/${applicationId}/visit-booking/${visitId}/cancel`, {
+      reason,
+    });
+  }
+
+  /** Status changes and visits on the adopter's own application, oldest first. */
+  async getApplicationTimeline(applicationId: string): Promise<ApplicationTimelineEntry[]> {
+    const response = await this.apiService.get<{ timeline: unknown }>(
+      `${this.baseUrl}/${applicationId}`,
+      { timeline: 'true' }
+    );
+    return ApplicationTimelineEntrySchema.array().parse(response.timeline);
   }
 
   async getRescueApplications(

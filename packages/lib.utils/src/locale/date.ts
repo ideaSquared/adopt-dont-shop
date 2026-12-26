@@ -129,3 +129,30 @@ export function formatCustomDate(date: Date | string | number, formatString: str
     return 'Invalid date';
   }
 }
+
+const UK_APPOINTMENT_FORMAT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/London',
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+/**
+ * Format an appointment in UK local time, whatever time zone the device is set to.
+ * Use it for a time someone has to turn up at.
+ * @param date - Date object, ISO string, or timestamp
+ * @returns e.g. "Friday 14 June 2030 at 11:00"
+ */
+export function formatAppointment(date: Date | string | number): string {
+  const dateObj = typeof date === 'string' ? parseISO(date) : new Date(date);
+  if (!isValid(dateObj)) {
+    return 'Invalid date';
+  }
+  const parts = new Map(UK_APPOINTMENT_FORMAT.formatToParts(dateObj).map((p) => [p.type, p.value]));
+  const day = [parts.get('weekday'), parts.get('day'), parts.get('month'), parts.get('year')];
+  return `${day.join(' ')} at ${parts.get('hour')}:${parts.get('minute')}`;
+}

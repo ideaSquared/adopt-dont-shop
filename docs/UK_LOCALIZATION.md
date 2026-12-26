@@ -30,6 +30,7 @@ All exported from `@adopt-dont-shop/lib.utils` (source under `packages/lib.utils
 | `formatTime`             | `date.ts`     | `(date)` → HH:mm                            | `"14:30"`                                                    |
 | `formatRelativeDate`     | `date.ts`     | `(date)` → relative                         | `"2 days ago"`                                               |
 | `formatDisplayDate`      | `date.ts`     | `(date, { includeTime? }?)` → `d MMM yyyy`  | `"19 Jan 2025"` (or `"19 Jan 2025, 14:30"`)                  |
+| `formatAppointment`      | `date.ts`     | `(date)` → UK local time, any device zone   | `"Friday 14 June 2030 at 11:00"`                             |
 | `formatCustomDate`       | `date.ts`     | `(date, formatString)` → custom             | date-fns format string                                       |
 | `safeFormatDate`         | `index.ts`    | `(date \| null \| undefined, ...)` → string | **use for nullable timestamps** — null-safe                  |
 | `formatCurrency`         | `currency.ts` | `(amount, options?)` → £X,XXX.XX            | `formatCurrency(150)` → `"£150.00"`                          |
