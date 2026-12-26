@@ -58,4 +58,20 @@ describe('merge queue', () => {
     expect(smoke).not.toMatch(/merge_group/);
     expect(boot).not.toMatch(/merge_group/);
   });
+
+  it('does not alert when a newer run supersedes a pull request smoke run', () => {
+    const docker = workflow('docker.yml');
+    const notify = docker.slice(
+      docker.indexOf('  prod-image-smoke-notify:'),
+      docker.indexOf('  prod-image-smoke-gate:')
+    );
+    const condition = notify.slice(notify.indexOf('    if:'), notify.indexOf('    runs-on:'));
+    // The PR concurrency group cancels the older of two runs; only a failure alerts there.
+    expect(docker).toMatch(/cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
+    expect(condition).toMatch(/needs\.prod-image-smoke\.result == 'failure'/);
+    expect(condition).toMatch(
+      /needs\.prod-image-smoke\.result == 'cancelled' &&\s+github\.event_name != 'pull_request'/
+    );
+    expect(condition).not.toMatch(/!= 'success'/);
+  });
 });

@@ -918,10 +918,22 @@ jobs:
   # test did not pass (a pass is not an alert: the endpoint pings @everyone).
   # Skipped when the smoke job didn't run, and a no-op when ALERT_SECRET isn't
   # set (fork PRs never see it). Never fails the workflow.
+  #
+  # A cancelled pull request run is not an alert: the concurrency group above
+  # cancels a run when a newer one starts for the same PR (a push, or `opened`
+  # and `labeled` firing together), and the newer run reports the real result.
+  # The merge queue is treated the same (it does not boot the images at all).
+  # Before a deploy nothing supersedes a run, so a cancellation still alerts.
   prod-image-smoke-notify:
     name: Production Image Smoke (report)
     needs: prod-image-smoke
-    if: ${{ always() && needs.prod-image-smoke.result != 'skipped' && needs.prod-image-smoke.result != 'success' }}
+    if: >-
+      ${{
+        always() &&
+        (needs.prod-image-smoke.result == 'failure' ||
+          (needs.prod-image-smoke.result == 'cancelled' &&
+            github.event_name != 'pull_request' && github.event_name != 'merge_group'))
+      }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
