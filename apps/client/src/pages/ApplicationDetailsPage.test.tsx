@@ -50,6 +50,9 @@ vi.mock('@/services', async () => {
     applicationService: {
       getApplicationById: (...args: unknown[]) => getApplicationByIdMock(...args),
       withdrawApplication: (...args: unknown[]) => withdrawApplicationMock(...args),
+      getVisits: () => Promise.resolve([]),
+      getBookableSlots: () => Promise.resolve([]),
+      getApplicationTimeline: () => Promise.resolve([]),
     },
     petService: {
       getSimilarPets: (...args: unknown[]) => getSimilarPetsMock(...args),
