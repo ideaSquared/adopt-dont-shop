@@ -1,6 +1,7 @@
 # Deploys ADS through ideaSquared/shipper (see ship.yaml): shipper's gate, then this repo's own
-# deploy.yml (images, cosign, approvals, SSH, health gate — unchanged), then shipper's Discord
-# report, which also updates the #ship-status board.
+# deploy.yml (images, cosign, approvals, SSH, health gate — unchanged), then the next version for a
+# staging deploy (cut-release.yml), then shipper's Discord report, which names that version and also
+# updates the #ship-status board.
 #
 # - Staging: automatically on every push to main, or `ship deploy ads staging`. Each run verifies the
 #   commit it deploys: the `target` job starts CI (full E2E suite), Docker (production image smoke
@@ -93,8 +94,18 @@ jobs:
       environment: ${{ needs.target.outputs.environment }}
     secrets: inherit
 
+  # Every commit that goes live on staging gets the next version, before the report so that it can
+  # name it. If only this fails, the deploy still stands and is still reported.
+  release:
+    needs: [target, deploy]
+    if: needs.target.outputs.environment == 'staging'
+    permissions:
+      actions: write
+      contents: write
+    uses: ./.github/workflows/cut-release.yml
+
   report:
-    needs: [target, gate, deploy]
+    needs: [target, gate, deploy, release]
     if: always() && needs.gate.result == 'success'
     permissions:
       contents: read
