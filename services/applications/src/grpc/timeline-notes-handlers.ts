@@ -8,17 +8,21 @@
 // OUTSIDE a transaction (straight off deps.pool), matching
 // document-handlers.ts's precedent — a single INSERT / SELECT.
 //
-// Authz: reads are rescue-staff-of-this-rescue (APPLICATIONS_VIEW) or
-// super_admin only — staff notes are never shown to the adopter, who
-// gets their timeline from Get's include_timeline instead. Writes mirror
-// document-handlers.ts: APPLICATIONS_UPDATE for adopter-owns OR
-// rescue-staff-of-this-rescue OR admin (an adopter may want to leave a
-// note for themselves too).
+// Authz: rescue staff of the application's rescue, or super_admin, for
+// both reads (APPLICATIONS_VIEW) and writes (APPLICATIONS_UPDATE). The
+// adopter neither reads nor adds entries — these are the staff's record;
+// the adopter gets their timeline from Get's include_timeline instead.
+// Rescue staff have no access while the application is a draft.
 
 import { randomUUID } from 'node:crypto';
 
 import { requirePermission, type Principal } from '@adopt-dont-shop/authz';
-import { APPLICATIONS_UPDATE, APPLICATIONS_VIEW, type RescueId } from '@adopt-dont-shop/lib.types';
+import {
+  APPLICATIONS_UPDATE,
+  APPLICATIONS_VIEW,
+  type Permission,
+  type RescueId,
+} from '@adopt-dont-shop/lib.types';
 import type {
   AddTimelineNoteRequest,
   AddTimelineNoteResponse,
@@ -71,6 +75,19 @@ async function loadOwnerOrThrow(deps: HandlerDeps, applicationId: string): Promi
   return rows[0];
 }
 
+// Owning the application is deliberately not enough (#1934): the draft-aware
+// scopes alone would let the adopter through.
+function requireStaffOfRescue(
+  principal: Principal,
+  permission: Permission,
+  rescueId: string
+): void {
+  // RescueId is a brand with no runtime form; the value is the row's uuid.
+  if (!requirePermission(principal, permission, { rescueId: rescueId as RescueId })) {
+    throw new HandlerError('PERMISSION_DENIED', `'${permission}' required for this rescue`);
+  }
+}
+
 function parseMetadata(raw: string | undefined): Record<string, unknown> {
   if (raw === undefined || raw === '') {
     return {};
@@ -101,13 +118,13 @@ export async function addTimelineNote(
     throw new HandlerError('INVALID_ARGUMENT', 'title is required');
   }
   const owner = await loadOwnerOrThrow(deps, req.applicationId);
-  // ADS-1272: while the application is a `draft` it is private to the owning
-  // adopter; rescue staff may add a timeline note only once it has left draft.
+  // ADS-1272: rescue staff may not add a note to a draft application.
   requireDraftAwareWriteScope(principal, APPLICATIONS_UPDATE, {
     status: owner.status,
     adopterId: owner.user_id,
     rescueId: owner.rescue_id,
   });
+  requireStaffOfRescue(principal, APPLICATIONS_UPDATE, owner.rescue_id);
 
   const metadata = parseMetadata(req.metadataJson);
 
@@ -151,11 +168,7 @@ export async function listTimelineNotes(
     adopterId: owner.user_id,
     rescueId: owner.rescue_id,
   });
-  // #1934: owning the application is not enough — notes are staff-written.
-  // RescueId is a brand with no runtime form; the value is the row's uuid.
-  if (!requirePermission(principal, APPLICATIONS_VIEW, { rescueId: owner.rescue_id as RescueId })) {
-    throw new HandlerError('PERMISSION_DENIED', `'${APPLICATIONS_VIEW}' required for this rescue`);
-  }
+  requireStaffOfRescue(principal, APPLICATIONS_VIEW, owner.rescue_id);
 
   const { rows } = await deps.pool.query<NoteRow>(
     `SELECT note_id, application_id, title, description, note_type, metadata, created_by, created_at

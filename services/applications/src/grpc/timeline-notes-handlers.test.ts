@@ -33,6 +33,15 @@ function ownerRow(overrides: Partial<{ user_id: string; rescue_id: string; statu
   };
 }
 
+const staff = (rescueId = 'rsc-1') =>
+  makePrincipal({
+    userId: 'staff-1',
+    roles: ['rescue_staff'],
+    permissions: ['applications.read', 'applications.update'],
+    rescueId,
+  });
+const owningAdopter = () => makePrincipal({ userId: 'usr-1' });
+
 const noteRow = {
   note_id: 'note-1',
   application_id: 'app-1',
@@ -77,23 +86,11 @@ describe('addTimelineNote', () => {
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
-  it('denies an adopter who is not the application owner', async () => {
-    const { deps, query } = makeDeps();
-    query.mockResolvedValueOnce({ rows: [ownerRow({ user_id: 'someone-else' })] });
-    await expect(
-      addTimelineNote(deps, makePrincipal({ userId: 'usr-1' }), {
-        applicationId: 'app-1',
-        title: 't',
-        description: 'd',
-      })
-    ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
-  });
-
   it('throws INVALID_ARGUMENT when metadata_json is not valid JSON', async () => {
     const { deps, query } = makeDeps();
     query.mockResolvedValueOnce({ rows: [ownerRow()] });
     await expect(
-      addTimelineNote(deps, makePrincipal(), {
+      addTimelineNote(deps, staff(), {
         applicationId: 'app-1',
         title: 't',
         description: 'd',
@@ -106,7 +103,7 @@ describe('addTimelineNote', () => {
     const { deps, query } = makeDeps();
     query.mockResolvedValueOnce({ rows: [ownerRow()] }).mockResolvedValueOnce({ rows: [noteRow] });
 
-    const res = await addTimelineNote(deps, makePrincipal(), {
+    const res = await addTimelineNote(deps, staff(), {
       applicationId: 'app-1',
       title: 'Called applicant',
       description: 'Left a voicemail',
@@ -127,67 +124,59 @@ describe('addTimelineNote', () => {
     });
   });
 
-  it('lets rescue staff add a note for their rescue', async () => {
+  it('lets staff of the application rescue add a note', async () => {
     const { deps, query } = makeDeps();
-    query
-      .mockResolvedValueOnce({ rows: [ownerRow({ user_id: 'other', rescue_id: 'rsc-9' })] })
-      .mockResolvedValueOnce({
-        rows: [{ ...noteRow, note_type: 'review', created_by: 'staff-1' }],
-      });
+    query.mockResolvedValueOnce({ rows: [ownerRow()] }).mockResolvedValueOnce({
+      rows: [{ ...noteRow, note_type: 'review', created_by: 'staff-1' }],
+    });
 
-    const res = await addTimelineNote(
-      deps,
-      makePrincipal({ userId: 'staff-1', roles: ['rescue_staff'], rescueId: 'rsc-9' }),
-      { applicationId: 'app-1', title: 't', description: 'd', noteType: 'review' }
-    );
+    const res = await addTimelineNote(deps, staff(), {
+      applicationId: 'app-1',
+      title: 't',
+      description: 'd',
+      noteType: 'review',
+    });
 
     expect(res.note?.noteType).toBe('review');
   });
 
-  // ADS-1272: a draft application is private to the owning adopter — rescue
-  // staff of the pet's rescue must not add notes to it until it is submitted.
-  it('denies rescue staff adding a note to a draft application', async () => {
+  it('lets a super admin add a note', async () => {
     const { deps, query } = makeDeps();
-    query.mockResolvedValueOnce({
-      rows: [ownerRow({ user_id: 'other', rescue_id: 'rsc-9', status: 'draft' })],
-    });
-    await expect(
-      addTimelineNote(
-        deps,
-        makePrincipal({ userId: 'staff-1', roles: ['rescue_staff'], rescueId: 'rsc-9' }),
-        { applicationId: 'app-1', title: 't', description: 'd' }
-      )
-    ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
-    // Never reaches the INSERT.
-    expect(query).toHaveBeenCalledTimes(1);
-  });
+    query.mockResolvedValueOnce({ rows: [ownerRow()] }).mockResolvedValueOnce({ rows: [noteRow] });
 
-  it('lets the owning adopter add a note to their own draft', async () => {
-    const { deps, query } = makeDeps();
-    query
-      .mockResolvedValueOnce({ rows: [ownerRow({ user_id: 'usr-1', status: 'draft' })] })
-      .mockResolvedValueOnce({ rows: [noteRow] });
-
-    const res = await addTimelineNote(deps, makePrincipal({ userId: 'usr-1' }), {
-      applicationId: 'app-1',
-      title: 'Called applicant',
-      description: 'Left a voicemail',
-    });
+    const res = await addTimelineNote(
+      deps,
+      makePrincipal({ userId: 'admin-1', roles: ['super_admin'], permissions: [] }),
+      { applicationId: 'app-1', title: 't', description: 'd' }
+    );
 
     expect(res.note?.noteId).toBe('note-1');
+  });
+
+  it.each([
+    { caller: 'the owning adopter', principal: owningAdopter(), status: 'submitted' },
+    { caller: 'the owning adopter of a draft', principal: owningAdopter(), status: 'draft' },
+    {
+      caller: 'another adopter',
+      principal: makePrincipal({ userId: 'usr-2' }),
+      status: 'submitted',
+    },
+    { caller: 'staff of another rescue', principal: staff('rsc-2'), status: 'submitted' },
+    // ADS-1272: a draft is private to the adopter until submitted.
+    { caller: 'rescue staff on a draft', principal: staff(), status: 'draft' },
+  ])('refuses $caller and writes nothing', async ({ principal, status }) => {
+    const { deps, query } = makeDeps();
+    query.mockResolvedValueOnce({ rows: [ownerRow({ status })] });
+
+    await expect(
+      addTimelineNote(deps, principal, { applicationId: 'app-1', title: 't', description: 'd' })
+    ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+    // Only the ownership lookup ran; never the INSERT.
+    expect(query).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('listTimelineNotes', () => {
-  const staff = (rescueId = 'rsc-1') =>
-    makePrincipal({
-      userId: 'staff-1',
-      roles: ['rescue_staff'],
-      permissions: ['applications.read'],
-      rescueId,
-    });
-  const owningAdopter = () => makePrincipal({ userId: 'usr-1' });
-
   it('throws NOT_FOUND when the application does not exist', async () => {
     const { deps, query } = makeDeps();
     query.mockResolvedValueOnce({ rows: [] });
