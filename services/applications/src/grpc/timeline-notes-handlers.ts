@@ -8,16 +8,17 @@
 // OUTSIDE a transaction (straight off deps.pool), matching
 // document-handlers.ts's precedent — a single INSERT / SELECT.
 //
-// Authz mirrors document-handlers.ts: adopter-owns OR
-// rescue-staff-of-this-rescue OR admin for reads; APPLICATIONS_UPDATE
-// with the same scope for writes (a rescue-staff/adopter note, not a
-// staff-only action — an adopter may want to leave a note for
-// themselves too).
+// Authz: reads are rescue-staff-of-this-rescue (APPLICATIONS_VIEW) or
+// super_admin only — staff notes are never shown to the adopter, who
+// gets their timeline from Get's include_timeline instead. Writes mirror
+// document-handlers.ts: APPLICATIONS_UPDATE for adopter-owns OR
+// rescue-staff-of-this-rescue OR admin (an adopter may want to leave a
+// note for themselves too).
 
 import { randomUUID } from 'node:crypto';
 
-import { type Principal } from '@adopt-dont-shop/authz';
-import { APPLICATIONS_UPDATE, APPLICATIONS_VIEW } from '@adopt-dont-shop/lib.types';
+import { requirePermission, type Principal } from '@adopt-dont-shop/authz';
+import { APPLICATIONS_UPDATE, APPLICATIONS_VIEW, type RescueId } from '@adopt-dont-shop/lib.types';
 import type {
   AddTimelineNoteRequest,
   AddTimelineNoteResponse,
@@ -143,14 +144,18 @@ export async function listTimelineNotes(
   if (req.applicationId === '') {
     throw new HandlerError('INVALID_ARGUMENT', 'application_id is required');
   }
-  // ADS-1261: a draft application's timeline notes are private to the owning
-  // adopter; rescue staff may read them only once it has left draft.
   const owner = await loadOwnerOrThrow(deps, req.applicationId);
+  // ADS-1261: rescue staff may not read a draft application's notes.
   requireDraftAwareReadScope(principal, APPLICATIONS_VIEW, {
     status: owner.status,
     adopterId: owner.user_id,
     rescueId: owner.rescue_id,
   });
+  // #1934: owning the application is not enough — notes are staff-written.
+  // RescueId is a brand with no runtime form; the value is the row's uuid.
+  if (!requirePermission(principal, APPLICATIONS_VIEW, { rescueId: owner.rescue_id as RescueId })) {
+    throw new HandlerError('PERMISSION_DENIED', `'${APPLICATIONS_VIEW}' required for this rescue`);
+  }
 
   const { rows } = await deps.pool.query<NoteRow>(
     `SELECT note_id, application_id, title, description, note_type, metadata, created_by, created_at

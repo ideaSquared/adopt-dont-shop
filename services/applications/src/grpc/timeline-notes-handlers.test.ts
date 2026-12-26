@@ -179,62 +179,71 @@ describe('addTimelineNote', () => {
 });
 
 describe('listTimelineNotes', () => {
+  const staff = (rescueId = 'rsc-1') =>
+    makePrincipal({
+      userId: 'staff-1',
+      roles: ['rescue_staff'],
+      permissions: ['applications.read'],
+      rescueId,
+    });
+  const owningAdopter = () => makePrincipal({ userId: 'usr-1' });
+
   it('throws NOT_FOUND when the application does not exist', async () => {
     const { deps, query } = makeDeps();
     query.mockResolvedValueOnce({ rows: [] });
     await expect(
-      listTimelineNotes(deps, makePrincipal(), { applicationId: 'missing' })
-    ).rejects.toBeInstanceOf(HandlerError);
+      listTimelineNotes(deps, staff(), { applicationId: 'missing' })
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
-  it('denies an adopter who is not the application owner', async () => {
-    const { deps, query } = makeDeps();
-    query.mockResolvedValueOnce({ rows: [ownerRow({ user_id: 'someone-else' })] });
-    await expect(
-      listTimelineNotes(deps, makePrincipal({ userId: 'usr-1' }), { applicationId: 'app-1' })
-    ).rejects.toBeInstanceOf(HandlerError);
-  });
-
-  it('lets the owning adopter list their notes, oldest first', async () => {
+  it('lets staff of the application rescue list the notes', async () => {
     const { deps, query } = makeDeps();
     query.mockResolvedValueOnce({ rows: [ownerRow()] }).mockResolvedValueOnce({ rows: [noteRow] });
 
-    const res = await listTimelineNotes(deps, makePrincipal(), { applicationId: 'app-1' });
+    const res = await listTimelineNotes(deps, staff(), { applicationId: 'app-1' });
 
-    expect(res.notes).toHaveLength(1);
-    expect(res.notes[0].noteId).toBe('note-1');
+    expect(res.notes.map(note => note.noteId)).toEqual(['note-1']);
   });
 
-  // ADS-1261: timeline notes on a draft application are private to the owning adopter.
-  it('denies rescue staff reading timeline notes on a draft application', async () => {
+  it('lets a super admin list the notes', async () => {
     const { deps, query } = makeDeps();
-    query.mockResolvedValueOnce({ rows: [ownerRow({ status: 'draft' })] });
+    query.mockResolvedValueOnce({ rows: [ownerRow()] }).mockResolvedValueOnce({ rows: [noteRow] });
+
+    const res = await listTimelineNotes(
+      deps,
+      makePrincipal({ userId: 'admin-1', roles: ['super_admin'], permissions: [] }),
+      { applicationId: 'app-1' }
+    );
+
+    expect(res.notes).toHaveLength(1);
+  });
+
+  it.each([
+    { caller: 'the owning adopter', principal: owningAdopter(), status: 'submitted' },
+    { caller: 'the owning adopter of a draft', principal: owningAdopter(), status: 'draft' },
+    {
+      caller: 'another adopter',
+      principal: makePrincipal({ userId: 'usr-2' }),
+      status: 'submitted',
+    },
+    { caller: 'staff of another rescue', principal: staff('rsc-2'), status: 'submitted' },
+    // ADS-1261: a draft is private to the adopter until submitted.
+    { caller: 'rescue staff on a draft', principal: staff(), status: 'draft' },
+  ])('refuses $caller without reading any note', async ({ principal, status }) => {
+    const { deps, query } = makeDeps();
+    query.mockResolvedValueOnce({ rows: [ownerRow({ status })] });
+
     await expect(
-      listTimelineNotes(
-        deps,
-        makePrincipal({ userId: 'staff-1', roles: ['rescue_staff'], rescueId: 'rsc-1' }),
-        { applicationId: 'app-1' }
-      )
+      listTimelineNotes(deps, principal, { applicationId: 'app-1' })
     ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
     expect(query).toHaveBeenCalledTimes(1);
-  });
-
-  it('lets the owning adopter read timeline notes on their own draft', async () => {
-    const { deps, query } = makeDeps();
-    query
-      .mockResolvedValueOnce({ rows: [ownerRow({ user_id: 'usr-1', status: 'draft' })] })
-      .mockResolvedValueOnce({ rows: [noteRow] });
-    const res = await listTimelineNotes(deps, makePrincipal({ userId: 'usr-1' }), {
-      applicationId: 'app-1',
-    });
-    expect(res.notes).toHaveLength(1);
   });
 
   // ADS-1323: the query ran with no LIMIT.
   it('caps the query with a LIMIT (ADS-1323)', async () => {
     const { deps, query } = makeDeps();
     query.mockResolvedValueOnce({ rows: [ownerRow()] }).mockResolvedValueOnce({ rows: [] });
-    await listTimelineNotes(deps, makePrincipal(), { applicationId: 'app-1' });
+    await listTimelineNotes(deps, staff(), { applicationId: 'app-1' });
     const [sql] = query.mock.calls[1] as [string, unknown[]];
     expect(sql).toMatch(/LIMIT\s+\d+/i);
   });
