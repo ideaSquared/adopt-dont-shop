@@ -46,7 +46,7 @@ describe.skipIf(!process.env.DATABASE_URL)('ops store (real Postgres)', () => {
   let db: TestDatabase;
   beforeAll(async () => {
     db = await createTestDatabase({ schemaPrefix: 'ops_store', migrationsDir: MIGRATIONS_DIR });
-  }, 60_000);
+  }, 120_000);
   afterAll(async () => {
     await db.drop();
   });

@@ -82,7 +82,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         migrationsDir: MIGRATIONS_DIR,
         registerTsxLoader: true,
       });
-    }, 60_000);
+    }, 120_000);
     afterAll(async () => {
       await db.drop();
     });

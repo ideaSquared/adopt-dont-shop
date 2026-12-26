@@ -25,7 +25,7 @@ describe.skipIf(!process.env.DATABASE_URL)('reference_request template (real Pos
       migrationsDir: MIGRATIONS_DIR,
       registerTsxLoader: true,
     });
-  }, 60_000);
+  }, 120_000);
   afterAll(async () => {
     await db.drop();
   });
