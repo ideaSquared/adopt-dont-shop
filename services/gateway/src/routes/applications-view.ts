@@ -216,9 +216,8 @@ export function documentToView(d: ProtoDocument): DocumentView {
 // --- Home visit view (ADS-1152) -----------------------------------------
 //
 // The proto HomeVisitRecord → the rescue app's HomeVisit shape
-// (apps/rescue/src/types/applications.ts). rescheduleReason has no
-// matching HomeVisit field (the frontend never reads it back); carried
-// through as an extra property is harmless.
+// (apps/rescue/src/types/applications.ts). The service has already left out
+// what an adopter may not read, so every field it sends is passed on.
 
 export type HomeVisitView = {
   id: string;
@@ -230,6 +229,7 @@ export type HomeVisitView = {
   notes?: string;
   outcome?: string;
   outcomeNotes?: string;
+  rescheduleReason?: string;
   cancelReason?: string;
   completedAt?: string;
   visitType?: string;
@@ -257,6 +257,9 @@ export function homeVisitToView(v: HomeVisitRecord): HomeVisitView {
   }
   if (v.outcomeNotes !== undefined) {
     view.outcomeNotes = v.outcomeNotes;
+  }
+  if (v.rescheduleReason !== undefined) {
+    view.rescheduleReason = v.rescheduleReason;
   }
   if (v.cancelledReason !== undefined) {
     view.cancelReason = v.cancelledReason;
