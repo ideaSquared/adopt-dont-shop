@@ -158,6 +158,18 @@ describe('VisitScheduling — home visit list', () => {
     expect(screen.getByRole('heading', { name: 'Monday 1 June 2026' })).toBeInTheDocument();
   });
 
+  it('shows the reason for a reschedule alongside the visit notes', () => {
+    const rescheduled = {
+      ...scheduledVisit,
+      notes: 'Side gate',
+      rescheduleReason: 'Volunteer unavailable',
+    };
+    render(<VisitScheduling {...defaultProps} homeVisits={[rescheduled]} />);
+    expect(screen.getByText('Side gate')).toBeInTheDocument();
+    expect(screen.getByText('Reschedule Reason:')).toBeInTheDocument();
+    expect(screen.getByText('Volunteer unavailable')).toBeInTheDocument();
+  });
+
   it('shows a home-visits load error when homeVisitsError is set', () => {
     render(<VisitScheduling {...defaultProps} homeVisitsError="network down" homeVisits={[]} />);
     expect(screen.getByRole('alert')).toHaveTextContent(/failed to load visits/i);
