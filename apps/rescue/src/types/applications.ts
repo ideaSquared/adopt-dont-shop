@@ -112,6 +112,8 @@ export interface HomeVisit {
   notes?: string;
   outcome?: 'approved' | 'rejected' | 'conditional';
   outcomeNotes?: string;
+  /** Why the visit was last moved, by whoever moved it: staff or the adopter. */
+  rescheduleReason?: string;
   cancelReason?: string;
   cancelledAt?: string;
   completedAt?: string;

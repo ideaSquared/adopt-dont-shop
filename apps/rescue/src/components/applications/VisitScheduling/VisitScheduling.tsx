@@ -333,6 +333,13 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
               </div>
             )}
 
+            {visit.rescheduleReason && (
+              <div className={styles.visitNotes}>
+                <strong>Reschedule Reason:</strong>
+                <div>{visit.rescheduleReason}</div>
+              </div>
+            )}
+
             {visit.completedAt && (
               <div className={styles.visitCompletedInfo}>
                 <div className={styles.field}>

@@ -160,7 +160,8 @@ export const useVisitScheduling = ({
       data: {
         scheduledDate: rescheduleForm.scheduledDate,
         scheduledTime: rescheduleForm.scheduledTime,
-        notes: rescheduleForm.reason ? `Rescheduled: ${rescheduleForm.reason}` : undefined,
+        // Its own field: anything sent as `notes` replaces the visit's notes.
+        rescheduleReason: rescheduleForm.reason,
       },
       action: 'reschedule',
       done: 'Visit rescheduled',

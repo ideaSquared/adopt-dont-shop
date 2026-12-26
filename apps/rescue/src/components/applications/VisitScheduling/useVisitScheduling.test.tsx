@@ -51,6 +51,30 @@ describe('useVisitScheduling', () => {
     expect(toast.success).toHaveBeenCalledWith('Visit scheduled');
   });
 
+  it('reschedules with the reason in its own field, leaving the visit notes alone', async () => {
+    const { result, onUpdateVisit } = setup();
+    act(() => {
+      result.current.setRescheduleForm({
+        scheduledDate: '2026-06-08',
+        scheduledTime: '14:00',
+        reason: 'Volunteer unavailable',
+      });
+    });
+
+    act(() => result.current.handleRescheduleVisit('visit-1'));
+
+    await waitFor(() => expect(onUpdateVisit).toHaveBeenCalled());
+    // Exact match: sending any `notes` would replace the notes already on the visit.
+    expect(onUpdateVisit.mock.calls[0]).toStrictEqual([
+      'visit-1',
+      {
+        scheduledDate: '2026-06-08',
+        scheduledTime: '14:00',
+        rescheduleReason: 'Volunteer unavailable',
+      },
+    ]);
+  });
+
   it('cancels a visit with the trimmed reason and closes the cancel dialog', async () => {
     const { result, onUpdateVisit } = setup();
     act(() => {
