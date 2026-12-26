@@ -246,7 +246,8 @@ The set is filtered to **HIGH-accuracy, no-regression-allowed** signals:
   PRs labelled `run-smoke`, and manual dispatch; otherwise the gate reports it
   green. `deploy.yml` then requires it to have passed on the commit being
   deployed, and `prod-image-smoke-notify` sends an alert through ideasquared-bot
-  when the smoke test fails or is cancelled (`ALERT_SECRET`).
+  when the smoke test fails, or is cancelled outside a pull request run (`ALERT_SECRET`).
+  A cancelled PR run is one a newer run for the same PR superseded, so it is not an alert.
 
 Intentionally **not** required:
 
