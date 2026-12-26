@@ -71,11 +71,11 @@ jobs:
       contents: read
       checks: read
       deployments: read
-    uses: ideaSquared/shipper/.github/workflows/gate.yml@d72a2c4b77fc5d8865dcb3a16c1f56a82ee10b24 # v1.2.0
+    uses: ideaSquared/shipper/.github/workflows/gate.yml@7e84a0ad3c02f003de57d67f92749f6473b7453a # v1.3.0
     with:
       environment: ${{ needs.target.outputs.environment }}
       # Same commit as the uses: line (ADS pins every action to a SHA, see workflows/README.md).
-      shipper-ref: d72a2c4b77fc5d8865dcb3a16c1f56a82ee10b24
+      shipper-ref: 7e84a0ad3c02f003de57d67f92749f6473b7453a
     secrets: inherit
 
   deploy:
@@ -99,9 +99,11 @@ jobs:
     permissions:
       contents: read
       deployments: read
-    uses: ideaSquared/shipper/.github/workflows/report.yml@d72a2c4b77fc5d8865dcb3a16c1f56a82ee10b24 # v1.2.0
+    uses: ideaSquared/shipper/.github/workflows/report.yml@7e84a0ad3c02f003de57d67f92749f6473b7453a # v1.3.0
     with:
       environment: ${{ needs.target.outputs.environment }}
       outcome: ${{ needs.deploy.result }}
-      shipper-ref: d72a2c4b77fc5d8865dcb3a16c1f56a82ee10b24
+      # One entry per image, so the Discord message lists what this deploy changed.
+      components: ${{ needs.deploy.outputs.components }}
+      shipper-ref: 7e84a0ad3c02f003de57d67f92749f6473b7453a
     secrets: inherit
