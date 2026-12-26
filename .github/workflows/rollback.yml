@@ -384,11 +384,11 @@ jobs:
     permissions:
       contents: read
       deployments: read
-    uses: ideaSquared/shipper/.github/workflows/report.yml@7e84a0ad3c02f003de57d67f92749f6473b7453a # v1.3.0
+    uses: ideaSquared/shipper/.github/workflows/report.yml@37eeacbc7d67dc6dce11df42d1bfc8e7c922d0ff # v1.4.0
     with:
       environment: ${{ github.event.inputs.environment }}
       outcome: ${{ needs.rollback.result }}
       sha: ${{ needs.rollback.outputs.sha }}
       components: ${{ needs.rollback.outputs.components }}
-      shipper-ref: 7e84a0ad3c02f003de57d67f92749f6473b7453a
+      shipper-ref: 37eeacbc7d67dc6dce11df42d1bfc8e7c922d0ff
     secrets: inherit
