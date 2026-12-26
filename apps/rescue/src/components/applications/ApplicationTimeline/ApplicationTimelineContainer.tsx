@@ -6,12 +6,14 @@ import { ApplicationTimeline } from './ApplicationTimeline';
 type ApplicationTimelineContainerProps = {
   timeline: ApplicationTimelineItem[];
   timelineError?: string | null;
+  people?: ReadonlyMap<string, string>;
   onAddTimelineEvent: (event: string, description: string, data?: Record<string, unknown>) => void;
 };
 
 export const ApplicationTimelineContainer: React.FC<ApplicationTimelineContainerProps> = ({
   timeline,
   timelineError,
+  people,
   onAddTimelineEvent,
 }) => {
   const {
@@ -29,6 +31,7 @@ export const ApplicationTimelineContainer: React.FC<ApplicationTimelineContainer
     <ApplicationTimeline
       timeline={timeline}
       timelineError={timelineError}
+      people={people}
       showAddEvent={showAddEvent}
       setShowAddEvent={setShowAddEvent}
       newEventType={newEventType}
