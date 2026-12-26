@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarDays, CircleCheck, CircleX, Eye, Flag, House } from 'lucide-react';
+import { CalendarDays, CircleCheck, CircleX, Eye, Flag, House, UserPen } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -15,12 +15,17 @@ import type { StatusBadgeVariant } from '@adopt-dont-shop/lib.types';
 import { formatCustomDate, formatDate, formatTime } from '@adopt-dont-shop/lib.utils';
 import type { HomeVisit } from '../../../types/applications';
 import type { StaffMember } from '../../../services/staffService';
+import type { VisitType } from '../../../services/visitSlotService';
+import { checkerName, VISIT_MODE_LABELS, VISIT_TYPE_LABELS } from '../../../utils/visits';
 import * as styles from '../ApplicationReview.css';
+import { ChangeVisitDetailsForm } from './ChangeVisitDetailsForm';
+import { canSaveVisitDetails, type VisitDetails } from './visitDetails';
+import { VisitDetailsFields } from './VisitDetailsFields';
 
-type VisitForm = {
+type VisitForm = VisitDetails & {
+  visitType: VisitType;
   scheduledDate: string;
   scheduledTime: string;
-  assignedStaff: string;
   notes: string;
 };
 
@@ -60,6 +65,14 @@ const VISIT_OUTCOME_VARIANTS: Record<string, StatusBadgeVariant> = {
   rejected: 'error',
 };
 
+const VISIT_TYPES: VisitType[] = ['home_check', 'meet_and_greet'];
+
+// A visit recorded before visit types existed is a home check.
+const visitTypeOf = (visit: HomeVisit): VisitType => visit.visitType ?? 'home_check';
+
+const isOpen = (visit: HomeVisit): boolean =>
+  visit.status === 'scheduled' || visit.status === 'in_progress';
+
 const formatDateAtTime = (value: string): string => `${formatDate(value)} at ${formatTime(value)}`;
 
 type VisitSchedulingProps = {
@@ -82,6 +95,9 @@ type VisitSchedulingProps = {
   setCompleteForm: React.Dispatch<React.SetStateAction<CompleteForm>>;
   viewingVisit: string | null;
   setViewingVisit: (id: string | null) => void;
+  changingVisit: string | null;
+  setChangingVisit: (id: string | null) => void;
+  isUpdatingVisit: boolean;
   cancellingVisit: string | null;
   setCancellingVisit: (id: string | null) => void;
   cancelReason: string;
@@ -92,6 +108,7 @@ type VisitSchedulingProps = {
   onScheduleVisit: () => void;
   onMarkVisitInProgress: (visitId: string) => void;
   onRescheduleVisit: (visitId: string) => void;
+  onChangeVisitDetails: (visitId: string, details: VisitDetails) => void;
   onCompleteVisit: (visitId: string) => void;
   onCancelVisit: (visitId: string) => void;
 };
@@ -116,6 +133,9 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
   setCompleteForm,
   viewingVisit,
   setViewingVisit,
+  changingVisit,
+  setChangingVisit,
+  isUpdatingVisit,
   cancellingVisit,
   setCancellingVisit,
   cancelReason,
@@ -126,14 +146,32 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
   onScheduleVisit,
   onMarkVisitInProgress,
   onRescheduleVisit,
+  onChangeVisitDetails,
   onCompleteVisit,
   onCancelVisit,
 }) => {
-  const hasActiveVisit = homeVisits.some(
-    v => v.status === 'scheduled' || v.status === 'in_progress'
+  // An application has at most one open visit of each type, so a meet-and-greet can be arranged
+  // while a home check is, and the other way round.
+  const freeVisitTypes = VISIT_TYPES.filter(
+    type => !homeVisits.some(visit => isOpen(visit) && visitTypeOf(visit) === type)
   );
   const detailVisit = viewingVisit ? homeVisits.find(v => v.id === viewingVisit) : undefined;
   const cancelTarget = cancellingVisit ? homeVisits.find(v => v.id === cancellingVisit) : undefined;
+
+  const openScheduleForm = (preferred: VisitType) => {
+    setVisitForm(prev => ({
+      ...prev,
+      visitType: freeVisitTypes.includes(preferred) ? preferred : freeVisitTypes[0],
+    }));
+    setShowScheduleVisit(true);
+  };
+
+  const assignedTo = (visit: HomeVisit): string => {
+    if (visit.assignedStaff === '') {
+      return 'Nobody yet';
+    }
+    return staffLoading ? 'Loading...' : checkerName(staff, visit.assignedStaff);
+  };
 
   const startCancelling = (visitId: string) => {
     setCancellingVisit(visitId);
@@ -157,21 +195,43 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
   return (
     <div className={styles.section}>
       <div className={styles.sectionHeader}>
-        <h3 className={styles.sectionTitle}>Home Visits</h3>
-        <Button onClick={() => setShowScheduleVisit(true)} disabled={hasActiveVisit}>
-          {hasActiveVisit ? 'Visit Already Scheduled' : 'Schedule Visit'}
+        <h3 className={styles.sectionTitle}>Visits</h3>
+        <Button
+          onClick={() => openScheduleForm('home_check')}
+          disabled={freeVisitTypes.length === 0}
+        >
+          {freeVisitTypes.length === 0 ? 'Visits Already Scheduled' : 'Schedule Visit'}
         </Button>
       </div>
 
       {homeVisitsError && (
-        <Alert variant="error" title="Failed to load home visits.">
+        <Alert variant="error" title="Failed to load visits.">
           {homeVisitsError}
         </Alert>
       )}
 
       {showScheduleVisit && (
         <div className={styles.scheduleVisitForm}>
-          <h4 className={styles.scheduleVisitTitle}>Schedule Home Visit</h4>
+          <h4 className={styles.scheduleVisitTitle}>Schedule Visit</h4>
+          <div className={styles.formRow}>
+            <div className={styles.formGroup}>
+              <SelectInput
+                label="Visit Type"
+                value={visitForm.visitType}
+                onChange={value =>
+                  setVisitForm(prev => ({
+                    ...prev,
+                    visitType: value === 'meet_and_greet' ? 'meet_and_greet' : 'home_check',
+                  }))
+                }
+                options={freeVisitTypes.map(type => ({
+                  value: type,
+                  label: VISIT_TYPE_LABELS[type],
+                }))}
+                fullWidth
+              />
+            </div>
+          </div>
           <div className={styles.formRow}>
             <div className={styles.formGroup}>
               <FormField label="Date" htmlFor="visit-date">
@@ -195,27 +255,13 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
               </FormField>
             </div>
           </div>
-          <div className={styles.formRow}>
-            <div className={styles.formGroup}>
-              <SelectInput
-                label="Assigned Staff"
-                value={visitForm.assignedStaff}
-                onChange={value =>
-                  setVisitForm(prev => ({
-                    ...prev,
-                    assignedStaff: typeof value === 'string' ? value : '',
-                  }))
-                }
-                disabled={staffLoading}
-                placeholder={staffLoading ? 'Loading staff...' : 'Select staff member...'}
-                options={staff.map(staffMember => ({
-                  value: `${staffMember.firstName} ${staffMember.lastName}`,
-                  label: `${staffMember.firstName} ${staffMember.lastName} - ${staffMember.title}`,
-                }))}
-                fullWidth
-              />
-            </div>
-          </div>
+          <VisitDetailsFields
+            idPrefix="visit"
+            values={visitForm}
+            onChange={changes => setVisitForm(prev => ({ ...prev, ...changes }))}
+            staff={staff}
+            staffLoading={staffLoading}
+          />
           <div className={styles.formRow}>
             <div className={styles.formGroup}>
               <FormField label="Visit Notes (optional)" htmlFor="visit-notes">
@@ -244,7 +290,7 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
               disabled={
                 !visitForm.scheduledDate ||
                 !visitForm.scheduledTime ||
-                !visitForm.assignedStaff ||
+                !canSaveVisitDetails(visitForm) ||
                 isSchedulingVisit
               }
             >
@@ -256,8 +302,8 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
 
       {homeVisits.length === 0 ? (
         <EmptyState
-          title="No home visits scheduled yet."
-          description="Schedule a home visit to assess the applicant's living situation and suitability for pet adoption."
+          title="No visits scheduled yet."
+          description="Schedule a home check to see where the pet would live, or a meet-and-greet so the applicant can meet them."
           size="sm"
         />
       ) : (
@@ -269,7 +315,18 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
                   {formatCustomDate(visit.scheduledDate, 'EEEE d MMMM yyyy')}
                 </h4>
                 <p className={styles.visitTime}>at {visit.scheduledTime}</p>
-                <p className={styles.visitStaff}>Assigned to: {visit.assignedStaff}</p>
+                <p className={styles.visitStaff}>
+                  {VISIT_TYPE_LABELS[visitTypeOf(visit)]},{' '}
+                  {VISIT_MODE_LABELS[visit.mode ?? 'in_person'].toLowerCase()}
+                </p>
+                {visit.videoLink && (
+                  <p className={styles.visitStaff}>
+                    <a href={visit.videoLink} target="_blank" rel="noopener noreferrer">
+                      Join the video call
+                    </a>
+                  </p>
+                )}
+                <p className={styles.visitStaff}>Checker: {assignedTo(visit)}</p>
               </div>
               {statusBadge(visit.status)}
             </div>
@@ -297,6 +354,15 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
             )}
 
             <div className={styles.visitActions}>
+              {isOpen(visit) && (
+                <Button
+                  variant="secondary"
+                  startIcon={<UserPen size="1em" aria-hidden="true" />}
+                  onClick={() => setChangingVisit(visit.id)}
+                >
+                  Change Details
+                </Button>
+              )}
               {visit.status === 'scheduled' && (
                 <>
                   <Button
@@ -358,7 +424,8 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
                   </Button>
                   <Button
                     startIcon={<House size="1em" aria-hidden="true" />}
-                    onClick={() => setShowScheduleVisit(true)}
+                    onClick={() => openScheduleForm(visitTypeOf(visit))}
+                    disabled={freeVisitTypes.length === 0}
                   >
                     Schedule Follow-up
                   </Button>
@@ -376,7 +443,8 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
                   </Button>
                   <Button
                     startIcon={<House size="1em" aria-hidden="true" />}
-                    onClick={() => setShowScheduleVisit(true)}
+                    onClick={() => openScheduleForm(visitTypeOf(visit))}
+                    disabled={freeVisitTypes.length === 0}
                   >
                     Schedule New Visit
                   </Button>
@@ -384,10 +452,21 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
               )}
             </div>
 
+            {changingVisit === visit.id && isOpen(visit) && (
+              <ChangeVisitDetailsForm
+                visit={visit}
+                staff={staff}
+                staffLoading={staffLoading}
+                isSaving={isUpdatingVisit}
+                onSave={details => onChangeVisitDetails(visit.id, details)}
+                onCancel={() => setChangingVisit(null)}
+              />
+            )}
+
             {/* Reschedule Form */}
             {editingVisit === visit.id && (
               <div className={styles.rescheduleForm}>
-                <h5 className={styles.rescheduleTitle}>Reschedule Home Visit</h5>
+                <h5 className={styles.rescheduleTitle}>Reschedule Visit</h5>
                 <div className={styles.formRow}>
                   <div className={styles.formGroup}>
                     <FormField label="New Date" htmlFor={`reschedule-date-${visit.id}`}>
@@ -460,7 +539,7 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
             {/* Complete Visit Form */}
             {completingVisit === visit.id && (
               <div className={styles.completeVisitForm}>
-                <h5 className={styles.completeVisitTitle}>Complete Home Visit</h5>
+                <h5 className={styles.completeVisitTitle}>Complete Visit</h5>
                 <div className={styles.formRow}>
                   <div className={styles.formGroup}>
                     <SelectInput
@@ -487,7 +566,7 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
                         onChange={e =>
                           setCompleteForm(prev => ({ ...prev, notes: e.target.value }))
                         }
-                        placeholder="Provide a detailed summary of the home visit findings..."
+                        placeholder="Provide a detailed summary of what you found..."
                         rows={4}
                       />
                     </FormField>
@@ -541,7 +620,7 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
             setCancellingVisit(null);
             setCancelReason('');
           }}
-          title="Cancel Home Visit"
+          title="Cancel Visit"
           size="sm"
           showCloseButton={false}
         >
@@ -587,8 +666,12 @@ export const VisitScheduling: React.FC<VisitSchedulingProps> = ({
             </span>
           </div>
           <div className={styles.field}>
-            <span className={styles.fieldLabel}>Staff Member</span>
-            <span className={styles.fieldValue}>{detailVisit.assignedStaff}</span>
+            <span className={styles.fieldLabel}>Visit Type</span>
+            <span className={styles.fieldValue}>{VISIT_TYPE_LABELS[visitTypeOf(detailVisit)]}</span>
+          </div>
+          <div className={styles.field}>
+            <span className={styles.fieldLabel}>Checker</span>
+            <span className={styles.fieldValue}>{assignedTo(detailVisit)}</span>
           </div>
           <div className={styles.field}>
             <span className={styles.fieldLabel}>Status</span>

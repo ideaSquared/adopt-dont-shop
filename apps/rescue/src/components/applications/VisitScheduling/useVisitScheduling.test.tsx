@@ -25,7 +25,11 @@ describe('useVisitScheduling', () => {
       result.current.setVisitForm({
         scheduledDate: '2026-06-01',
         scheduledTime: '10:00',
-        assignedStaff: 'Jane Smith',
+        visitType: 'home_check',
+        mode: 'in_person',
+        // Typed before switching back to an in-person visit.
+        videoLink: 'https://meet.example.test/abc',
+        assignedStaff: 'user-jane',
         notes: 'Side gate',
       });
     });
@@ -36,7 +40,9 @@ describe('useVisitScheduling', () => {
     expect(onScheduleVisit).toHaveBeenCalledWith({
       scheduledDate: '2026-06-01',
       scheduledTime: '10:00',
-      assignedStaff: 'Jane Smith',
+      visitType: 'home_check',
+      mode: 'in_person',
+      assignedStaff: 'user-jane',
       notes: 'Side gate',
     });
     expect(result.current.visitForm).toEqual(result.current.EMPTY_VISIT_FORM);

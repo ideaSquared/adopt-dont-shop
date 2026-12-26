@@ -67,23 +67,44 @@ vi.mock('../ApplicationReview.css', () => {
   return out;
 });
 
-const EMPTY_VISIT_FORM = { scheduledDate: '', scheduledTime: '', assignedStaff: '', notes: '' };
+const EMPTY_VISIT_FORM = {
+  scheduledDate: '',
+  scheduledTime: '',
+  visitType: 'home_check' as const,
+  mode: 'in_person' as const,
+  videoLink: '',
+  assignedStaff: '',
+  notes: '',
+};
 const EMPTY_RESCHEDULE_FORM = { scheduledDate: '', scheduledTime: '', reason: '' };
 const EMPTY_COMPLETE_FORM = { outcome: '' as const, notes: '', conditions: '' };
+
+const jane = {
+  id: 'staff-1',
+  userId: 'user-jane',
+  rescueId: 'rescue-1',
+  firstName: 'Jane',
+  lastName: 'Smith',
+  email: 'jane@example.test',
+  title: 'Coordinator',
+  isVerified: true,
+  isAdmin: false,
+  addedAt: '2026-01-01T00:00:00.000Z',
+};
 
 const scheduledVisit = {
   id: 'visit-1',
   applicationId: 'app-1',
   scheduledDate: '2026-06-01',
   scheduledTime: '10:00',
-  assignedStaff: 'Jane Smith',
+  assignedStaff: 'user-jane',
   status: 'scheduled' as const,
 };
 
 const defaultProps = {
   homeVisits: [scheduledVisit],
   homeVisitsError: null,
-  staff: [],
+  staff: [jane],
   staffLoading: false,
   showScheduleVisit: false,
   setShowScheduleVisit: vi.fn(),
@@ -100,6 +121,10 @@ const defaultProps = {
   setCompleteForm: vi.fn(),
   viewingVisit: null,
   setViewingVisit: vi.fn(),
+  changingVisit: null,
+  setChangingVisit: vi.fn(),
+  isUpdatingVisit: false,
+  onChangeVisitDetails: vi.fn(),
   cancellingVisit: null,
   setCancellingVisit: vi.fn(),
   cancelReason: '',
@@ -119,7 +144,7 @@ describe('VisitScheduling — home visit list', () => {
 
   it('shows the empty state when there are no visits', () => {
     render(<VisitScheduling {...defaultProps} homeVisits={[]} />);
-    expect(screen.getByText(/no home visits scheduled yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/no visits scheduled yet/i)).toBeInTheDocument();
   });
 
   it('renders a scheduled visit with its date and assigned staff', () => {
@@ -135,12 +160,17 @@ describe('VisitScheduling — home visit list', () => {
 
   it('shows a home-visits load error when homeVisitsError is set', () => {
     render(<VisitScheduling {...defaultProps} homeVisitsError="network down" homeVisits={[]} />);
-    expect(screen.getByRole('alert')).toHaveTextContent(/failed to load home visits/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/failed to load visits/i);
   });
 
-  it('disables Schedule Visit button when a visit is already active', () => {
-    render(<VisitScheduling {...defaultProps} />);
-    const scheduleBtn = screen.getByRole('button', { name: /visit already scheduled/i });
+  it('disables Schedule Visit button when a visit of each type is already active', () => {
+    const meetAndGreet = {
+      ...scheduledVisit,
+      id: 'visit-2',
+      visitType: 'meet_and_greet' as const,
+    };
+    render(<VisitScheduling {...defaultProps} homeVisits={[scheduledVisit, meetAndGreet]} />);
+    const scheduleBtn = screen.getByRole('button', { name: /visits already scheduled/i });
     expect(scheduleBtn).toBeDisabled();
   });
 });
@@ -157,7 +187,7 @@ describe('VisitScheduling — cancel visit modal (UX P2 B)', () => {
 
   it('renders the cancel dialog when cancellingVisit matches the visit id', () => {
     render(<VisitScheduling {...defaultProps} cancellingVisit="visit-1" cancelReason="" />);
-    expect(screen.getByRole('dialog', { name: /cancel home visit/i })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /cancel visit/i })).toBeInTheDocument();
   });
 
   it('keeps Confirm Cancellation disabled when reason is empty', () => {

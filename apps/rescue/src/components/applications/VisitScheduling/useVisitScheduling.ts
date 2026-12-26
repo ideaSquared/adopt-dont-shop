@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from '@adopt-dont-shop/lib.components';
+import type { HomeVisitInput } from '../../../types/applications';
+import type { VisitType } from '../../../services/visitSlotService';
+import { EMPTY_VISIT_DETAILS, toVisitDetailsData, type VisitDetails } from './visitDetails';
 
-type VisitForm = {
+type VisitForm = VisitDetails & {
+  visitType: VisitType;
   scheduledDate: string;
   scheduledTime: string;
-  assignedStaff: string;
   notes: string;
 };
 
@@ -22,12 +25,7 @@ type CompleteForm = {
 };
 
 type UseVisitSchedulingProps = {
-  onScheduleVisit: (visitData: {
-    scheduledDate: string;
-    scheduledTime: string;
-    assignedStaff: string;
-    notes?: string;
-  }) => void;
+  onScheduleVisit: (visitData: HomeVisitInput) => void;
   onUpdateVisit: (visitId: string, updateData: Record<string, unknown>) => void;
   onRefresh?: () => void;
 };
@@ -45,7 +43,8 @@ type VisitUpdate = {
 const EMPTY_VISIT_FORM: VisitForm = {
   scheduledDate: '',
   scheduledTime: '',
-  assignedStaff: '',
+  visitType: 'home_check',
+  ...EMPTY_VISIT_DETAILS,
   notes: '',
 };
 
@@ -73,6 +72,7 @@ export const useVisitScheduling = ({
   const [completingVisit, setCompletingVisit] = useState<string | null>(null);
   const [completeForm, setCompleteForm] = useState<CompleteForm>(EMPTY_COMPLETE_FORM);
   const [viewingVisit, setViewingVisit] = useState<string | null>(null);
+  const [changingVisit, setChangingVisit] = useState<string | null>(null);
   const [cancellingVisit, setCancellingVisit] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState('');
 
@@ -81,6 +81,7 @@ export const useVisitScheduling = ({
     setEditingVisit(null);
     setCompletingVisit(null);
     setViewingVisit(null);
+    setChangingVisit(null);
     setCancellingVisit(null);
     setCancelReason('');
     setVisitForm(EMPTY_VISIT_FORM);
@@ -96,7 +97,8 @@ export const useVisitScheduling = ({
       await onScheduleVisit({
         scheduledDate: visitForm.scheduledDate,
         scheduledTime: visitForm.scheduledTime,
-        assignedStaff: visitForm.assignedStaff,
+        visitType: visitForm.visitType,
+        ...toVisitDetailsData(visitForm),
         notes: visitForm.notes,
       });
     },
@@ -160,6 +162,15 @@ export const useVisitScheduling = ({
       },
     });
 
+  const handleChangeVisitDetails = (visitId: string, details: VisitDetails) =>
+    updateVisit.mutate({
+      visitId,
+      data: toVisitDetailsData(details),
+      action: 'change',
+      done: 'Visit details changed',
+      onDone: () => setChangingVisit(null),
+    });
+
   const handleCompleteVisit = (visitId: string) => {
     const data: Record<string, unknown> = {
       status: 'completed',
@@ -215,6 +226,9 @@ export const useVisitScheduling = ({
     setCompleteForm,
     viewingVisit,
     setViewingVisit,
+    changingVisit,
+    setChangingVisit,
+    isUpdatingVisit: updateVisit.isPending,
     cancellingVisit,
     setCancellingVisit,
     cancelReason,
@@ -223,6 +237,7 @@ export const useVisitScheduling = ({
     handleScheduleVisit,
     handleMarkVisitInProgress,
     handleRescheduleVisit,
+    handleChangeVisitDetails,
     handleCompleteVisit,
     handleCancelVisit,
     EMPTY_VISIT_FORM,

@@ -3,6 +3,7 @@ import {
   ApplicationWithPetInfo,
   ApplicationPriority,
 } from '@adopt-dont-shop/lib.applications';
+import type { VisitMode, VisitType } from '../services/visitSlotService';
 import { ApplicationStage, FinalOutcome } from './applicationStages';
 
 // Timeline Event Types (matching backend enum)
@@ -84,12 +85,29 @@ export interface ReferenceCheck {
   completedBy?: string;
 }
 
+/** What staff send to schedule a visit. */
+export type HomeVisitInput = {
+  scheduledDate: string;
+  scheduledTime: string;
+  visitType: VisitType;
+  mode: VisitMode;
+  /** Video visits only. */
+  videoLink?: string;
+  /** The checker's user id. */
+  assignedStaff: string;
+  notes?: string;
+};
+
 export interface HomeVisit {
   id: string;
   applicationId: string;
   scheduledDate: string;
   scheduledTime: string;
+  /** The checker's user id, or '' when nobody is assigned. */
   assignedStaff: string;
+  visitType?: VisitType;
+  mode?: VisitMode;
+  videoLink?: string;
   status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
   notes?: string;
   outcome?: 'approved' | 'rejected' | 'conditional';

@@ -526,11 +526,14 @@ describe('RescueApplicationService.scheduleHomeVisit', () => {
     apiServiceMock.post.mockResolvedValue({ application: { applicationId: 'app-1' } });
   });
 
-  it('posts to the singular home-visit/schedule route with a combined ISO scheduledAt', async () => {
+  it('posts to the singular home-visit/schedule route with a combined ISO scheduledAt, the format and the checker', async () => {
     await service.scheduleHomeVisit('app-1', {
       scheduledDate: '2026-05-01',
       scheduledTime: '14:00',
-      assignedStaff: 'Jamie',
+      visitType: 'meet_and_greet',
+      mode: 'video',
+      videoLink: 'https://meet.example.test/abc',
+      assignedStaff: 'user-jamie',
       notes: 'gate code 1234',
     });
 
@@ -540,6 +543,10 @@ describe('RescueApplicationService.scheduleHomeVisit', () => {
     expect(body).toEqual({
       scheduledAt: new Date('2026-05-01T14:00').toISOString(),
       note: 'gate code 1234',
+      visitType: 'meet_and_greet',
+      mode: 'video',
+      videoLink: 'https://meet.example.test/abc',
+      assignedStaff: 'user-jamie',
     });
   });
 
@@ -547,14 +554,16 @@ describe('RescueApplicationService.scheduleHomeVisit', () => {
     const visit = await service.scheduleHomeVisit('app-1', {
       scheduledDate: '2026-05-01',
       scheduledTime: '14:00',
-      assignedStaff: 'Jamie',
+      visitType: 'home_check',
+      mode: 'in_person',
+      assignedStaff: 'user-jamie',
     });
 
     expect(visit).toMatchObject({
       applicationId: 'app-1',
       scheduledDate: '2026-05-01',
       scheduledTime: '14:00',
-      assignedStaff: 'Jamie',
+      assignedStaff: 'user-jamie',
       status: 'scheduled',
     });
   });
