@@ -1,9 +1,15 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { ValidationError } from '@adopt-dont-shop/lib.api';
 import { toast } from '@adopt-dont-shop/lib.components';
-import type { HomeVisitInput } from '../../../types/applications';
+import type { HomeVisit, HomeVisitInput } from '../../../types/applications';
 import type { VisitType } from '../../../services/visitSlotService';
-import { EMPTY_VISIT_DETAILS, toVisitDetailsData, type VisitDetails } from './visitDetails';
+import {
+  EMPTY_VISIT_DETAILS,
+  toVisitDetailsData,
+  toVisitDetailsUpdate,
+  type VisitDetails,
+} from './visitDetails';
 
 type VisitForm = VisitDetails & {
   visitType: VisitType;
@@ -89,8 +95,10 @@ export const useVisitScheduling = ({
     setCompleteForm(EMPTY_COMPLETE_FORM);
   };
 
-  const failureMessage = (action: string) =>
-    `We couldn't ${action} this visit. Check your connection and try again.`;
+  const failureMessage = (action: string, error: unknown) =>
+    error instanceof ValidationError
+      ? `We couldn't ${action} this visit. Check the details and try again.`
+      : `We couldn't ${action} this visit. Check your connection and try again.`;
 
   const scheduleVisit = useMutation({
     mutationFn: async () => {
@@ -110,7 +118,7 @@ export const useVisitScheduling = ({
     },
     onError: error => {
       console.error('Failed to schedule visit:', error);
-      toast.error(failureMessage('schedule'), {
+      toast.error(failureMessage('schedule', error), {
         action: { label: 'Retry', onClick: () => scheduleVisit.mutate() },
       });
     },
@@ -129,7 +137,7 @@ export const useVisitScheduling = ({
     },
     onError: (error, update) => {
       console.error(`Failed to ${update.action} visit:`, error);
-      toast.error(failureMessage(update.action), {
+      toast.error(failureMessage(update.action, error), {
         action: { label: 'Retry', onClick: () => updateVisit.mutate(update) },
       });
     },
@@ -162,10 +170,10 @@ export const useVisitScheduling = ({
       },
     });
 
-  const handleChangeVisitDetails = (visitId: string, details: VisitDetails) =>
+  const handleChangeVisitDetails = (visit: HomeVisit, details: VisitDetails) =>
     updateVisit.mutate({
-      visitId,
-      data: toVisitDetailsData(details),
+      visitId: visit.id,
+      data: toVisitDetailsUpdate(visit, details),
       action: 'change',
       done: 'Visit details changed',
       onDone: () => setChangingVisit(null),

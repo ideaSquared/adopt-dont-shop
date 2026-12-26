@@ -1,3 +1,4 @@
+import { ValidationError } from '@adopt-dont-shop/lib.api';
 import { apiService } from './libraryServices';
 import type {
   ApplicationListItem,
@@ -822,6 +823,10 @@ export class RescueApplicationService {
       throw new Error('Invalid response format from server');
     } catch (error) {
       console.error('Error updating home visit:', error);
+      // The caller tells a refused change apart from a failed request.
+      if (error instanceof ValidationError) {
+        throw error;
+      }
       throw new Error('Failed to update home visit. Please try again.');
     }
   }

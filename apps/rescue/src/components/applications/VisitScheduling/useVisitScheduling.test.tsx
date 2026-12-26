@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ValidationError } from '@adopt-dont-shop/lib.api';
 import { toast } from '@adopt-dont-shop/lib.components';
 import { QueryWrapper } from '../../../hooks/query-test-wrapper';
 import { useVisitScheduling } from './useVisitScheduling';
@@ -106,6 +107,20 @@ describe('useVisitScheduling', () => {
     );
     expect(result.current.cancellingVisit).toBe('visit-1');
     expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('does not blame the connection when the service refuses a change', async () => {
+    const { result } = setup(vi.fn().mockRejectedValue(new ValidationError('not staff')));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    act(() => result.current.handleMarkVisitInProgress('visit-1'));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "We couldn't start this visit. Check the details and try again.",
+        expect.anything()
+      )
+    );
   });
 
   it('does not show the raw error text when scheduling fails', async () => {
