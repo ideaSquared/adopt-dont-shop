@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import * as styles from './ItsAMatchModal.css';
 
 // ADS-633: Tinder-style "It's a Match!" celebration shown when the rescue
-// acknowledges an application (moves it from `submitted` to any other status).
+// approves an application.
 // Visual-only: receives the pet name + image + conversation link and an
 // onClose handler. State + persistence live in MatchAcknowledgementContext.
 

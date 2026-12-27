@@ -11,28 +11,22 @@ import { ItsAMatchModal } from '@/components/ItsAMatchModal';
 import { resolveFileUrl } from '@adopt-dont-shop/lib.utils';
 import { createAppContext } from './base/BaseContext';
 
-// ADS-633: detects rescue acknowledgement of an application (status moves
-// away from `submitted`) and surfaces a celebratory "It's a Match!" modal
-// the next time the adopter opens the app.
+// ADS-633: surfaces a celebratory "It's a Match!" modal the next time the
+// adopter opens the app after a rescue approves their application.
 //
-// Storage layout (localStorage, all keys namespaced):
-//   ads-match-ack:last-status:<applicationId> -> last seen ApplicationStatus
-//   ads-match-ack:shown:<applicationId>       -> "1" once the modal has
-//                                               been dismissed for that
-//                                               application (never re-shown).
+// Storage layout (localStorage):
+//   ads-match-ack:shown:<applicationId> -> "1" once the modal has been
+//                                          dismissed for that application
+//                                          (never re-shown).
 //
-// The previous-status map is what makes "transition" detection work across
-// page reloads: a fresh poll compares the server's current status to the
-// last value we persisted, NOT to whatever was in memory. That keeps the
-// trigger reliable when the rescue updates the application while the
-// adopter is offline.
+// The dismissal is the only thing remembered. An approved application with no
+// dismissal is still owed its modal, whether the rescue approved it while the
+// adopter was offline or the page was reloaded before the modal was closed.
 
 const STORAGE_PREFIX = 'ads-match-ack';
-const LAST_STATUS_KEY = `${STORAGE_PREFIX}:last-status`;
 const SHOWN_KEY = `${STORAGE_PREFIX}:shown`;
 const POLL_INTERVAL_MS = 60_000;
 
-const lastStatusKey = (applicationId: string) => `${LAST_STATUS_KEY}:${applicationId}`;
 const shownKey = (applicationId: string) => `${SHOWN_KEY}:${applicationId}`;
 
 const readStorage = (key: string): string | null => {
@@ -76,14 +70,11 @@ const pickPrimaryImage = (pet: Pet | undefined): string | undefined => {
   return resolveFileUrl((primary ?? pet.images[0]).url);
 };
 
-// A status counts as "acknowledged" if the rescue moved it away from the
-// initial `submitted` value. Schema today exposes submitted/approved/
-// rejected/withdrawn; backend additionally surfaces `reviewing` through
-// the stage field which some installs surface here too. Treat anything
-// that isn't `submitted` as acknowledgement — this matches the ticket's
-// "submitted -> reviewing or approved" intent without coupling us to the
-// exact enum.
-const isAcknowledged = (status: ApplicationStatus | string): boolean => status !== 'submitted';
+// Only an approval is a match. `rejected` and `withdrawn` also move an
+// application away from `submitted`, but must never be celebrated. While the
+// rescue is still reviewing, the gateway reports the status as `submitted` and
+// puts the progress in `stage`.
+const isMatch = (status: ApplicationStatus): boolean => status === 'approved';
 
 // Playwright (and other WebDriver automation) sets `navigator.webdriver = true`.
 // The match-acknowledgement flow is deliberately inert under E2E: each run
@@ -123,26 +114,8 @@ export const MatchAcknowledgementProvider = ({ children }: MatchAcknowledgementP
       const newMatches: QueuedMatch[] = [];
 
       for (const app of applications) {
-        const previous = readStorage(lastStatusKey(app.id));
         const alreadyShown = readStorage(shownKey(app.id)) === '1';
-
-        // Always record the latest known status so subsequent transitions
-        // are detected even if this iteration doesn't surface a modal.
-        writeStorage(lastStatusKey(app.id), app.status);
-
-        if (alreadyShown) {
-          continue;
-        }
-        if (!isAcknowledged(app.status)) {
-          continue;
-        }
-        // First time we see this application, with status already past
-        // submitted: only celebrate if we have evidence of a transition
-        // (previous status was `submitted`) OR if this is the first
-        // observation full-stop and the rescue clearly hasn't been
-        // acknowledged yet for this adopter. We bias toward celebrating
-        // when in doubt — better a spurious modal than missing the moment.
-        if (previous && previous !== 'submitted' && !isAcknowledged(previous)) {
+        if (alreadyShown || !isMatch(app.status)) {
           continue;
         }
 

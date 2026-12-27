@@ -8,8 +8,9 @@
  * the 60s poll below is the only mechanism now, and always was the one
  * actually doing the work.
  */
+import { act } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@/test-utils/render';
+import { fireEvent, render, screen, waitFor } from '@/test-utils/render';
 
 const getUserApplicationsMock = vi.fn();
 const getPetByIdMock = vi.fn();
@@ -71,6 +72,27 @@ const samplePet = () => ({
   images: [{ url: 'https://cdn.example.com/luna.jpg', is_primary: true }],
 });
 
+const renderProvider = () =>
+  render(
+    <MatchAcknowledgementProvider>
+      <div />
+    </MatchAcknowledgementProvider>
+  );
+
+// Lets the current poll and any pet lookups it starts finish, so that a missing modal means
+// "not shown" rather than "not shown yet".
+const settle = async () => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(100);
+  });
+};
+
+const nextPoll = async () => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(60_000);
+  });
+};
+
 describe('MatchAcknowledgementProvider', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -85,6 +107,7 @@ describe('MatchAcknowledgementProvider', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('checks for matches immediately on mount', async () => {
@@ -125,5 +148,80 @@ describe('MatchAcknowledgementProvider', () => {
     await waitFor(() => {
       expect(screen.getByTestId('its-a-match-modal')).toBeInTheDocument();
     });
+  });
+
+  it.each(['rejected', 'withdrawn'])(
+    'does not celebrate when a submitted application becomes %s',
+    async status => {
+      getUserApplicationsMock.mockResolvedValueOnce([sampleApp({ status: 'submitted' })]);
+      getUserApplicationsMock.mockResolvedValue([sampleApp({ status })]);
+      getPetByIdMock.mockResolvedValue(samplePet());
+
+      renderProvider();
+      await settle();
+      await nextPoll();
+
+      expect(getUserApplicationsMock).toHaveBeenCalledTimes(2);
+      expect(screen.queryByTestId('its-a-match-modal')).not.toBeInTheDocument();
+    }
+  );
+
+  it.each(['rejected', 'withdrawn'])(
+    'does not celebrate an application that is already %s when first seen on this device',
+    async status => {
+      getUserApplicationsMock.mockResolvedValue([sampleApp({ status })]);
+      getPetByIdMock.mockResolvedValue(samplePet());
+
+      renderProvider();
+      await settle();
+
+      expect(getUserApplicationsMock).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('its-a-match-modal')).not.toBeInTheDocument();
+    }
+  );
+
+  it('celebrates only the approved application when others were rejected or withdrawn', async () => {
+    getUserApplicationsMock.mockResolvedValue([
+      sampleApp({ id: 'app-rejected', petId: 'pet-rejected', status: 'rejected' }),
+      sampleApp({ id: 'app-approved', petId: 'pet-1', status: 'approved' }),
+      sampleApp({ id: 'app-withdrawn', petId: 'pet-withdrawn', status: 'withdrawn' }),
+    ]);
+    getPetByIdMock.mockImplementation(async (petId: string) => ({
+      ...samplePet(),
+      pet_id: petId,
+      name: petId === 'pet-1' ? 'Luna' : 'Someone else',
+    }));
+
+    renderProvider();
+
+    expect(await screen.findByRole('heading', { name: 'Luna' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Maybe later' }));
+    await settle();
+
+    expect(screen.queryByTestId('its-a-match-modal')).not.toBeInTheDocument();
+  });
+
+  it('shows the match again after a reload if the adopter had not closed it', async () => {
+    getUserApplicationsMock.mockResolvedValue([sampleApp({ status: 'approved' })]);
+    getPetByIdMock.mockResolvedValue(samplePet());
+
+    const { unmount } = renderProvider();
+    expect(await screen.findByTestId('its-a-match-modal')).toBeInTheDocument();
+    unmount();
+
+    renderProvider();
+
+    expect(await screen.findByTestId('its-a-match-modal')).toBeInTheDocument();
+  });
+
+  it('still shows the match when the pet lookup fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    getUserApplicationsMock.mockResolvedValue([sampleApp({ status: 'approved' })]);
+    getPetByIdMock.mockRejectedValue(new Error('pet service unavailable'));
+
+    renderProvider();
+
+    expect(await screen.findByRole('heading', { name: 'your match' })).toBeInTheDocument();
   });
 });
