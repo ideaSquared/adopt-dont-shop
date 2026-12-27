@@ -545,6 +545,36 @@ describe('home-visit detail on an application', () => {
     expect((await list(staff, paging)).homeVisitNotes).toBe('staff: outcome');
     expect((await list(platform, paging)).homeVisitNotes).toBe('staff: outcome');
   });
+
+  it('tells the adopter a decision was made without saying which member of staff made it', async () => {
+    const res = await read(adopter);
+
+    expect(res.application?.decidedAt).toBe(at);
+    expect(res.application).not.toHaveProperty('decidedBy');
+    expect(await list(adopter, {})).not.toHaveProperty('decidedBy');
+    expect((await read(staff)).application?.decidedBy).toBe('s');
+    expect((await list(platform, {})).decidedBy).toBe('s');
+  });
+
+  it('keeps the adopter as the one who decided when they withdrew', async () => {
+    const { deps, query } = makeDeps();
+    const withdrawn = [
+      ...rows.slice(0, 2),
+      storeRow(
+        3,
+        { type: 'withdrawn', applicationId: 'app-1', actorUserId: 'usr-1', reason: 'moving', at },
+        'usr-1'
+      ),
+    ];
+    query.mockResolvedValueOnce({ rows: withdrawn });
+
+    const res = await getApplication(deps, adopter, {
+      applicationId: 'app-1',
+      includeTimeline: false,
+    });
+
+    expect(res.application?.decidedBy).toBe('usr-1');
+  });
 });
 
 describe('getApplication timeline with visits', () => {

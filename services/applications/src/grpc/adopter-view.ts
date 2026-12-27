@@ -1,4 +1,4 @@
-// What an adopter may read about the visits on their own application (#1932).
+// What an adopter may read about their own application (#1932).
 //
 // They see when and how a visit happens and whether it is done. Who the checker is, what staff
 // wrote and what the visit concluded are the rescue's own assessment, so they are left out here
@@ -14,6 +14,7 @@ import {
   ApplicationsV1,
   type Application,
   type HomeVisitRecord,
+  type LandlordConsent,
   type TimelineEntry,
 } from '@adopt-dont-shop/proto';
 
@@ -43,12 +44,19 @@ export function toAdopterVisit(visit: HomeVisitRecord): HomeVisitRecord {
   return visible;
 }
 
+// Who decided is kept only when it was the adopter, by withdrawing.
 export function toAdopterApplication(application: Application): Application {
   const {
     homeVisitOutcome: _homeVisitOutcome,
     homeVisitNotes: _homeVisitNotes,
+    decidedBy,
     ...visible
   } = application;
+  return decidedBy === application.adopterId ? { ...visible, decidedBy } : visible;
+}
+
+export function toAdopterConsent(consent: LandlordConsent): LandlordConsent {
+  const { verifiedBy: _verifiedBy, ...visible } = consent;
   return visible;
 }
 

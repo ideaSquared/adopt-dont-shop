@@ -40,6 +40,7 @@ import type {
 } from '@adopt-dont-shop/proto';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
+import { seesStaffDetail, toAdopterConsent } from './adopter-view.js';
 import { landlordConsentActionTaken } from './audit.js';
 import { requireDraftAwareReadScope } from './command-runner.js';
 
@@ -87,6 +88,11 @@ function toProto(row: ConsentRow): LandlordConsent {
   return consent;
 }
 
+function consentFor(principal: Principal, rescueId: string, row: ConsentRow): LandlordConsent {
+  const consent = toProto(row);
+  return seesStaffDetail(principal, rescueId) ? consent : toAdopterConsent(consent);
+}
+
 async function loadOwnerOrThrow(deps: HandlerDeps, applicationId: string): Promise<OwnerRow> {
   const { rows } = await deps.pool.query<OwnerRow>(
     `SELECT user_id, rescue_id, status FROM applications WHERE application_id = $1 AND deleted_at IS NULL`,
@@ -131,7 +137,7 @@ export async function getLandlordConsent(
       consent: { applicationId: req.applicationId, status: 'not_requested', updatedAt: '' },
     };
   }
-  return { consent: toProto(rows[0]) };
+  return { consent: consentFor(principal, owner.rescue_id, rows[0]) };
 }
 
 // --- UpdateLandlordConsent -------------------------------------------
@@ -259,5 +265,5 @@ export async function updateLandlordConsent(
     return rows[0];
   });
 
-  return { consent: toProto(consent) };
+  return { consent: consentFor(principal, owner.rescue_id, consent) };
 }
