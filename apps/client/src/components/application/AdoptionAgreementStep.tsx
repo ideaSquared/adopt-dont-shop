@@ -170,9 +170,7 @@ const SignForm = ({
             Something went wrong. We are checking whether your agreement was signed.
           </Alert>
         )}
-        {isUnconfirmed && signatureCheck === 'failed' && (
-          <Alert variant='error'>{CHECK_FAILED_MESSAGE}</Alert>
-        )}
+        {signatureCheck === 'failed' && <Alert variant='error'>{CHECK_FAILED_MESSAGE}</Alert>}
         {isUnconfirmed && signatureCheck === 'done' && (
           <Alert variant='error'>
             We could not sign your agreement. We checked, and it is not signed yet. Please try
@@ -180,7 +178,7 @@ const SignForm = ({
           </Alert>
         )}
         <div className={styles.actions}>
-          {isUnconfirmed && signatureCheck === 'failed' && (
+          {signatureCheck === 'failed' && (
             <Button type='button' variant='secondary' onClick={onCheckAgain}>
               Check again
             </Button>
@@ -288,15 +286,18 @@ export const AdoptionAgreementStep = ({ applicationId }: AdoptionAgreementStepPr
     ) : null;
   }
 
-  const isNewVersion = refusedTextId !== null && refusedTextId !== textIdOf(agreement);
-  const isStillRefused = refusedTextId === textIdOf(agreement) && !toSignQuery.isFetching;
-
   const signatureCheck = (): SignatureCheck => {
     if (isCheckFailed) {
       return 'failed';
     }
     return wasUnconfirmed && toSignQuery.isFetching ? 'checking' : 'done';
   };
+
+  // Both of these say nothing has been signed, which is only known once the check has answered.
+  const isRefused = refusedTextId !== null && signatureCheck() === 'done';
+  const isNewVersion = isRefused && refusedTextId !== textIdOf(agreement);
+  const isStillRefused =
+    isRefused && refusedTextId === textIdOf(agreement) && !toSignQuery.isFetching;
 
   return (
     <section className={styles.step} aria-labelledby='sign-agreement-title'>
