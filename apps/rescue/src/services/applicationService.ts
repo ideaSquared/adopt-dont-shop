@@ -739,6 +739,10 @@ export class RescueApplicationService {
       };
     } catch (error) {
       console.error('Error scheduling home visit:', error);
+      // The caller tells a refused visit apart from a failed request.
+      if (error instanceof ValidationError) {
+        throw error;
+      }
       throw new Error('Failed to schedule home visit. Please try again.');
     }
   }

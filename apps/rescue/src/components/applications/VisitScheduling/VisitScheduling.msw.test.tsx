@@ -6,6 +6,7 @@
  */
 
 import { apiService } from '@adopt-dont-shop/lib.api';
+import { toast } from '@adopt-dont-shop/lib.components';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -151,6 +152,31 @@ describe('scheduling a visit', () => {
         assignedStaff: 'user-vera',
       }),
     ]);
+  });
+
+  it('asks staff to check the details when the server refuses a new visit', async () => {
+    server.use(
+      http.post(`${APPLICATION_URL}/home-visit/schedule`, () =>
+        HttpResponse.json({ error: 'assigned_staff is not staff of this rescue' }, { status: 400 })
+      )
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<Harness />);
+
+    await user.click(await screen.findByRole('button', { name: 'Schedule Visit' }));
+    await user.type(screen.getByLabelText('Date'), '2030-06-14');
+    await user.type(screen.getByLabelText('Time'), '10:00');
+    await choose(user, 'Checker', 'Vera Volunteer - Volunteer');
+    await user.click(
+      screen.getAllByRole('button', { name: 'Schedule Visit' }).at(-1) as HTMLElement
+    );
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "We couldn't schedule this visit. Check the details and try again.",
+        expect.anything()
+      )
+    );
   });
 
   it('offers only the type of visit that is not already arranged', async () => {
