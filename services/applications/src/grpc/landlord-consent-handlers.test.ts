@@ -142,6 +142,50 @@ describe('getLandlordConsent', () => {
     expect(res.consent?.status).toBe('consent_uploaded');
   });
 
+  it('tells the adopter when consent was verified, and staff also who verified it', async () => {
+    const verified = consentRow({
+      status: 'verified',
+      verified_at: new Date('2026-07-02T10:00:00.000Z'),
+      verified_by: 'staff-1',
+    });
+    mocks.poolScript.push({ rows: [ownerRow()] }, { rows: [verified] });
+    mocks.poolScript.push({ rows: [ownerRow()] }, { rows: [verified] });
+
+    const forAdopter = await getLandlordConsent(mocks.deps, makePrincipal(), {
+      applicationId: 'app-1',
+    });
+    const forStaff = await getLandlordConsent(mocks.deps, staff(), { applicationId: 'app-1' });
+
+    expect(forAdopter.consent?.verifiedAt).toBe('2026-07-02T10:00:00.000Z');
+    expect(forAdopter.consent).not.toHaveProperty('verifiedBy');
+    expect(forStaff.consent?.verifiedBy).toBe('staff-1');
+  });
+
+  it('leaves the verifier out when the adopter re-sends the document on file', async () => {
+    mocks.poolScript.push({ rows: [ownerRow()] });
+    mocks.clientScript.push(
+      {
+        rows: [
+          consentRow({
+            status: 'verified',
+            verified_at: new Date('2026-07-02T10:00:00.000Z'),
+            verified_by: 'staff-1',
+          }),
+        ],
+      },
+      { rows: [{}] }
+    );
+
+    const res = await updateLandlordConsent(mocks.deps, makePrincipal(), {
+      applicationId: 'app-1',
+      status: 'consent_uploaded',
+      documentId: 'doc-1',
+    });
+
+    expect(res.consent?.status).toBe('verified');
+    expect(res.consent).not.toHaveProperty('verifiedBy');
+  });
+
   it('does not report a document that has since been removed', async () => {
     mocks.poolScript.push({ rows: [ownerRow()] }, { rows: [consentRow({ document_id: null })] });
 
