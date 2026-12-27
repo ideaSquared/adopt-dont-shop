@@ -434,6 +434,33 @@ describe('signing the adoption agreement', () => {
     });
   });
 
+  it('claims nothing and offers to check again when a second attempt is refused and unchecked', async () => {
+    const user = userEvent.setup();
+    server.use(signFails(504));
+    renderPage();
+    await fillAndSign(user);
+    expect(await screen.findByText(/not signed yet/i)).toBeInTheDocument();
+
+    server.use(
+      signFails(409),
+      http.get(`${APPLICATION}/agreement/to-sign`, () =>
+        HttpResponse.json({ error: 'down' }, { status: 503 })
+      )
+    );
+    await user.click(signButton());
+
+    expect(
+      await screen.findByText(/could not check whether your agreement was signed/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/not signed|nothing has been signed/i)).not.toBeInTheDocument();
+
+    server.use(toSign(null), signed(SIGNED));
+    await user.click(screen.getByRole('button', { name: 'Check again' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Your adoption agreement is signed' })
+    ).toBeInTheDocument();
+  });
+
   it.each([
     [409, /cannot be signed at the moment/i],
     [400, /letters the signed agreement cannot show.*in latin letters/i],
