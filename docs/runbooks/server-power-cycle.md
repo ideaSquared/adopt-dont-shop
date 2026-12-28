@@ -37,6 +37,10 @@ It prints a netcup link. Open it, approve the login, then type `yes` when asked.
 4. Sends the ACPI shutdown and waits until the server is off. It never forces the power off.
 5. Starts the server and waits until every container is healthy.
 
+ideasquared-bot posts to `#ads-alerts` in Discord when step 3 starts and when everything is healthy again,
+without a ping. If the sites are left down, it posts a critical alert that pings `@everyone`. A failed post
+only prints a warning.
+
 The sites are offline from step 3 until the end. The netcup login is not stored: it is revoked when
 the command ends.
 

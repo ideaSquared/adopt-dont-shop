@@ -1,7 +1,9 @@
+import { createHmac } from 'crypto';
 import { describe, expect, it } from 'vitest';
 
 import {
   createApi,
+  createNotify,
   notReady,
   parseContainers,
   powerCycle,
@@ -20,6 +22,7 @@ const HEALTHY = [
 // follows the API. `events` is the order in which it was told to do things.
 function fakeServer({ containers = HEALTHY, fail = () => false, ignoresAcpi = false } = {}) {
   const events = [];
+  const posts = [];
   let state = 'RUNNING';
   let listing = containers;
   const host = {
@@ -69,10 +72,13 @@ function fakeServer({ containers = HEALTHY, fail = () => false, ignoresAcpi = fa
     host,
     activeDeploys: async () => [],
     confirm: async () => true,
+    notify: async (severity, title) => {
+      posts.push(`${severity}: ${title}`);
+    },
     log: () => {},
     sleep: async () => {},
   };
-  return { deps, events, state: () => state };
+  return { deps, events, posts, state: () => state };
 }
 
 describe('power cycle', () => {
@@ -134,6 +140,71 @@ describe('power on', () => {
   it('names the containers that do not become healthy', async () => {
     const { deps } = fakeServer({ containers: '/web|always|running|starting|x' });
     await expect(powerOn(deps)).rejects.toThrow('not healthy: web');
+  });
+});
+
+describe('Discord posts', () => {
+  const STARTED = 'info: Server power cycle started';
+  const BACK = 'info: Server is back on';
+  const DOWN = 'critical: Server power cycle failed, sites are down';
+
+  it('announces the start and the end without a ping', async () => {
+    const { deps, posts } = fakeServer();
+    await powerCycle(deps);
+    expect(posts).toEqual([STARTED, BACK]);
+  });
+
+  it('posts nothing when nothing was changed', async () => {
+    const { deps, posts } = fakeServer();
+    await powerCycle({ ...deps, confirm: async () => false });
+    expect(posts).toEqual([]);
+  });
+
+  it('raises a critical alert when the sites are left down', async () => {
+    const { deps, posts } = fakeServer({ ignoresAcpi: true });
+    await expect(powerCycle(deps)).rejects.toThrow();
+    expect(posts).toEqual([STARTED, DOWN]);
+  });
+
+  it('does not ping when a failure was undone', async () => {
+    const { deps, posts } = fakeServer({ fail: script => script === 'docker stop db' });
+    await expect(powerCycle(deps)).rejects.toThrow();
+    expect(posts).toEqual([STARTED, BACK]);
+  });
+
+  it('can still post once the server is off, signed with the key read earlier', async () => {
+    const requests = [];
+    let up = true;
+    const host = {
+      run: async () => {
+        if (!up) {
+          throw new Error('ssh: connection refused');
+        }
+        return 'test-key\n';
+      },
+    };
+    const request = async (url, options) => {
+      requests.push(options);
+      return { ok: true };
+    };
+    const notify = createNotify({ host, log: () => {}, request });
+    await notify('info', 'first', '');
+    up = false;
+    await notify('critical', 'second', 'why');
+
+    const { body, headers } = requests[1];
+    expect(JSON.parse(body)).toMatchObject({ project: 'ads', severity: 'critical' });
+    expect(headers['X-Alert-Signature-256']).toBe(
+      `sha256=${createHmac('sha256', 'test-key').update(body).digest('hex')}`
+    );
+  });
+
+  it('carries on when Discord cannot be reached', async () => {
+    const logs = [];
+    const host = { run: async () => 'test-key' };
+    const request = async () => ({ ok: false, status: 502 });
+    await createNotify({ host, log: line => logs.push(line), request })('info', 'hello', '');
+    expect(logs[0]).toContain('HTTP 502');
   });
 });
 

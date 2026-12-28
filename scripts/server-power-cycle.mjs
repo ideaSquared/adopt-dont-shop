@@ -5,12 +5,14 @@
 // has to start it again. `pnpm server:power-on` does only that second half.
 // Runbook: docs/runbooks/server-power-cycle.md
 import { spawnSync } from 'child_process';
+import { createHmac } from 'crypto';
 import { lookup } from 'dns/promises';
 import { createInterface } from 'readline/promises';
 import { setTimeout as wait } from 'timers/promises';
 import { pathToFileURL } from 'url';
 
 const SCP = 'https://www.servercontrolpanel.de';
+const ALERT_URL = 'https://ideasquared-bot.idea-squared.workers.dev/alert';
 const POLL_MS = 5_000;
 const SHUTDOWN_MS = 5 * 60_000;
 const BOOT_MS = 5 * 60_000;
@@ -76,7 +78,7 @@ async function until(check, { timeoutMs, sleep }) {
   return false;
 }
 
-export async function powerOn({ api, host, log, sleep }) {
+export async function powerOn({ api, host, notify, log, sleep }) {
   if ((await api.state()) !== 'RUNNING') {
     log('Starting the server...');
     await api.setState('ON');
@@ -114,12 +116,24 @@ export async function powerOn({ api, host, log, sleep }) {
     );
   }
   log('Server on, every container healthy.');
+  await notify('info', 'Server is back on', 'Every container is healthy.');
   if (!(await api.latestKvm())) {
     log('WARNING: netcup still reports a pending KVM update.');
   }
 }
 
-export async function powerCycle({ api, host, activeDeploys, confirm, log, sleep }) {
+// Anything that fails in here leaves the sites down, so it pings everyone.
+async function alertIfDown(notify, work) {
+  try {
+    await work();
+  } catch (error) {
+    await notify('critical', 'Server power cycle failed, sites are down', error.message);
+    throw error;
+  }
+}
+
+export async function powerCycle(deps) {
+  const { api, host, activeDeploys, confirm, notify, log, sleep } = deps;
   const deploys = await activeDeploys();
   if (deploys.length > 0) {
     throw new Error(`Still running on GitHub: ${deploys.join(', ')}. Wait for it to finish.`);
@@ -143,6 +157,11 @@ export async function powerCycle({ api, host, activeDeploys, confirm, log, sleep
   log('Backing up the databases...');
   log(await host.run(BACK_UP));
 
+  await notify(
+    'info',
+    'Server power cycle started',
+    'Planned: the sites on this server are offline for several minutes.'
+  );
   try {
     log('Stopping the containers, datastores last...');
     for (const group of stopOrder(containers)) {
@@ -152,21 +171,60 @@ export async function powerCycle({ api, host, activeDeploys, confirm, log, sleep
     await api.setState('OFF');
   } catch (error) {
     log('Failed before the shutdown. Starting everything again...');
-    await powerOn({ api, host, log, sleep });
+    await alertIfDown(notify, () => powerOn(deps));
     throw error;
   }
 
-  const off = await until(async () => (await api.state()) === 'SHUTOFF', {
-    timeoutMs: SHUTDOWN_MS,
-    sleep,
+  await alertIfDown(notify, async () => {
+    const off = await until(async () => (await api.state()) === 'SHUTOFF', {
+      timeoutMs: SHUTDOWN_MS,
+      sleep,
+    });
+    if (!off) {
+      throw new Error(
+        'Not off after 5 minutes, and not forcing it. Look at the Screen tab in the netcup panel, then run pnpm server:power-on.'
+      );
+    }
+    log('Server is off.');
+    await powerOn(deps);
   });
-  if (!off) {
-    throw new Error(
-      'Not off after 5 minutes, and not forcing it. Look at the Screen tab in the netcup panel, then run pnpm server:power-on.'
-    );
-  }
-  log('Server is off.');
-  await powerOn({ api, host, log, sleep });
+}
+
+// Posts to Discord through ideasquared-bot. The signing key is read from the
+// server while it is up and kept in memory, so that a failure can still be
+// posted once the server is off. A failed post never stops the power cycle.
+export function createNotify({ host, log, request = fetch }) {
+  let secret;
+  return async (severity, title, details) => {
+    try {
+      secret ??= (await host.run('cat /opt/ads/*/secrets/alert_secret | head -n 1')).trim();
+      if (!secret) {
+        throw new Error('no alert_secret on the server');
+      }
+      const body = JSON.stringify({
+        project: 'ads',
+        severity,
+        title,
+        details: details.slice(0, 1500),
+        source: 'server-power-cycle',
+      });
+      const signature = createHmac('sha256', secret).update(body).digest('hex');
+      const response = await request(ALERT_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Alert-Signature-256': `sha256=${signature}`,
+        },
+        body,
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+    } catch (error) {
+      log(`WARNING: not posted to Discord (${error.message}): ${title}`);
+    }
+  };
 }
 
 export function createHost(sshHost, spawn = spawnSync) {
@@ -304,7 +362,8 @@ async function main() {
       prompt.close();
       return answer.trim() === 'yes';
     };
-    const deps = { api, host, activeDeploys, confirm, log, sleep: wait };
+    const notify = createNotify({ host, log });
+    const deps = { api, host, activeDeploys, confirm, notify, log, sleep: wait };
     await (process.argv.includes('--on') ? powerOn(deps) : powerCycle(deps));
   } finally {
     await session.end();
