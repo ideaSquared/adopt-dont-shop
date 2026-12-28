@@ -68,6 +68,7 @@ import {
 
 import { roleToDb, statusFromDb, statusToDb } from './enum-map.js';
 import { deleteAllPasskeys } from './passkey-store.js';
+import { CLEAR_PENDING_CHANGE } from './pending-email-change.js';
 import { publishProfileChanged } from './profile-events.js';
 import {
   HandlerError,
@@ -917,7 +918,7 @@ export async function adminResetPassword(
       `
       UPDATE auth.users
       SET password = $1, login_attempts = 0, locked_until = NULL,
-          tokens_valid_from = clock_timestamp(), updated_at = now(), version = version + 1
+          tokens_valid_from = clock_timestamp(), ${CLEAR_PENDING_CHANGE}, version = version + 1
       WHERE user_id = $2 AND deleted_at IS NULL
       RETURNING user_id
       `,

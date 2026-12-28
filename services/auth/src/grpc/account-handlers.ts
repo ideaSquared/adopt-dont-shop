@@ -51,6 +51,7 @@ import { roleToDb } from './enum-map.js';
 import { createAuthMetrics } from './auth-metrics.js';
 import { HandlerError, rowToProtoUser, type HandlerDeps, type UserRow } from './handlers.js';
 import { deleteAllPasskeys } from './passkey-store.js';
+import { CLEAR_PENDING_CHANGE } from './pending-email-change.js';
 import { publishProfileChanged } from './profile-events.js';
 
 const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
@@ -653,7 +654,7 @@ export async function resetPassword(
           locked_until = NULL,
           login_attempts = 0,
           tokens_valid_from = now(),
-          updated_at = now()
+          ${CLEAR_PENDING_CHANGE}
       WHERE reset_token_hash = $2
         AND (reset_token_expiration IS NULL OR reset_token_expiration > now())
         AND deleted_at IS NULL
@@ -782,7 +783,7 @@ export async function changePassword(
   await withTransaction(deps, async ({ client, publish }) => {
     await client.query(
       `UPDATE auth.users
-          SET password = $1, tokens_valid_from = now(), updated_at = now()
+          SET password = $1, tokens_valid_from = now(), ${CLEAR_PENDING_CHANGE}
         WHERE user_id = $2`,
       [newHash, principal.userId]
     );

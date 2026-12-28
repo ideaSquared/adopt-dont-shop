@@ -28,7 +28,9 @@ import { bootstrapSuperAdmin } from '../db/bootstrap-admin-core.js';
 import { createExclusiveTestDatabase } from '../../test/helpers/exclusive-test-database.js';
 import { createSoftwareAuthenticator } from '../../test/helpers/software-authenticator.js';
 import { eraseAuth } from '../gdpr/erase.js';
-import { hashToken, resetPassword } from './account-handlers.js';
+import { changePassword, hashToken, resetPassword } from './account-handlers.js';
+import { adminResetPassword } from './admin-handlers.js';
+import { confirmEmailChange } from './email-change-handlers.js';
 import { loadPrincipal, type HandlerDeps } from './handlers.js';
 import { createPasskeyHandlers } from './passkey-handlers.js';
 
@@ -326,5 +328,73 @@ describe.skipIf(!process.env.DATABASE_URL)('passkeys (real Postgres)', () => {
       userId,
     ]);
     expect(rows).toEqual([]);
+  });
+});
+
+describe.skipIf(!process.env.DATABASE_URL)('pending email change (real Postgres)', () => {
+  const NEW_PASSWORD = 'CorrectHorse-Battery1!';
+
+  const passwordDeps = (): HandlerDeps => ({
+    ...buildDeps(db.pool),
+    passwordHasher: { compare: async () => true, hash: async () => 'hashed' },
+  });
+
+  const userWithPendingChange = async () => {
+    const userId = randomUUID();
+    await db.pool.query(
+      `INSERT INTO auth.users (user_id, email, password, user_type, status, email_verified,
+                               reset_token_hash, pending_email, email_change_token_hash,
+                               email_change_expires_at)
+       VALUES ($1, $2, 'hashed', 'adopter', 'active', true, $3, 'new@example.test', $4,
+               now() + interval '1 hour')`,
+      [userId, `${userId}@example.test`, hashToken('reset-me'), hashToken('change-me')]
+    );
+    return userId;
+  };
+
+  const emailOf = async (userId: string) => {
+    const { rows } = await db.pool.query<{ email: string }>(
+      `SELECT email FROM auth.users WHERE user_id = $1`,
+      [userId]
+    );
+    return rows[0]?.email;
+  };
+
+  it('is confirmed by its link while the password stays the same', async () => {
+    const userId = await userWithPendingChange();
+    await confirmEmailChange(passwordDeps(), null, { token: 'change-me' });
+    expect(await emailOf(userId)).toBe('new@example.test');
+  });
+
+  it.each([
+    [
+      'the user resets their password',
+      (deps: HandlerDeps) =>
+        resetPassword(deps, null, { resetToken: 'reset-me', newPassword: NEW_PASSWORD }),
+    ],
+    [
+      'the user changes their password',
+      (deps: HandlerDeps, userId: string) =>
+        // UserId is a branded string; see the first test in this file.
+        changePassword(deps, testPrincipal({ userId: userId as UserId }), {
+          currentPassword: 'pw',
+          newPassword: NEW_PASSWORD,
+        }),
+    ],
+    [
+      'an admin resets the password',
+      (deps: HandlerDeps, userId: string) =>
+        adminResetPassword(deps, testPrincipal({ roles: ['super_admin'] }), { userId }),
+    ],
+  ])('is dropped when %s', async (_when, setPassword) => {
+    const deps = passwordDeps();
+    const userId = await userWithPendingChange();
+
+    await setPassword(deps, userId);
+
+    await expect(confirmEmailChange(deps, null, { token: 'change-me' })).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENT',
+    });
+    expect(await emailOf(userId)).toBe(`${userId}@example.test`);
   });
 });
