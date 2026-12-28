@@ -185,8 +185,11 @@ export function ChatProvider({
     }
 
     const handleMessage = (message: Message) => {
+      // The socket delivers messages for every conversation the user is in;
+      // `messages` holds only the open one. The list below updates for all.
+      const isForOpenConversation = activeConversationIdRef.current === message.conversationId;
       setMessages((prev) => {
-        if (prev.some((m) => m.id === message.id)) {
+        if (!isForOpenConversation || prev.some((m) => m.id === message.id)) {
           return prev;
         }
         // The sender gets the socket echo of their own message too, and it

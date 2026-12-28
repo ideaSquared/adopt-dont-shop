@@ -260,6 +260,50 @@ describe('ChatProvider', () => {
     await waitFor(() => expect(latest?.unreadMessageCount).toBe(1));
   });
 
+  it('keeps a message for another conversation out of the open thread', async () => {
+    const { chatService } = buildHarness([
+      buildConversation({ id: 'chat-1' }),
+      buildConversation({ id: 'chat-2' }),
+    ]);
+    vi.spyOn(chatService, 'getMessages').mockResolvedValue({
+      data: [buildMessage({ id: 'msg-open', conversationId: 'chat-1' })],
+      success: true,
+      timestamp: '2026-01-01T00:00:00Z',
+      pagination: { page: 1, limit: 50, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
+    });
+    vi.spyOn(chatService, 'markAsRead').mockResolvedValue();
+
+    let ctxRef = null as ReturnType<typeof useChat> | null;
+    const Capture = () => {
+      ctxRef = useChat();
+      return null;
+    };
+
+    render(
+      <ChatProvider chatService={chatService} user={{ userId: 'user-1' }} isAuthenticated>
+        <Capture />
+      </ChatProvider>
+    );
+
+    await waitFor(() => expect(ctxRef?.conversations).toHaveLength(2));
+    await act(async () => {
+      ctxRef?.setActiveConversation(ctxRef.conversations[0]);
+    });
+    await waitFor(() => expect(ctxRef?.messages).toHaveLength(1));
+
+    await act(async () => {
+      chatService.simulateIncomingMessage(
+        buildMessage({ id: 'msg-elsewhere', conversationId: 'chat-2', content: 'Wrong thread' })
+      );
+    });
+
+    // The other conversation still shows its new message and unread badge.
+    const other = ctxRef?.conversations.find((c) => c.id === 'chat-2');
+    expect(other?.lastMessage?.id).toBe('msg-elsewhere');
+    expect(other?.unreadCount).toBe(1);
+    expect(ctxRef?.messages.map((m) => m.id)).toEqual(['msg-open']);
+  });
+
   it('registers typing users when ChatService emits a typing indicator', async () => {
     const { chatService } = buildHarness();
 
@@ -987,7 +1031,7 @@ describe('ChatProvider', () => {
       // Status must remain archived — replying inside a resolved thread
       // should not silently reopen it for the rescue staff member who
       // closed it.
-      await waitFor(() => expect(ctxRef?.messages).toHaveLength(1));
+      await waitFor(() => expect(ctxRef?.conversations[0].lastMessage?.id).toBe('msg-self'));
       expect(ctxRef?.conversations[0].status).toBe('archived');
     });
   });
