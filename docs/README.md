@@ -66,6 +66,7 @@ Documentation for the adopt-don't-shop monorepo, organised by audience: **Start 
 ### Deploy & release
 
 - [Operations — deploy](./operations/deploy.md) — the full release procedure (source of truth)
+- [Operations — offline page](./operations/offline-page.md) — the Cloudflare Worker that shows "back in a few minutes" while the server is off: deploy, test, turn off
 - [Operations — observability](./operations/observability.md) — logs, errors, alerts and analytics: how they fit, how to read them, setup checklist, gotchas and known issues
 - [Deploy rollback runbook](./runbooks/deploy-rollback.md) — roll back a bad release (incident path)
 - [Deploy left the stack down](./runbooks/deploy-stack-down.md) — a deploy failed during `up -d` (`dependency failed to start`) and the app containers never started

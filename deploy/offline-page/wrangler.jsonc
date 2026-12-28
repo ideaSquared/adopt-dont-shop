@@ -1,0 +1,31 @@
+{
+  // Shows a "back in a few minutes" page while the server does not answer.
+  // Deployed by hand, always with --env: see docs/operations/offline-page.md.
+  "name": "ads-offline-page",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Errors only. Invocation logs and traces record full URLs, and ours can carry email tokens.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false },
+  },
+  "env": {
+    "staging": {
+      "routes": [
+        { "pattern": "staging.adoptdontshop.app/*", "zone_name": "adoptdontshop.app" },
+        { "pattern": "staging-admin.adoptdontshop.app/*", "zone_name": "adoptdontshop.app" },
+        { "pattern": "staging-rescue.adoptdontshop.app/*", "zone_name": "adoptdontshop.app" },
+      ],
+    },
+    // Does nothing until these DNS records are proxied by Cloudflare.
+    "production": {
+      "routes": [
+        { "pattern": "adoptdontshop.app/*", "zone_name": "adoptdontshop.app" },
+        { "pattern": "www.adoptdontshop.app/*", "zone_name": "adoptdontshop.app" },
+      ],
+    },
+  },
+}

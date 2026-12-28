@@ -104,3 +104,6 @@ e2e/playwright/.cache/
 
 # Written on the deploy host by scripts/deploy-probe-targets.sh, never committed.
 observability/prometheus/targets/active.yml
+
+# Wrangler (deploy/offline-page) local state
+.wrangler/
