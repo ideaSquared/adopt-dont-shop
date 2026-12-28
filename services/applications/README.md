@@ -78,7 +78,7 @@ Scope is owner (adopter) or `rescue_id`; `super_admin` bypasses.
 | `ListTimelineNotes`                                                                                              | `applications.read` (rescue scope; never the adopter)            |
 | `AddTimelineNote`                                                                                                | `applications.update` (rescue scope; never the adopter)          |
 | `SaveApplicationDraft` / `DeleteApplicationDraft` / `UpdateApplicationDefaults` / `UpdateApplicationPreferences` | `applications.update` (owner/rescue scope)                       |
-| `UpdateHomeVisit` / `UpdateReferenceCheck` / `SendReferenceRequest`                                              | `applications.review` (rescue scope)                             |
+| `UpdateHomeVisit` / `UpdateReferenceCheck` / `SendReferenceRequest` / `ListReferenceChecks`                      | `applications.review` (rescue scope)                             |
 | `CountAdoptedAdopters`                                                                                           | `admin.reports` (service-to-service attribution read)            |
 | `ListMyPendingCheckIns` / `RespondToCheckIn`                                                                     | `applications.read` / `.update` (caller's own only)              |
 | `ListCheckIns`                                                                                                   | `applications.read` (members of that rescue only)                |
@@ -131,7 +131,7 @@ address). Moving a visit to another instant, through `UpdateHomeVisit`, `Schedul
 reschedule, clears the stamp so the new time is reminded again. Cancelled and completed visits, and visits of
 withdrawn or rejected applications, are never reminded.
 
-**Reference request emails** — `SendReferenceRequest` (#1937) is a direct gRPC call to `NotificationService.SendEmail` (template `reference_request`), not an event: the one-time token in the link must never ride the outbox or NATS. Only the SHA-256 of the token is stored; each send invalidates the referee's earlier link, and sends are capped at 3 per referee. The audit event (`action: send`) carries ids and counts only. The email's own copy, with the link, is held by service.notifications in `email_queue`.
+**Reference request emails** — `SendReferenceRequest` (#1937) is a direct gRPC call to `NotificationService.SendEmail` (template `reference_request`), not an event: the one-time token in the link must never ride the outbox or NATS. Only the SHA-256 of the token is stored; each send invalidates the referee's earlier link, and sends are capped at 3 per referee. The audit event (`action: send`) carries ids and counts only. The email's own copy, with the link, is held by service.notifications in `email_queue`. The referee is an entry of the application's references list (`ref-<index>`) or, for an application sent through the adopter form, the person named in its reference questions (`form-reference`). The form's contact answer is free text, so it is used only when it is exactly one email address.
 
 **Signed agreement PDF fonts** — `assets/fonts` holds Noto Sans Regular and Bold (v2.015, unhinted, SIL Open Font License 1.1, see `OFL.txt` there). `src/domain/agreement-pdf.ts` embeds them only when the text has letters the PDF's built-in font lacks, such as "Łukasz". Latin, Greek and Cyrillic are supported; other scripts and emoji are refused.
 

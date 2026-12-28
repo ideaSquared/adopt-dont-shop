@@ -2583,6 +2583,44 @@ export const PROTO_SCHEMA: ProtoSchema = {
         },
       ],
     },
+    'adopt_dont_shop.applications.v1.ListReferenceChecksRequest': {
+      fullName: 'adopt_dont_shop.applications.v1.ListReferenceChecksRequest',
+      fields: [
+        {
+          name: 'application_id',
+          jsonName: 'applicationId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.ListReferenceChecksResponse': {
+      fullName: 'adopt_dont_shop.applications.v1.ListReferenceChecksResponse',
+      fields: [
+        {
+          name: 'references',
+          jsonName: 'references',
+          kind: 'message',
+          typeName: 'adopt_dont_shop.applications.v1.ReferenceCheckSummary',
+          repeated: true,
+          optional: false,
+          sensitivity: null,
+        },
+        {
+          name: 'max_sends',
+          jsonName: 'maxSends',
+          kind: 'scalar',
+          scalarType: 'int32',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment: 'The cap on sends to one referee.',
+        },
+      ],
+    },
     'adopt_dont_shop.applications.v1.ListTimelineNotesRequest': {
       fullName: 'adopt_dont_shop.applications.v1.ListTimelineNotesRequest',
       fields: [
@@ -2916,7 +2954,7 @@ export const PROTO_SCHEMA: ProtoSchema = {
           optional: false,
           sensitivity: 'INTERNAL',
           comment:
-            "The referee's stable key within the application's references list\n(e.g. \"ref-0\") — matches the frontend's array-index id scheme.",
+            'The referee\'s stable key within the application: "ref-<index>" for the\nreferences list — matches the frontend\'s array-index id scheme — or\n"form-reference" for the one named in the form answers (#1937).',
         },
         {
           name: 'application_id',
@@ -2990,6 +3028,69 @@ export const PROTO_SCHEMA: ProtoSchema = {
           repeated: false,
           optional: true,
           sensitivity: 'INTERNAL',
+        },
+      ],
+    },
+    'adopt_dont_shop.applications.v1.ReferenceCheckSummary': {
+      fullName: 'adopt_dont_shop.applications.v1.ReferenceCheckSummary',
+      fields: [
+        {
+          name: 'reference_id',
+          jsonName: 'referenceId',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'name',
+          jsonName: 'name',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'PII',
+        },
+        {
+          name: 'relationship',
+          jsonName: 'relationship',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'PII',
+        },
+        {
+          name: 'status',
+          jsonName: 'status',
+          kind: 'scalar',
+          scalarType: 'string',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment:
+            'pending | contacted | completed | failed. `pending` until staff first act on the referee.',
+        },
+        {
+          name: 'send_count',
+          jsonName: 'sendCount',
+          kind: 'scalar',
+          scalarType: 'int32',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+        },
+        {
+          name: 'can_send_request',
+          jsonName: 'canSendRequest',
+          kind: 'scalar',
+          scalarType: 'bool',
+          repeated: false,
+          optional: false,
+          sensitivity: 'INTERNAL',
+          comment:
+            'Whether SendReferenceRequest would accept this referee now: the application is open, the\ncheck is not finished, there is an email address, and the cap is not reached.',
         },
       ],
     },
@@ -29161,6 +29262,13 @@ export const PROTO_SCHEMA: ProtoSchema = {
           outputType: 'adopt_dont_shop.applications.v1.SendReferenceRequestResponse',
           comment:
             "Email a referee a one-time link to answer a reference request (#1937). Requires\napplications.review for the application's rescue. Each send invalidates the referee's\nearlier link and counts against a per-referee cap; the check moves to `contacted`. The raw\ntoken goes only into the email: it is never returned, stored, logged or published.",
+        },
+        {
+          name: 'ListReferenceChecks',
+          inputType: 'adopt_dont_shop.applications.v1.ListReferenceChecksRequest',
+          outputType: 'adopt_dont_shop.applications.v1.ListReferenceChecksResponse',
+          comment:
+            "The references on an application with their check status and the number of request emails\nsent (#1937). Requires applications.review for the application's rescue; the adopter cannot\ncall it. The reference ids are the ones UpdateReferenceCheck and SendReferenceRequest take.",
         },
         {
           name: 'AddTimelineNote',

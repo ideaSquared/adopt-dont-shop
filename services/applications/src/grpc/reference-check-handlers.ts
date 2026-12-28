@@ -1,21 +1,23 @@
 // gRPC handler — UpdateReferenceCheck (ADS-1140).
 //
 // Minimal-viable reference-check workflow: rescue staff record the
-// contact outcome for a referee named on an application. The referee
-// list itself stays the event-sourced Application.references_json
-// (name / email / relationship — SaveDraftAnswers replaces it
-// wholesale); this handler only tracks operational status ABOUT a
-// referee (pending → contacted → completed | failed) in the plain
+// contact outcome for a referee named on an application. The referees
+// themselves stay event-sourced: Application.references_json (name /
+// email / relationship — SaveDraftAnswers replaces it wholesale), or,
+// for an application sent through the adopter form, its answers to the
+// reference questions (#1937). This handler only tracks operational
+// status ABOUT a referee (pending → contacted → completed | failed) in the plain
 // application_reference_checks table, so it's a raw-SQL handler, not a
 // domain command, per the applications service's architecture split.
 //
-// A row is seeded lazily from the application's stored references list
-// the first time a given reference_id is touched — there is no separate
+// A row is seeded lazily from the application's stored referee the
+// first time a given reference_id is touched — there is no separate
 // "create" RPC. Runs OUTSIDE a transaction (straight off deps.pool),
 // matching document-handlers.ts's precedent for auxiliary tables.
 
 import { requirePermission, type Principal } from '@adopt-dont-shop/authz';
 import { APPLICATIONS_PROCESS, type RescueId } from '@adopt-dont-shop/lib.types';
+import { EmailSchema } from '@adopt-dont-shop/lib.validation';
 import type {
   ReferenceCheck,
   UpdateReferenceCheckRequest,
@@ -28,11 +30,11 @@ const VALID_STATUSES = new Set(['pending', 'contacted', 'completed', 'failed']);
 
 export type ApplicationRow = {
   rescue_id: string;
-  documents: { references?: ReadonlyArray<StoredReference> } | null;
+  documents: { answers?: unknown; references?: ReadonlyArray<StoredReference> } | null;
   status: string;
 };
 
-type StoredReference = {
+export type StoredReference = {
   name?: unknown;
   email?: unknown;
   relationship?: unknown;
@@ -71,21 +73,64 @@ export function toReferenceCheck(row: CheckRow): ReferenceCheck {
   return check;
 }
 
-// The event-sourced references list identifies a referee by array
-// position; the frontend mints "ref-<index>" ids off that same
-// position (RescueApplicationService.getReferenceChecks). Extract the
-// matching stored reference, if any, to seed name/email/relationship on
-// first touch.
+// The reference an adopter names in the application form. It has its own id, not "ref-0": that id
+// means the first entry of the references list, and a check stored for it must never come to mean
+// the person named in the form, or the other way round.
+export const FORM_REFERENCE_ID = 'form-reference';
+
+const asRecord = (value: unknown): Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value))
+    : {};
+
+// The contact question is free text ("Phone number or email address"). Only text that is exactly
+// one email address counts; anything else is no address, never a guess at one.
+function emailFromContact(contact: string): string {
+  const parsed = EmailSchema.safeParse(contact);
+  return parsed.success ? parsed.data : '';
+}
+
+// The form posts { petId, answers, referencesConsented }, and POST /api/v1/applications stores that
+// body whole as the application's answers, so the form answers are one level down. The question
+// keys are the core questions in service.rescue (migration 013).
+function formReference(application: ApplicationRow): StoredReference | undefined {
+  const submitted = asRecord(application.documents?.answers);
+  const answers = asRecord(submitted.answers);
+  const name = asString(answers.reference_name).trim();
+  const contact = asString(answers.reference_contact).trim();
+  if (name === '' && contact === '') {
+    return undefined;
+  }
+  return {
+    name,
+    // The adopter ticks that their references agreed to be contacted. Without that, no address.
+    email: submitted.referencesConsented === true ? emailFromContact(contact) : '',
+    relationship: asString(answers.reference_relationship).trim(),
+  };
+}
+
+// Every referee the application names, with the id the reference routes take. A references list is
+// identified by array position; the frontend mints "ref-<index>" ids off that same position
+// (RescueApplicationService.getReferenceChecks). The form's reference counts only when there is no
+// such list, so an application with one keeps exactly the ids it had.
+export function storedReferences(
+  application: ApplicationRow
+): ReadonlyArray<{ referenceId: string; reference: StoredReference }> {
+  const listed = application.documents?.references ?? [];
+  if (listed.length > 0) {
+    return listed.map((reference, index) => ({ referenceId: `ref-${index}`, reference }));
+  }
+  const reference = formReference(application);
+  return reference === undefined ? [] : [{ referenceId: FORM_REFERENCE_ID, reference }];
+}
+
+// The stored referee an id names, if any, to seed name/email/relationship on first touch.
 export function findStoredReference(
   application: ApplicationRow,
   referenceId: string
 ): StoredReference | undefined {
-  const match = /^ref-(\d+)$/.exec(referenceId);
-  if (match === null) {
-    return undefined;
-  }
-  const index = Number.parseInt(match[1], 10);
-  return application.documents?.references?.[index];
+  return storedReferences(application).find(stored => stored.referenceId === referenceId)
+    ?.reference;
 }
 
 export function asString(value: unknown): string {

@@ -54,7 +54,7 @@ export const REFERENCE_REQUEST_CHECK_FINISHED = 'reference_request_check_finishe
 export const REFERENCE_REQUEST_NO_EMAIL = 'reference_request_no_email';
 export const REFERENCE_REQUEST_LIMIT_REACHED = 'reference_request_limit_reached';
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const CLOSED_APPLICATION_STATUSES = new Set(['withdrawn', 'rejected']);
 
@@ -65,6 +65,22 @@ export const REFERENCE_REQUEST_UNSENDABLE_STATUSES: ReadonlyArray<string> = [
   ...CLOSED_APPLICATION_STATUSES,
 ];
 const FINISHED_CHECK_STATUSES = new Set(['completed', 'failed']);
+
+// Why this referee cannot be sent a request, or null when they can. ListReferenceChecks uses it
+// too, so what staff are shown and what the send accepts cannot drift apart.
+export function referenceRequestRefusal(check: {
+  status: string;
+  email: string;
+  sendCount: number;
+}): string | null {
+  if (FINISHED_CHECK_STATUSES.has(check.status)) {
+    return REFERENCE_REQUEST_CHECK_FINISHED;
+  }
+  if (check.email.trim() === '') {
+    return REFERENCE_REQUEST_NO_EMAIL;
+  }
+  return check.sendCount >= MAX_REFERENCE_REQUEST_SENDS ? REFERENCE_REQUEST_LIMIT_REACHED : null;
+}
 
 export type SendReferenceRequestDeps = {
   rescueClient: RescueClient;
@@ -205,20 +221,19 @@ export const makeSendReferenceRequest =
       if (check === undefined) {
         throw new HandlerError('NOT_FOUND', 'reference not found');
       }
-      if (FINISHED_CHECK_STATUSES.has(check.status)) {
-        throw new HandlerError('FAILED_PRECONDITION', REFERENCE_REQUEST_CHECK_FINISHED);
-      }
-      if (check.email.trim() === '') {
-        throw new HandlerError('FAILED_PRECONDITION', REFERENCE_REQUEST_NO_EMAIL);
-      }
 
       const { rows: counted } = await client.query<{ sent: number }>(
         `SELECT count(*)::int AS sent FROM application_reference_requests
           WHERE application_id = $1 AND reference_id = $2`,
         [req.applicationId, req.referenceId]
       );
-      if (counted[0].sent >= MAX_REFERENCE_REQUEST_SENDS) {
-        throw new HandlerError('FAILED_PRECONDITION', REFERENCE_REQUEST_LIMIT_REACHED);
+      const refusal = referenceRequestRefusal({
+        status: check.status,
+        email: check.email,
+        sendCount: counted[0].sent,
+      });
+      if (refusal !== null) {
+        throw new HandlerError('FAILED_PRECONDITION', refusal);
       }
 
       // Resending invalidates the earlier link: with no hash on file it can no longer be found.

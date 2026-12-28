@@ -202,6 +202,10 @@ export type ApplicationsClient = {
     req: SendReferenceRequestRequest,
     metadata: Metadata
   ): Promise<SendReferenceRequestResponse>;
+  listReferenceChecks(
+    req: ApplicationsV1.ListReferenceChecksRequest,
+    metadata: Metadata
+  ): Promise<ApplicationsV1.ListReferenceChecksResponse>;
   updateReferenceCheck(
     req: UpdateReferenceCheckRequest,
     metadata: Metadata
@@ -454,6 +458,8 @@ export const createApplicationsClient = (
     cancelVisitBooking: (req, metadata) => callUnary(stub.cancelVisitBooking, req, metadata, false),
     getApplicationPreferences: (req, metadata) =>
       callUnary(stub.getApplicationPreferences, req, metadata, true),
+    listReferenceChecks: (req, metadata) =>
+      callUnary(stub.listReferenceChecks, req, metadata, true),
     listTimelineNotes: (req, metadata) => callUnary(stub.listTimelineNotes, req, metadata, true),
     getCheckInSettings: (req, metadata) => callUnary(stub.getCheckInSettings, req, metadata, true),
     listMyPendingCheckIns: (req, metadata) =>

@@ -17060,7 +17060,40 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List the references on an application with their check status */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success?: boolean;
+                            data?: {
+                                id?: string;
+                                name?: string;
+                                relationship?: string;
+                                status?: string;
+                                sendCount?: number;
+                                canSendRequest?: boolean;
+                            }[];
+                            maxSends?: number;
+                        };
+                    };
+                };
+            };
+        };
         put?: never;
         post?: never;
         delete?: never;

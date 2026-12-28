@@ -210,6 +210,11 @@ service ApplicationService {
   // token goes only into the email: it is never returned, stored, logged or published.
   rpc SendReferenceRequest(SendReferenceRequestRequest) returns (SendReferenceRequestResponse);
 
+  // The references on an application with their check status and the number of request emails
+  // sent (#1937). Requires applications.review for the application's rescue; the adopter cannot
+  // call it. The reference ids are the ones UpdateReferenceCheck and SendReferenceRequest take.
+  rpc ListReferenceChecks(ListReferenceChecksRequest) returns (ListReferenceChecksResponse);
+
   // --- Timeline notes (ADS-1139) ---------------------------------------
   //
   // Free-text notes rescue staff attach to an application's timeline —
@@ -960,8 +965,9 @@ message UpdateApplicationPreferencesResponse {
 // --- Reference checks (ADS-1140) ---------------------------------------
 
 message ReferenceCheck {
-  // The referee's stable key within the application's references list
-  // (e.g. "ref-0") — matches the frontend's array-index id scheme.
+  // The referee's stable key within the application: "ref-<index>" for the
+  // references list — matches the frontend's array-index id scheme — or
+  // "form-reference" for the one named in the form answers (#1937).
   string reference_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string application_id = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   string name = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
@@ -999,6 +1005,30 @@ message SendReferenceRequestResponse {
   // Sends made to this referee so far, this one included, and the cap.
   int32 send_count = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
   int32 max_sends = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ListReferenceChecksRequest {
+  string application_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+// The referee's email address is deliberately not here: can_send_request says whether there is one
+// to send to.
+message ReferenceCheckSummary {
+  string reference_id = 1 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  string name = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  string relationship = 3 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_PII];
+  // pending | contacted | completed | failed. `pending` until staff first act on the referee.
+  string status = 4 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  int32 send_count = 5 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+  // Whether SendReferenceRequest would accept this referee now: the application is open, the
+  // check is not finished, there is an email address, and the cap is not reached.
+  bool can_send_request = 6 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
+}
+
+message ListReferenceChecksResponse {
+  repeated ReferenceCheckSummary references = 1;
+  // The cap on sends to one referee.
+  int32 max_sends = 2 [(adopt_dont_shop.v1.sensitivity) = SENSITIVITY_INTERNAL];
 }
 
 // --- Timeline notes (ADS-1139) ------------------------------------------

@@ -58,6 +58,7 @@ function makeClient(): {
     'updateApplicationPreferences',
     'updateReferenceCheck',
     'sendReferenceRequest',
+    'listReferenceChecks',
     'addTimelineNote',
     'listTimelineNotes',
     'getCheckInSettings',
@@ -1209,6 +1210,56 @@ describe('applications routes', () => {
         notes: 'left a voicemail',
         contactedAt: '2026-06-05T10:00:00.000Z',
       });
+    });
+  });
+
+  describe('list reference checks (#1937)', () => {
+    const URL = '/api/v1/applications/app-1/references';
+
+    it('GET returns each reference with its status, sends and whether it can be emailed', async () => {
+      mocks.listReferenceChecks.mockResolvedValue({
+        references: [
+          {
+            referenceId: 'form-reference',
+            name: 'Ada',
+            relationship: 'friend',
+            status: 'contacted',
+            sendCount: 1,
+            canSendRequest: true,
+          },
+        ],
+        maxSends: 3,
+      });
+
+      const res = await app.inject({ method: 'GET', url: URL, headers: STAFF });
+
+      expect(res.statusCode).toBe(200);
+      expect(mocks.listReferenceChecks.mock.calls[0][0]).toEqual({ applicationId: 'app-1' });
+      expect(res.json()).toEqual({
+        success: true,
+        data: [
+          {
+            id: 'form-reference',
+            name: 'Ada',
+            relationship: 'friend',
+            status: 'contacted',
+            sendCount: 1,
+            canSendRequest: true,
+          },
+        ],
+        maxSends: 3,
+      });
+    });
+
+    it.each([
+      ['PERMISSION_DENIED', 7, 403],
+      ['NOT_FOUND', 5, 404],
+    ])('GET maps a %s refusal to HTTP %i', async (_name, code, httpStatus) => {
+      mocks.listReferenceChecks.mockRejectedValue(Object.assign(new Error('refused'), { code }));
+
+      const res = await app.inject({ method: 'GET', url: URL, headers: STAFF });
+
+      expect(res.statusCode).toBe(httpStatus);
     });
   });
 
