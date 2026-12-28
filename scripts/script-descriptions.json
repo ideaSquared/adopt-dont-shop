@@ -22,6 +22,8 @@
   "docker:logs:services": "Follow logs for every extracted microservice except the gateway.",
   "docker:ps": "Show container status + ports for the running stack.",
   "docker:shell:db": "Open a psql shell inside the database container.",
+  "server:power-cycle": "Power cycle the netcup server (KVM update): checks, database dumps, ACPI shutdown, start, health check. Takes its sites offline for several minutes; asks first. See docs/runbooks/server-power-cycle.md.",
+  "server:power-on": "Start the netcup server and any stopped containers after an interrupted power cycle, then wait until all are healthy.",
   "db:seed": "Seed the fixed dev/e2e personas: SQL bootstrap, then generated through the gateway API (scripts/seed.mjs).",
   "db:spam": "Seed the realistic synthetic tier — adopters, rescues, a photo'd pet catalogue, applications, chats and notifications. Idempotent (scripts/spam.mjs).",
   "db:seed:dev": "Populate the dev DB with the full realistic dataset: personas + synthetic catalogue with photos and volume (scripts/seed.mjs then spam.mjs). Idempotent — a fresh Docker stack auto-seeds the catalogue on boot; run this to (re)populate on demand or to add applications/chat/notification volume.",

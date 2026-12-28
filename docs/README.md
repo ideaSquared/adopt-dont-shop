@@ -97,6 +97,7 @@ Documentation for the adopt-don't-shop monorepo, organised by audience: **Start 
 - [Personal data breach](./runbooks/personal-data-breach.md) — contain, assess, and decide on the ICO 72-hour report
 - [GHCR pull failure](./runbooks/ghcr-pull-failure.md) — a deploy/rollback can't pull images from GHCR
 - [Host reboot](./runbooks/host-reboot.md) — the prod host rebooted; verify the stack came back
+- [Server power cycle](./runbooks/server-power-cycle.md) — netcup shows a KVM update; turn the server fully off and on with one command
 - [TLS cert renewal](./runbooks/tls-cert-renewal.md) — the public TLS cert is expiring/expired
 - [Secret rotation (emergency)](./runbooks/secret-rotation-emergency.md) — a signing key/secret leaked and must be rotated now
 - [Billing webhook secret rotation](./runbooks/billing-webhook-secret-rotation.md) — rotate the billing webhook secret once billing is on

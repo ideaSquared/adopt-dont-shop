@@ -30,6 +30,8 @@
     "docker:logs:services": "docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f service-auth service-pets service-rescue service-applications service-chat service-notifications service-moderation service-matching service-cms service-audit service-ops",
     "docker:ps": "node scripts/docker-ps.mjs",
     "docker:shell:db": "node scripts/docker-shell-db.mjs",
+    "server:power-cycle": "node scripts/server-power-cycle.mjs",
+    "server:power-on": "node scripts/server-power-cycle.mjs --on",
     "db:seed": "node scripts/seed.mjs",
     "db:spam": "node scripts/spam.mjs",
     "db:seed:dev": "node scripts/seed.mjs && node scripts/spam.mjs",
