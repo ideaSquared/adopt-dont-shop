@@ -33,6 +33,7 @@ import type {
 
 import { hashToken, mintToken } from './account-handlers.js';
 import { HandlerError, type HandlerDeps } from './handlers.js';
+import { CLEAR_PENDING_CHANGE } from './pending-email-change.js';
 import { checkStepUpCredentials, type StepUpUserRow } from './verify-credentials.js';
 import { publishProfileChanged, type ProfileRow } from './profile-events.js';
 
@@ -198,11 +199,6 @@ export async function requestEmailChange(
 // --- ConfirmEmailChange ----------------------------------------------
 
 type SwapOutcome = 'changed' | 'conflict';
-
-const CLEAR_PENDING_CHANGE = `pending_email = NULL,
-              email_change_token_hash = NULL,
-              email_change_expires_at = NULL,
-              updated_at = now()`;
 
 export async function confirmEmailChange(
   deps: HandlerDeps,
