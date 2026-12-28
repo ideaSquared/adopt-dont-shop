@@ -65,6 +65,7 @@ Tools the runbooks call, and where each comes from:
 | [`tls-cert-renewal.md`](./tls-cert-renewal.md)                               | Let's Encrypt cert expiring / certbot renew failing                                                         |
 | [`ghcr-pull-failure.md`](./ghcr-pull-failure.md)                             | Deploy or rollback fails pulling images from GHCR                                                           |
 | [`host-reboot.md`](./host-reboot.md)                                         | Host rebooted / cold start; bringing the stack back                                                         |
+| [`server-power-cycle.md`](./server-power-cycle.md)                           | netcup shows a KVM update, or the server must be fully off and on again                                     |
 | [`secret-rotation-emergency.md`](./secret-rotation-emergency.md)             | Rotate a leaked signing key / secret under compromise                                                       |
 | [`billing-webhook-secret-rotation.md`](./billing-webhook-secret-rotation.md) | Rotate the billing webhook secret (leaked, or scheduled); only once billing is on                           |
 | [`observability-stack-down.md`](./observability-stack-down.md)               | Prometheus / Grafana / Alertmanager / Loki / Tempo down (flying blind)                                      |

@@ -172,6 +172,8 @@ the repo root with `pnpm <script>`.
 | `pnpm ops` | `tsx packages/ops-cli/src/bin.ts` |
 | `pnpm ratchet:coverage` | `node scripts/ratchet-coverage.mjs` |
 | `pnpm ratchet:stories-coverage` | `node scripts/check-storybook-coverage.mjs --ratchet` |
+| `pnpm server:power-cycle` | `node scripts/server-power-cycle.mjs` |
+| `pnpm server:power-on` | `node scripts/server-power-cycle.mjs --on` |
 | `pnpm smoke:prod` | `bash scripts/smoke-prod.sh` |
 | `pnpm tasks` | `node scripts/generate-task-index.mjs --print` |
 | `pnpm tasks:write` | `node scripts/generate-task-index.mjs` |
