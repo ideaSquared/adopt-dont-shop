@@ -1,3 +1,4 @@
+import { Metadata } from '@grpc/grpc-js';
 import type { NatsConnection } from 'nats';
 import type { Pool } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
@@ -80,5 +81,33 @@ describe('createGrpcServer', () => {
     for (const p of expectedPaths) {
       expect(handlers.has(p)).toBe(true);
     }
+  });
+
+  it('revokes the refresh token on logout when the caller has no valid access token', async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [{ jti: 'jti-1' }] });
+    const verifyRefresh = vi.fn().mockResolvedValue({ sub: 'usr-1', jti: 'jti-1', iat: 0, exp: 1 });
+    const server = createGrpcServer({
+      config,
+      pool: { query } as unknown as Pool,
+      nats,
+      passwordHasher,
+      tokenIssuer: { ...tokenIssuer, verifyRefresh },
+      logger: quietLogger,
+    });
+    const { handlers } = server as unknown as {
+      handlers: Map<string, { func: (call: unknown, callback: unknown) => void }>;
+    };
+
+    const response = await new Promise((resolve, reject) => {
+      handlers
+        .get('/adopt_dont_shop.auth.v1.AuthService/Logout')
+        ?.func(
+          { request: { refreshToken: 'refresh' }, metadata: new Metadata() },
+          (err: unknown, res: unknown) => (err ? reject(err) : resolve(res))
+        );
+    });
+
+    expect(verifyRefresh).toHaveBeenCalledWith('refresh');
+    expect(response).toEqual({ revoked: true });
   });
 });

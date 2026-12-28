@@ -782,7 +782,7 @@ export async function login(
 
 export async function logout(
   deps: HandlerDeps,
-  _principal: Principal,
+  _principal: Principal | null,
   req: LogoutRequest
 ): Promise<LogoutResponse> {
   if (!req.refreshToken) {
