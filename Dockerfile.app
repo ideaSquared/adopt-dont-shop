@@ -246,8 +246,12 @@ http { \
         # block that uses add_header so headers are not stripped. [ADS-693] \
         include /etc/nginx/security-headers.conf; \
         \
-        # SPA routing - all routes to index.html \
+        # SPA routing - all routes to index.html. `expires -1` sends \
+        # Cache-Control: no-cache, so browsers check for a new page instead \
+        # of guessing how long to reuse theirs. Unlike add_header, it keeps \
+        # the inherited security headers. \
         location / { \
+            expires -1; \
             try_files $uri $uri/ /index.html; \
         } \
         \

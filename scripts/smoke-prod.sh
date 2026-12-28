@@ -285,6 +285,16 @@ hsts="$({ curl -s -D - -o /dev/null --max-time 20 --noproxy '*' --cacert "$WORK/
   --resolve "$DOMAIN:$HTTPS_PORT:127.0.0.1" "https://$DOMAIN:$HTTPS_PORT/" || true; } | tr -d '\r' |
   awk -F': ' 'tolower($1) == "strict-transport-security" { print "present" }' | head -n1)"
 check "HSTS header on the public site" present "${hsts:-missing}"
+# Browsers must check for a new page, or they reuse an old one after a deploy
+# and while the server is off.
+page_cache() {
+  { curl -s -D - -o /dev/null --max-time 20 --noproxy '*' --cacert "$WORK/cert/fullchain.pem" \
+    --resolve "$1:$HTTPS_PORT:127.0.0.1" "https://$1:$HTTPS_PORT/" || true; } | tr -d '\r' |
+    awk -F': ' 'tolower($1) == "cache-control" { print $2 }'
+}
+check "landing page is revalidated" no-cache "$(page_cache "$DOMAIN")"
+check "admin page is revalidated" no-cache "$(page_cache "admin.$DOMAIN")"
+check "rescue page is revalidated" no-cache "$(page_cache "rescue.$DOMAIN")"
 
 if [ "$failures" -ne 0 ]; then
   log "$failures check(s) failed"
