@@ -101,10 +101,15 @@ async function loadOwnerOrThrow(deps: HandlerDeps, applicationId: string): Promi
 //
 // The rule itself (control characters / backslashes rejected, relative paths
 // must be a single-slash same-origin path, https only on an allowlisted host)
-// is the shared isSafeImageUrl; documents have no extra rules of their own
-// (no file-type restriction here).
+// is the shared isSafeImageUrl; documents have no file-type restriction here.
+//
+// The gateway stores new uploads as a storage key (`documents/<filename>`) and
+// signs a URL from it on every read (ADS-1034), so exactly that shape is
+// accepted too: one flat filename, no further path segments.
+const DOCUMENT_STORAGE_KEY = /^documents\/[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
+
 function assertValidDocumentUrl(url: string): void {
-  if (!isSafeImageUrl(url)) {
+  if (!DOCUMENT_STORAGE_KEY.test(url) && !isSafeImageUrl(url)) {
     throw new HandlerError('INVALID_ARGUMENT', 'url must be https or a platform-relative path');
   }
 }
