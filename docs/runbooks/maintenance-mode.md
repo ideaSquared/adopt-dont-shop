@@ -18,6 +18,9 @@ server-side and depends on nothing outside the stack.
 > banner. No app ever read that value and no banner exists, so flipping it
 > did nothing. It was removed with the rest of the unused Statsig configs.
 
+> **Server switched off?** This switch lives on the server, so it goes down with it. Visitors then get
+> the [offline page](../operations/offline-page.md), wherever that is set up.
+
 ## Preconditions
 
 - Prod SSH, `cd /opt/ads/production`, `docker compose -f docker-compose.prod.yml`
