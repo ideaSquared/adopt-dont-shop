@@ -33,9 +33,9 @@ By hand, from the repo root. No deploy workflow runs it. The first run opens a C
 pnpm dlx wrangler@4.166.0 deploy --config deploy/offline-page/wrangler.jsonc --env staging
 ```
 
-Then, once per route: Cloudflare → `adoptdontshop.app` → **Workers Routes** → edit the route → **Fail open**.
-The free plan allows 100,000 requests a day across all Workers on the account. Over that, a route that is not
-set to fail open shows Cloudflare's error 1027 instead of the site.
+The ideaSquared Cloudflare account is on Workers Paid: 10 million requests a month across all its Workers, then
+$0.30 per million, with no daily limit. On Workers Free, going over 100,000 requests a day would show visitors
+Cloudflare's error 1027 unless each route is set to fail open.
 
 ## Test on staging
 
@@ -52,7 +52,7 @@ Its DNS records point straight at the server, so Cloudflare does not see the vis
 is a live change. Do it at a quiet time, in this order:
 
 1. Cloudflare → SSL/TLS: check the mode is **Full (strict)**. "Flexible" causes a redirect loop.
-2. Deploy with `--env production`, and set both routes to fail open.
+2. Deploy with `--env production`.
 3. Cloudflare → DNS: set the `adoptdontshop.app` and `www` records to **Proxied**.
 4. Check that the site loads, and that the certificate can still renew. On the server:
 
