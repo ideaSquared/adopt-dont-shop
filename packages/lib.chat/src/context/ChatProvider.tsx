@@ -109,10 +109,6 @@ export function ChatProvider({
   const lastLoadedMessagesRef = useRef<string | null>(null);
   const activeConversationIdRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    activeConversationIdRef.current = activeConversation?.id ?? null;
-  }, [activeConversation]);
-
   // Mirror ChatService connection status into React state.
   useEffect(() => {
     const listener = (status: typeof connectionStatus) => {
@@ -680,6 +676,9 @@ export function ChatProvider({
 
   const handleSetActiveConversation = useCallback(
     (conversation: Conversation | null) => {
+      // Set here, not in an effect: a socket message can arrive before React
+      // renders the newly opened conversation.
+      activeConversationIdRef.current = conversation?.id ?? null;
       setActiveConversation(conversation);
       setTypingUsers([]);
       if (!conversation) {

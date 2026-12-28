@@ -33,6 +33,8 @@ type Harness = {
   typingUsers: string[];
   unreadMessageCount: number;
   isConnected: boolean;
+  // Turns false once the opened conversation's history (under a page here) has loaded.
+  hasMoreMessages: boolean;
 };
 
 // Test consumer — renders the context value as JSON so assertions are simple.
@@ -45,6 +47,7 @@ const TestConsumer = ({ onRender }: { onRender: (h: Harness) => void }) => {
       typingUsers: ctx.typingUsers,
       unreadMessageCount: ctx.unreadMessageCount,
       isConnected: ctx.isConnected,
+      hasMoreMessages: ctx.hasMoreMessages,
     });
   });
   return <div data-testid="consumer" />;
@@ -154,7 +157,7 @@ describe('ChatProvider', () => {
       </ChatProvider>
     );
 
-    await waitFor(() => expect(latest?.conversations).toHaveLength(1));
+    await waitFor(() => expect(latest?.hasMoreMessages).toBe(false));
 
     const incoming = buildMessage({ id: 'msg-2', content: 'Hi there' });
     await act(async () => {
@@ -217,7 +220,7 @@ describe('ChatProvider', () => {
       </ChatProvider>
     );
 
-    await waitFor(() => expect(latest?.conversations).toHaveLength(1));
+    await waitFor(() => expect(latest?.hasMoreMessages).toBe(false));
 
     // Emit sequence 2 BEFORE sequence 0 and 1 to simulate the race.
     const second = buildMessage({ id: 'msg-b', content: 'second', sequence: 1 });
@@ -302,6 +305,35 @@ describe('ChatProvider', () => {
     expect(other?.lastMessage?.id).toBe('msg-elsewhere');
     expect(other?.unreadCount).toBe(1);
     expect(ctxRef?.messages.map((m) => m.id)).toEqual(['msg-open']);
+  });
+
+  it('shows a message that arrives while its conversation is still opening', async () => {
+    const { chatService } = buildHarness([buildConversation({ id: 'chat-1' })]);
+    // History never finishes loading, so only the live message can appear.
+    vi.spyOn(chatService, 'getMessages').mockReturnValue(new Promise(() => {}));
+    vi.spyOn(chatService, 'markAsRead').mockResolvedValue();
+
+    let ctxRef = null as ReturnType<typeof useChat> | null;
+    const Capture = () => {
+      ctxRef = useChat();
+      return null;
+    };
+
+    render(
+      <ChatProvider chatService={chatService} user={{ userId: 'user-1' }} isAuthenticated>
+        <Capture />
+      </ChatProvider>
+    );
+
+    await waitFor(() => expect(ctxRef?.conversations).toHaveLength(1));
+    await act(async () => {
+      // Same tick: the message lands before React has rendered the open chat.
+      ctxRef?.setActiveConversation(ctxRef.conversations[0]);
+      chatService.simulateIncomingMessage(buildMessage({ id: 'msg-early' }));
+    });
+
+    expect(ctxRef?.messages.map((m) => m.id)).toEqual(['msg-early']);
+    expect(ctxRef?.unreadMessageCount).toBe(0);
   });
 
   it('registers typing users when ChatService emits a typing indicator', async () => {
