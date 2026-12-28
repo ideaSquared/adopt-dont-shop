@@ -7669,7 +7669,6 @@ export interface paths {
                             invitation?: {
                                 [key: string]: unknown;
                             };
-                            token?: string;
                         };
                     };
                 };

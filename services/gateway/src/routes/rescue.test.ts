@@ -580,7 +580,7 @@ describe('POST /api/v1/rescue/:id/verify', () => {
 });
 
 describe('POST /api/v1/rescue/:id/invitations', () => {
-  it('returns 201 + the token alongside the invitation', async () => {
+  it('returns 201 + the invitation, and leaves the one-time token out', async () => {
     const { client, inviteStaffMock } = makeClient();
     const app = await makeApp(client);
     try {
@@ -605,9 +605,10 @@ describe('POST /api/v1/rescue/:id/invitations', () => {
       });
 
       expect(res.statusCode).toBe(201);
-      const body = res.json() as { invitation: { invitationId: string }; token: string };
-      expect(body.invitation.invitationId).toBe('inv-1');
-      expect(body.token).toMatch(/^a{64}$/);
+      const body = res.json() as { invitation: { invitationId: string; email: string } };
+      expect(body.invitation).toMatchObject({ invitationId: 'inv-1', email: 'new@p.example' });
+      expect(body).not.toHaveProperty('token');
+      expect(res.body).not.toContain('a'.repeat(64));
     } finally {
       await app.close();
     }

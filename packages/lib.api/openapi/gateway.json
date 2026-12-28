@@ -11616,9 +11616,6 @@
                     "invitation": {
                       "type": "object",
                       "additionalProperties": true
-                    },
-                    "token": {
-                      "type": "string"
                     }
                   }
                 }
