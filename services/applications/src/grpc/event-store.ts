@@ -186,7 +186,9 @@ export async function projectReadModel(client: PoolClient, state: ApplicationSta
      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, NOW(), NOW())
      ON CONFLICT (application_id) DO UPDATE SET
        status = EXCLUDED.status,
-       documents = EXCLUDED.documents,
+       -- A command that loaded its events before a GDPR erasure must not write the answers back.
+       documents = CASE WHEN applications.adopter_erased_at IS NULL
+         THEN EXCLUDED.documents ELSE applications.documents END,
        version = EXCLUDED.version,
        actioned_at = EXCLUDED.actioned_at,
        -- The answers seed these until auth.userProfileChanged syncs the account's values.

@@ -21,6 +21,7 @@ import {
   REFERENCE_REQUEST_UNSENDABLE_STATUSES,
   referenceRequestRefusal,
   UUID_PATTERN,
+  type SendApplicationRow,
 } from './reference-request-send-handlers.js';
 
 type TrackedCheck = {
@@ -51,8 +52,10 @@ export async function listReferenceChecks(
     throw new HandlerError('INVALID_ARGUMENT', 'application_id must be a uuid');
   }
 
-  const { rows: applications } = await deps.pool.query<ApplicationRow>(
-    `SELECT rescue_id, documents, status::text AS status
+  const { rows: applications } = await deps.pool.query<
+    ApplicationRow & Pick<SendApplicationRow, 'adopter_erased_at'>
+  >(
+    `SELECT rescue_id, documents, status::text AS status, adopter_erased_at
        FROM applications WHERE application_id = $1 AND deleted_at IS NULL`,
     [req.applicationId]
   );
@@ -94,7 +97,9 @@ export async function listReferenceChecks(
     ),
     ...tracked.filter(row => !storedIds.has(row.reference_id)),
   ];
-  const isOpen = !REFERENCE_REQUEST_UNSENDABLE_STATUSES.includes(application.status);
+  const isOpen =
+    application.adopter_erased_at === null &&
+    !REFERENCE_REQUEST_UNSENDABLE_STATUSES.includes(application.status);
 
   return {
     references: checks.map(check => ({

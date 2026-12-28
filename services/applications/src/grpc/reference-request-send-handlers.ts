@@ -1,9 +1,10 @@
 // gRPC handler — SendReferenceRequest (#1937, step 3 of #1754).
 //
 // Rescue staff email a referee a one-time link to answer a reference request. In one transaction
-// it: locks the referee's check, refuses a closed application or a check that is already finished,
-// enforces the per-referee cap, invalidates the earlier link, issues a new token, queues the
-// email, moves the check to `contacted` and publishes an applications.actionTaken audit event.
+// it: locks the referee's check, refuses a closed application, an erased adopter or a check that is
+// already finished, enforces the per-referee cap, invalidates the earlier link, issues a new token,
+// queues the email, moves the check to `contacted` and publishes an applications.actionTaken audit
+// event.
 //
 // The raw token has one destination: the email. It is handed to service.notifications over a
 // direct SendEmail call, never an event, so it never rides the outbox or NATS, and it is never
@@ -50,6 +51,7 @@ export const REFERENCE_REQUEST_TEMPLATE = 'reference_request';
 export const REFERENCE_RESPONSE_PATH = '/reference-response';
 
 export const REFERENCE_REQUEST_APPLICATION_CLOSED = 'reference_request_application_closed';
+export const REFERENCE_REQUEST_ADOPTER_ERASED = 'reference_request_adopter_erased';
 export const REFERENCE_REQUEST_CHECK_FINISHED = 'reference_request_check_finished';
 export const REFERENCE_REQUEST_NO_EMAIL = 'reference_request_no_email';
 export const REFERENCE_REQUEST_LIMIT_REACHED = 'reference_request_limit_reached';
@@ -90,7 +92,10 @@ export type SendReferenceRequestDeps = {
   logger: ServiceLogger;
 };
 
-export type SendApplicationRow = ApplicationRow & { applicant_name: string | null };
+export type SendApplicationRow = ApplicationRow & {
+  applicant_name: string | null;
+  adopter_erased_at: Date | null;
+};
 
 type PersonalInfo = { firstName?: unknown };
 
@@ -113,13 +118,20 @@ const responseUrl = (frontendUrl: string, token: string): string =>
   `${frontendUrl.replace(/\/+$/, '')}${REFERENCE_RESPONSE_PATH}/${token}`;
 
 // A draft is private to the applicant; staff reference work starts after submission. A withdrawn
-// or rejected application is one the referee link already refuses to answer (#1936).
-function requireOpenApplication(status: string): void {
+// or rejected application is one the referee link already refuses to answer (#1936). Once the
+// adopter has been erased nobody is asked about them, whatever the application still holds.
+function requireOpenApplication({
+  status,
+  adopter_erased_at: adopterErasedAt,
+}: Pick<SendApplicationRow, 'status' | 'adopter_erased_at'>): void {
   if (status === 'draft') {
     throw new HandlerError('PERMISSION_DENIED', 'application is a draft');
   }
   if (CLOSED_APPLICATION_STATUSES.has(status)) {
     throw new HandlerError('FAILED_PRECONDITION', REFERENCE_REQUEST_APPLICATION_CLOSED);
+  }
+  if (adopterErasedAt !== null) {
+    throw new HandlerError('FAILED_PRECONDITION', REFERENCE_REQUEST_ADOPTER_ERASED);
   }
 }
 
@@ -144,7 +156,8 @@ export const makeSendReferenceRequest =
     }
 
     const { rows } = await deps.pool.query<SendApplicationRow>(
-      `SELECT rescue_id, documents, status::text AS status, applicant_name
+      `SELECT rescue_id, documents, status::text AS status, applicant_name,
+              adopter_erased_at
          FROM applications WHERE application_id = $1 AND deleted_at IS NULL`,
       [req.applicationId]
     );
@@ -159,7 +172,7 @@ export const makeSendReferenceRequest =
     ) {
       throw new HandlerError('PERMISSION_DENIED', `'${APPLICATIONS_PROCESS}' required`);
     }
-    requireOpenApplication(application.status);
+    requireOpenApplication(application);
 
     const stored = findStoredReference(application, req.referenceId);
 
@@ -177,11 +190,13 @@ export const makeSendReferenceRequest =
     }
 
     const result = await withTransaction(deps, async ({ client, publish }) => {
-      // Re-check the application under a share lock: a withdrawal or rejection that committed
-      // after the read above is seen here, and one still in flight finishes before this send
-      // goes on.
-      const { rows: locked } = await client.query<{ status: string }>(
-        `SELECT status::text AS status FROM applications
+      // Re-check the application under a share lock: a withdrawal, a rejection or an erasure of
+      // the adopter that committed after the read above is seen here, and one still in flight
+      // finishes before this send goes on. An erasure that starts later waits for this send.
+      const { rows: locked } = await client.query<
+        Pick<SendApplicationRow, 'status' | 'adopter_erased_at'>
+      >(
+        `SELECT status::text AS status, adopter_erased_at FROM applications
           WHERE application_id = $1 AND deleted_at IS NULL
             FOR SHARE`,
         [req.applicationId]
@@ -189,7 +204,7 @@ export const makeSendReferenceRequest =
       if (locked[0] === undefined) {
         throw new HandlerError('NOT_FOUND', 'application not found');
       }
-      requireOpenApplication(locked[0].status);
+      requireOpenApplication(locked[0]);
 
       // Seed the tracked referee on first touch, then lock it so two sends to the same referee
       // serialise and the cap holds under concurrency. A reference id that names no referee on

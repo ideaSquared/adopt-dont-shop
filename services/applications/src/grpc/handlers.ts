@@ -33,6 +33,7 @@ import type {
   SubmitDraftRequest,
   SubmitDraftResponse,
 } from '@adopt-dont-shop/proto';
+import type { PoolClient } from 'pg';
 
 import type { ApplicationCommand, Reference } from '../domain/index.js';
 
@@ -170,6 +171,23 @@ async function resolvePet(
 
 // --- SaveDraftAnswers ------------------------------------------------
 
+export const APPLICATION_ADOPTER_ERASED = 'application_adopter_erased';
+
+// Answers can name a referee, so none are saved once the adopter has been erased. The row lock
+// orders this save and an erasure running at the same time: the erasure either scrubs what this
+// save wrote, or is seen here.
+async function refuseIfAdopterErased(client: PoolClient, applicationId: string): Promise<void> {
+  const { rows } = await client.query<{ erased: boolean }>(
+    `SELECT adopter_erased_at IS NOT NULL AS erased FROM applications
+      WHERE application_id = $1
+        FOR NO KEY UPDATE`,
+    [applicationId]
+  );
+  if (rows[0]?.erased === true) {
+    throw new HandlerError('FAILED_PRECONDITION', APPLICATION_ADOPTER_ERASED);
+  }
+}
+
 export async function saveDraftAnswers(
   deps: HandlerDeps,
   principal: Principal,
@@ -207,7 +225,10 @@ export async function saveDraftAnswers(
       id: req.applicationId,
       payload: { applicationId: req.applicationId },
     }),
-    s => requireDraftScope(principal, APPLICATIONS_UPDATE, s)
+    s => requireDraftScope(principal, APPLICATIONS_UPDATE, s),
+    undefined,
+    undefined,
+    client => refuseIfAdopterErased(client, req.applicationId)
   );
 
   return { application: stateToProto(state) };

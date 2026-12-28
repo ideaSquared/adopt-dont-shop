@@ -18,6 +18,11 @@ export async function eraseApplications(
   // inside the JSONB `documents` column (the projector writes
   // { answers, references } there — there are no separate answers /
   // references columns). Scrub that blob alongside the free-text notes.
+  //
+  // adopter_erased_at stops any later reference request email, and stops the
+  // referee's details coming back (migration 030). This statement runs first on
+  // purpose: a send or a reminder in progress holds a share lock on the
+  // application, so the erasure waits for it and then clears what it wrote.
   const appsRes = await client.query(
     `UPDATE applications.applications
         SET documents = '{"answers":{},"references":[]}'::jsonb,
@@ -26,6 +31,7 @@ export async function eraseApplications(
             home_visit_notes = NULL,
             applicant_name = NULL,
             applicant_email = NULL,
+            adopter_erased_at = COALESCE(adopter_erased_at, now()),
             updated_at = now()
       WHERE user_id = $1`,
     [payload.userId]
@@ -115,8 +121,9 @@ export async function eraseApplications(
 
   // Reference requests (#1936) hold the referee's free-text answers about the applicant (and the
   // spent token hash). The application row stays as the operational record, but the answers are
-  // the applicant's personal data, so they go with the erasure rather than outliving it. The
-  // referee's name and email sit in application_reference_checks, not here.
+  // the applicant's personal data, so they go with the erasure rather than outliving it. A link the
+  // referee still holds then reads as invalid. Deleted before the checks below are cleared: an
+  // answer being submitted locks its request and then its check, so this order cannot deadlock.
   const referenceRequestsRes = await client.query(
     `DELETE FROM applications.application_reference_requests
        USING applications.applications a
@@ -125,6 +132,44 @@ export async function eraseApplications(
     [payload.userId]
   );
   total += referenceRequestsRes.rowCount ?? 0;
+
+  // Referee name and email (#1937, part of #2500): third-party personal data the adopter supplied.
+  // The check row, its status and the staff's work on it stay. Anonymisation, so not counted.
+  await client.query(
+    `UPDATE applications.application_reference_checks c
+        SET name = '', email = '', updated_at = now()
+       FROM applications.applications a
+      WHERE c.application_id = a.application_id
+        AND a.user_id = $1
+        AND (c.name <> '' OR c.email <> '')`,
+    [payload.userId]
+  );
+  // The same details in the adopter's saved draft forms. The contact answer is one free-text
+  // field, so it goes whole.
+  await client.query(
+    `UPDATE applications.application_drafts
+        SET answers = answers - 'reference_name' - 'reference_contact'
+      WHERE user_id = $1
+        AND jsonb_typeof(answers) = 'object'`,
+    [payload.userId]
+  );
+  // And in the answers kept to pre-fill their next application. The gateway does not check the
+  // shape of this blob, so an unexpected one is left alone rather than failing the erasure.
+  await client.query(
+    `UPDATE applications.application_defaults
+        SET data = jsonb_set(data, '{references,personal}', (
+              SELECT COALESCE(
+                       jsonb_agg(
+                         CASE WHEN jsonb_typeof(entry) = 'object'
+                              THEN entry - 'name' - 'email' ELSE entry END
+                         ORDER BY position),
+                       '[]'::jsonb)
+                FROM jsonb_array_elements(data #> '{references,personal}')
+                     WITH ORDINALITY AS list(entry, position)))
+      WHERE user_id = $1
+        AND jsonb_typeof(data #> '{references,personal}') = 'array'`,
+    [payload.userId]
+  );
 
   // Waitlist entries (#1916) are the adopter's queue place for a pet: nothing to retain once
   // they ask to be erased, so the rows go outright.
@@ -145,7 +190,7 @@ export async function eraseApplications(
   // not counted in the total.
   //
   // Not erased by this function, existing behaviour that #1954 does not change:
-  // applications.user_id, application_reference_checks (referee name and email),
+  // applications.user_id, the rest of application_reference_checks (relationship and staff notes),
   // application_timeline_notes and application_status_transitions.
   return total;
 }
