@@ -7,12 +7,14 @@ import { PetHeroCard } from './PetHeroCard';
 import { PreFilledSectionCard } from './PreFilledSectionCard';
 import { QuestionField, type Question } from './QuestionField';
 import { shouldShowQuestion } from './questionConditions';
+import { REFERENCES_CONTACT_NOTICE } from './referencesContactNotice';
 
 type SectionDef = {
   id: string;
   icon: string;
   title: string;
   categories: readonly string[];
+  notice?: string;
 };
 
 const SECTIONS: readonly SectionDef[] = [
@@ -24,7 +26,13 @@ const SECTIONS: readonly SectionDef[] = [
     title: 'Your pet experience',
     categories: ['pet_ownership_experience', 'lifestyle_compatibility', 'pet_care_commitment'],
   },
-  { id: 'references', icon: '📇', title: 'References', categories: ['references_verification'] },
+  {
+    id: 'references',
+    icon: '📇',
+    title: 'References',
+    categories: ['references_verification'],
+    notice: REFERENCES_CONTACT_NOTICE,
+  },
 ];
 
 const ACKNOWLEDGMENTS_CATEGORY = 'final_acknowledgments';
@@ -176,6 +184,7 @@ export const QuickApplyView: React.FC<Props> = ({
             key={section.id}
             icon={section.icon}
             title={section.title}
+            notice={section.notice}
             questions={sectionQuestions}
             answers={answers}
             prefilledKeys={prefilledKeys}
