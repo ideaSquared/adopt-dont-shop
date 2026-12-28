@@ -355,6 +355,22 @@ export function referenceCheckToView(r: ReferenceCheck): ReferenceCheckView {
   return view;
 }
 
+export type ReferenceCheckSummaryView = {
+  id: string;
+  name: string;
+  relationship: string;
+  status: string;
+  sendCount: number;
+  canSendRequest: boolean;
+};
+
+export function referenceCheckSummaryToView(
+  r: ApplicationsV1.ReferenceCheckSummary
+): ReferenceCheckSummaryView {
+  const { referenceId, ...rest } = r;
+  return { id: referenceId, ...rest };
+}
+
 // --- Landlord consent view (#1935) ----------------------------------------
 
 export type LandlordConsentView = {

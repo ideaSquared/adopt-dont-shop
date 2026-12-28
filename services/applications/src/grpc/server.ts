@@ -55,6 +55,7 @@ import { addDocument, listDocuments, removeDocument } from './document-handlers.
 import { getLandlordConsent, updateLandlordConsent } from './landlord-consent-handlers.js';
 import { createNotificationsClient, type NotificationsClient } from './notifications-client.js';
 import { updateReferenceCheck } from './reference-check-handlers.js';
+import { listReferenceChecks } from './reference-check-list-handlers.js';
 import { makeSendReferenceRequest } from './reference-request-send-handlers.js';
 import { getReferenceRequest, submitReferenceResponse } from './reference-response-handlers.js';
 import { listCheckIns } from './rescue-check-in-handlers.js';
@@ -176,8 +177,9 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     // Applicant application preferences (application-preferences-handlers.ts)
     getApplicationPreferences: adapt(getApplicationPreferences, { deps, logger }),
     updateApplicationPreferences: adapt(updateApplicationPreferences, { deps, logger }),
-    // Reference checks (reference-check-handlers.ts)
+    // Reference checks (reference-check-handlers.ts, reference-check-list-handlers.ts)
     updateReferenceCheck: adapt(updateReferenceCheck, { deps, logger }),
+    listReferenceChecks: adapt(listReferenceChecks, { deps, logger }),
     sendReferenceRequest: adapt(
       makeSendReferenceRequest({
         rescueClient: opts.referenceRescueClient ?? rescueClient,
@@ -230,7 +232,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     submitReferenceResponse: adaptUnauth(submitReferenceResponse, { deps, logger }),
   });
 
-  logger.info('gRPC ApplicationService registered', { count: 46, grpcPort: config.grpcPort });
+  logger.info('gRPC ApplicationService registered', { count: 47, grpcPort: config.grpcPort });
 
   return server;
 };

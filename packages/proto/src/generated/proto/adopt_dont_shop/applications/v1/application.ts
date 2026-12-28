@@ -891,8 +891,9 @@ export interface UpdateApplicationPreferencesResponse {
 
 export interface ReferenceCheck {
   /**
-   * The referee's stable key within the application's references list
-   * (e.g. "ref-0") — matches the frontend's array-index id scheme.
+   * The referee's stable key within the application: "ref-<index>" for the
+   * references list — matches the frontend's array-index id scheme — or
+   * "form-reference" for the one named in the form answers (#1937).
    */
   referenceId: string;
   applicationId: string;
@@ -932,6 +933,34 @@ export interface SendReferenceRequestResponse {
   expiresAt: string;
   /** Sends made to this referee so far, this one included, and the cap. */
   sendCount: number;
+  maxSends: number;
+}
+
+export interface ListReferenceChecksRequest {
+  applicationId: string;
+}
+
+/**
+ * The referee's email address is deliberately not here: can_send_request says whether there is one
+ * to send to.
+ */
+export interface ReferenceCheckSummary {
+  referenceId: string;
+  name: string;
+  relationship: string;
+  /** pending | contacted | completed | failed. `pending` until staff first act on the referee. */
+  status: string;
+  sendCount: number;
+  /**
+   * Whether SendReferenceRequest would accept this referee now: the application is open, the
+   * check is not finished, there is an email address, and the cap is not reached.
+   */
+  canSendRequest: boolean;
+}
+
+export interface ListReferenceChecksResponse {
+  references: ReferenceCheckSummary[];
+  /** The cap on sends to one referee. */
   maxSends: number;
 }
 
@@ -9235,6 +9264,331 @@ export const SendReferenceRequestResponse: MessageFns<SendReferenceRequestRespon
       : undefined;
     message.expiresAt = object.expiresAt ?? "";
     message.sendCount = object.sendCount ?? 0;
+    message.maxSends = object.maxSends ?? 0;
+    return message;
+  },
+};
+
+function createBaseListReferenceChecksRequest(): ListReferenceChecksRequest {
+  return { applicationId: "" };
+}
+
+export const ListReferenceChecksRequest: MessageFns<ListReferenceChecksRequest> = {
+  encode(message: ListReferenceChecksRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.applicationId !== "") {
+      writer.uint32(10).string(message.applicationId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListReferenceChecksRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListReferenceChecksRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.applicationId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListReferenceChecksRequest {
+    return {
+      applicationId: isSet(object.applicationId)
+        ? globalThis.String(object.applicationId)
+        : isSet(object.application_id)
+        ? globalThis.String(object.application_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ListReferenceChecksRequest): unknown {
+    const obj: any = {};
+    if (message.applicationId !== "") {
+      obj.applicationId = message.applicationId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListReferenceChecksRequest>, I>>(base?: I): ListReferenceChecksRequest {
+    return ListReferenceChecksRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListReferenceChecksRequest>, I>>(object: I): ListReferenceChecksRequest {
+    const message = createBaseListReferenceChecksRequest();
+    message.applicationId = object.applicationId ?? "";
+    return message;
+  },
+};
+
+function createBaseReferenceCheckSummary(): ReferenceCheckSummary {
+  return { referenceId: "", name: "", relationship: "", status: "", sendCount: 0, canSendRequest: false };
+}
+
+export const ReferenceCheckSummary: MessageFns<ReferenceCheckSummary> = {
+  encode(message: ReferenceCheckSummary, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.referenceId !== "") {
+      writer.uint32(10).string(message.referenceId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.relationship !== "") {
+      writer.uint32(26).string(message.relationship);
+    }
+    if (message.status !== "") {
+      writer.uint32(34).string(message.status);
+    }
+    if (message.sendCount !== 0) {
+      writer.uint32(40).int32(message.sendCount);
+    }
+    if (message.canSendRequest !== false) {
+      writer.uint32(48).bool(message.canSendRequest);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReferenceCheckSummary {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseReferenceCheckSummary();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.referenceId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.relationship = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.status = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.sendCount = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.canSendRequest = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ReferenceCheckSummary {
+    return {
+      referenceId: isSet(object.referenceId)
+        ? globalThis.String(object.referenceId)
+        : isSet(object.reference_id)
+        ? globalThis.String(object.reference_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      relationship: isSet(object.relationship) ? globalThis.String(object.relationship) : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      sendCount: isSet(object.sendCount)
+        ? globalThis.Number(object.sendCount)
+        : isSet(object.send_count)
+        ? globalThis.Number(object.send_count)
+        : 0,
+      canSendRequest: isSet(object.canSendRequest)
+        ? globalThis.Boolean(object.canSendRequest)
+        : isSet(object.can_send_request)
+        ? globalThis.Boolean(object.can_send_request)
+        : false,
+    };
+  },
+
+  toJSON(message: ReferenceCheckSummary): unknown {
+    const obj: any = {};
+    if (message.referenceId !== "") {
+      obj.referenceId = message.referenceId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.relationship !== "") {
+      obj.relationship = message.relationship;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.sendCount !== 0) {
+      obj.sendCount = Math.round(message.sendCount);
+    }
+    if (message.canSendRequest !== false) {
+      obj.canSendRequest = message.canSendRequest;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ReferenceCheckSummary>, I>>(base?: I): ReferenceCheckSummary {
+    return ReferenceCheckSummary.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ReferenceCheckSummary>, I>>(object: I): ReferenceCheckSummary {
+    const message = createBaseReferenceCheckSummary();
+    message.referenceId = object.referenceId ?? "";
+    message.name = object.name ?? "";
+    message.relationship = object.relationship ?? "";
+    message.status = object.status ?? "";
+    message.sendCount = object.sendCount ?? 0;
+    message.canSendRequest = object.canSendRequest ?? false;
+    return message;
+  },
+};
+
+function createBaseListReferenceChecksResponse(): ListReferenceChecksResponse {
+  return { references: [], maxSends: 0 };
+}
+
+export const ListReferenceChecksResponse: MessageFns<ListReferenceChecksResponse> = {
+  encode(message: ListReferenceChecksResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.references) {
+      ReferenceCheckSummary.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.maxSends !== 0) {
+      writer.uint32(16).int32(message.maxSends);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListReferenceChecksResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListReferenceChecksResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.references.push(ReferenceCheckSummary.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.maxSends = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListReferenceChecksResponse {
+    return {
+      references: globalThis.Array.isArray(object?.references)
+        ? object.references.map((e: any) => ReferenceCheckSummary.fromJSON(e))
+        : [],
+      maxSends: isSet(object.maxSends)
+        ? globalThis.Number(object.maxSends)
+        : isSet(object.max_sends)
+        ? globalThis.Number(object.max_sends)
+        : 0,
+    };
+  },
+
+  toJSON(message: ListReferenceChecksResponse): unknown {
+    const obj: any = {};
+    if (message.references?.length) {
+      obj.references = message.references.map((e) => ReferenceCheckSummary.toJSON(e));
+    }
+    if (message.maxSends !== 0) {
+      obj.maxSends = Math.round(message.maxSends);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListReferenceChecksResponse>, I>>(base?: I): ListReferenceChecksResponse {
+    return ListReferenceChecksResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListReferenceChecksResponse>, I>>(object: I): ListReferenceChecksResponse {
+    const message = createBaseListReferenceChecksResponse();
+    message.references = object.references?.map((e) => ReferenceCheckSummary.fromPartial(e)) || [];
     message.maxSends = object.maxSends ?? 0;
     return message;
   },
@@ -17992,6 +18346,22 @@ export const ApplicationServiceService = {
       Buffer.from(SendReferenceRequestResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): SendReferenceRequestResponse => SendReferenceRequestResponse.decode(value),
   },
+  /**
+   * The references on an application with their check status and the number of request emails
+   * sent (#1937). Requires applications.review for the application's rescue; the adopter cannot
+   * call it. The reference ids are the ones UpdateReferenceCheck and SendReferenceRequest take.
+   */
+  listReferenceChecks: {
+    path: "/adopt_dont_shop.applications.v1.ApplicationService/ListReferenceChecks" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListReferenceChecksRequest): Buffer =>
+      Buffer.from(ListReferenceChecksRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListReferenceChecksRequest => ListReferenceChecksRequest.decode(value),
+    responseSerialize: (value: ListReferenceChecksResponse): Buffer =>
+      Buffer.from(ListReferenceChecksResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListReferenceChecksResponse => ListReferenceChecksResponse.decode(value),
+  },
   addTimelineNote: {
     path: "/adopt_dont_shop.applications.v1.ApplicationService/AddTimelineNote" as const,
     requestStream: false as const,
@@ -18634,6 +19004,12 @@ export interface ApplicationServiceServer extends UntypedServiceImplementation {
    * token goes only into the email: it is never returned, stored, logged or published.
    */
   sendReferenceRequest: handleUnaryCall<SendReferenceRequestRequest, SendReferenceRequestResponse>;
+  /**
+   * The references on an application with their check status and the number of request emails
+   * sent (#1937). Requires applications.review for the application's rescue; the adopter cannot
+   * call it. The reference ids are the ones UpdateReferenceCheck and SendReferenceRequest take.
+   */
+  listReferenceChecks: handleUnaryCall<ListReferenceChecksRequest, ListReferenceChecksResponse>;
   addTimelineNote: handleUnaryCall<AddTimelineNoteRequest, AddTimelineNoteResponse>;
   listTimelineNotes: handleUnaryCall<ListTimelineNotesRequest, ListTimelineNotesResponse>;
   getCheckInSettings: handleUnaryCall<GetCheckInSettingsRequest, GetCheckInSettingsResponse>;
@@ -19339,6 +19715,26 @@ export interface ApplicationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: SendReferenceRequestResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * The references on an application with their check status and the number of request emails
+   * sent (#1937). Requires applications.review for the application's rescue; the adopter cannot
+   * call it. The reference ids are the ones UpdateReferenceCheck and SendReferenceRequest take.
+   */
+  listReferenceChecks(
+    request: ListReferenceChecksRequest,
+    callback: (error: ServiceError | null, response: ListReferenceChecksResponse) => void,
+  ): ClientUnaryCall;
+  listReferenceChecks(
+    request: ListReferenceChecksRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListReferenceChecksResponse) => void,
+  ): ClientUnaryCall;
+  listReferenceChecks(
+    request: ListReferenceChecksRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListReferenceChecksResponse) => void,
   ): ClientUnaryCall;
   addTimelineNote(
     request: AddTimelineNoteRequest,

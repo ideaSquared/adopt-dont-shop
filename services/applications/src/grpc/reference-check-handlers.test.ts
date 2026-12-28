@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
-import { updateReferenceCheck } from './reference-check-handlers.js';
+import {
+  findStoredReference,
+  FORM_REFERENCE_ID,
+  updateReferenceCheck,
+  type ApplicationRow,
+} from './reference-check-handlers.js';
 
 function makePrincipal(
   overrides: Partial<{
@@ -169,5 +174,96 @@ describe('updateReferenceCheck', () => {
     ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
     // Never reaches the upsert.
     expect(query).toHaveBeenCalledTimes(1);
+  });
+});
+
+// The adopter form posts { petId, answers, referencesConsented } and the gateway stores that body
+// whole as the application's answers, so the form answers sit one level down.
+describe('findStoredReference', () => {
+  const formApplication = (
+    contact: unknown,
+    overrides: Record<string, unknown> = {},
+    references: NonNullable<ApplicationRow['documents']>['references'] = []
+  ): ApplicationRow => ({
+    rescue_id: 'rsc-1',
+    status: 'submitted',
+    documents: {
+      answers: {
+        petId: 'pet-1',
+        answers: {
+          reference_name: 'Sam Referee',
+          reference_contact: contact,
+          reference_relationship: 'Neighbour',
+        },
+        referencesConsented: true,
+        ...overrides,
+      },
+      references,
+    },
+  });
+
+  it('reads the reference the adopter named in the form', () => {
+    expect(findStoredReference(formApplication(' sam@example.com '), FORM_REFERENCE_ID)).toEqual({
+      name: 'Sam Referee',
+      email: 'sam@example.com',
+      relationship: 'Neighbour',
+    });
+  });
+
+  it.each([
+    ['a phone number', '07700 900123'],
+    ['nothing', ''],
+    ['no answer', undefined],
+    ['a value that is not text', { email: 'sam@example.com' }],
+    ['two addresses', 'sam@example.com, kim@example.com'],
+    ['two addresses with a space', 'sam@example.com kim@example.com'],
+    ['an address and a phone number', 'sam@example.com or 07700 900123'],
+    ['an address inside a sentence', 'email sam@example.com'],
+    ['a display name', 'Sam <sam@example.com>'],
+    ['an address with no domain ending', 'sam@example'],
+    ['a line break before a second address', 'sam@example.com\nkim@example.com'],
+  ])('gives no email address for %s', (_name, contact) => {
+    expect(findStoredReference(formApplication(contact), FORM_REFERENCE_ID)).toEqual({
+      name: 'Sam Referee',
+      email: '',
+      relationship: 'Neighbour',
+    });
+  });
+
+  it.each([[false], [undefined], ['true']])(
+    'gives no email address when the adopter did not confirm the reference agreed (%s)',
+    referencesConsented => {
+      expect(
+        findStoredReference(
+          formApplication('sam@example.com', { referencesConsented }),
+          FORM_REFERENCE_ID
+        )
+      ).toMatchObject({ email: '' });
+    }
+  );
+
+  it('never answers to a ref-<index> id, which belongs to the references list', () => {
+    expect(findStoredReference(formApplication('sam@example.com'), 'ref-0')).toBeUndefined();
+  });
+
+  it('leaves an application that has a references list as it was', () => {
+    const application = formApplication('sam@example.com', {}, [
+      { name: 'Ada Lovelace', email: 'ada@example.com', relationship: 'friend' },
+    ]);
+
+    expect(findStoredReference(application, 'ref-0')).toMatchObject({ email: 'ada@example.com' });
+    expect(findStoredReference(application, 'ref-1')).toBeUndefined();
+    expect(findStoredReference(application, FORM_REFERENCE_ID)).toBeUndefined();
+  });
+
+  it.each([
+    ['no documents', null],
+    ['no answers', { references: [] }],
+    ['an erased application', { answers: {}, references: [] }],
+    ['a form with the reference questions left empty', { answers: { answers: { a: 1 } } }],
+  ])('finds no form reference with %s', (_name, documents) => {
+    expect(
+      findStoredReference({ rescue_id: 'rsc-1', status: 'submitted', documents }, FORM_REFERENCE_ID)
+    ).toBeUndefined();
   });
 });

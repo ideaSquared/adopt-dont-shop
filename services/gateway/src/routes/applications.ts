@@ -67,6 +67,7 @@ import {
   homeVisitToView,
   myHomeVisitToView,
   landlordConsentToView,
+  referenceCheckSummaryToView,
   referenceCheckToView,
   statsToView,
   timelineEntryToView,
@@ -1843,6 +1844,58 @@ export const registerApplicationsRoutes = async (
   );
 
   // ---------- Reference checks (ADS-1140) ----------
+
+  // Each reference on the application with its status and request emails sent (#1937). For the
+  // rescue's reviewing staff only; the service handler enforces that. The ids are the ones the two
+  // routes below take.
+  app.get<{ Params: { id: string } }>(
+    '/api/v1/applications/:id/references',
+    {
+      config: { rateLimit: RL_READ },
+      schema: {
+        tags: ['applications'],
+        summary: 'List the references on an application with their check status',
+        response: {
+          200: {
+            type: 'object',
+            properties: {
+              success: { type: 'boolean' },
+              data: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'string' },
+                    name: { type: 'string' },
+                    relationship: { type: 'string' },
+                    status: { type: 'string' },
+                    sendCount: { type: 'number' },
+                    canSendRequest: { type: 'boolean' },
+                  },
+                },
+              },
+              maxSends: { type: 'number' },
+            },
+          },
+        },
+      },
+    },
+    async (req, reply) => {
+      try {
+        const res = await client.listReferenceChecks(
+          { applicationId: req.params.id },
+          buildMetadata(req)
+        );
+        return reply.send({
+          success: true,
+          data: res.references.map(referenceCheckSummaryToView),
+          maxSends: res.maxSends,
+        });
+      } catch (err) {
+        return handleGrpcError(err, reply);
+      }
+    }
+  );
 
   app.patch<{ Params: { id: string } }>(
     '/api/v1/applications/:id/references',
