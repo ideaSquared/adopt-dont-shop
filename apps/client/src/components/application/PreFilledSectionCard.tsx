@@ -14,6 +14,8 @@ type Props = {
   onChange: (answers: Record<string, unknown>) => void;
   initiallyExpanded?: boolean;
   emptyHint?: string;
+  /** Something the adopter must see even if they never open the section. */
+  notice?: string;
 };
 
 const hasAnswer = (value: unknown): boolean => {
@@ -74,6 +76,7 @@ export const PreFilledSectionCard: React.FC<Props> = ({
   onChange,
   initiallyExpanded = false,
   emptyHint,
+  notice,
 }) => {
   const visibleQuestions = questions.filter(q => shouldShowQuestion(q, answers));
   const missingRequired = visibleQuestions.some(
@@ -119,6 +122,7 @@ export const PreFilledSectionCard: React.FC<Props> = ({
           ▼
         </span>
       </button>
+      {notice && <p className={styles.notice}>{notice}</p>}
       {expanded && (
         <div className={styles.body}>
           {visibleQuestions.map(question => {

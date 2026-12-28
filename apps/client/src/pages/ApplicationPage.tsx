@@ -34,6 +34,7 @@ import {
   applyConditionalDefaults,
   shouldShowQuestion,
 } from '@/components/application/questionConditions';
+import { REFERENCES_CONTACT_NOTICE } from '@/components/application/referencesContactNotice';
 import type { ApplicationDefaults } from '@/types';
 
 type MacroStepDef = {
@@ -71,7 +72,8 @@ const MACRO_STEPS: readonly MacroStepDef[] = [
   {
     id: 'references',
     title: 'Your references 📝',
-    description: () => 'Who can tell the rescue what you are like with animals.',
+    description: () =>
+      `Who can tell the rescue what you are like with animals. ${REFERENCES_CONTACT_NOTICE}`,
     categories: ['references_verification'],
   },
   {

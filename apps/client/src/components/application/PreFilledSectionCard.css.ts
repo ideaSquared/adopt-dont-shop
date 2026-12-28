@@ -57,6 +57,13 @@ export const summary = style({
   WebkitBoxOrient: 'vertical',
 });
 
+export const notice = style({
+  margin: 0,
+  padding: `0 ${vars.spacing['4']} ${vars.spacing['3']}`,
+  fontSize: vars.typography.size.sm,
+  color: vars.text.secondary,
+});
+
 export const chevron = recipe({
   base: {
     fontSize: vars.typography.size.xs,
