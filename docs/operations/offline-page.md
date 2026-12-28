@@ -22,9 +22,8 @@ the API while the server is running, so it cannot help when the server is off.
 Staging visitors still sign in through Cloudflare Access first.
 
 **Returning visitors may not see it.** The client and rescue apps install a service worker, which opens the app
-from the browser's own cache when the server is off. The admin app has none, but the server sends its pages
-without a `Cache-Control` header, so a browser that loaded one recently may reuse it. Those visitors get the app
-without its data instead. The page is mainly for first visits.
+from the browser's own cache when the server is off. Those visitors get the app without its data instead. The
+page is for everyone else: first visits, the admin app, and the landing page.
 
 ## Deploy
 
@@ -44,8 +43,7 @@ Cloudflare's error 1027 unless each route is set to fail open.
    Nothing should have changed.
 2. In an SSH window on the server, stop the edge: `docker stop ads_gateway`. This also takes
    `adoptdontshop.app` offline.
-3. Open the same address with `?offline-test=1` on the end, so that the browser cannot reuse its copy. The
-   offline page shows.
+3. Reload the page. The offline page shows.
 4. `docker start ads_gateway`. Within about 30 seconds the page turns back into the site.
 
 ## Turn on for adoptdontshop.app
