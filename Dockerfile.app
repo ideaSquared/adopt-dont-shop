@@ -217,6 +217,9 @@ RUN echo 'events { \
 http { \
     include /etc/nginx/mime.types; \
     default_type application/octet-stream; \
+    # The edge proxy logs every request with one-time tokens masked; nginx here \
+    # would log the raw URL. \
+    access_log off; \
     \
     # Performance optimizations \
     sendfile on; \
