@@ -320,9 +320,8 @@ Deploys go through [ideaSquared/shipper](https://github.com/ideaSquared/shipper)
   Discord report, naming the commit it put back.
 - Install the command with `pnpm add -g github:ideaSquared/shipper`.
 
-`ship.yml` and `rollback.yml` pin shipper's reusable workflows to a commit SHA, like every other action here; bump
-the SHA and `shipper-ref` together to take a newer shipper (`pnpm check:shipper-pins` fails CI
-when they disagree).
+`ship.yml` and `rollback.yml` pin shipper's reusable workflows to a commit SHA, like every other action here.
+They run shipper's scripts from that same commit, so a Dependabot bump of the `uses:` lines is the whole change.
 
 The emergency bypasses (`skip_ci_check`, `skip_cosign_verify`, `allow_blind_deploy`) are only on
 `deploy.yml`'s own Run workflow form, where they are audited; `ship.yml` cannot pass them.

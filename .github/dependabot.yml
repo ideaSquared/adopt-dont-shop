@@ -36,7 +36,8 @@ updates:
         update-types: [minor, patch]
 
   # Composite actions under .github/actions/ are not scanned from `/`; list them so their pins move
-  # with the workflows.
+  # with the workflows. For ideaSquared/shipper, a bump of the `uses:` lines is the whole change: its
+  # workflows run the scripts of that commit.
   - package-ecosystem: github-actions
     directories:
       - /
