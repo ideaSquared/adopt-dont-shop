@@ -178,6 +178,43 @@ describe('addDocument', () => {
     expect(res.document?.documentId).toBe('doc-1');
   });
 
+  it('accepts the storage key the gateway saves for an upload', async () => {
+    const { deps, query } = makeDeps();
+    const url = 'documents/3f0c1a52-9d1b-4a55-8a0e-0b6f7c1d2e3f_1767000000000.pdf';
+    query
+      .mockResolvedValueOnce({ rows: [ownerRow()] })
+      .mockResolvedValueOnce({ rows: [{ ...documentRow, url }] });
+
+    const res = await addDocument(deps, makePrincipal(), {
+      applicationId: 'app-1',
+      type: 'reference',
+      filename: 'ref.pdf',
+      url,
+    });
+
+    expect(res.document?.url).toBe(url);
+  });
+
+  it.each([
+    'documents/../avatars/a.png',
+    'documents/a/b.pdf',
+    'documents/',
+    'documents/..',
+    'avatars/a.png',
+    'documents/a.pdf?x=1',
+  ])('rejects %s, which is not a document storage key', async url => {
+    const { deps, query } = makeDeps();
+    await expect(
+      addDocument(deps, makePrincipal(), {
+        applicationId: 'app-1',
+        type: 'reference',
+        filename: 'ref.pdf',
+        url,
+      })
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it('persists null for omitted size / mime_type', async () => {
     const { deps, query } = makeDeps();
     query
