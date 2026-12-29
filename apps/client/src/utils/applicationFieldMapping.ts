@@ -447,9 +447,8 @@ export const splitAnswersForPersistence = (
     livingSituation.allowsPets = get('landlord_permission') as boolean;
   }
   if (typeof get('yard_fenced') === 'boolean') {
-    const fenced = get('yard_fenced') as boolean;
-    livingSituation.yardFenced = fenced;
-    livingSituation.hasYard = fenced;
+    // Says nothing about whether there is a garden: plenty have no fence.
+    livingSituation.yardFenced = get('yard_fenced') as boolean;
   }
   if (present('yard_size')) {
     const raw = String(get('yard_size')).toLowerCase();
@@ -461,6 +460,9 @@ export const splitAnswersForPersistence = (
       livingSituation.yardSize = 'medium';
     } else if (raw.includes('large') || raw.includes('rural')) {
       livingSituation.yardSize = 'large';
+    }
+    if (livingSituation.yardSize) {
+      livingSituation.hasYard = true;
     }
   }
   if (present('household_members')) {

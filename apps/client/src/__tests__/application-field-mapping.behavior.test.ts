@@ -340,6 +340,33 @@ describe('Persistence split', () => {
     });
   });
 
+  it.each(['Small garden', 'Medium garden', 'Large garden'])(
+    'prefills "%s" next time for an applicant whose garden has no fence',
+    yardSize => {
+      const yardQuestions = [
+        makeQuestion({ questionKey: 'yard_fenced', questionType: 'boolean' }),
+        makeQuestion({ questionKey: 'yard_size', questionType: 'select' }),
+      ];
+      const { defaultsUpdate } = splitAnswersForPersistence(
+        { yard_fenced: false, yard_size: yardSize },
+        yardQuestions
+      );
+
+      const next = buildInitialAnswers(yardQuestions, {
+        user: baseUser,
+        defaults: defaultsUpdate,
+        customAnswers: null,
+      });
+
+      expect(next.answers).toMatchObject({ yard_size: yardSize, yard_fenced: false });
+    }
+  );
+
+  it('does not record "no garden" when only the fence question is answered', () => {
+    const { defaultsUpdate } = splitAnswersForPersistence({ yard_fenced: false }, questions);
+    expect(defaultsUpdate.livingSituation).toEqual({ yardFenced: false });
+  });
+
   it('routes rescue-specific and unmapped answers into customAnswers', () => {
     const { customAnswers } = splitAnswersForPersistence(answers, questions);
 
