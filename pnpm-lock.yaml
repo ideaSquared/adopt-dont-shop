@@ -1422,8 +1422,8 @@ importers:
         specifier: workspace:*
         version: link:../eslint-config-react
       '@storybook/addon-a11y':
-        specifier: ^10.6.8
-        version: 10.6.8(storybook@10.6.8(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))
+        specifier: ^11.1.0
+        version: 11.1.0(storybook@10.6.8(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))
       '@storybook/react':
         specifier: ^10.6.8
         version: 10.6.8(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@10.6.8(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))(supports-color@7.2.0)(typescript@6.0.3)
@@ -6255,10 +6255,10 @@ packages:
   '@statsig/web-analytics@3.33.9':
     resolution: {integrity: sha512-hSmCIFZlcETfmRMZMznjXRWgYh+wpzjJXFUX6KAZJQYvdyK7PZPo83gQvxqDqsq0A0fLLNb+D9+BV+qIgNI/pA==}
 
-  '@storybook/addon-a11y@10.6.8':
-    resolution: {integrity: sha512-+tzs6nyvy4A4/tCFcXZoYrt7d5K8nQN8p7H1nP1GFicTHY4mlQpebP2PZUBcitupXUpyvHfYvw8fJUhrQKJC4Q==}
+  '@storybook/addon-a11y@11.1.0':
+    resolution: {integrity: sha512-DquxTVZjr5xiQKYGNw49f6qukULRs3FKt8SaPNyF/D49YlPU1ivoI02ZKAU6SGKkadC2wklXCwRBkceCnmTmqw==}
     peerDependencies:
-      storybook: ^10.6.8
+      storybook: ^11.1.0
 
   '@storybook/builder-vite@10.6.8':
     resolution: {integrity: sha512-prL9t88RSzN3uk8Kzx5LnkqIODhRbwKa0PMryTlIEcew1J1hAiXcCNCJTDM5uhKjTO8s4OSBsCozVozdd+C2TQ==}
@@ -13859,10 +13859,9 @@ snapshots:
       '@statsig/js-client': 3.33.9
       web-vitals: 5.0.3
 
-  '@storybook/addon-a11y@10.6.8(storybook@10.6.8(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))':
+  '@storybook/addon-a11y@11.1.0(storybook@10.6.8(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))':
     dependencies:
-      '@storybook/global': 5.0.0
-      axe-core: 4.14.0
+      axe-core: 4.14.1
       storybook: 10.6.8(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1)
 
   '@storybook/builder-vite@10.6.8(storybook@10.6.8(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))':
