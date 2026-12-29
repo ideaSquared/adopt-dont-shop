@@ -6,6 +6,13 @@ measured RTO, so the backup policy stays honest. Cadence and rationale live in
 [snapshot-policy.md](./snapshot-policy.md); the step-by-step drill procedure is
 [the quarterly restore drill in db-backup-runbook.md](../db-backup-runbook.md#quarterly-restore-drill-staging).
 
+## When the first drill is due
+
+The drill restores a **production** backup, and there is none until production
+launches and `BACKUPS_ENABLED` is set to `true`. So the first drill is due once
+the first production backup exists, then every quarter. It was first planned for
+2026-12-31; the owner moved it on 2026-12-29 for this reason.
+
 ## Log
 
 Append a row after every drill (newest at the bottom). The RTO column is the
@@ -14,7 +21,7 @@ restore wall-clock time — compare it to the **2h** RTO target in the
 
 | Date                                                                 | Snapshot S3 key | Environment | Wall-clock RTO | Errors | Operator |
 | -------------------------------------------------------------------- | --------------- | ----------- | -------------- | ------ | -------- |
-| _No drills recorded yet — first due by end of 2026-Q4 (2026-12-31)._ |                 | staging     |                |        |          |
+| _No drills recorded yet — first due once production backups are on._ |                 | staging     |                |        |          |
 
 ## How to add a row
 
