@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -331,6 +331,45 @@ describe('application document routes', () => {
     expect(mocks.addDocument).not.toHaveBeenCalled();
     expect(existsSync(join(tmp, 'documents'))).toBe(false);
   });
+
+  async function uploadPdf(): Promise<number> {
+    const boundary = 'b-refused';
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/applications/app-1/documents',
+      headers: { ...ADOPTER, 'content-type': `multipart/form-data; boundary=${boundary}` },
+      payload: multipartBody(boundary, Buffer.from('%PDF-1.4 hello'), 'aaa.pdf', 'id_verification'),
+    });
+    return res.statusCode;
+  }
+
+  it.each([
+    ['PERMISSION_DENIED', grpcStatus.PERMISSION_DENIED, 403],
+    ['NOT_FOUND', grpcStatus.NOT_FOUND, 404],
+    ['INVALID_ARGUMENT', grpcStatus.INVALID_ARGUMENT, 400],
+  ])(
+    'POST keeps no file when the applications service answers %s',
+    async (_name, code, httpStatus) => {
+      mocks.addDocument.mockRejectedValue({ code, details: 'refused' });
+
+      expect(await uploadPdf()).toBe(httpStatus);
+      expect(mocks.addDocument).toHaveBeenCalledTimes(1);
+      expect(readdirSync(join(tmp, 'documents'))).toEqual([]);
+    }
+  );
+
+  it.each([
+    ['DEADLINE_EXCEEDED', grpcStatus.DEADLINE_EXCEEDED, 504],
+    ['INTERNAL', grpcStatus.INTERNAL, 500],
+  ])(
+    'POST keeps the file when %s leaves it unclear whether the document was recorded',
+    async (_name, code, httpStatus) => {
+      mocks.addDocument.mockRejectedValue({ code, details: 'unclear' });
+
+      expect(await uploadPdf()).toBe(httpStatus);
+      expect(readdirSync(join(tmp, 'documents'))).toHaveLength(1);
+    }
+  );
 
   it('POST → 422 rejects an infected document and writes nothing to storage (ADS-1241)', async () => {
     const scanApp = Fastify({ logger: false });
