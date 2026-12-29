@@ -23,7 +23,7 @@ import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 
 export const TERMS_VERSION = '2026-09-03-v2';
-export const PRIVACY_VERSION = '2026-12-25-v3';
+export const PRIVACY_VERSION = '2026-12-26-v4';
 export const COOKIES_VERSION = '2026-09-03-v2';
 
 export type LegalRoutesOptions = {

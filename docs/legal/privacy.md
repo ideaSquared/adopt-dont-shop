@@ -12,10 +12,11 @@
 > `PRIVACY_VERSION` (ADS-1320) — this revision adds the missing recipients /
 > processors / international-transfers disclosure (GDPR Art. 13(1)(e)-(f)) and
 > bumps the version so existing users are re-prompted. The 2026-12-25 revision
-> adds passkeys (§2, §4, §5).
+> adds passkeys (§2, §4, §5). The 2026-12-26 revision adds signed adoption
+> agreements (§2).
 
-**Version:** 2026-12-25-v3
-**Last updated:** 25 December 2026
+**Version:** 2026-12-26-v4
+**Last updated:** 26 December 2026
 
 > **Placeholder copy — must be reviewed and approved by legal counsel before
 > production launch.** Bracketed items (company legal name, registered address,
@@ -46,6 +47,14 @@ at privacy@adoptdontshop.app.
 - **Adoption applications:** household and lifestyle answers, references
   and their contact details (see §8), uploaded supporting documents, and
   home-visit records where a rescue schedules one.
+- **Adoption agreements.** If a rescue asks you to sign an adoption agreement through Adopt Don't
+  Shop, we record the name you type, the time you signed, which version of the agreement you
+  signed, and a PDF copy of it. This is a simple electronic signature, not an advanced or
+  qualified one. We keep it so you and the rescue each have proof of what was agreed. We use it
+  under our contract with you and, if you later ask us to erase your data, because we may need it
+  to establish, exercise or defend legal claims (UK GDPR Article 17(3)(e)). We keep the signed
+  agreement for 6 years after the rescue approved your application, then delete it. Until then
+  we keep it even if you ask us to erase your account; we erase or anonymise most of the rest of your application data.
 - **Communications:** messages you send through the in-app chat with
   rescues, and support requests you raise with us.
 - **Account security:** sign-in history, failed sign-in attempts, and — if
