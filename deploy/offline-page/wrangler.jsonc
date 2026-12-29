@@ -20,7 +20,7 @@
         { "pattern": "staging-rescue.adoptdontshop.app/*", "zone_name": "adoptdontshop.app" },
       ],
     },
-    // Does nothing until these DNS records are proxied by Cloudflare.
+    // Works only while these DNS records are proxied by Cloudflare.
     "production": {
       "routes": [
         { "pattern": "adoptdontshop.app/*", "zone_name": "adoptdontshop.app" },

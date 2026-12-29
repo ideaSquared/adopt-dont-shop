@@ -72,6 +72,7 @@ After any deploy that adds load, check headroom: `free -h`, `docker stats --no-s
 | `deploy/gateway/docker-compose.gateway.staging.yml`                 | Overlay for hosts that also run staging (joins the staging network)        |
 | `deploy/gateway/nginx.conf`                                         | All-domain routing (prod + staging)                                        |
 | `deploy/gateway/landing/`                                           | Pre-launch landing page served on the apex (see STAGING-SETUP.md)          |
+| `deploy/gateway/snippets/cloudflare-visitor-address.conf`           | Real visitor IP for the hostnames Cloudflare proxies                       |
 | `deploy/gateway/snippets/staging-tunnel.conf`                       | Staging real client IP behind the Cloudflare Tunnel (see STAGING-SETUP.md) |
 | `.github/workflows/deploy.yml`                                      | Build → push → deploy workflow                                             |
 | `.github/workflows/rollback.yml`                                    | Redeploy a previous SHA                                                    |
