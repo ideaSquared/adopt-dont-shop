@@ -516,7 +516,6 @@ export const registerRescueRoutes = async (
             type: 'object',
             properties: {
               invitation: { type: 'object', additionalProperties: true },
-              token: { type: 'string' },
             },
           },
           400: {
@@ -539,7 +538,10 @@ export const registerRescueRoutes = async (
       };
       try {
         const res = await client.inviteStaff(grpcReq, buildMetadata(req));
-        return reply.code(201).send(RescueV1.InviteStaffResponse.toJSON(res));
+        // The one-time token is for the invitee only; it reaches them by email.
+        return reply.code(201).send({
+          invitation: res.invitation && RescueV1.Invitation.toJSON(res.invitation),
+        });
       } catch (err) {
         return handleGrpcError(err, reply);
       }
