@@ -48,6 +48,6 @@
   "devDependencies": {
     "@bufbuild/buf": "^1.76.0",
     "@types/node": "^26.6.12",
-    "ts-proto": "^2.25.3"
+    "ts-proto": "^2.25.7"
   }
 }
