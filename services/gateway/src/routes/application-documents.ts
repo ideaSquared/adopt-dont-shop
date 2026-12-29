@@ -41,6 +41,7 @@
 
 import { extname } from 'node:path';
 
+import { status } from '@grpc/grpc-js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 import { AvScanUnavailableError, type AvScanClient } from '@adopt-dont-shop/lib.av-scan';
@@ -107,6 +108,24 @@ const DOCUMENT_UPLOAD_RATE_LIMIT = { max: 20, timeWindow: '1 minute' } as const;
 // S3 redirect TTL in uploads.ts — long enough to load a viewer/download,
 // short enough that a leaked link doesn't stay valid indefinitely.
 const DOCUMENT_SIGNED_URL_TTL_SECONDS = 5 * 60;
+
+// Answers that mean AddDocument recorded nothing, so the stored bytes have no
+// owner and can go. Any other failure (a timeout, a dropped connection, an
+// internal error) may have come after the row was committed: the bytes stay,
+// because a recorded document must never lose its file.
+const DOCUMENT_REFUSED_CODES = new Set<unknown>([
+  status.INVALID_ARGUMENT,
+  status.UNAUTHENTICATED,
+  status.PERMISSION_DENIED,
+  status.NOT_FOUND,
+  status.FAILED_PRECONDITION,
+]);
+
+function wasDocumentRefused(err: unknown): boolean {
+  return (
+    typeof err === 'object' && err !== null && 'code' in err && DOCUMENT_REFUSED_CODES.has(err.code)
+  );
+}
 
 // Mint a fresh signed URL over a storage key (`documents/<filename>`). Keys
 // are never returned to the client directly — only ever wrapped in this.
@@ -269,6 +288,14 @@ export const registerApplicationDocumentsRoutes = async (
           .code(201)
           .send({ data: { ...view, url: signDocumentUrl(view.url, signingSecret) } });
       } catch (err) {
+        if (wasDocumentRefused(err)) {
+          try {
+            await provider.deleteFile(upload.filename, 'documents');
+          } catch (deleteErr) {
+            // The caller still gets the real answer; only the clean-up failed.
+            opts.logger.error('refused document clean-up failed', {}, deleteErr);
+          }
+        }
         return handleGrpcError(err, reply);
       }
     }
