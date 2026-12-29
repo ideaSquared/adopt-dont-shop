@@ -109,10 +109,6 @@ export function ChatProvider({
   const lastLoadedMessagesRef = useRef<string | null>(null);
   const activeConversationIdRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    activeConversationIdRef.current = activeConversation?.id ?? null;
-  }, [activeConversation]);
-
   // Mirror ChatService connection status into React state.
   useEffect(() => {
     const listener = (status: typeof connectionStatus) => {
@@ -185,8 +181,11 @@ export function ChatProvider({
     }
 
     const handleMessage = (message: Message) => {
+      // The socket delivers messages for every conversation the user is in;
+      // `messages` holds only the open one. The list below updates for all.
+      const isForOpenConversation = activeConversationIdRef.current === message.conversationId;
       setMessages((prev) => {
-        if (prev.some((m) => m.id === message.id)) {
+        if (!isForOpenConversation || prev.some((m) => m.id === message.id)) {
           return prev;
         }
         // The sender gets the socket echo of their own message too, and it
@@ -677,6 +676,9 @@ export function ChatProvider({
 
   const handleSetActiveConversation = useCallback(
     (conversation: Conversation | null) => {
+      // Set here, not in an effect: a socket message can arrive before React
+      // renders the newly opened conversation.
+      activeConversationIdRef.current = conversation?.id ?? null;
       setActiveConversation(conversation);
       setTypingUsers([]);
       if (!conversation) {
