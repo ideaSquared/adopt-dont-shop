@@ -180,10 +180,17 @@ export async function updateReferenceCheck(
   const email = asString(stored?.email);
   const relationship = asString(stored?.relationship);
 
+  // The details were read before this statement, so an erasure may have run in between. The share
+  // lock waits for one in progress, and an erased adopter's check is seeded without them.
   const { rows: upserted } = await deps.pool.query<CheckRow>(
     `INSERT INTO application_reference_checks
        (application_id, reference_id, name, email, relationship, status, notes, contacted_at, contacted_by, updated_at)
-     VALUES ($1, $2, $3, $4, $5, COALESCE($6::reference_check_status, 'pending'), $7, $8, $9, now())
+     SELECT $1::uuid, $2::text,
+            CASE WHEN a.adopter_erased_at IS NULL THEN $3::text ELSE '' END,
+            CASE WHEN a.adopter_erased_at IS NULL THEN $4::text ELSE '' END,
+            CASE WHEN a.adopter_erased_at IS NULL THEN $5::text ELSE '' END,
+            COALESCE($6::reference_check_status, 'pending'), $7::text, $8::timestamptz, $9::uuid, now()
+       FROM (SELECT adopter_erased_at FROM applications WHERE application_id = $1::uuid FOR SHARE) a
      ON CONFLICT (application_id, reference_id) DO UPDATE SET
        status = COALESCE($6::reference_check_status, application_reference_checks.status),
        notes = COALESCE($7, application_reference_checks.notes),
@@ -204,5 +211,9 @@ export async function updateReferenceCheck(
     ]
   );
 
-  return { reference: toReferenceCheck(upserted[0]) };
+  const check = upserted[0];
+  if (check === undefined) {
+    throw new HandlerError('NOT_FOUND', 'application not found');
+  }
+  return { reference: toReferenceCheck(check) };
 }

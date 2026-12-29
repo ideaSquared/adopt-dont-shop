@@ -13,9 +13,9 @@
 //     the rescue's staff are told through one applications.referenceRequestExpired event.
 //
 // Both leave a request alone once it is answered, superseded by a newer link (token_hash NULL),
-// or its application is one staff could not send on (draft, withdrawn, rejected, or deleted) or
-// its check is finished. Staff sending comes first: only rows the send handler issued exist, so
-// only staff-sent requests are ever reminded.
+// or its application is one staff could not send on (draft, withdrawn, rejected, or deleted), its
+// adopter has been erased, or its check is finished. Staff sending comes first: only rows the send
+// handler issued exist, so only staff-sent requests are ever reminded.
 //
 // The reminder rides the send path: the same SendEmail call and SYSTEM_PRINCIPAL. Order matters:
 // the new token's hash is committed BEFORE the email is queued, and the idempotency key carries a
@@ -236,6 +236,19 @@ export async function sendReferenceRequestReminders(
       }
 
       const rescueName = await rescueNameOf(due.rescue_id);
+
+      // The address above may belong to an adopter erased since. The share lock is held until this
+      // transaction ends, so an erasure either is seen here or waits for this reminder.
+      const { rows: unerased } = await client.query(
+        `SELECT 1 FROM applications
+          WHERE application_id = $1 AND adopter_erased_at IS NULL
+            FOR SHARE`,
+        [due.application_id]
+      );
+      if (unerased.length === 0) {
+        return 'skipped';
+      }
+
       const token = generateReferenceToken();
       const tokenHash = hashReferenceToken(token);
 
