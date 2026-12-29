@@ -355,7 +355,9 @@ A drill that fails to complete cleanly is itself the highest-priority finding
 
 > "Restore tested against the live production environment" is intentionally out
 > of scope: there is no spare production environment to restore into safely.
-> The staging drill above is the substitute and must run quarterly.
+> The staging drill above is the substitute and must run quarterly, starting
+> once production backups are on (see
+> [restore-drills.md](./operations/restore-drills.md#when-the-first-drill-is-due)).
 
 ## Troubleshooting
 
