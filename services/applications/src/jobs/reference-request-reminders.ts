@@ -32,6 +32,7 @@ import { NotificationsV1 } from '@adopt-dont-shop/proto';
 
 import type { HandlerDeps } from '../grpc/adapter.js';
 import { referenceRequestExpired, referenceRequestReminded } from '../grpc/audit.js';
+import type { AuthClient } from '../grpc/auth-client.js';
 import type { NotificationsClient } from '../grpc/notifications-client.js';
 import { principalToMetadata } from '../grpc/principal.js';
 import {
@@ -69,6 +70,7 @@ export type ReferenceRequestJobOptions = {
 
 export type ReferenceReminderDeps = {
   rescueClient: RescueClient;
+  authClient: AuthClient;
   notificationsClient: NotificationsClient;
   // Origin of the adopter app, no trailing slash needed.
   frontendUrl: string;
@@ -91,9 +93,9 @@ type DueRow = {
   application_id: string;
   reference_id: string;
   rescue_id: string;
+  user_id: string;
   expires_at: Date;
   documents: SendApplicationRow['documents'];
-  applicant_name: string | null;
   email: string;
 };
 
@@ -204,7 +206,7 @@ export async function sendReferenceRequestReminders(
       // Re-check every condition now that this run holds the request.
       const { rows } = await client.query<DueRow>(
         `SELECT r.request_id, r.application_id, r.reference_id, r.expires_at,
-                a.rescue_id, a.documents, a.applicant_name, c.email
+                a.rescue_id, a.user_id, a.documents, c.email
            FROM application_reference_requests r
            JOIN applications a ON a.application_id = r.application_id
            JOIN application_reference_checks c
@@ -236,6 +238,10 @@ export async function sendReferenceRequestReminders(
       }
 
       const rescueName = await rescueNameOf(due.rescue_id);
+      const accountFirstName = await reminderDeps.authClient.getFirstName(
+        due.user_id,
+        principalToMetadata(SYSTEM_PRINCIPAL)
+      );
 
       // The address above may belong to an adopter erased since. The share lock is held until this
       // transaction ends, so an erasure either is seen here or waits for this reminder.
@@ -277,7 +283,7 @@ export async function sendReferenceRequestReminders(
           templateId: REFERENCE_REMINDER_TEMPLATE,
           templateDataJson: JSON.stringify({
             rescueName,
-            applicantFirstName: applicantFirstName(due),
+            applicantFirstName: applicantFirstName(accountFirstName, due),
             responseUrl: responseUrl(reminderDeps.frontendUrl, token),
             expiryIn: expiryIn(due.expires_at),
           }),

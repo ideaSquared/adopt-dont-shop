@@ -14,6 +14,7 @@ import { createTestDatabase, makeNatsDouble, type TestDatabase } from '@adopt-do
 import type { SendEmailRequest } from '@adopt-dont-shop/proto';
 
 import type { HandlerDeps } from '../grpc/adapter.js';
+import type { AuthClient } from '../grpc/auth-client.js';
 import type { NotificationsClient } from '../grpc/notifications-client.js';
 import { generateReferenceToken, hashReferenceToken } from '../grpc/reference-request-tokens.js';
 import {
@@ -72,14 +73,16 @@ describe.skipIf(!process.env.DATABASE_URL)('reference request reminders (real Po
       alreadyQueued: false,
     });
     const getRescue = vi.fn().mockResolvedValue({ rescue: { name: RESCUE_NAME } });
+    const getFirstName = vi.fn<AuthClient['getFirstName']>().mockResolvedValue('Alex');
     const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
     const reminderDeps = {
       rescueClient: { getRescue } as unknown as RescueClient,
       notificationsClient: { sendEmail, close: vi.fn() },
+      authClient: { getFirstName, close: vi.fn() },
       frontendUrl: FRONTEND_URL,
       logger: logger as unknown as ServiceLogger,
     };
-    return { deps, nats, reminderDeps, sendEmail, getRescue, logger };
+    return { deps, nats, reminderDeps, sendEmail, getRescue, getFirstName, logger };
   };
 
   type Setup = ReturnType<typeof setup>;
@@ -116,7 +119,7 @@ describe.skipIf(!process.env.DATABASE_URL)('reference request reminders (real Po
         randomUUID(),
         RESCUE_ID,
         opts.appStatus ?? 'submitted',
-        JSON.stringify({ answers: { personalInfo: { firstName: 'Alex' } } }),
+        JSON.stringify({ answers: { housing_type: 'House' } }),
         opts.deleted === true ? new Date() : null,
       ]
     );
@@ -188,6 +191,25 @@ describe.skipIf(!process.env.DATABASE_URL)('reference request reminders (real Po
       const row = await stamps(requestId);
       expect(row.token_hash).toBe(hashReferenceToken(token));
       expect(row.reminder_sent_at).not.toBeNull();
+    });
+
+    it('retries next run, with no email and no attempt used, when the first name cannot be read', async () => {
+      const { deps, reminderDeps, sendEmail, getFirstName } = setup();
+      const { requestId } = await seedRequest({ sentDaysAgo: 8 });
+      getFirstName.mockRejectedValueOnce(Object.assign(new Error('Alex'), { code: 14 }));
+
+      const first = await sendReferenceRequestReminders(deps, reminderDeps, OPTIONS);
+
+      expect(first).toEqual({ remindedCount: 0, failedCount: 1 });
+      expect(sendEmail).not.toHaveBeenCalled();
+      const { rows } = await db.pool.query<{ reminder_token_hashes: string[] | null }>(
+        'SELECT reminder_token_hashes FROM application_reference_requests WHERE request_id = $1',
+        [requestId]
+      );
+      expect(rows[0].reminder_token_hashes).toBeNull();
+
+      const second = await sendReferenceRequestReminders(deps, reminderDeps, OPTIONS);
+      expect(second.remindedCount).toBe(1);
     });
 
     it('answers the one request through the reminder link, and the first link then reads as used', async () => {

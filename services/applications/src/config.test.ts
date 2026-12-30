@@ -17,6 +17,7 @@ describe('loadConfig', () => {
     expect(config.schema).toBe('applications');
     expect(config.natsUrl).toBe('nats://nats:4222');
     expect(config.petsGrpcUrl).toBe('service-pets:6003');
+    expect(config.authGrpcUrl).toBe('service-auth:6002');
     expect(config.rescueGrpcUrl).toBe('service-rescue:6004');
     expect(config.notificationsGrpcUrl).toBe('service-notifications:6001');
     expect(config.frontendUrl).toBe('http://localhost:3000');
@@ -43,6 +44,7 @@ describe('loadConfig', () => {
       DATABASE_URL: 'postgres://prod:secret@db.example.com:5432/applications',
       NATS_URL: 'nats://nats.internal:4222',
       PETS_GRPC_URL: 'service-pets.internal:6003',
+      AUTH_GRPC_URL: 'service-auth.internal:6002',
       RESCUE_GRPC_URL: 'service-rescue.internal:6004',
       NOTIFICATIONS_GRPC_URL: 'service-notifications.internal:6001',
       FRONTEND_URL: 'https://adoptdontshop.app',
@@ -63,6 +65,7 @@ describe('loadConfig', () => {
     expect(config.databaseUrl).toBe('postgres://prod:secret@db.example.com:5432/applications');
     expect(config.natsUrl).toBe('nats://nats.internal:4222');
     expect(config.petsGrpcUrl).toBe('service-pets.internal:6003');
+    expect(config.authGrpcUrl).toBe('service-auth.internal:6002');
     expect(config.rescueGrpcUrl).toBe('service-rescue.internal:6004');
     expect(config.notificationsGrpcUrl).toBe('service-notifications.internal:6001');
     expect(config.frontendUrl).toBe('https://adoptdontshop.app');
