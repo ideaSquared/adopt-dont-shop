@@ -80,6 +80,7 @@ describe.skipIf(!process.env.DATABASE_URL)('listReferenceChecks (real Postgres)'
     rescueClient: {
       getRescue: vi.fn().mockResolvedValue({ rescue: { name: 'Happy Tails Rescue' } }),
     } as unknown as RescueClient,
+    authClient: { getFirstName: vi.fn().mockResolvedValue('Alex'), close: vi.fn() },
     notificationsClient: { sendEmail, close: vi.fn() },
     frontendUrl: 'https://adopt.example.org',
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as ServiceLogger,

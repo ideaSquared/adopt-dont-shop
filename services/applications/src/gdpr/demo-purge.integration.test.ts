@@ -385,6 +385,7 @@ describe.skipIf(!process.env.DATABASE_URL)('erasure and referee details (real Po
     const getRescue = vi.fn().mockResolvedValue({ rescue: { name: 'Happy Tails Rescue' } });
     const emailDeps = {
       rescueClient: { getRescue } as unknown as RescueClient,
+      authClient: { getFirstName: vi.fn().mockResolvedValue('Alex'), close: vi.fn() },
       notificationsClient: { sendEmail, close: vi.fn() },
       frontendUrl: 'https://adopt.example.org',
       logger: {

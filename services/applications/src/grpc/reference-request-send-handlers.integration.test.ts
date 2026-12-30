@@ -19,6 +19,7 @@ import {
 import type { SendEmailRequest } from '@adopt-dont-shop/proto';
 
 import type { HandlerDeps } from './adapter.js';
+import type { AuthClient } from './auth-client.js';
 import type { NotificationsClient } from './notifications-client.js';
 import {
   makeSendReferenceRequest,
@@ -84,14 +85,16 @@ describe.skipIf(!process.env.DATABASE_URL)('sendReferenceRequest (real Postgres)
       alreadyQueued: false,
     });
     const getRescue = vi.fn().mockResolvedValue({ rescue: { name: RESCUE_NAME } });
+    const getFirstName = vi.fn<AuthClient['getFirstName']>().mockResolvedValue('Alex');
     const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
     const send = makeSendReferenceRequest({
       rescueClient: { getRescue } as unknown as RescueClient,
       notificationsClient: { sendEmail, close: vi.fn() },
+      authClient: { getFirstName, close: vi.fn() },
       frontendUrl: FRONTEND_URL,
       logger: logger as unknown as ServiceLogger,
     });
-    return { deps, nats, sendEmail, send, getRescue, logger };
+    return { deps, nats, sendEmail, send, getRescue, getFirstName, logger };
   };
 
   const seedApplication = async (
@@ -100,12 +103,15 @@ describe.skipIf(!process.env.DATABASE_URL)('sendReferenceRequest (real Postgres)
       rescueId?: string;
       email?: string;
       checkStatus?: string;
-      firstName?: string;
+      answers?: Record<string, unknown>;
+      applicantName?: string;
+      userId?: string;
     } = {}
   ) => {
     const applicationId = randomUUID();
     const documents = {
-      answers: { personalInfo: { firstName: opts.firstName ?? 'Alex', lastName: 'Applicant' } },
+      // What the adopter form saves: question keys, and no name.
+      answers: opts.answers ?? { housing_type: 'House' },
       references: [
         { name: REFEREE_NAME, email: opts.email ?? REFEREE_EMAIL, relationship: 'Neighbour' },
       ],
@@ -113,14 +119,15 @@ describe.skipIf(!process.env.DATABASE_URL)('sendReferenceRequest (real Postgres)
     await db.pool.query(
       `INSERT INTO applications
          (application_id, user_id, pet_id, rescue_id, status, documents, applicant_name)
-       VALUES ($1, $2, $3, $4, $5::application_status, $6::jsonb, 'Alex Applicant')`,
+       VALUES ($1, $2, $3, $4, $5::application_status, $6::jsonb, $7)`,
       [
         applicationId,
-        randomUUID(),
+        opts.userId ?? randomUUID(),
         randomUUID(),
         opts.rescueId ?? RESCUE_ID,
         opts.status ?? 'submitted',
         JSON.stringify(documents),
+        opts.applicantName ?? null,
       ]
     );
     if (opts.checkStatus !== undefined) {
@@ -397,16 +404,74 @@ describe.skipIf(!process.env.DATABASE_URL)('sendReferenceRequest (real Postgres)
     ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
   });
 
-  it('puts only the first word of the first name in the email', async () => {
-    const { deps, send, sendEmail } = setup();
-    const applicationId = await seedApplication({ firstName: 'Mary Jane Watson' });
+  const firstNameIn = (req: SendEmailRequest): string =>
+    (JSON.parse(req.templateDataJson) as { applicantFirstName: string }).applicantFirstName;
+
+  it("takes the first name from the adopter's account, which the form does not ask for", async () => {
+    const { deps, send, sendEmail, getFirstName } = setup();
+    const userId = randomUUID();
+    const applicationId = await seedApplication({ userId });
+    getFirstName.mockResolvedValueOnce('Priya');
 
     await send(deps, staff, { applicationId, referenceId: 'ref-0' });
 
-    const data = JSON.parse(sendEmail.mock.calls[0][0].templateDataJson) as {
-      applicantFirstName: string;
-    };
-    expect(data.applicantFirstName).toBe('Mary');
+    expect(getFirstName).toHaveBeenCalledWith(userId, expect.anything());
+    expect(firstNameIn(sendEmail.mock.calls[0][0])).toBe('Priya');
+  });
+
+  it('puts only the first word of the first name in the email', async () => {
+    const { deps, send, sendEmail, getFirstName } = setup();
+    const applicationId = await seedApplication();
+    getFirstName.mockResolvedValueOnce('  Mary Jane Watson ');
+
+    await send(deps, staff, { applicationId, referenceId: 'ref-0' });
+
+    expect(firstNameIn(sendEmail.mock.calls[0][0])).toBe('Mary');
+  });
+
+  it('uses the first name saved with the application when the account has none', async () => {
+    const { deps, send, sendEmail, getFirstName } = setup();
+    const applicationId = await seedApplication({
+      answers: { personalInfo: { firstName: 'Sam', lastName: 'Applicant' } },
+    });
+    getFirstName.mockResolvedValueOnce('');
+
+    await send(deps, staff, { applicationId, referenceId: 'ref-0' });
+
+    expect(firstNameIn(sendEmail.mock.calls[0][0])).toBe('Sam');
+    expect(sendEmail.mock.calls[0][0].templateDataJson).not.toContain('Applicant');
+  });
+
+  it('never puts a surname in the email when no first name is on file', async () => {
+    const { deps, send, sendEmail, getFirstName } = setup();
+    // The search copy of an account with a surname only holds just that surname.
+    const applicationId = await seedApplication({ applicantName: 'Watson' });
+    getFirstName.mockResolvedValueOnce('');
+
+    await send(deps, staff, { applicationId, referenceId: 'ref-0' });
+
+    expect(firstNameIn(sendEmail.mock.calls[0][0])).toBe('The applicant');
+    expect(sendEmail.mock.calls[0][0].templateDataJson).not.toContain('Watson');
+  });
+
+  it('sends nothing and uses no send when the first name cannot be read', async () => {
+    const { deps, send, sendEmail, getFirstName, logger } = setup();
+    const applicationId = await seedApplication();
+    getFirstName.mockRejectedValueOnce(
+      Object.assign(new Error('14 UNAVAILABLE: Priya Watson'), { code: 14 })
+    );
+
+    await expect(send(deps, staff, { applicationId, referenceId: 'ref-0' })).rejects.toMatchObject({
+      code: 'UNAVAILABLE',
+      message: 'could not read the applicant',
+    });
+
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(logger.error.mock.calls).toEqual([[expect.any(String), { grpcStatus: 14 }]]);
+    const { rows } = await db.pool.query<{ n: number }>(
+      'SELECT count(*)::int AS n FROM application_reference_requests'
+    );
+    expect(rows[0].n).toBe(0);
   });
 
   it('maps a failed rescue lookup to unavailable without leaking the error', async () => {
