@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
-import { addDocument, listDocuments, removeDocument } from './document-handlers.js';
+import {
+  addDocument,
+  listDocuments,
+  MAX_DOCUMENTS_PER_APPLICATION,
+  removeDocument,
+} from './document-handlers.js';
 
 function makePrincipal(
   overrides: Partial<{
@@ -19,9 +24,26 @@ function makePrincipal(
   } as unknown as Parameters<typeof addDocument>[1];
 }
 
-function makeDeps(): { deps: HandlerDeps; query: ReturnType<typeof vi.fn> } {
+// `query` sees the handlers' own statements; the transaction, the lock and the document
+// count that addDocument runs first are answered here.
+function makeDeps(existingDocuments = 0): {
+  deps: HandlerDeps;
+  query: ReturnType<typeof vi.fn>;
+} {
   const query = vi.fn();
-  const pool = { query } as unknown as HandlerDeps['pool'];
+  const client = {
+    query: vi.fn(async (sql: string, params?: unknown[]) => {
+      if (/^(BEGIN|COMMIT|ROLLBACK)|pg_advisory_xact_lock/.test(sql.trim())) {
+        return { rows: [] };
+      }
+      if (/count\(\*\)/.test(sql)) {
+        return { rows: [{ total: existingDocuments }] };
+      }
+      return query(sql, params);
+    }),
+    release: vi.fn(),
+  };
+  const pool = { query, connect: async () => client } as unknown as HandlerDeps['pool'];
   return { deps: { pool, nats: {} } as unknown as HandlerDeps, query };
 }
 
@@ -156,6 +178,21 @@ describe('addDocument', () => {
       mimeType: 'application/pdf',
       uploadedAt: '2026-06-06T10:00:00.000Z',
     });
+  });
+
+  it('refuses a document once the application has the most it can hold', async () => {
+    const { deps, query } = makeDeps(MAX_DOCUMENTS_PER_APPLICATION);
+    query.mockResolvedValueOnce({ rows: [ownerRow()] });
+    await expect(
+      addDocument(deps, makePrincipal(), {
+        applicationId: 'app-1',
+        type: 'reference',
+        filename: 'ref.pdf',
+        url: '/uploads/documents/ref.pdf',
+      })
+    ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+    // Never reaches the INSERT.
+    expect(query).toHaveBeenCalledTimes(1);
   });
 
   it('lets rescue staff of the application rescue add a document', async () => {
