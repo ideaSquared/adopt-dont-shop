@@ -44,6 +44,16 @@ describe('commitlint config', () => {
     expect(result.valid).toBe(true);
   });
 
+  it('accepts a Dependabot bump that names only the package and its folder', () => {
+    const result = lintMessage(`chore(deps): Bump nginx in /deploy/gateway\n\n${DEPENDABOT_BODY}`);
+    expect(result.valid).toBe(true);
+  });
+
+  it('still rejects a signed-off bump subject with extra words after the package', () => {
+    const result = lintMessage(`chore(deps): Bump nginx And Break Things\n\n${DEPENDABOT_BODY}`);
+    expect(result.valid).toBe(false);
+  });
+
   it('accepts a lowercase Dependabot group bump signed off by the Dependabot bot', () => {
     const result = lintMessage(
       `chore(deps): bump the minor-and-patch group with 3 updates\n\n${DEPENDABOT_BODY}`
