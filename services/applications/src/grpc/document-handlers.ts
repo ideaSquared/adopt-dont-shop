@@ -5,8 +5,9 @@
 // persists / reads / soft-deletes the metadata row. Mirrors the SPA's
 // Document shape.
 //
-// All three run OUTSIDE a transaction (straight off deps.pool) — a
-// single INSERT / SELECT / UPDATE each.
+// listDocuments / removeDocument run OUTSIDE a transaction (straight off
+// deps.pool) — a single SELECT / UPDATE each. addDocument counts and inserts
+// in one, under a per-application lock.
 //
 // Authz:
 //   - addDocument / removeDocument: APPLICATIONS_UPDATE scoped to the
@@ -32,6 +33,7 @@ import type {
   RemoveDocumentResponse,
 } from '@adopt-dont-shop/proto';
 
+import { withTransaction } from '@adopt-dont-shop/events';
 import { isSafeImageUrl } from '@adopt-dont-shop/service-bootstrap';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
@@ -116,6 +118,9 @@ function assertValidDocumentUrl(url: string): void {
 
 // --- AddDocument -----------------------------------------------------
 
+// Removed documents count too: removal only hides the row, and the file stays in storage.
+export const MAX_DOCUMENTS_PER_APPLICATION = 50;
+
 export async function addDocument(
   deps: HandlerDeps,
   principal: Principal,
@@ -151,9 +156,23 @@ export async function addDocument(
     principal.userId,
   ];
 
-  const { rows } = await deps.pool.query<DocumentRow>(sql, params);
+  const row = await withTransaction(deps, async ({ client }) => {
+    // Held until commit, so uploads arriving together cannot all see the last free place.
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+      `application-documents:${req.applicationId}`,
+    ]);
+    const { rows: counted } = await client.query<{ total: number }>(
+      `SELECT count(*)::int AS total FROM application_documents WHERE application_id = $1`,
+      [req.applicationId]
+    );
+    if (counted[0].total >= MAX_DOCUMENTS_PER_APPLICATION) {
+      throw new HandlerError('FAILED_PRECONDITION', 'this application has too many documents');
+    }
+    const { rows } = await client.query<DocumentRow>(sql, params);
+    return rows[0];
+  });
 
-  return { document: rowToProto(rows[0]) };
+  return { document: rowToProto(row) };
 }
 
 // --- ListDocuments ---------------------------------------------------
