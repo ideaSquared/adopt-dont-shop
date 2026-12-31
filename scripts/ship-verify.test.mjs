@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
 
@@ -125,6 +125,28 @@ describe('WORKFLOWS', () => {
   it('leaves the two deploy-only workflows off pushes to main, so they run once per deploy', () => {
     ['ci.yml', 'docker.yml'].forEach(file => {
       expect(workflow(file)).toMatch(/^ {2}push:\n {4}branches: \[develop\]/m);
+    });
+  });
+});
+
+describe("shipper's gate", () => {
+  const directory = join(import.meta.dirname, '../.github/workflows');
+  const jobs = readdirSync(directory)
+    .filter(file => file.endsWith('.yml'))
+    .flatMap(file =>
+      readFileSync(join(directory, file), 'utf8')
+        .split(/^(?= {2}[\w-]+:\s*$)/m)
+        .map(source => ({ file, source }))
+    );
+  const callers = jobs.filter(({ source }) =>
+    /^ {4}uses: ideaSquared\/shipper\/\.github\/workflows\/(gate|deploy)\.yml@/m.test(source)
+  );
+
+  it('may read workflow runs in every job that calls it', () => {
+    expect(callers.map(({ file }) => file)).toContain('ship.yml');
+    // A called workflow gets no more than its caller job grants.
+    callers.forEach(({ source }) => {
+      expect(source).toMatch(/^ {4}permissions:\n(?: {6}.*\n)*? {6}actions: read$/m);
     });
   });
 });
