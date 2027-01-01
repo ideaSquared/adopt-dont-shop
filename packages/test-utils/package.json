@@ -37,7 +37,7 @@
     "@grpc/grpc-js": "^1.14.7",
     "nats": "catalog:",
     "pg": "catalog:",
-    "tsx": "^4.23.16",
+    "tsx": "^4.23.18",
     "vitest": "catalog:"
   },
   "devDependencies": {
