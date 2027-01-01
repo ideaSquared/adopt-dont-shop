@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { Metadata } from '@grpc/grpc-js';
-import type { InjectOptions } from 'fastify';
+import type { InjectOptions, LightMyRequestResponse } from 'fastify';
 import { createLogger, memorySink } from '@adopt-dont-shop/observability';
 
 import type { DomainEvent } from '@adopt-dont-shop/events';
@@ -300,7 +300,7 @@ export const makeHarness = (opts: HarnessOptions = {}) => {
 
   // Sends the expected-env header like the real CLI; `app.inject` stays raw for
   // tests of the header itself.
-  const inject = (options: InjectOptions) =>
+  const inject = (options: InjectOptions): Promise<LightMyRequestResponse> =>
     app.inject({ ...options, headers: { [EXPECTED_ENV_HEADER]: env, ...options.headers } });
 
   const loginLocal = async (login = 'alice'): Promise<{ token: string; operatorId: string }> => {
@@ -309,7 +309,7 @@ export const makeHarness = (opts: HarnessOptions = {}) => {
     return { token: body.session.token, operatorId: body.session.operator.operatorId };
   };
 
-  const post = (token: string, url: string, payload: unknown) =>
+  const post = (token: string, url: string, payload: unknown): Promise<LightMyRequestResponse> =>
     inject({
       method: 'POST',
       url,
