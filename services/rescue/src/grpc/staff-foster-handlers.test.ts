@@ -1079,6 +1079,7 @@ describe('getInvitationByToken', () => {
   it('refuses to add the member when the rescue has no staff seat left on its plan', async () => {
     mocks.clientScript([invRow()]);
     mocks.clientScript([]);
+    mocks.clientScript([]);
     mocks.clientScript([{ plan: 'free', plan_expires_at: null }]);
     mocks.clientScript([{ staff_count: 5 }]);
 
@@ -1095,6 +1096,7 @@ describe('getInvitationByToken', () => {
 
   it('accepts into a full free rescue once it has moved to a paid plan', async () => {
     mocks.clientScript([invRow()]);
+    mocks.clientScript([]);
     mocks.clientScript([]);
     mocks.clientScript([{ plan: 'growth', plan_expires_at: null }]);
     mocks.clientScript([{ staff_count: 5 }]);
@@ -1151,9 +1153,10 @@ describe('acceptInvitation', () => {
 
   it('marks the invitation used and inserts a verified staff membership', async () => {
     // 1. SELECT FOR UPDATE invitation, 2. SELECT existing membership (none),
-    // 3. SELECT plan, 4. SELECT staff count, 5. INSERT staff_members,
-    // 6. UPDATE invitation.
+    // 3. SELECT membership elsewhere (none), 4. SELECT plan, 5. SELECT staff
+    // count, 6. INSERT staff_members, 7. UPDATE invitation.
     mocks.clientScript([invRow()]);
+    mocks.clientScript([]);
     mocks.clientScript([]);
     mocks.clientScript([{ plan: 'free', plan_expires_at: null }]);
     mocks.clientScript([{ staff_count: 1 }]);
@@ -1177,6 +1180,7 @@ describe('acceptInvitation', () => {
 
   const scriptAccept = (role: string) => {
     mocks.clientScript([invRow({ role })]);
+    mocks.clientScript([]);
     mocks.clientScript([]);
     mocks.clientScript([{ plan: 'free', plan_expires_at: null }]);
     mocks.clientScript([{ staff_count: 1 }]);
@@ -1208,6 +1212,7 @@ describe('acceptInvitation', () => {
 
   it('takes the per-user staff lock before checking or inserting the membership', async () => {
     mocks.clientScript([invRow()]);
+    mocks.clientScript([]);
     mocks.clientScript([]);
     mocks.clientScript([{ plan: 'free', plan_expires_at: null }]);
     mocks.clientScript([{ staff_count: 1 }]);
@@ -1252,6 +1257,21 @@ describe('acceptInvitation', () => {
     await expect(
       acceptInvitation(mocks.deps, null, { token: 'tok-nope', userId: 'usr-new' })
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('refuses a user who is already staff of another rescue and keeps the invitation', async () => {
+    mocks.clientScript([invRow()]);
+    mocks.clientScript([]); // not yet in the inviting rescue
+    mocks.clientScript([staffRow({ user_id: 'usr-new', rescue_id: 'rsc-other' })]);
+
+    await expect(
+      acceptInvitation(mocks.deps, null, { token: 'tok-abc', userId: 'usr-new' })
+    ).rejects.toMatchObject({ code: 'ALREADY_EXISTS' });
+
+    const sqls = mocks.clientMock.query.mock.calls.map(c => String(c[0]).trim().split(/\s+/)[0]);
+    expect(sqls).not.toContain('INSERT');
+    expect(sqls).not.toContain('UPDATE');
+    expect(mocks.natsMock.publish).not.toHaveBeenCalled();
   });
 
   it('returns NOT_FOUND when the token was already used by a different user', async () => {

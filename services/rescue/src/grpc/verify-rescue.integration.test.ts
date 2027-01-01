@@ -261,4 +261,32 @@ describe.skipIf(!process.env.DATABASE_URL)('plan limit on staff seats (real Post
     const accepted = await acceptInvitation(deps, null, { token, userId });
     expect(accepted.staffMember?.userId).toBe(userId);
   });
+
+  it('refuses someone who is staff of another rescue until they have left it', async () => {
+    const { pool } = db;
+    const deps: HandlerDeps = { pool, nats: makeNatsDouble().connection };
+    const currentRescueId = await insertPendingRescue(pool);
+    const invitingRescueId = await insertPendingRescue(pool);
+    const userId = randomUUID();
+    const first = await invite(deps, currentRescueId, 'member@example.test');
+    await acceptInvitation(deps, null, { token: first.token, userId });
+    const second = await invite(deps, invitingRescueId, 'member@example.test');
+
+    await expect(
+      acceptInvitation(deps, null, { token: second.token, userId })
+    ).rejects.toMatchObject({ code: 'ALREADY_EXISTS' });
+
+    const { rows } = await pool.query<{ rescue_id: string }>(
+      `SELECT rescue_id FROM rescue.staff_members WHERE user_id = $1 AND deleted_at IS NULL`,
+      [userId]
+    );
+    expect(rows).toEqual([{ rescue_id: currentRescueId }]);
+
+    await pool.query(
+      `UPDATE rescue.staff_members SET deleted_at = now() WHERE user_id = $1 AND rescue_id = $2`,
+      [userId, currentRescueId]
+    );
+    const accepted = await acceptInvitation(deps, null, { token: second.token, userId });
+    expect(accepted.staffMember?.rescueId).toBe(invitingRescueId);
+  });
 });
