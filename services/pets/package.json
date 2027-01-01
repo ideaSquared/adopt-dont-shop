@@ -58,7 +58,7 @@
   },
   "devDependencies": {
     "@adopt-dont-shop/test-utils": "workspace:*",
-    "@pact-foundation/pact": "^17.1.5",
+    "@pact-foundation/pact": "^17.1.6",
     "@types/pg": "catalog:"
   }
 }

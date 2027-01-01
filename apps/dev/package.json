@@ -41,13 +41,13 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vanilla-extract/vite-plugin": "^5.2.6",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "catalog:",
     "@vitest/ui": "catalog:",
     "jsdom": "^31.3.0",
     "prettier": "^3.10.3",
     "typescript": "catalog:",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "catalog:"
   }
 }
