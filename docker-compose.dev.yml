@@ -73,9 +73,6 @@ x-dev-volumes: &dev-volumes
   - /app/packages/authz/node_modules
   - /app/packages/config-secrets/node_modules
   - /app/packages/db/node_modules
-  - /app/packages/eslint-config-base/node_modules
-  - /app/packages/eslint-config-node/node_modules
-  - /app/packages/eslint-config-react/node_modules
   - /app/packages/events/node_modules
   - /app/packages/lib.account/node_modules
   - /app/packages/lib.analytics/node_modules

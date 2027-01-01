@@ -116,7 +116,6 @@ adopt-dont-shop/
 │   ├── proto/ events/ authz/   #   service-only shared packages
 │   ├── db/ observability/ storage/ config-secrets/
 │   ├── scheduler/ seed-faker/ service-bootstrap/ test-utils/
-│   ├── eslint-config-{base,node,react}/
 │   └── lib.*                   #   the lib.* packages (see docs/libraries/README.md)
 ├── docker-compose.yml          # Base stack: infra unprofiled; gateway, services and apps behind profiles
 ├── docker-compose.dev.yml      # Dev override (shared dev image, bind mounts, HMR); `pnpm docker:dev` layers it on

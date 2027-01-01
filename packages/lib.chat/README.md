@@ -21,7 +21,7 @@ and `app.admin`, and must be called inside a `ChatProvider`.
 pnpm dev          # tsc --watch
 pnpm build        # tsc build
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

@@ -81,8 +81,7 @@ inputs. Today:
 | `vite.shared.config.ts`                                                          | `build`, `test`, `test:coverage`               |
 | `vitest.shared.config.ts`                                                        | `test`, `test:coverage`                        |
 | `vitest-globals.d.ts`                                                            | `type-check`                                   |
-| `eslint.config.js` (root)                                                        | `lint`                                         |
-| `packages/eslint-config-{base,node,react}/index.js`                              | `lint`                                         |
+| `.oxlintrc.json` (root)                                                          | `lint`                                         |
 | `.prettierrc`, `.prettierignore`, `.editorconfig`, `.env.*local`                 | every task (`globalDependencies`)              |
 
 **Indirect invalidation.** `build`, `test`, `test:coverage` and `type-check` all
@@ -99,17 +98,12 @@ so it lists them; without that, editing one would replay a stale `dist/` from th
 (all tracked files in the package), `build` starts with `$TURBO_DEFAULT$`. Keep it
 there when adding to the list, or package sources stop invalidating `build`.
 
-`lint` lists the root `eslint.config.js` because the service-side packages with
-no `eslint.config.js` of their own (`authz`, `config-secrets`, `db`, `events`,
-`observability`, `ops-cli`, `ops-contract`, `proto`, `scheduler`, `seed-faker`,
-`service-bootstrap`, `storage`, `test-utils`) run `eslint src` and ESLint resolves
-the root file for them. (The file's header comment says CI does not use it; that
-holds for packages with their own config, not for these.) It also lists each
-`packages/eslint-config-*` `index.js`, since every other package's
-`eslint.config.js` imports one of those rulesets.
+`lint` lists the root `.oxlintrc.json` because it is the only lint config: every
+package runs `oxlint` from its own folder and Oxlint resolves the root file, whose
+overrides scope the service, React and per-app rules by path.
 
 These are scoped to the individual tasks' `inputs` rather than `globalDependencies`
-(the way `.prettierrc` is listed) so an ESLint or tsconfig change only busts the
+(the way `.prettierrc` is listed) so an Oxlint or tsconfig change only busts the
 tasks that read it, not every task.
 
 To check a change, record `pnpm exec turbo run <task> --filter=<pkg> --dry=json`

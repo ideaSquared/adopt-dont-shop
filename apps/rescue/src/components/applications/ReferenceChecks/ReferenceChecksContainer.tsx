@@ -26,7 +26,7 @@ export const ReferenceChecksContainer: React.FC<ReferenceChecksContainerProps> =
 
   useEffect(() => {
     resetReferenceUpdates();
-  }, [applicationId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [applicationId]); // oxlint-disable-line react-hooks/exhaustive-deps
 
   return (
     <ReferenceChecks

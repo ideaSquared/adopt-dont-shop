@@ -26,7 +26,7 @@ effective access over gRPC; `service.gateway` exposes the admin REST surface at
 pnpm dev          # tsc --watch
 pnpm build        # ESM + CJS dual build
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

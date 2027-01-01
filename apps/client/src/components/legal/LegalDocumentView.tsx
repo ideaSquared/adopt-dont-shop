@@ -98,7 +98,7 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({ slug, docu
           )}
 
           {/* Clicks are delegated from the injected HTML; the links inside are real anchors. */}
-          {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
+          {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
           <div onClick={handleBodyClick} className={styles.article}>
             <SafeHtml html={document.html} />
           </div>

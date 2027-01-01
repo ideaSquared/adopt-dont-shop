@@ -21,7 +21,7 @@ export type AgreementTemplateValidation =
 const KNOWN_MERGE_FIELD = new RegExp(`\\{\\{(?:${AGREEMENT_MERGE_FIELDS.join('|')})\\}\\}`, 'g');
 
 // C0 controls other than tab, LF and CR, plus DEL. NUL would also make Postgres reject the row.
-// eslint-disable-next-line no-control-regex -- the point of the pattern is to match control characters
+// oxlint-disable-next-line no-control-regex -- the point of the pattern is to match control characters
 const DISALLOWED_CONTROL_CHARS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
 // Postgres char_length counts code points, not UTF-16 units; match it so the

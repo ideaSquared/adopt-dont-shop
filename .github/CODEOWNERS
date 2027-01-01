@@ -43,9 +43,6 @@
 /packages/authz/                @ideaSquared/adoptdontshop
 /packages/config-secrets/       @ideaSquared/adoptdontshop
 /packages/db/                   @ideaSquared/adoptdontshop
-/packages/eslint-config-base/   @ideaSquared/adoptdontshop
-/packages/eslint-config-node/   @ideaSquared/adoptdontshop
-/packages/eslint-config-react/  @ideaSquared/adoptdontshop
 /packages/events/               @ideaSquared/adoptdontshop
 /packages/lib.account/          @ideaSquared/adoptdontshop
 /packages/lib.analytics/        @ideaSquared/adoptdontshop

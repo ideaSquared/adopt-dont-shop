@@ -28,8 +28,8 @@ import { readPnpmSettings } from './pnpm-settings.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // Override bases that need no standalone CVE rationale entry: React
-// single-copy/dedup pins and peer-compat shims. `react`, `@types/react` and
-// `eslint-plugin-react` DO carry their own documentation (explaining the dedup
+// single-copy/dedup pins and peer-compat shims. `react` and `@types/react`
+// DO carry their own documentation (explaining the dedup
 // / peer rationale) and are validated like any other entry; the bases below
 // have no standalone note and are pure structural dedup covered by those
 // sibling entries.

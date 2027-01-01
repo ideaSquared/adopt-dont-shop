@@ -13,7 +13,7 @@ Sits beside the other service-only packages in [`packages/README.md`](../README.
 ```bash
 pnpm build         # tsc
 pnpm test          # Vitest (run mode)
-pnpm lint          # ESLint
+pnpm lint          # Oxlint
 pnpm type-check    # TypeScript type-check
 ```
 

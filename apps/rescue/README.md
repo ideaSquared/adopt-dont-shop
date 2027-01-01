@@ -44,7 +44,7 @@ needed.
 - `pnpm test` — Vitest (run mode)
 - `pnpm test:watch` — Vitest watch mode
 - `pnpm test:coverage` — Vitest with coverage
-- `pnpm lint` / `lint:fix` — ESLint
+- `pnpm lint` / `lint:fix` — Oxlint
 - `pnpm type-check` — TypeScript type check
 
 Plus `test:ui`, `format`, `format:check`, and `clean` — see `package.json`.

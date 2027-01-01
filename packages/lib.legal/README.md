@@ -23,7 +23,7 @@ respect the choice on the same tab without a reload. Backs onto the gateway's
 pnpm dev          # tsc --watch
 pnpm build        # tsc → dist/
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

@@ -18,7 +18,7 @@ the accept flow additionally provisions the invited user via `service.auth`.
 pnpm dev          # tsc --watch
 pnpm build        # tsc build
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

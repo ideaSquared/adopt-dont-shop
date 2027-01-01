@@ -18,9 +18,9 @@ Agent Idea also sanitises what it serves, but that is the safety net. The logger
 ## Rules
 
 1. **Never call `console.*` in server-side code.** Use the project's logger. CI fails on a direct `console` call
-   (ESLint `no-console` where the repo has ESLint, otherwise a `console` check in CI). Browser code, CLI scripts
+   (Oxlint `no-console` where the repo has Oxlint, otherwise a `console` check in CI). Browser code, CLI scripts
    that print to a person's terminal, and tests are exempt. A justified exception (rare, and reviewed) carries
-   `// eslint-disable-next-line no-console -- <reason>` in an ESLint repo, or `// logging-exempt: <reason>` on the
+   `// oxlint-disable-next-line no-console -- <reason>` in an Oxlint repo, or `// logging-exempt: <reason>` on the
    same line elsewhere.
 2. **The message is a fixed string literal**, describing what happened: `'sync failed'`, `'pick served'`.
    Never build it from data. The type rejects `` `sent to ${email}` `` and string variables.

@@ -119,34 +119,33 @@ Accessibility is enforced by:
 
 ## jsx-a11y lint ratchet (ADS-1326)
 
-`packages/eslint-config-react/index.js` runs the `eslint-plugin-jsx-a11y` recommended rule set. Rules
-are ratcheted from `warn` to `error` individually as their violation count reaches zero — see the
-comment above the ratchet block in that file. As of the ADS-1326 ratchet (main at d0a6e71, counted
-across `apps/admin`, `apps/rescue`, `apps/client`, and every `lib.*` package that pulls in
-`eslint-config-react`):
+The root `.oxlintrc.json` runs Oxlint's `jsx-a11y` plugin with the `eslint-plugin-jsx-a11y` recommended
+rule set, for `apps/*` and every `lib.*` package listed in its React override. Rules are ratcheted from
+`warn` to `error` individually as their violation count reaches zero. Linting moved from ESLint to
+Oxlint on 1 January 2027; the counts below are Oxlint's on that day.
 
-- **26 of 34 recommended rules are `error`**: the 25 rules that already had zero violations, plus
-  `jsx-a11y/heading-has-content` and `jsx-a11y/no-noninteractive-tabindex`, whose 3 combined
-  violations were fixed as part of the ratchet (`apps/admin/src/components/ui/SharedComponents.tsx`,
-  `packages/lib.components/src/components/charts/ChartFrame.tsx`,
-  `packages/lib.components/src/components/ui/Avatar.tsx`).
-- **8 rules remain `warn`** — this is the new baseline; a regression here should not silently grow.
+- **26 rules are `error`**: the same 26 as under ESLint.
+- **7 rules remain `warn`**. This is the baseline; a regression here should not silently grow.
   `jsx-a11y/anchor-is-valid` was left at `warn` because its 2 violations live in `packages/lib.auth`
-  and `packages/lib.chat`, outside this ratchet's ownership:
+  and `packages/lib.chat`:
 
   | Rule                                              | Violations |
   | ------------------------------------------------- | ---------- |
-  | `jsx-a11y/label-has-for`                          | 188        |
-  | `jsx-a11y/control-has-associated-label`           | 128        |
-  | `jsx-a11y/no-static-element-interactions`         | 15         |
-  | `jsx-a11y/no-noninteractive-element-interactions` | 15         |
-  | `jsx-a11y/click-events-have-key-events`           | 10         |
+  | `jsx-a11y/no-noninteractive-element-interactions` | 8          |
   | `jsx-a11y/no-autofocus`                           | 8          |
+  | `jsx-a11y/no-static-element-interactions`         | 7          |
+  | `jsx-a11y/click-events-have-key-events`           | 3          |
+  | `jsx-a11y/control-has-associated-label`           | 2          |
   | `jsx-a11y/anchor-is-valid`                        | 2          |
 
-  `label-has-for` and `control-has-associated-label` are the two largest buckets and mostly overlap
-  (a form control missing an accessible name/association trips both) — fixing them is the next
-  ratchet step and needs a dedicated pass through `lib.components` form primitives, not a quick fix.
+Differences from ESLint:
+
+- `jsx-a11y/label-has-for` is gone. The plugin deprecated it for `jsx-a11y/label-has-associated-control`,
+  which is `error` here, and Oxlint does not have it.
+- `jsx-a11y/control-has-associated-label` reports 2 places where ESLint reported 31. The plugin's own
+  recommended config turns this rule off; Oxlint's version is less strict.
+- The two `*-element-interactions` rules list their handlers in `.oxlintrc.json`, so they check the same
+  handlers as ESLint's defaults.
 
 ## Where the rules live
 

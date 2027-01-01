@@ -9,7 +9,7 @@ export const DONATION_URL_MAX_LENGTH = 2048;
 // The WHATWG URL parser silently strips tab/newline/CR, so reject whitespace
 // and control characters up front rather than store a value that parses
 // differently from how it reads.
-// eslint-disable-next-line no-control-regex -- rejecting control characters is the point
+// oxlint-disable-next-line no-control-regex -- rejecting control characters is the point
 const WHITESPACE_OR_CONTROL = /[\s\u0000-\u001f\u007f]/;
 
 export const isValidDonationUrl = (value: string): boolean => {

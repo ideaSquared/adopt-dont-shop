@@ -29,7 +29,7 @@ const GLOBAL_FILES = [
   /^turbo\.json$/,
   /^vite\.shared\.config\.ts$/,
   /^vitest\.(shared\.config|workspace)\.ts$/,
-  /^eslint\.config\.js$/,
+  /^\.oxlintrc\.json$/,
   /^\.prettierrc$/,
   /^\.nvmrc$/,
   /^\.npmrc$/,

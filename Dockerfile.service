@@ -102,7 +102,7 @@ CMD ["sh", "-c", "pnpm run --if-present db:migrate && pnpm run --if-present db:s
 # ---------------------------------------------------------------------------
 # prod-deps — re-resolve node_modules with ONLY production dependencies.
 # The build stage installs the full dependency set (dev tooling: tsx, esbuild,
-# vitest, typescript, turbo, eslint, buf) to compile the service; none of it is
+# vitest, typescript, turbo, oxlint, buf) to compile the service; none of it is
 # needed at runtime now that the workspace packages expose their compiled dist
 # via the "production" export condition (resolved via NODE_OPTIONS in the
 # production stage below). A plain `pnpm install --prod` only removes the

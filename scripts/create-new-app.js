@@ -190,7 +190,7 @@ async function main() {
 }
 
 // The templates hold {{PLACEHOLDER}} tokens Prettier cannot parse, so format the rendered output
-// instead; otherwise the app's lint (eslint-plugin-prettier) fails on the first run.
+// instead; otherwise `pnpm format:check` fails on the first run.
 async function formatFiles(files) {
   const config = path.join(REPO_ROOT, '.prettierrc');
   for (const file of files) {

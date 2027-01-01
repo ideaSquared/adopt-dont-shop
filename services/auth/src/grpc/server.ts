@@ -188,7 +188,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     adminGetUser: adapt(adminGetUser, { deps, logger }),
     // Rescue-staff view of who applied — scoped through service.applications.
     getApplicantProfile: adapt(makeGetApplicantProfile(applicationsClient), { deps, logger }),
-    // Rescue-staff view of their colleagues � scoped through service.rescue.
+    // Rescue-staff view of their colleagues — scoped through service.rescue.
     listColleagueProfiles: adapt(makeListColleagueProfiles(rescueClient), { deps, logger }),
     // Plain display-name lookup for a caller's own enrichment (e.g. the
     // gateway resolving chat participant names, ADS-1408).

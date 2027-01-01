@@ -60,7 +60,7 @@ const Applications: React.FC = () => {
     if (initialPetId) {
       updateFilter({ petId: initialPetId });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional mount-only
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentional mount-only
   }, []);
 
   // Selected application details

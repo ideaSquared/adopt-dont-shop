@@ -266,7 +266,7 @@ export const initSentry = (options: SentryInitOptions): void => {
   if (!dsn) {
     if (environment !== 'test') {
       // Don't be noisy in tests, but flag it once so devs notice in dev/prod.
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.warn(
         `[observability] VITE_SENTRY_DSN is not set for app.${appName} — error tracking is disabled.`
       );

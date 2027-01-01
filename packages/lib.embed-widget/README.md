@@ -52,7 +52,7 @@ present, so old pages keep working.
 ```bash
 pnpm build        # type-check, then vite build to dist/embed/v1/widget.js
 pnpm test         # Vitest (jsdom, MSW for the feed)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

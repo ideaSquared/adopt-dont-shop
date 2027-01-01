@@ -105,7 +105,7 @@ export const Tabs = ({
             aria-labelledby={tabId(tab.id)}
             hidden={!active}
             // APG: the active tabpanel is focusable so keyboard users can reach non-interactive content.
-            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
             tabIndex={active ? 0 : undefined}
             className={styles.tabPanel}
           >

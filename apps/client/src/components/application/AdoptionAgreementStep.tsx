@@ -55,7 +55,7 @@ const AgreementText = ({ agreement, adopterName }: AgreementTextProps) => {
       role='region'
       aria-label='Agreement text'
       // Scrollable, so keyboard users must be able to focus it.
-      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
     >
       <h3 className={styles.agreementTitle}>{fillAgreementMergeFields(agreement.title, values)}</h3>
