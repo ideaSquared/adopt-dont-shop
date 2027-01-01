@@ -1,0 +1,86 @@
+{
+  "components": {
+    "components-tooltip": {
+      "id": "components-tooltip",
+      "name": "Tooltip",
+      "path": "./src/components/ui/Tooltip/Tooltip.stories.tsx",
+      "import": "import { Tooltip } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-tooltip--default": {
+          "id": "components-tooltip--default",
+          "name": "Default",
+          "snippet": "const Default = () => (\n  <Tooltip content=\"Save changes\">\n    <button type='button'>Save</button>\n  </Tooltip>\n);",
+          "template": [
+            "const Default = () => (\n  <Tooltip",
+            {
+              "kind": "attr",
+              "arg": "content",
+              "text": " content=\"Save changes\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "content",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    <button type='button'>Save</button>",
+              "space": "\n    "
+            },
+            "\n  </Tooltip>\n);"
+          ]
+        },
+        "components-tooltip--bottom": {
+          "id": "components-tooltip--bottom",
+          "name": "Bottom",
+          "snippet": "const Bottom = () => (\n  <Tooltip content=\"Opens below the trigger\" side=\"bottom\">\n    <button type='button'>Hover or focus me</button>\n  </Tooltip>\n);",
+          "template": [
+            "const Bottom = () => (\n  <Tooltip",
+            {
+              "kind": "attr",
+              "arg": "content",
+              "text": " content=\"Opens below the trigger\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "side",
+              "text": " side=\"bottom\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "content",
+                "side",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    <button type='button'>Hover or focus me</button>",
+              "space": "\n    "
+            },
+            "\n  </Tooltip>\n);"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

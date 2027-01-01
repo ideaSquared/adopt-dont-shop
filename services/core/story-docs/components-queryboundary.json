@@ -1,0 +1,173 @@
+{
+  "components": {
+    "components-queryboundary": {
+      "id": "components-queryboundary",
+      "name": "QueryBoundary",
+      "path": "./src/components/data/QueryBoundary/QueryBoundary.stories.tsx",
+      "import": "import { QueryBoundary } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-queryboundary--loading": {
+          "id": "components-queryboundary--loading",
+          "name": "Loading",
+          "snippet": "const Loading = () => (\n  <QueryBoundary isLoading>\n    <p>Loaded content goes here.</p>\n  </QueryBoundary>\n);",
+          "template": [
+            "const Loading = () => (\n  <QueryBoundary",
+            {
+              "kind": "attr",
+              "arg": "isLoading",
+              "text": " isLoading",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "isLoading",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    <p>Loaded content goes here.</p>",
+              "space": "\n    "
+            },
+            "\n  </QueryBoundary>\n);"
+          ]
+        },
+        "components-queryboundary--error-with-retry": {
+          "id": "components-queryboundary--error-with-retry",
+          "name": "Error With Retry",
+          "snippet": "const ErrorWithRetry = () => (\n  <QueryBoundary\n    isLoading={false}\n    isError\n    error={new Error('Network request failed')}\n    onRetry={() => {}}\n  >\n    <p>Loaded content goes here.</p>\n  </QueryBoundary>\n);",
+          "template": [
+            "const ErrorWithRetry = () => (\n  <QueryBoundary",
+            {
+              "kind": "attr",
+              "arg": "isLoading",
+              "text": "\n    isLoading={false}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "isError",
+              "text": "\n    isError",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "error",
+              "text": "\n    error={new Error('Network request failed')}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onRetry",
+              "text": "\n    onRetry={() => {}}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "isLoading",
+                "isError",
+                "error",
+                "onRetry",
+                "children"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  >",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    <p>Loaded content goes here.</p>",
+              "space": "\n    "
+            },
+            "\n  </QueryBoundary>\n);"
+          ]
+        },
+        "components-queryboundary--empty": {
+          "id": "components-queryboundary--empty",
+          "name": "Empty",
+          "snippet": "const Empty = () => (\n  <QueryBoundary isLoading={false} isEmpty>\n    <p>Loaded content goes here.</p>\n  </QueryBoundary>\n);",
+          "template": [
+            "const Empty = () => (\n  <QueryBoundary",
+            {
+              "kind": "attr",
+              "arg": "isLoading",
+              "text": " isLoading={false}",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "isEmpty",
+              "text": " isEmpty",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "isLoading",
+                "isEmpty",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    <p>Loaded content goes here.</p>",
+              "space": "\n    "
+            },
+            "\n  </QueryBoundary>\n);"
+          ]
+        },
+        "components-queryboundary--success": {
+          "id": "components-queryboundary--success",
+          "name": "Success",
+          "snippet": "const Success = () => (\n  <QueryBoundary isLoading={false}>\n    <p>Loaded content goes here.</p>\n  </QueryBoundary>\n);",
+          "template": [
+            "const Success = () => (\n  <QueryBoundary",
+            {
+              "kind": "attr",
+              "arg": "isLoading",
+              "text": " isLoading={false}",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "isLoading",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    <p>Loaded content goes here.</p>",
+              "space": "\n    "
+            },
+            "\n  </QueryBoundary>\n);"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

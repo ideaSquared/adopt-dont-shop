@@ -1,0 +1,439 @@
+{
+  "components": {
+    "components-input": {
+      "id": "components-input",
+      "path": "./src/components/ui/Input.stories.tsx",
+      "name": "Input",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "Input",
+        "exportName": "Input",
+        "filePath": "src/components/ui/Input.tsx",
+        "props": {
+          "label": {
+            "name": "label",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "InputProps",
+              "fileName": "src/types.ts"
+            },
+            "declarations": [
+              {
+                "name": "InputProps",
+                "fileName": "src/types.ts"
+              }
+            ]
+          },
+          "error": {
+            "name": "error",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "InputProps",
+              "fileName": "src/types.ts"
+            },
+            "declarations": [
+              {
+                "name": "InputProps",
+                "fileName": "src/types.ts"
+              }
+            ]
+          },
+          "helperText": {
+            "name": "helperText",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "InputProps",
+              "fileName": "src/types.ts"
+            },
+            "declarations": [
+              {
+                "name": "InputProps",
+                "fileName": "src/types.ts"
+              }
+            ]
+          },
+          "isFullWidth": {
+            "name": "isFullWidth",
+            "required": false,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "true"
+            },
+            "parent": {
+              "name": "InputProps",
+              "fileName": "src/types.ts"
+            },
+            "declarations": [
+              {
+                "name": "InputProps",
+                "fileName": "src/types.ts"
+              }
+            ]
+          },
+          "size": {
+            "name": "size",
+            "required": false,
+            "type": {
+              "name": "enum",
+              "raw": "\"sm\" | \"md\" | \"lg\"",
+              "value": [
+                {
+                  "value": "\"sm\""
+                },
+                {
+                  "value": "\"md\""
+                },
+                {
+                  "value": "\"lg\""
+                }
+              ]
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "'md'"
+            },
+            "parent": {
+              "name": "InputProps",
+              "fileName": "src/types.ts"
+            },
+            "declarations": [
+              {
+                "name": "InputProps",
+                "fileName": "src/types.ts"
+              }
+            ]
+          },
+          "variant": {
+            "name": "variant",
+            "required": false,
+            "type": {
+              "name": "enum",
+              "raw": "\"default\" | \"success\" | \"error\"",
+              "value": [
+                {
+                  "value": "\"default\""
+                },
+                {
+                  "value": "\"success\""
+                },
+                {
+                  "value": "\"error\""
+                }
+              ]
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "'default'"
+            },
+            "parent": {
+              "name": "InputProps",
+              "fileName": "src/types.ts"
+            },
+            "declarations": [
+              {
+                "name": "InputProps",
+                "fileName": "src/types.ts"
+              }
+            ]
+          },
+          "leftIcon": {
+            "name": "leftIcon",
+            "required": false,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "InputProps",
+              "fileName": "src/types.ts"
+            },
+            "declarations": [
+              {
+                "name": "InputProps",
+                "fileName": "src/types.ts"
+              }
+            ]
+          },
+          "rightIcon": {
+            "name": "rightIcon",
+            "required": false,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "InputProps",
+              "fileName": "src/types.ts"
+            },
+            "declarations": [
+              {
+                "name": "InputProps",
+                "fileName": "src/types.ts"
+              }
+            ]
+          },
+          "startIcon": {
+            "name": "startIcon",
+            "required": false,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "InputProps",
+              "fileName": "src/types.ts"
+            },
+            "declarations": [
+              {
+                "name": "InputProps",
+                "fileName": "src/types.ts"
+              }
+            ]
+          },
+          "endIcon": {
+            "name": "endIcon",
+            "required": false,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "InputProps",
+              "fileName": "src/types.ts"
+            },
+            "declarations": [
+              {
+                "name": "InputProps",
+                "fileName": "src/types.ts"
+              }
+            ]
+          },
+          "ref": {
+            "name": "ref",
+            "required": false,
+            "type": {
+              "name": "Ref<HTMLInputElement> | undefined"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "InputProps",
+              "fileName": "src/types.ts"
+            },
+            "declarations": [
+              {
+                "name": "InputProps",
+                "fileName": "src/types.ts"
+              }
+            ]
+          }
+        },
+        "hiddenProps": [
+          {
+            "fileName": "../../node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "types": [
+              "DOMAttributes",
+              "HTMLAttributes",
+              "AriaAttributes",
+              "InputHTMLAttributes"
+            ],
+            "count": 308
+          }
+        ]
+      },
+      "argTypes": {
+        "label": {
+          "name": "label",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "error": {
+          "name": "error",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "helperText": {
+          "name": "helperText",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "isFullWidth": {
+          "name": "isFullWidth",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "defaultValue": {
+              "summary": "true"
+            }
+          }
+        },
+        "size": {
+          "name": "size",
+          "description": "",
+          "type": {
+            "required": false,
+            "raw": "\"sm\" | \"md\" | \"lg\"",
+            "name": "enum",
+            "value": [
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
+          "table": {
+            "type": {
+              "summary": "\"sm\" | \"md\" | \"lg\""
+            },
+            "defaultValue": {
+              "summary": "'md'"
+            }
+          }
+        },
+        "variant": {
+          "name": "variant",
+          "description": "",
+          "type": {
+            "required": false,
+            "raw": "\"default\" | \"success\" | \"error\"",
+            "name": "enum",
+            "value": [
+              "default",
+              "success",
+              "error"
+            ]
+          },
+          "table": {
+            "type": {
+              "summary": "\"default\" | \"success\" | \"error\""
+            },
+            "defaultValue": {
+              "summary": "'default'"
+            }
+          }
+        },
+        "leftIcon": {
+          "name": "leftIcon",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        },
+        "rightIcon": {
+          "name": "rightIcon",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        },
+        "startIcon": {
+          "name": "startIcon",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        },
+        "endIcon": {
+          "name": "endIcon",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        },
+        "ref": {
+          "name": "ref",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "Ref<HTMLInputElement> | undefined"
+          },
+          "table": {
+            "type": {
+              "summary": "Ref<HTMLInputElement> | undefined"
+            }
+          }
+        }
+      }
+    }
+  }
+}

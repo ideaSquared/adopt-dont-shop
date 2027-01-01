@@ -1,0 +1,123 @@
+{
+  "components": {
+    "components-stepper": {
+      "id": "components-stepper",
+      "name": "Stepper",
+      "path": "./src/components/ui/Stepper/Stepper.stories.tsx",
+      "import": "import { Stepper } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-stepper--horizontal": {
+          "id": "components-stepper--horizontal",
+          "name": "Horizontal",
+          "snippet": "const Horizontal = () => (\n  <Stepper\n    steps={[\n      { id: 'about', title: 'About you' },\n      { id: 'home', title: 'Your home' },\n      { id: 'experience', title: 'Pet experience' },\n      { id: 'review', title: 'Review' },\n    ]}\n    activeStep={1}\n    orientation=\"horizontal\"\n  />\n);",
+          "template": [
+            "const Horizontal = () => (\n  <Stepper",
+            {
+              "kind": "attr",
+              "arg": "steps",
+              "text": "\n    steps={[\n      { id: 'about', title: 'About you' },\n      { id: 'home', title: 'Your home' },\n      { id: 'experience', title: 'Pet experience' },\n      { id: 'review', title: 'Review' },\n    ]}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "activeStep",
+              "text": "\n    activeStep={1}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "orientation",
+              "text": "\n    orientation=\"horizontal\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "steps",
+                "activeStep",
+                "orientation"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-stepper--vertical": {
+          "id": "components-stepper--vertical",
+          "name": "Vertical",
+          "snippet": "const Vertical = () => (\n  <Stepper\n    steps={[\n      { id: 'about', title: 'About you' },\n      { id: 'home', title: 'Your home' },\n      { id: 'experience', title: 'Pet experience' },\n      { id: 'review', title: 'Review' },\n    ]}\n    activeStep={1}\n    orientation=\"vertical\"\n  />\n);",
+          "template": [
+            "const Vertical = () => (\n  <Stepper",
+            {
+              "kind": "attr",
+              "arg": "steps",
+              "text": "\n    steps={[\n      { id: 'about', title: 'About you' },\n      { id: 'home', title: 'Your home' },\n      { id: 'experience', title: 'Pet experience' },\n      { id: 'review', title: 'Review' },\n    ]}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "activeStep",
+              "text": "\n    activeStep={1}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "orientation",
+              "text": "\n    orientation=\"vertical\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "steps",
+                "activeStep",
+                "orientation"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-stepper--last-step": {
+          "id": "components-stepper--last-step",
+          "name": "Last Step",
+          "snippet": "const LastStep = () => (\n  <Stepper\n    steps={[\n      { id: 'about', title: 'About you' },\n      { id: 'home', title: 'Your home' },\n      { id: 'experience', title: 'Pet experience' },\n      { id: 'review', title: 'Review' },\n    ]}\n    activeStep={3}\n  />\n);",
+          "template": [
+            "const LastStep = () => (\n  <Stepper",
+            {
+              "kind": "attr",
+              "arg": "steps",
+              "text": "\n    steps={[\n      { id: 'about', title: 'About you' },\n      { id: 'home', title: 'Your home' },\n      { id: 'experience', title: 'Pet experience' },\n      { id: 'review', title: 'Review' },\n    ]}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "activeStep",
+              "text": "\n    activeStep={3}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "steps",
+                "activeStep"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

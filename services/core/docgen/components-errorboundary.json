@@ -1,0 +1,119 @@
+{
+  "components": {
+    "components-errorboundary": {
+      "id": "components-errorboundary",
+      "path": "./src/components/ui/ErrorBoundary/ErrorBoundary.stories.tsx",
+      "name": "ErrorBoundary",
+      "description": "Catches render errors in its subtree and shows a recoverable fallback. It has no\nerror-tracking dependency: pass `onError` to report. The fallback styles carry\nliteral colour fallbacks, so it stays legible when mounted outside ThemeProvider.",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "ErrorBoundary",
+        "exportName": "ErrorBoundary",
+        "filePath": "src/components/ui/ErrorBoundary/ErrorBoundary.tsx",
+        "props": {
+          "children": {
+            "name": "children",
+            "required": true,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "ErrorBoundaryProps",
+              "fileName": "src/components/ui/ErrorBoundary/ErrorBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/ErrorBoundary/ErrorBoundary.tsx"
+              }
+            ]
+          },
+          "fallback": {
+            "name": "fallback",
+            "required": false,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "Replaces the default fallback UI, e.g. for per-route boundaries.",
+            "defaultValue": null,
+            "parent": {
+              "name": "ErrorBoundaryProps",
+              "fileName": "src/components/ui/ErrorBoundary/ErrorBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/ErrorBoundary/ErrorBoundary.tsx"
+              }
+            ]
+          },
+          "onError": {
+            "name": "onError",
+            "required": false,
+            "type": {
+              "name": "(error: Error, errorInfo: ErrorInfo) => void"
+            },
+            "description": "Called once per caught error; apps use it to report to their error tracker.",
+            "defaultValue": null,
+            "parent": {
+              "name": "ErrorBoundaryProps",
+              "fileName": "src/components/ui/ErrorBoundary/ErrorBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/ErrorBoundary/ErrorBoundary.tsx"
+              }
+            ]
+          }
+        }
+      },
+      "argTypes": {
+        "children": {
+          "name": "children",
+          "description": "",
+          "type": {
+            "required": true,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        },
+        "fallback": {
+          "name": "fallback",
+          "description": "Replaces the default fallback UI, e.g. for per-route boundaries.",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        },
+        "onError": {
+          "name": "onError",
+          "description": "Called once per caught error; apps use it to report to their error tracker.",
+          "type": {
+            "required": false,
+            "name": "function",
+            "value": "(error: Error, errorInfo: ErrorInfo) => void"
+          },
+          "table": {
+            "type": {
+              "summary": "(error: Error, errorInfo: ErrorInfo) => void"
+            }
+          }
+        }
+      }
+    }
+  }
+}

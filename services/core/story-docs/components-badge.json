@@ -1,0 +1,716 @@
+{
+  "components": {
+    "components-badge": {
+      "id": "components-badge",
+      "name": "Badge",
+      "path": "./src/components/ui/Badge.stories.tsx",
+      "import": "import { Badge } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-badge--primary": {
+          "id": "components-badge--primary",
+          "name": "Primary",
+          "snippet": "const Primary = () => <Badge variant=\"primary\" size=\"md\">Primary Badge</Badge>;",
+          "template": [
+            "const Primary = () => <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"primary\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "Primary Badge"
+            },
+            "</Badge>;"
+          ]
+        },
+        "components-badge--secondary": {
+          "id": "components-badge--secondary",
+          "name": "Secondary",
+          "snippet": "const Secondary = () => (\n  <Badge variant=\"secondary\" size=\"md\">\n    Secondary Badge\n  </Badge>\n);",
+          "template": [
+            "const Secondary = () => (\n  <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"secondary\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    Secondary Badge",
+              "space": "\n    "
+            },
+            "\n  </Badge>\n);"
+          ]
+        },
+        "components-badge--success": {
+          "id": "components-badge--success",
+          "name": "Success",
+          "snippet": "const Success = () => <Badge variant=\"success\" size=\"md\">Success Badge</Badge>;",
+          "template": [
+            "const Success = () => <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"success\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "Success Badge"
+            },
+            "</Badge>;"
+          ]
+        },
+        "components-badge--error": {
+          "id": "components-badge--error",
+          "name": "Error",
+          "snippet": "const Error = () => <Badge variant=\"error\" size=\"md\">Error Badge</Badge>;",
+          "template": [
+            "const Error = () => <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"error\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "Error Badge"
+            },
+            "</Badge>;"
+          ]
+        },
+        "components-badge--warning": {
+          "id": "components-badge--warning",
+          "name": "Warning",
+          "snippet": "const Warning = () => <Badge variant=\"warning\" size=\"md\">Warning Badge</Badge>;",
+          "template": [
+            "const Warning = () => <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"warning\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "Warning Badge"
+            },
+            "</Badge>;"
+          ]
+        },
+        "components-badge--info": {
+          "id": "components-badge--info",
+          "name": "Info",
+          "snippet": "const Info = () => <Badge variant=\"info\" size=\"md\">Info Badge</Badge>;",
+          "template": [
+            "const Info = () => <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"info\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "Info Badge"
+            },
+            "</Badge>;"
+          ]
+        },
+        "components-badge--neutral": {
+          "id": "components-badge--neutral",
+          "name": "Neutral",
+          "snippet": "const Neutral = () => <Badge variant=\"neutral\" size=\"md\">Neutral Badge</Badge>;",
+          "template": [
+            "const Neutral = () => <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"neutral\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "Neutral Badge"
+            },
+            "</Badge>;"
+          ]
+        },
+        "components-badge--outline": {
+          "id": "components-badge--outline",
+          "name": "Outline",
+          "snippet": "const Outline = () => <Badge variant=\"outline\" size=\"md\">Outline Badge</Badge>;",
+          "template": [
+            "const Outline = () => <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"outline\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "Outline Badge"
+            },
+            "</Badge>;"
+          ]
+        },
+        "components-badge--count-variant": {
+          "id": "components-badge--count-variant",
+          "name": "Count Variant",
+          "snippet": "const CountVariant = () => <Badge variant=\"count\" size=\"md\">5</Badge>;",
+          "template": [
+            "const CountVariant = () => <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"count\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "5"
+            },
+            "</Badge>;"
+          ]
+        },
+        "components-badge--extra-small": {
+          "id": "components-badge--extra-small",
+          "name": "Extra Small",
+          "snippet": "const ExtraSmall = () => <Badge variant=\"primary\" size=\"xs\">XS</Badge>;",
+          "template": [
+            "const ExtraSmall = () => <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"primary\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"xs\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "XS"
+            },
+            "</Badge>;"
+          ]
+        },
+        "components-badge--small": {
+          "id": "components-badge--small",
+          "name": "Small",
+          "snippet": "const Small = () => <Badge variant=\"primary\" size=\"sm\">Small</Badge>;",
+          "template": [
+            "const Small = () => <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"primary\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"sm\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "Small"
+            },
+            "</Badge>;"
+          ]
+        },
+        "components-badge--large": {
+          "id": "components-badge--large",
+          "name": "Large",
+          "snippet": "const Large = () => <Badge variant=\"primary\" size=\"lg\">Large Badge</Badge>;",
+          "template": [
+            "const Large = () => <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"primary\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"lg\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "Large Badge"
+            },
+            "</Badge>;"
+          ]
+        },
+        "components-badge--rounded": {
+          "id": "components-badge--rounded",
+          "name": "Rounded",
+          "snippet": "const Rounded = () => (\n  <Badge variant=\"primary\" size=\"md\" rounded>\n    Rounded Badge\n  </Badge>\n);",
+          "template": [
+            "const Rounded = () => (\n  <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"primary\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "rounded",
+              "text": " rounded",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "rounded",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    Rounded Badge",
+              "space": "\n    "
+            },
+            "\n  </Badge>\n);"
+          ]
+        },
+        "components-badge--with-dot": {
+          "id": "components-badge--with-dot",
+          "name": "With Dot",
+          "snippet": "const WithDot = () => <Badge variant=\"primary\" size=\"md\" dot>With Dot</Badge>;",
+          "template": [
+            "const WithDot = () => <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"primary\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "dot",
+              "text": " dot",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "dot",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "With Dot"
+            },
+            "</Badge>;"
+          ]
+        },
+        "components-badge--removable": {
+          "id": "components-badge--removable",
+          "name": "Removable",
+          "snippet": "const Removable = () => (\n  <Badge variant=\"primary\" size=\"md\" removable>\n    Removable Badge\n  </Badge>\n);",
+          "template": [
+            "const Removable = () => (\n  <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"primary\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "removable",
+              "text": " removable",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "removable",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    Removable Badge",
+              "space": "\n    "
+            },
+            "\n  </Badge>\n);"
+          ]
+        },
+        "components-badge--disabled": {
+          "id": "components-badge--disabled",
+          "name": "Disabled",
+          "snippet": "const Disabled = () => (\n  <Badge variant=\"primary\" size=\"md\" disabled>\n    Disabled Badge\n  </Badge>\n);",
+          "template": [
+            "const Disabled = () => (\n  <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"primary\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "disabled",
+              "text": " disabled",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "disabled",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    Disabled Badge",
+              "space": "\n    "
+            },
+            "\n  </Badge>\n);"
+          ]
+        },
+        "components-badge--count-with-max": {
+          "id": "components-badge--count-with-max",
+          "name": "Count With Max",
+          "snippet": "const CountWithMax = () => (\n  <Badge variant=\"count\" size=\"md\" max={50}>\n    {99}\n  </Badge>\n);",
+          "template": [
+            "const CountWithMax = () => (\n  <Badge",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"count\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "max",
+              "text": " max={50}",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "max",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    {99}",
+              "space": "\n    "
+            },
+            "\n  </Badge>\n);"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

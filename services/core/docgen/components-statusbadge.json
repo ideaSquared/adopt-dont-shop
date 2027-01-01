@@ -1,0 +1,341 @@
+{
+  "components": {
+    "components-statusbadge": {
+      "id": "components-statusbadge",
+      "path": "./src/components/ui/StatusBadge/StatusBadge.stories.tsx",
+      "name": "StatusBadge",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "StatusBadge",
+        "exportName": "StatusBadge",
+        "filePath": "src/components/ui/StatusBadge/StatusBadge.tsx",
+        "props": {
+          "size": {
+            "name": "size",
+            "required": false,
+            "type": {
+              "name": "enum",
+              "raw": "\"xs\" | \"sm\" | \"md\" | \"lg\"",
+              "value": [
+                {
+                  "value": "\"xs\""
+                },
+                {
+                  "value": "\"sm\""
+                },
+                {
+                  "value": "\"md\""
+                },
+                {
+                  "value": "\"lg\""
+                }
+              ]
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "'sm'"
+            },
+            "parent": {
+              "name": "BadgeProps",
+              "fileName": "src/components/ui/Badge.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Badge.tsx"
+              }
+            ]
+          },
+          "className": {
+            "name": "className",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "BadgeProps",
+              "fileName": "src/components/ui/Badge.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Badge.tsx"
+              }
+            ]
+          },
+          "rounded": {
+            "name": "rounded",
+            "required": false,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "true"
+            },
+            "parent": {
+              "name": "BadgeProps",
+              "fileName": "src/components/ui/Badge.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Badge.tsx"
+              }
+            ]
+          },
+          "dot": {
+            "name": "dot",
+            "required": false,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "BadgeProps",
+              "fileName": "src/components/ui/Badge.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Badge.tsx"
+              }
+            ]
+          },
+          "data-testid": {
+            "name": "data-testid",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "StatusBadgeCommonProps",
+              "fileName": "src/components/ui/StatusBadge/StatusBadge.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/StatusBadge/StatusBadge.tsx"
+              }
+            ]
+          },
+          "kind": {
+            "name": "kind",
+            "required": false,
+            "type": {
+              "name": "StatusKind"
+            },
+            "description": "Which domain the status belongs to; selects the shared label and colour maps.",
+            "defaultValue": null,
+            "parent": {
+              "name": "StatusBadgeProps",
+              "fileName": "src/components/ui/StatusBadge/StatusBadge.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/StatusBadge/StatusBadge.tsx"
+              }
+            ]
+          },
+          "status": {
+            "name": "status",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "Raw status value; unknown values render as a neutral, humanised badge.",
+            "defaultValue": null,
+            "parent": {
+              "name": "StatusBadgeProps",
+              "fileName": "src/components/ui/StatusBadge/StatusBadge.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/StatusBadge/StatusBadge.tsx"
+              }
+            ]
+          },
+          "label": {
+            "name": "label",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "Replaces the shared label (e.g. a longer form on a details page).",
+            "defaultValue": null,
+            "parent": {
+              "name": "StatusBadgeProps",
+              "fileName": "src/components/ui/StatusBadge/StatusBadge.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/StatusBadge/StatusBadge.tsx"
+              }
+            ]
+          },
+          "variant": {
+            "name": "variant",
+            "required": false,
+            "type": {
+              "name": "any"
+            },
+            "description": "Replaces the shared colour.",
+            "defaultValue": null,
+            "parent": {
+              "name": "StatusBadgeProps",
+              "fileName": "src/components/ui/StatusBadge/StatusBadge.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/StatusBadge/StatusBadge.tsx"
+              }
+            ]
+          }
+        }
+      },
+      "argTypes": {
+        "size": {
+          "name": "size",
+          "description": "",
+          "type": {
+            "required": false,
+            "raw": "\"xs\" | \"sm\" | \"md\" | \"lg\"",
+            "name": "enum",
+            "value": [
+              "xs",
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
+          "table": {
+            "type": {
+              "summary": "\"xs\" | \"sm\" | \"md\" | \"lg\""
+            },
+            "defaultValue": {
+              "summary": "'sm'"
+            }
+          }
+        },
+        "className": {
+          "name": "className",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "rounded": {
+          "name": "rounded",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "defaultValue": {
+              "summary": "true"
+            }
+          }
+        },
+        "dot": {
+          "name": "dot",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            }
+          }
+        },
+        "data-testid": {
+          "name": "data-testid",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "kind": {
+          "name": "kind",
+          "description": "Which domain the status belongs to; selects the shared label and colour maps.",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "StatusKind"
+          },
+          "table": {
+            "type": {
+              "summary": "StatusKind"
+            }
+          }
+        },
+        "status": {
+          "name": "status",
+          "description": "Raw status value; unknown values render as a neutral, humanised badge.",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "label": {
+          "name": "label",
+          "description": "Replaces the shared label (e.g. a longer form on a details page).",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Replaces the shared colour.",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "any"
+          },
+          "table": {
+            "type": {
+              "summary": "any"
+            }
+          }
+        }
+      }
+    }
+  }
+}

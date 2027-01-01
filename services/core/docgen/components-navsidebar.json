@@ -1,0 +1,404 @@
+{
+  "components": {
+    "components-navsidebar": {
+      "id": "components-navsidebar",
+      "path": "./src/components/navigation/NavSidebar/NavSidebar.stories.tsx",
+      "name": "NavSidebar",
+      "description": "NavSidebar — a shared left navigation sidebar for the staff-facing apps\n(admin, rescue). Renders grouped `NavLink` items with active state, optional\nnumeric badges, an optional desktop collapse, and a controlled off-canvas\ndrawer on mobile that behaves as a modal dialog (focus trap, Escape to close,\nfocus restore, and auto-close on route change). Branding and footer are slots\nso each app supplies its own logo / user block. Permission filtering is the\ncaller's responsibility — pass only the groups/items that should be visible.",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "NavSidebar",
+        "exportName": "NavSidebar",
+        "filePath": "src/components/navigation/NavSidebar/NavSidebar.tsx",
+        "props": {
+          "groups": {
+            "name": "groups",
+            "required": true,
+            "type": {
+              "name": "NavSidebarGroup[]",
+              "element": {
+                "name": "NavSidebarGroup"
+              }
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "NavSidebarProps",
+              "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+              }
+            ]
+          },
+          "header": {
+            "name": "header",
+            "required": false,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "Branding shown in the header (e.g. a `<Logo/>`).",
+            "defaultValue": null,
+            "parent": {
+              "name": "NavSidebarProps",
+              "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+              }
+            ]
+          },
+          "footer": {
+            "name": "footer",
+            "required": false,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "Footer content (e.g. user info + sign-out, or a version string).",
+            "defaultValue": null,
+            "parent": {
+              "name": "NavSidebarProps",
+              "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+              }
+            ]
+          },
+          "collapsible": {
+            "name": "collapsible",
+            "required": false,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "Enables the desktop icon-only collapse control.",
+            "defaultValue": {
+              "value": "false"
+            },
+            "parent": {
+              "name": "NavSidebarProps",
+              "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+              }
+            ]
+          },
+          "collapsed": {
+            "name": "collapsed",
+            "required": false,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "false"
+            },
+            "parent": {
+              "name": "NavSidebarProps",
+              "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+              }
+            ]
+          },
+          "onToggleCollapsed": {
+            "name": "onToggleCollapsed",
+            "required": false,
+            "type": {
+              "name": "() => void"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "NavSidebarProps",
+              "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+              }
+            ]
+          },
+          "mobileOpen": {
+            "name": "mobileOpen",
+            "required": false,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "Controlled off-canvas drawer for narrow viewports; behaves as a modal dialog when open.",
+            "defaultValue": {
+              "value": "false"
+            },
+            "parent": {
+              "name": "NavSidebarProps",
+              "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+              }
+            ]
+          },
+          "onMobileClose": {
+            "name": "onMobileClose",
+            "required": false,
+            "type": {
+              "name": "() => void"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "NavSidebarProps",
+              "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+              }
+            ]
+          },
+          "ariaLabel": {
+            "name": "ariaLabel",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "'Main navigation'"
+            },
+            "parent": {
+              "name": "NavSidebarProps",
+              "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+              }
+            ]
+          },
+          "className": {
+            "name": "className",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "NavSidebarProps",
+              "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+              }
+            ]
+          },
+          "data-testid": {
+            "name": "data-testid",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "NavSidebarProps",
+              "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/navigation/NavSidebar/NavSidebar.tsx"
+              }
+            ]
+          }
+        }
+      },
+      "argTypes": {
+        "groups": {
+          "name": "groups",
+          "description": "",
+          "type": {
+            "required": true,
+            "raw": "NavSidebarGroup[]",
+            "name": "array",
+            "value": {
+              "name": "other",
+              "value": "NavSidebarGroup"
+            }
+          },
+          "table": {
+            "type": {
+              "summary": "NavSidebarGroup[]"
+            }
+          }
+        },
+        "header": {
+          "name": "header",
+          "description": "Branding shown in the header (e.g. a `<Logo/>`).",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        },
+        "footer": {
+          "name": "footer",
+          "description": "Footer content (e.g. user info + sign-out, or a version string).",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        },
+        "collapsible": {
+          "name": "collapsible",
+          "description": "Enables the desktop icon-only collapse control.",
+          "type": {
+            "required": false,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "defaultValue": {
+              "summary": "false"
+            }
+          }
+        },
+        "collapsed": {
+          "name": "collapsed",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "defaultValue": {
+              "summary": "false"
+            }
+          }
+        },
+        "onToggleCollapsed": {
+          "name": "onToggleCollapsed",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "function",
+            "value": "() => void"
+          },
+          "table": {
+            "type": {
+              "summary": "() => void"
+            }
+          }
+        },
+        "mobileOpen": {
+          "name": "mobileOpen",
+          "description": "Controlled off-canvas drawer for narrow viewports; behaves as a modal dialog when open.",
+          "type": {
+            "required": false,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "defaultValue": {
+              "summary": "false"
+            }
+          }
+        },
+        "onMobileClose": {
+          "name": "onMobileClose",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "function",
+            "value": "() => void"
+          },
+          "table": {
+            "type": {
+              "summary": "() => void"
+            }
+          }
+        },
+        "ariaLabel": {
+          "name": "ariaLabel",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            },
+            "defaultValue": {
+              "summary": "'Main navigation'"
+            }
+          }
+        },
+        "className": {
+          "name": "className",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "data-testid": {
+          "name": "data-testid",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

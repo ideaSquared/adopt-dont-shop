@@ -1,0 +1,323 @@
+{
+  "components": {
+    "components-queryboundary": {
+      "id": "components-queryboundary",
+      "path": "./src/components/data/QueryBoundary/QueryBoundary.stories.tsx",
+      "name": "QueryBoundary",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "QueryBoundary",
+        "exportName": "QueryBoundary",
+        "filePath": "src/components/data/QueryBoundary/QueryBoundary.tsx",
+        "props": {
+          "isLoading": {
+            "name": "isLoading",
+            "required": true,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "QueryBoundaryProps",
+              "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+              }
+            ]
+          },
+          "isError": {
+            "name": "isError",
+            "required": false,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "false"
+            },
+            "parent": {
+              "name": "QueryBoundaryProps",
+              "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+              }
+            ]
+          },
+          "error": {
+            "name": "error",
+            "required": false,
+            "type": {
+              "name": "unknown"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "QueryBoundaryProps",
+              "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+              }
+            ]
+          },
+          "isEmpty": {
+            "name": "isEmpty",
+            "required": false,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "false"
+            },
+            "parent": {
+              "name": "QueryBoundaryProps",
+              "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+              }
+            ]
+          },
+          "onRetry": {
+            "name": "onRetry",
+            "required": false,
+            "type": {
+              "name": "() => void"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "QueryBoundaryProps",
+              "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+              }
+            ]
+          },
+          "children": {
+            "name": "children",
+            "required": true,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "QueryBoundaryProps",
+              "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+              }
+            ]
+          },
+          "loadingFallback": {
+            "name": "loadingFallback",
+            "required": false,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "QueryBoundaryProps",
+              "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+              }
+            ]
+          },
+          "errorFallback": {
+            "name": "errorFallback",
+            "required": false,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "QueryBoundaryProps",
+              "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+              }
+            ]
+          },
+          "emptyFallback": {
+            "name": "emptyFallback",
+            "required": false,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "QueryBoundaryProps",
+              "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/QueryBoundary/QueryBoundary.tsx"
+              }
+            ]
+          }
+        }
+      },
+      "argTypes": {
+        "isLoading": {
+          "name": "isLoading",
+          "description": "",
+          "type": {
+            "required": true,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            }
+          }
+        },
+        "isError": {
+          "name": "isError",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "defaultValue": {
+              "summary": "false"
+            }
+          }
+        },
+        "error": {
+          "name": "error",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "unknown"
+          },
+          "table": {
+            "type": {
+              "summary": "unknown"
+            }
+          }
+        },
+        "isEmpty": {
+          "name": "isEmpty",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "defaultValue": {
+              "summary": "false"
+            }
+          }
+        },
+        "onRetry": {
+          "name": "onRetry",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "function",
+            "value": "() => void"
+          },
+          "table": {
+            "type": {
+              "summary": "() => void"
+            }
+          }
+        },
+        "children": {
+          "name": "children",
+          "description": "",
+          "type": {
+            "required": true,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        },
+        "loadingFallback": {
+          "name": "loadingFallback",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        },
+        "errorFallback": {
+          "name": "errorFallback",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        },
+        "emptyFallback": {
+          "name": "emptyFallback",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        }
+      }
+    }
+  }
+}

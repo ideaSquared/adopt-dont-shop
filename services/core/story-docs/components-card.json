@@ -1,0 +1,409 @@
+{
+  "components": {
+    "components-card": {
+      "id": "components-card",
+      "name": "Card",
+      "path": "./src/components/ui/Card.stories.tsx",
+      "import": "import { Button, Card, CardContent, CardFooter, CardHeader } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-card--default": {
+          "id": "components-card--default",
+          "name": "Default",
+          "snippet": "const Default = () => (\n  <Card variant=\"default\" padding=\"md\">\n    This is a card component with default styling.\n  </Card>\n);",
+          "template": [
+            "const Default = () => (\n  <Card",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"default\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "padding",
+              "text": " padding=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "padding",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    This is a card component with default styling.",
+              "space": "\n    "
+            },
+            "\n  </Card>\n);"
+          ]
+        },
+        "components-card--outlined": {
+          "id": "components-card--outlined",
+          "name": "Outlined",
+          "snippet": "const Outlined = () => (\n  <Card variant=\"outlined\" padding=\"md\">\n    This is an outlined card.\n  </Card>\n);",
+          "template": [
+            "const Outlined = () => (\n  <Card",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"outlined\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "padding",
+              "text": " padding=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "padding",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    This is an outlined card.",
+              "space": "\n    "
+            },
+            "\n  </Card>\n);"
+          ]
+        },
+        "components-card--elevated": {
+          "id": "components-card--elevated",
+          "name": "Elevated",
+          "snippet": "const Elevated = () => (\n  <Card variant=\"elevated\" padding=\"md\">\n    This is an elevated card.\n  </Card>\n);",
+          "template": [
+            "const Elevated = () => (\n  <Card",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"elevated\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "padding",
+              "text": " padding=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "padding",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    This is an elevated card.",
+              "space": "\n    "
+            },
+            "\n  </Card>\n);"
+          ]
+        },
+        "components-card--filled": {
+          "id": "components-card--filled",
+          "name": "Filled",
+          "snippet": "const Filled = () => (\n  <Card variant=\"filled\" padding=\"md\">\n    This is a filled card.\n  </Card>\n);",
+          "template": [
+            "const Filled = () => (\n  <Card",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"filled\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "padding",
+              "text": " padding=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "padding",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    This is a filled card.",
+              "space": "\n    "
+            },
+            "\n  </Card>\n);"
+          ]
+        },
+        "components-card--glass": {
+          "id": "components-card--glass",
+          "name": "Glass",
+          "snippet": "const Glass = () => (\n  <Card variant=\"glass\" padding=\"md\">\n    This is a glass morphism card.\n  </Card>\n);",
+          "template": [
+            "const Glass = () => (\n  <Card",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"glass\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "padding",
+              "text": " padding=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "padding",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    This is a glass morphism card.",
+              "space": "\n    "
+            },
+            "\n  </Card>\n);"
+          ]
+        },
+        "components-card--hoverable": {
+          "id": "components-card--hoverable",
+          "name": "Hoverable",
+          "snippet": "const Hoverable = () => (\n  <Card variant=\"default\" padding=\"md\" hoverable>\n    Hover over this card.\n  </Card>\n);",
+          "template": [
+            "const Hoverable = () => (\n  <Card",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"default\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "padding",
+              "text": " padding=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "hoverable",
+              "text": " hoverable",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "padding",
+                "hoverable",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    Hover over this card.",
+              "space": "\n    "
+            },
+            "\n  </Card>\n);"
+          ]
+        },
+        "components-card--clickable": {
+          "id": "components-card--clickable",
+          "name": "Clickable",
+          "snippet": "const Clickable = () => (\n  <Card variant=\"default\" padding=\"md\" clickable>\n    This card is clickable!\n  </Card>\n);",
+          "template": [
+            "const Clickable = () => (\n  <Card",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"default\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "padding",
+              "text": " padding=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "clickable",
+              "text": " clickable",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "padding",
+                "clickable",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    This card is clickable!",
+              "space": "\n    "
+            },
+            "\n  </Card>\n);"
+          ]
+        },
+        "components-card--with-subcomponents": {
+          "id": "components-card--with-subcomponents",
+          "name": "With Subcomponents",
+          "snippet": "const WithSubcomponents = () => (\n  <Card variant='default' padding='md'>\n    <CardHeader bordered>\n      <h2>Card Title</h2>\n      <p>Subtitle</p>\n    </CardHeader>\n    <CardContent>Main content goes here.</CardContent>\n    <CardFooter bordered>\n      <Button variant='ghost'>Cancel</Button>\n      <Button variant='primary'>Save</Button>\n    </CardFooter>\n  </Card>\n);",
+          "template": [
+            "const WithSubcomponents = () => (\n  <Card variant='default' padding='md'>\n    <CardHeader bordered>\n      <h2>Card Title</h2>\n      <p>Subtitle</p>\n    </CardHeader>\n    <CardContent>Main content goes here.</CardContent>\n    <CardFooter bordered>\n      <Button variant='ghost'>Cancel</Button>\n      <Button variant='primary'>Save</Button>\n    </CardFooter>\n  </Card>\n);"
+          ]
+        },
+        "components-card--with-border": {
+          "id": "components-card--with-border",
+          "name": "With Border",
+          "snippet": "const WithBorder = () => (\n  <Card variant=\"default\" padding=\"md\" bordered>\n    Card with border.\n  </Card>\n);",
+          "template": [
+            "const WithBorder = () => (\n  <Card",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"default\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "padding",
+              "text": " padding=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "bordered",
+              "text": " bordered",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "padding",
+                "bordered",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    Card with border.",
+              "space": "\n    "
+            },
+            "\n  </Card>\n);"
+          ]
+        },
+        "components-card--no-shadow": {
+          "id": "components-card--no-shadow",
+          "name": "No Shadow",
+          "snippet": "const NoShadow = () => (\n  <Card variant=\"default\" padding=\"md\" shadowed={false}>\n    Card without shadow.\n  </Card>\n);",
+          "template": [
+            "const NoShadow = () => (\n  <Card",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"default\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "padding",
+              "text": " padding=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "shadowed",
+              "text": " shadowed={false}",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "padding",
+                "shadowed",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    Card without shadow.",
+              "space": "\n    "
+            },
+            "\n  </Card>\n);"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -1,0 +1,98 @@
+{
+  "components": {
+    "components-errorboundary": {
+      "id": "components-errorboundary",
+      "name": "ErrorBoundary",
+      "path": "./src/components/ui/ErrorBoundary/ErrorBoundary.stories.tsx",
+      "import": "import { ErrorBoundary } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-errorboundary--default-fallback": {
+          "id": "components-errorboundary--default-fallback",
+          "name": "Default Fallback",
+          "snippet": "const DefaultFallback = () => <ErrorBoundary><Crash /></ErrorBoundary>;",
+          "template": [
+            "const DefaultFallback = () => <ErrorBoundary",
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "<Crash />"
+            },
+            "</ErrorBoundary>;"
+          ],
+          "warning": "Incomplete snippet: `Crash` could not be resolved statically."
+        },
+        "components-errorboundary--custom-fallback": {
+          "id": "components-errorboundary--custom-fallback",
+          "name": "Custom Fallback",
+          "snippet": "const CustomFallback = () => (\n  <ErrorBoundary fallback={<p>This section is unavailable.</p>}>\n    <Crash />\n  </ErrorBoundary>\n);",
+          "template": [
+            "const CustomFallback = () => (\n  <ErrorBoundary",
+            {
+              "kind": "attr",
+              "arg": "fallback",
+              "text": " fallback={<p>This section is unavailable.</p>}",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "fallback",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    <Crash />",
+              "space": "\n    "
+            },
+            "\n  </ErrorBoundary>\n);"
+          ],
+          "warning": "Incomplete snippet: `Crash` could not be resolved statically."
+        },
+        "components-errorboundary--no-error": {
+          "id": "components-errorboundary--no-error",
+          "name": "No Error",
+          "snippet": "const NoError = () => <ErrorBoundary><p>Everything is fine.</p></ErrorBoundary>;",
+          "template": [
+            "const NoError = () => <ErrorBoundary",
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "<p>Everything is fine.</p>"
+            },
+            "</ErrorBoundary>;"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

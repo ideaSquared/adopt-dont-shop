@@ -1,0 +1,790 @@
+{
+  "components": {
+    "components-input": {
+      "id": "components-input",
+      "name": "Input",
+      "path": "./src/components/ui/Input.stories.tsx",
+      "import": "import { Input } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-input--default": {
+          "id": "components-input--default",
+          "name": "Default",
+          "snippet": "const Default = () => (\n  <Input placeholder=\"Enter text...\" type=\"text\" variant=\"default\" size=\"md\" />\n);",
+          "template": [
+            "const Default = () => (\n  <Input",
+            {
+              "kind": "attr",
+              "arg": "placeholder",
+              "text": " placeholder=\"Enter text...\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": " type=\"text\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"default\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "placeholder",
+                "type",
+                "variant",
+                "size"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />\n);"
+          ]
+        },
+        "components-input--with-label": {
+          "id": "components-input--with-label",
+          "name": "With Label",
+          "snippet": "const WithLabel = () => (\n  <Input\n    label=\"Email\"\n    placeholder=\"you@example.com\"\n    type=\"email\"\n    variant=\"default\"\n    size=\"md\"\n  />\n);",
+          "template": [
+            "const WithLabel = () => (\n  <Input",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Email\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "placeholder",
+              "text": "\n    placeholder=\"you@example.com\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"email\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"default\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "placeholder",
+                "type",
+                "variant",
+                "size"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-input--with-error": {
+          "id": "components-input--with-error",
+          "name": "With Error",
+          "snippet": "const WithError = () => (\n  <Input\n    label=\"Username\"\n    placeholder=\"Enter username\"\n    type=\"text\"\n    variant=\"error\"\n    size=\"md\"\n    error=\"Username is required\"\n  />\n);",
+          "template": [
+            "const WithError = () => (\n  <Input",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Username\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "placeholder",
+              "text": "\n    placeholder=\"Enter username\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"text\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"error\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "error",
+              "text": "\n    error=\"Username is required\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "placeholder",
+                "type",
+                "variant",
+                "size",
+                "error"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-input--with-success": {
+          "id": "components-input--with-success",
+          "name": "With Success",
+          "snippet": "const WithSuccess = () => (\n  <Input\n    label=\"Confirmation\"\n    placeholder=\"Enter confirmation\"\n    type=\"text\"\n    variant=\"success\"\n    size=\"md\"\n    value=\"Confirmed\"\n  />\n);",
+          "template": [
+            "const WithSuccess = () => (\n  <Input",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Confirmation\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "placeholder",
+              "text": "\n    placeholder=\"Enter confirmation\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"text\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"success\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": "\n    value=\"Confirmed\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "placeholder",
+                "type",
+                "variant",
+                "size",
+                "value"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-input--required": {
+          "id": "components-input--required",
+          "name": "Required",
+          "snippet": "const Required = () => (\n  <Input\n    label=\"Name\"\n    placeholder=\"Enter your name\"\n    type=\"text\"\n    variant=\"default\"\n    size=\"md\"\n    required\n  />\n);",
+          "template": [
+            "const Required = () => (\n  <Input",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Name\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "placeholder",
+              "text": "\n    placeholder=\"Enter your name\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"text\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"default\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "required",
+              "text": "\n    required",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "placeholder",
+                "type",
+                "variant",
+                "size",
+                "required"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-input--small": {
+          "id": "components-input--small",
+          "name": "Small",
+          "snippet": "const Small = () => (\n  <Input\n    label=\"Small Input\"\n    placeholder=\"Small\"\n    type=\"text\"\n    variant=\"default\"\n    size=\"sm\"\n  />\n);",
+          "template": [
+            "const Small = () => (\n  <Input",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Small Input\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "placeholder",
+              "text": "\n    placeholder=\"Small\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"text\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"default\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"sm\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "placeholder",
+                "type",
+                "variant",
+                "size"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-input--large": {
+          "id": "components-input--large",
+          "name": "Large",
+          "snippet": "const Large = () => (\n  <Input\n    label=\"Large Input\"\n    placeholder=\"Large\"\n    type=\"text\"\n    variant=\"default\"\n    size=\"lg\"\n  />\n);",
+          "template": [
+            "const Large = () => (\n  <Input",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Large Input\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "placeholder",
+              "text": "\n    placeholder=\"Large\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"text\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"default\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"lg\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "placeholder",
+                "type",
+                "variant",
+                "size"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-input--full-width": {
+          "id": "components-input--full-width",
+          "name": "Full Width",
+          "snippet": "const FullWidth = () => (\n  <Input\n    label=\"Full Width\"\n    placeholder=\"Full width\"\n    type=\"text\"\n    variant=\"default\"\n    size=\"md\"\n    isFullWidth\n  />\n);",
+          "template": [
+            "const FullWidth = () => (\n  <Input",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Full Width\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "placeholder",
+              "text": "\n    placeholder=\"Full width\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"text\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"default\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "isFullWidth",
+              "text": "\n    isFullWidth",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "placeholder",
+                "type",
+                "variant",
+                "size",
+                "isFullWidth"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-input--disabled": {
+          "id": "components-input--disabled",
+          "name": "Disabled",
+          "snippet": "const Disabled = () => (\n  <Input\n    label=\"Disabled\"\n    placeholder=\"Cannot type\"\n    type=\"text\"\n    variant=\"default\"\n    size=\"md\"\n    disabled\n  />\n);",
+          "template": [
+            "const Disabled = () => (\n  <Input",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Disabled\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "placeholder",
+              "text": "\n    placeholder=\"Cannot type\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"text\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"default\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "disabled",
+              "text": "\n    disabled",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "placeholder",
+                "type",
+                "variant",
+                "size",
+                "disabled"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-input--read-only": {
+          "id": "components-input--read-only",
+          "name": "Read Only",
+          "snippet": "const ReadOnly = () => (\n  <Input\n    label=\"Read Only\"\n    value=\"Read-only content\"\n    type=\"text\"\n    variant=\"default\"\n    size=\"md\"\n    readOnly\n  />\n);",
+          "template": [
+            "const ReadOnly = () => (\n  <Input",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Read Only\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": "\n    value=\"Read-only content\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"text\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"default\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "readOnly",
+              "text": "\n    readOnly",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "value",
+                "type",
+                "variant",
+                "size",
+                "readOnly"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-input--password-input": {
+          "id": "components-input--password-input",
+          "name": "Password Input",
+          "snippet": "const PasswordInput = () => (\n  <Input\n    label=\"Password\"\n    placeholder=\"Enter password\"\n    type=\"password\"\n    variant=\"default\"\n    size=\"md\"\n  />\n);",
+          "template": [
+            "const PasswordInput = () => (\n  <Input",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Password\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "placeholder",
+              "text": "\n    placeholder=\"Enter password\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"password\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"default\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "placeholder",
+                "type",
+                "variant",
+                "size"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-input--number-input": {
+          "id": "components-input--number-input",
+          "name": "Number Input",
+          "snippet": "const NumberInput = () => (\n  <Input\n    label=\"Age\"\n    placeholder=\"Enter age\"\n    type=\"number\"\n    variant=\"default\"\n    size=\"md\"\n  />\n);",
+          "template": [
+            "const NumberInput = () => (\n  <Input",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Age\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "placeholder",
+              "text": "\n    placeholder=\"Enter age\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"number\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"default\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "placeholder",
+                "type",
+                "variant",
+                "size"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-input--date-input": {
+          "id": "components-input--date-input",
+          "name": "Date Input",
+          "snippet": "const DateInput = () => (\n  <Input label=\"Birth Date\" type=\"date\" variant=\"default\" size=\"md\" />\n);",
+          "template": [
+            "const DateInput = () => (\n  <Input",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": " label=\"Birth Date\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": " type=\"date\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"default\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "type",
+                "variant",
+                "size"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />\n);"
+          ]
+        },
+        "components-input--with-help-text": {
+          "id": "components-input--with-help-text",
+          "name": "With Help Text",
+          "snippet": "const WithHelpText = () => (\n  <Input\n    label=\"Email\"\n    placeholder=\"your@email.com\"\n    type=\"email\"\n    variant=\"default\"\n    size=\"md\"\n    helperText=\"We will never share your email.\"\n  />\n);",
+          "template": [
+            "const WithHelpText = () => (\n  <Input",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Email\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "placeholder",
+              "text": "\n    placeholder=\"your@email.com\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "type",
+              "text": "\n    type=\"email\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": "\n    variant=\"default\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": "\n    size=\"md\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "helperText",
+              "text": "\n    helperText=\"We will never share your email.\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "placeholder",
+                "type",
+                "variant",
+                "size",
+                "helperText"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

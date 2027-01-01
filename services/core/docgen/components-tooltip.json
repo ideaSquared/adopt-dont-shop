@@ -1,0 +1,231 @@
+{
+  "components": {
+    "components-tooltip": {
+      "id": "components-tooltip",
+      "path": "./src/components/ui/Tooltip/Tooltip.stories.tsx",
+      "name": "Tooltip",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "Tooltip",
+        "exportName": "Tooltip",
+        "filePath": "src/components/ui/Tooltip/Tooltip.tsx",
+        "props": {
+          "content": {
+            "name": "content",
+            "required": true,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "TooltipProps",
+              "fileName": "src/components/ui/Tooltip/Tooltip.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Tooltip/Tooltip.tsx"
+              }
+            ]
+          },
+          "children": {
+            "name": "children",
+            "required": true,
+            "type": {
+              "name": "ReactElement<unknown, string | JSXElementConstructor<any>>"
+            },
+            "description": "A single focusable element. The tooltip opens on hover and keyboard focus,\nand on touch devices it opens when the element is tapped.",
+            "defaultValue": null,
+            "parent": {
+              "name": "TooltipProps",
+              "fileName": "src/components/ui/Tooltip/Tooltip.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Tooltip/Tooltip.tsx"
+              }
+            ]
+          },
+          "side": {
+            "name": "side",
+            "required": false,
+            "type": {
+              "name": "enum",
+              "raw": "\"top\" | \"right\" | \"bottom\" | \"left\"",
+              "value": [
+                {
+                  "value": "\"top\""
+                },
+                {
+                  "value": "\"right\""
+                },
+                {
+                  "value": "\"bottom\""
+                },
+                {
+                  "value": "\"left\""
+                }
+              ]
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "'top'"
+            },
+            "parent": {
+              "name": "TooltipProps",
+              "fileName": "src/components/ui/Tooltip/Tooltip.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Tooltip/Tooltip.tsx"
+              }
+            ]
+          },
+          "align": {
+            "name": "align",
+            "required": false,
+            "type": {
+              "name": "enum",
+              "raw": "\"start\" | \"center\" | \"end\"",
+              "value": [
+                {
+                  "value": "\"start\""
+                },
+                {
+                  "value": "\"center\""
+                },
+                {
+                  "value": "\"end\""
+                }
+              ]
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "'center'"
+            },
+            "parent": {
+              "name": "TooltipProps",
+              "fileName": "src/components/ui/Tooltip/Tooltip.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Tooltip/Tooltip.tsx"
+              }
+            ]
+          },
+          "className": {
+            "name": "className",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "TooltipProps",
+              "fileName": "src/components/ui/Tooltip/Tooltip.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Tooltip/Tooltip.tsx"
+              }
+            ]
+          }
+        }
+      },
+      "argTypes": {
+        "content": {
+          "name": "content",
+          "description": "",
+          "type": {
+            "required": true,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        },
+        "children": {
+          "name": "children",
+          "description": "A single focusable element. The tooltip opens on hover and keyboard focus,\nand on touch devices it opens when the element is tapped.",
+          "type": {
+            "required": true,
+            "name": "other",
+            "value": "ReactElement<unknown, string | JSXElementConstructor<any>>"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactElement<unknown, string | JSXElementConstructor<any>>"
+            }
+          }
+        },
+        "side": {
+          "name": "side",
+          "description": "",
+          "type": {
+            "required": false,
+            "raw": "\"top\" | \"right\" | \"bottom\" | \"left\"",
+            "name": "enum",
+            "value": [
+              "top",
+              "right",
+              "bottom",
+              "left"
+            ]
+          },
+          "table": {
+            "type": {
+              "summary": "\"top\" | \"right\" | \"bottom\" | \"left\""
+            },
+            "defaultValue": {
+              "summary": "'top'"
+            }
+          }
+        },
+        "align": {
+          "name": "align",
+          "description": "",
+          "type": {
+            "required": false,
+            "raw": "\"start\" | \"center\" | \"end\"",
+            "name": "enum",
+            "value": [
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "table": {
+            "type": {
+              "summary": "\"start\" | \"center\" | \"end\""
+            },
+            "defaultValue": {
+              "summary": "'center'"
+            }
+          }
+        },
+        "className": {
+          "name": "className",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

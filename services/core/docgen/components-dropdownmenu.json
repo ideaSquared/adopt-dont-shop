@@ -1,0 +1,313 @@
+{
+  "components": {
+    "components-dropdownmenu": {
+      "id": "components-dropdownmenu",
+      "path": "./src/components/ui/DropdownMenu/DropdownMenu.stories.tsx",
+      "name": "DropdownMenu",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "DropdownMenu",
+        "exportName": "DropdownMenu",
+        "filePath": "src/components/ui/DropdownMenu/DropdownMenu.tsx",
+        "props": {
+          "triggerLabel": {
+            "name": "triggerLabel",
+            "required": true,
+            "type": {
+              "name": "string"
+            },
+            "description": "Visible text of the default trigger; also the accessible name of a custom `trigger`. The menu is named after its trigger.",
+            "defaultValue": null,
+            "parent": {
+              "name": "DropdownMenuProps",
+              "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+              }
+            ]
+          },
+          "items": {
+            "name": "items",
+            "required": true,
+            "type": {
+              "name": "DropdownMenuItem[]",
+              "element": {
+                "name": "DropdownMenuItem"
+              }
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "DropdownMenuProps",
+              "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+              }
+            ]
+          },
+          "trigger": {
+            "name": "trigger",
+            "required": false,
+            "type": {
+              "name": "ReactElement<{ 'aria-label'?: string | undefined; }, string | JSXElementConstructor<any>>"
+            },
+            "description": "Replaces the default trigger. Must be a single focusable element (rendered with `asChild`).",
+            "defaultValue": null,
+            "parent": {
+              "name": "DropdownMenuProps",
+              "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+              }
+            ]
+          },
+          "triggerClassName": {
+            "name": "triggerClassName",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "DropdownMenuProps",
+              "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+              }
+            ]
+          },
+          "header": {
+            "name": "header",
+            "required": false,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "Rendered above the items, e.g. a user name and email. Not focusable.",
+            "defaultValue": null,
+            "parent": {
+              "name": "DropdownMenuProps",
+              "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+              }
+            ]
+          },
+          "align": {
+            "name": "align",
+            "required": false,
+            "type": {
+              "name": "enum",
+              "raw": "\"start\" | \"center\" | \"end\"",
+              "value": [
+                {
+                  "value": "\"start\""
+                },
+                {
+                  "value": "\"center\""
+                },
+                {
+                  "value": "\"end\""
+                }
+              ]
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "'start'"
+            },
+            "parent": {
+              "name": "DropdownMenuProps",
+              "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+              }
+            ]
+          },
+          "disabled": {
+            "name": "disabled",
+            "required": false,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "false"
+            },
+            "parent": {
+              "name": "DropdownMenuProps",
+              "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+              }
+            ]
+          },
+          "className": {
+            "name": "className",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "DropdownMenuProps",
+              "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/DropdownMenu/DropdownMenu.tsx"
+              }
+            ]
+          }
+        }
+      },
+      "argTypes": {
+        "triggerLabel": {
+          "name": "triggerLabel",
+          "description": "Visible text of the default trigger; also the accessible name of a custom `trigger`. The menu is named after its trigger.",
+          "type": {
+            "required": true,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "items": {
+          "name": "items",
+          "description": "",
+          "type": {
+            "required": true,
+            "raw": "DropdownMenuItem[]",
+            "name": "array",
+            "value": {
+              "name": "other",
+              "value": "DropdownMenuItem"
+            }
+          },
+          "table": {
+            "type": {
+              "summary": "DropdownMenuItem[]"
+            }
+          }
+        },
+        "trigger": {
+          "name": "trigger",
+          "description": "Replaces the default trigger. Must be a single focusable element (rendered with `asChild`).",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "ReactElement<{ 'aria-label'?: string | undefined; }, string | JSXElementConstructor<any>>"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactElement<{ 'aria-label'?: string | undefined; }, string | JSXElementConstructor<any>>"
+            }
+          }
+        },
+        "triggerClassName": {
+          "name": "triggerClassName",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "header": {
+          "name": "header",
+          "description": "Rendered above the items, e.g. a user name and email. Not focusable.",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        },
+        "align": {
+          "name": "align",
+          "description": "",
+          "type": {
+            "required": false,
+            "raw": "\"start\" | \"center\" | \"end\"",
+            "name": "enum",
+            "value": [
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "table": {
+            "type": {
+              "summary": "\"start\" | \"center\" | \"end\""
+            },
+            "defaultValue": {
+              "summary": "'start'"
+            }
+          }
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "defaultValue": {
+              "summary": "false"
+            }
+          }
+        },
+        "className": {
+          "name": "className",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

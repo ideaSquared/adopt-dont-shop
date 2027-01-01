@@ -1,0 +1,80 @@
+{
+  "components": {
+    "components-toaster": {
+      "id": "components-toaster",
+      "name": "Toaster",
+      "path": "./src/components/ui/Toaster/Toaster.stories.tsx",
+      "import": "import { Toaster } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-toaster--default": {
+          "id": "components-toaster--default",
+          "name": "Default",
+          "snippet": "const Default = () => <>\n  <Triggers />\n  <Toaster />\n</>;",
+          "template": [
+            "const Default = () => <>\n  <Triggers />\n  <Toaster",
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />\n</>;"
+          ]
+        },
+        "components-toaster--bottom-center": {
+          "id": "components-toaster--bottom-center",
+          "name": "Bottom Center",
+          "snippet": "const BottomCenter = () => <>\n  <Triggers />\n  <Toaster position=\"bottom-center\" />\n</>;",
+          "template": [
+            "const BottomCenter = () => <>\n  <Triggers />\n  <Toaster",
+            {
+              "kind": "attr",
+              "arg": "position",
+              "text": " position=\"bottom-center\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "position"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />\n</>;"
+          ]
+        },
+        "components-toaster--one-at-a-time": {
+          "id": "components-toaster--one-at-a-time",
+          "name": "One At A Time",
+          "snippet": "const OneAtATime = () => <>\n  <Triggers />\n  <Toaster visibleToasts={1} />\n</>;",
+          "template": [
+            "const OneAtATime = () => <>\n  <Triggers />\n  <Toaster",
+            {
+              "kind": "attr",
+              "arg": "visibleToasts",
+              "text": " visibleToasts={1}",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "visibleToasts"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />\n</>;"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

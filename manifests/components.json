@@ -1,0 +1,213 @@
+{
+  "v": 1,
+  "components": {
+    "charts-metriccard": {
+      "id": "charts-metriccard",
+      "name": "MetricCard",
+      "docgen": {
+        "$ref": "../services/core/docgen/charts-metriccard.json#/components/charts-metriccard"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/charts-metriccard.json#/components/charts-metriccard"
+      }
+    },
+    "components-queryboundary": {
+      "id": "components-queryboundary",
+      "name": "QueryBoundary",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-queryboundary.json#/components/components-queryboundary"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-queryboundary.json#/components/components-queryboundary"
+      }
+    },
+    "components-data-searchtoolbar": {
+      "id": "components-data-searchtoolbar",
+      "name": "SearchToolbar",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-data-searchtoolbar.json#/components/components-data-searchtoolbar"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-data-searchtoolbar.json#/components/components-data-searchtoolbar"
+      }
+    },
+    "components-daterangepicker": {
+      "id": "components-daterangepicker",
+      "name": "DateRangePicker",
+      "description": "DateRangePicker — a shared from/to date range control composed from the\nexisting `DateInput` (native `<input type=\"date\">`, so it renders in the\nuser's locale — dd/mm/yyyy for en-GB). Values are ISO `yyyy-mm-dd` strings\n(or `null`). Selecting a range where `to` precedes `from` surfaces an\naccessible error, and each field constrains the other's min/max.\n\nPass `presets` to render quick-select shortcuts above the fields — each sets\nthe from/to value on click. Omit it and the component renders exactly as a\nplain from/to range control.",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-daterangepicker.json#/components/components-daterangepicker"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-daterangepicker.json#/components/components-daterangepicker"
+      }
+    },
+    "components-navsidebar": {
+      "id": "components-navsidebar",
+      "name": "NavSidebar",
+      "description": "NavSidebar — a shared left navigation sidebar for the staff-facing apps\n(admin, rescue). Renders grouped `NavLink` items with active state, optional\nnumeric badges, an optional desktop collapse, and a controlled off-canvas\ndrawer on mobile that behaves as a modal dialog (focus trap, Escape to close,\nfocus restore, and auto-close on route change). Branding and footer are slots\nso each app supplies its own logo / user block. Permission filtering is the\ncaller's responsibility — pass only the groups/items that should be visible.",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-navsidebar.json#/components/components-navsidebar"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-navsidebar.json#/components/components-navsidebar"
+      }
+    },
+    "components-alert": {
+      "id": "components-alert",
+      "name": "Alert",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-alert.json#/components/components-alert"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-alert.json#/components/components-alert"
+      }
+    },
+    "components-badge": {
+      "id": "components-badge",
+      "name": "Badge",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-badge.json#/components/components-badge"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-badge.json#/components/components-badge"
+      }
+    },
+    "components-button": {
+      "id": "components-button",
+      "name": "Button",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-button.json#/components/components-button"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-button.json#/components/components-button"
+      }
+    },
+    "components-card": {
+      "id": "components-card",
+      "name": "Card",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-card.json#/components/components-card"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-card.json#/components/components-card"
+      }
+    },
+    "components-dropdownmenu": {
+      "id": "components-dropdownmenu",
+      "name": "DropdownMenu",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-dropdownmenu.json#/components/components-dropdownmenu"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-dropdownmenu.json#/components/components-dropdownmenu"
+      }
+    },
+    "components-errorboundary": {
+      "id": "components-errorboundary",
+      "name": "ErrorBoundary",
+      "description": "Catches render errors in its subtree and shows a recoverable fallback. It has no\nerror-tracking dependency: pass `onError` to report. The fallback styles carry\nliteral colour fallbacks, so it stays legible when mounted outside ThemeProvider.",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-errorboundary.json#/components/components-errorboundary"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-errorboundary.json#/components/components-errorboundary"
+      }
+    },
+    "components-errorstate": {
+      "id": "components-errorstate",
+      "name": "ErrorState",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-errorstate.json#/components/components-errorstate"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-errorstate.json#/components/components-errorstate"
+      }
+    },
+    "components-input": {
+      "id": "components-input",
+      "name": "Input",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-input.json#/components/components-input"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-input.json#/components/components-input"
+      }
+    },
+    "components-notfoundpage": {
+      "id": "components-notfoundpage",
+      "name": "NotFoundPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-notfoundpage.json#/components/components-notfoundpage"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-notfoundpage.json#/components/components-notfoundpage"
+      }
+    },
+    "components-pageheader": {
+      "id": "components-pageheader",
+      "name": "PageHeader",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-pageheader.json#/components/components-pageheader"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-pageheader.json#/components/components-pageheader"
+      }
+    },
+    "components-statusbadge": {
+      "id": "components-statusbadge",
+      "name": "StatusBadge",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-statusbadge.json#/components/components-statusbadge"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-statusbadge.json#/components/components-statusbadge"
+      }
+    },
+    "components-stepper": {
+      "id": "components-stepper",
+      "name": "Stepper",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-stepper.json#/components/components-stepper"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-stepper.json#/components/components-stepper"
+      }
+    },
+    "components-tabs": {
+      "id": "components-tabs",
+      "name": "Tabs",
+      "description": "Accessible tabs following the WAI-ARIA APG tabs pattern with automatic activation:\nLeft/Right (wrapping) and Home/End move focus and select. Inactive panels stay mounted\nbut `hidden`, so form state survives switching tabs.",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-tabs.json#/components/components-tabs"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-tabs.json#/components/components-tabs"
+      }
+    },
+    "components-toaster": {
+      "id": "components-toaster",
+      "name": "Toaster",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-toaster.json#/components/components-toaster"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-toaster.json#/components/components-toaster"
+      }
+    },
+    "components-tooltip": {
+      "id": "components-tooltip",
+      "name": "Tooltip",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-tooltip.json#/components/components-tooltip"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-tooltip.json#/components/components-tooltip"
+      }
+    }
+  },
+  "meta": {
+    "docgen": "react-component-meta",
+    "durationMs": 0
+  }
+}

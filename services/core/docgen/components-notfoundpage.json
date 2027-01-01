@@ -1,0 +1,133 @@
+{
+  "components": {
+    "components-notfoundpage": {
+      "id": "components-notfoundpage",
+      "path": "./src/components/ui/NotFoundPage/NotFoundPage.stories.tsx",
+      "name": "NotFoundPage",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "NotFoundPage",
+        "exportName": "NotFoundPage",
+        "filePath": "src/components/ui/NotFoundPage/NotFoundPage.tsx",
+        "props": {
+          "homeLabel": {
+            "name": "homeLabel",
+            "required": true,
+            "type": {
+              "name": "string"
+            },
+            "description": "Text of the primary link, shown after a house emoji.",
+            "defaultValue": null,
+            "parent": {
+              "name": "NotFoundPageProps",
+              "fileName": "src/components/ui/NotFoundPage/NotFoundPage.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/NotFoundPage/NotFoundPage.tsx"
+              }
+            ]
+          },
+          "homeTo": {
+            "name": "homeTo",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "Destination of the primary link. Defaults to `/`.",
+            "defaultValue": {
+              "value": "'/'"
+            },
+            "parent": {
+              "name": "NotFoundPageProps",
+              "fileName": "src/components/ui/NotFoundPage/NotFoundPage.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/NotFoundPage/NotFoundPage.tsx"
+              }
+            ]
+          },
+          "suggestions": {
+            "name": "suggestions",
+            "required": false,
+            "type": {
+              "name": "readonly NotFoundSuggestion[]",
+              "element": {
+                "name": "NotFoundSuggestion"
+              }
+            },
+            "description": "Optional row of secondary links under the primary one.",
+            "defaultValue": {
+              "value": "[]"
+            },
+            "parent": {
+              "name": "NotFoundPageProps",
+              "fileName": "src/components/ui/NotFoundPage/NotFoundPage.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/NotFoundPage/NotFoundPage.tsx"
+              }
+            ]
+          }
+        }
+      },
+      "argTypes": {
+        "homeLabel": {
+          "name": "homeLabel",
+          "description": "Text of the primary link, shown after a house emoji.",
+          "type": {
+            "required": true,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "homeTo": {
+          "name": "homeTo",
+          "description": "Destination of the primary link. Defaults to `/`.",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            },
+            "defaultValue": {
+              "summary": "'/'"
+            }
+          }
+        },
+        "suggestions": {
+          "name": "suggestions",
+          "description": "Optional row of secondary links under the primary one.",
+          "type": {
+            "required": false,
+            "raw": "readonly NotFoundSuggestion[]",
+            "name": "array",
+            "value": {
+              "name": "other",
+              "value": "NotFoundSuggestion"
+            }
+          },
+          "table": {
+            "type": {
+              "summary": "readonly NotFoundSuggestion[]"
+            },
+            "defaultValue": {
+              "summary": "[]"
+            }
+          }
+        }
+      }
+    }
+  }
+}

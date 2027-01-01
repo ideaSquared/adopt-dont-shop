@@ -1,0 +1,470 @@
+{
+  "components": {
+    "components-data-searchtoolbar": {
+      "id": "components-data-searchtoolbar",
+      "path": "./src/components/data/SearchToolbar/SearchToolbar.stories.tsx",
+      "name": "SearchToolbar",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "SearchToolbar",
+        "exportName": "SearchToolbar",
+        "filePath": "src/components/data/SearchToolbar/SearchToolbar.tsx",
+        "props": {
+          "searchValue": {
+            "name": "searchValue",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "SearchToolbarProps",
+              "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+              }
+            ]
+          },
+          "onSearchChange": {
+            "name": "onSearchChange",
+            "required": false,
+            "type": {
+              "name": "(value: string) => void"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "SearchToolbarProps",
+              "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+              }
+            ]
+          },
+          "searchPlaceholder": {
+            "name": "searchPlaceholder",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "SearchToolbarProps",
+              "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+              }
+            ]
+          },
+          "searchLabel": {
+            "name": "searchLabel",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "'Search'"
+            },
+            "parent": {
+              "name": "SearchToolbarProps",
+              "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+              }
+            ]
+          },
+          "filterConfig": {
+            "name": "filterConfig",
+            "required": false,
+            "type": {
+              "name": "FilterConfig[]",
+              "element": {
+                "name": "FilterConfig"
+              }
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "SearchToolbarProps",
+              "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+              }
+            ]
+          },
+          "filters": {
+            "name": "filters",
+            "required": false,
+            "type": {
+              "name": "FilterValues"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "SearchToolbarProps",
+              "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+              }
+            ]
+          },
+          "onFilterChange": {
+            "name": "onFilterChange",
+            "required": false,
+            "type": {
+              "name": "(name: string, value: string | boolean) => void"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "SearchToolbarProps",
+              "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+              }
+            ]
+          },
+          "activeFilters": {
+            "name": "activeFilters",
+            "required": false,
+            "type": {
+              "name": "SearchToolbarActiveFilter[]",
+              "element": {
+                "name": "SearchToolbarActiveFilter"
+              }
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "[]"
+            },
+            "parent": {
+              "name": "SearchToolbarProps",
+              "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+              }
+            ]
+          },
+          "onRemoveFilter": {
+            "name": "onRemoveFilter",
+            "required": false,
+            "type": {
+              "name": "(name: string) => void"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "SearchToolbarProps",
+              "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+              }
+            ]
+          },
+          "resultCount": {
+            "name": "resultCount",
+            "required": false,
+            "type": {
+              "name": "number"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "SearchToolbarProps",
+              "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+              }
+            ]
+          },
+          "resultNoun": {
+            "name": "resultNoun",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "'result'"
+            },
+            "parent": {
+              "name": "SearchToolbarProps",
+              "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+              }
+            ]
+          },
+          "className": {
+            "name": "className",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "SearchToolbarProps",
+              "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+              }
+            ]
+          },
+          "data-testid": {
+            "name": "data-testid",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "SearchToolbarProps",
+              "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/data/SearchToolbar/SearchToolbar.tsx"
+              }
+            ]
+          }
+        }
+      },
+      "argTypes": {
+        "searchValue": {
+          "name": "searchValue",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "onSearchChange": {
+          "name": "onSearchChange",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "function",
+            "value": "(value: string) => void"
+          },
+          "table": {
+            "type": {
+              "summary": "(value: string) => void"
+            }
+          }
+        },
+        "searchPlaceholder": {
+          "name": "searchPlaceholder",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "searchLabel": {
+          "name": "searchLabel",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            },
+            "defaultValue": {
+              "summary": "'Search'"
+            }
+          }
+        },
+        "filterConfig": {
+          "name": "filterConfig",
+          "description": "",
+          "type": {
+            "required": false,
+            "raw": "FilterConfig[]",
+            "name": "array",
+            "value": {
+              "name": "other",
+              "value": "FilterConfig"
+            }
+          },
+          "table": {
+            "type": {
+              "summary": "FilterConfig[]"
+            }
+          }
+        },
+        "filters": {
+          "name": "filters",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "FilterValues"
+          },
+          "table": {
+            "type": {
+              "summary": "FilterValues"
+            }
+          }
+        },
+        "onFilterChange": {
+          "name": "onFilterChange",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "function",
+            "value": "(name: string, value: string | boolean) => void"
+          },
+          "table": {
+            "type": {
+              "summary": "(name: string, value: string | boolean) => void"
+            }
+          }
+        },
+        "activeFilters": {
+          "name": "activeFilters",
+          "description": "",
+          "type": {
+            "required": false,
+            "raw": "SearchToolbarActiveFilter[]",
+            "name": "array",
+            "value": {
+              "name": "other",
+              "value": "SearchToolbarActiveFilter"
+            }
+          },
+          "table": {
+            "type": {
+              "summary": "SearchToolbarActiveFilter[]"
+            },
+            "defaultValue": {
+              "summary": "[]"
+            }
+          }
+        },
+        "onRemoveFilter": {
+          "name": "onRemoveFilter",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "function",
+            "value": "(name: string) => void"
+          },
+          "table": {
+            "type": {
+              "summary": "(name: string) => void"
+            }
+          }
+        },
+        "resultCount": {
+          "name": "resultCount",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "number"
+          },
+          "table": {
+            "type": {
+              "summary": "number"
+            }
+          }
+        },
+        "resultNoun": {
+          "name": "resultNoun",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            },
+            "defaultValue": {
+              "summary": "'result'"
+            }
+          }
+        },
+        "className": {
+          "name": "className",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "data-testid": {
+          "name": "data-testid",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,331 @@
+{
+  "components": {
+    "charts-metriccard": {
+      "id": "charts-metriccard",
+      "path": "./src/components/charts/MetricCard.stories.tsx",
+      "name": "MetricCard",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "MetricCard",
+        "exportName": "MetricCard",
+        "filePath": "src/components/charts/MetricCard.tsx",
+        "props": {
+          "label": {
+            "name": "label",
+            "required": true,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "MetricCardProps",
+              "fileName": "src/components/charts/MetricCard.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/charts/MetricCard.tsx"
+              }
+            ]
+          },
+          "value": {
+            "name": "value",
+            "required": true,
+            "type": {
+              "name": "string | number"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "MetricCardProps",
+              "fileName": "src/components/charts/MetricCard.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/charts/MetricCard.tsx"
+              }
+            ]
+          },
+          "delta": {
+            "name": "delta",
+            "required": false,
+            "type": {
+              "name": "number"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "MetricCardProps",
+              "fileName": "src/components/charts/MetricCard.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/charts/MetricCard.tsx"
+              }
+            ]
+          },
+          "deltaInverted": {
+            "name": "deltaInverted",
+            "required": false,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "When true, a positive delta is displayed in red (e.g. error rate going up).",
+            "defaultValue": null,
+            "parent": {
+              "name": "MetricCardProps",
+              "fileName": "src/components/charts/MetricCard.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/charts/MetricCard.tsx"
+              }
+            ]
+          },
+          "format": {
+            "name": "format",
+            "required": false,
+            "type": {
+              "name": "enum",
+              "raw": "\"number\" | \"percent\" | \"currency\" | \"duration\"",
+              "value": [
+                {
+                  "value": "\"number\""
+                },
+                {
+                  "value": "\"percent\""
+                },
+                {
+                  "value": "\"currency\""
+                },
+                {
+                  "value": "\"duration\""
+                }
+              ]
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "MetricCardProps",
+              "fileName": "src/components/charts/MetricCard.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/charts/MetricCard.tsx"
+              }
+            ]
+          },
+          "helperText": {
+            "name": "helperText",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "MetricCardProps",
+              "fileName": "src/components/charts/MetricCard.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/charts/MetricCard.tsx"
+              }
+            ]
+          },
+          "icon": {
+            "name": "icon",
+            "required": false,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "Optional icon rendered above the label.",
+            "defaultValue": null,
+            "parent": {
+              "name": "MetricCardProps",
+              "fileName": "src/components/charts/MetricCard.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/charts/MetricCard.tsx"
+              }
+            ]
+          },
+          "iconColor": {
+            "name": "iconColor",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "Tints the icon (a token such as `vars.colors.primary`, or any CSS colour); the\nbackground uses the same colour at low opacity.",
+            "defaultValue": null,
+            "parent": {
+              "name": "MetricCardProps",
+              "fileName": "src/components/charts/MetricCard.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/charts/MetricCard.tsx"
+              }
+            ]
+          },
+          "loading": {
+            "name": "loading",
+            "required": false,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "When true, the value is replaced with a skeleton (delta/helper are hidden).",
+            "defaultValue": null,
+            "parent": {
+              "name": "MetricCardProps",
+              "fileName": "src/components/charts/MetricCard.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/charts/MetricCard.tsx"
+              }
+            ]
+          }
+        }
+      },
+      "argTypes": {
+        "label": {
+          "name": "label",
+          "description": "",
+          "type": {
+            "required": true,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "value": {
+          "name": "value",
+          "description": "",
+          "type": {
+            "required": true,
+            "name": "other",
+            "value": "string | number"
+          },
+          "table": {
+            "type": {
+              "summary": "string | number"
+            }
+          }
+        },
+        "delta": {
+          "name": "delta",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "number"
+          },
+          "table": {
+            "type": {
+              "summary": "number"
+            }
+          }
+        },
+        "deltaInverted": {
+          "name": "deltaInverted",
+          "description": "When true, a positive delta is displayed in red (e.g. error rate going up).",
+          "type": {
+            "required": false,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            }
+          }
+        },
+        "format": {
+          "name": "format",
+          "description": "",
+          "type": {
+            "required": false,
+            "raw": "\"number\" | \"percent\" | \"currency\" | \"duration\"",
+            "name": "enum",
+            "value": [
+              "number",
+              "percent",
+              "currency",
+              "duration"
+            ]
+          },
+          "table": {
+            "type": {
+              "summary": "\"number\" | \"percent\" | \"currency\" | \"duration\""
+            }
+          }
+        },
+        "helperText": {
+          "name": "helperText",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "icon": {
+          "name": "icon",
+          "description": "Optional icon rendered above the label.",
+          "type": {
+            "required": false,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        },
+        "iconColor": {
+          "name": "iconColor",
+          "description": "Tints the icon (a token such as `vars.colors.primary`, or any CSS colour); the\nbackground uses the same colour at low opacity.",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "loading": {
+          "name": "loading",
+          "description": "When true, the value is replaced with a skeleton (delta/helper are hidden).",
+          "type": {
+            "required": false,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            }
+          }
+        }
+      }
+    }
+  }
+}

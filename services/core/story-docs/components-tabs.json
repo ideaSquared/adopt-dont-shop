@@ -1,0 +1,21 @@
+{
+  "components": {
+    "components-tabs": {
+      "id": "components-tabs",
+      "name": "Tabs",
+      "path": "./src/components/ui/Tabs/Tabs.stories.tsx",
+      "import": "import { Tabs } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-tabs--default": {
+          "id": "components-tabs--default",
+          "name": "Default",
+          "snippet": "const Default = () => <Controlled />;",
+          "template": [
+            "const Default = () => <Controlled />;"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

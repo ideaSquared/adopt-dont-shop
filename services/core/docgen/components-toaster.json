@@ -1,0 +1,256 @@
+{
+  "components": {
+    "components-toaster": {
+      "id": "components-toaster",
+      "path": "./src/components/ui/Toaster/Toaster.stories.tsx",
+      "name": "Toaster",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "Toaster",
+        "exportName": "Toaster",
+        "filePath": "src/components/ui/Toaster/Toaster.tsx",
+        "props": {
+          "position": {
+            "name": "position",
+            "required": false,
+            "type": {
+              "name": "enum",
+              "raw": "\"top-left\" | \"top-center\" | \"top-right\" | \"bottom-left\" | \"bottom-center\" | \"bottom-right\"",
+              "value": [
+                {
+                  "value": "\"top-left\""
+                },
+                {
+                  "value": "\"top-center\""
+                },
+                {
+                  "value": "\"top-right\""
+                },
+                {
+                  "value": "\"bottom-left\""
+                },
+                {
+                  "value": "\"bottom-center\""
+                },
+                {
+                  "value": "\"bottom-right\""
+                }
+              ]
+            },
+            "description": "Where the stack sits on screen.",
+            "defaultValue": {
+              "value": "'top-right'"
+            },
+            "parent": {
+              "name": "ToasterProps",
+              "fileName": "src/components/ui/Toaster/Toaster.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Toaster/Toaster.tsx"
+              }
+            ]
+          },
+          "visibleToasts": {
+            "name": "visibleToasts",
+            "required": false,
+            "type": {
+              "name": "number"
+            },
+            "description": "Most toasts shown at once; the rest wait their turn.",
+            "defaultValue": {
+              "value": "3"
+            },
+            "parent": {
+              "name": "ToasterProps",
+              "fileName": "src/components/ui/Toaster/Toaster.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Toaster/Toaster.tsx"
+              }
+            ]
+          },
+          "closeButton": {
+            "name": "closeButton",
+            "required": false,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "Show a dismiss button on each toast.",
+            "defaultValue": {
+              "value": "true"
+            },
+            "parent": {
+              "name": "ToasterProps",
+              "fileName": "src/components/ui/Toaster/Toaster.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Toaster/Toaster.tsx"
+              }
+            ]
+          },
+          "mobileBottomOffset": {
+            "name": "mobileBottomOffset",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "Below the `md` breakpoint (768px) toasts always stack at the bottom of the\nscreen, full width, above the device safe area, whatever `position` is.\nSet this to a CSS length (for example `'4rem'` or `'var(--tab-bar-height)'`)\nto lift them clear of a fixed bottom bar. Ignored at `md` and above.",
+            "defaultValue": null,
+            "parent": {
+              "name": "ToasterProps",
+              "fileName": "src/components/ui/Toaster/Toaster.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Toaster/Toaster.tsx"
+              }
+            ]
+          },
+          "className": {
+            "name": "className",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "ToasterProps",
+              "fileName": "src/components/ui/Toaster/Toaster.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Toaster/Toaster.tsx"
+              }
+            ]
+          },
+          "data-testid": {
+            "name": "data-testid",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "ToasterProps",
+              "fileName": "src/components/ui/Toaster/Toaster.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Toaster/Toaster.tsx"
+              }
+            ]
+          }
+        }
+      },
+      "argTypes": {
+        "position": {
+          "name": "position",
+          "description": "Where the stack sits on screen.",
+          "type": {
+            "required": false,
+            "raw": "\"top-left\" | \"top-center\" | \"top-right\" | \"bottom-left\" | \"bottom-center\" | \"bottom-right\"",
+            "name": "enum",
+            "value": [
+              "top-left",
+              "top-center",
+              "top-right",
+              "bottom-left",
+              "bottom-center",
+              "bottom-right"
+            ]
+          },
+          "table": {
+            "type": {
+              "summary": "\"top-left\" | \"top-center\" | \"top-right\" | \"bottom-left\" | \"bottom-center\" | \"bottom-right\""
+            },
+            "defaultValue": {
+              "summary": "'top-right'"
+            }
+          }
+        },
+        "visibleToasts": {
+          "name": "visibleToasts",
+          "description": "Most toasts shown at once; the rest wait their turn.",
+          "type": {
+            "required": false,
+            "name": "number"
+          },
+          "table": {
+            "type": {
+              "summary": "number"
+            },
+            "defaultValue": {
+              "summary": "3"
+            }
+          }
+        },
+        "closeButton": {
+          "name": "closeButton",
+          "description": "Show a dismiss button on each toast.",
+          "type": {
+            "required": false,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "defaultValue": {
+              "summary": "true"
+            }
+          }
+        },
+        "mobileBottomOffset": {
+          "name": "mobileBottomOffset",
+          "description": "Below the `md` breakpoint (768px) toasts always stack at the bottom of the\nscreen, full width, above the device safe area, whatever `position` is.\nSet this to a CSS length (for example `'4rem'` or `'var(--tab-bar-height)'`)\nto lift them clear of a fixed bottom bar. Ignored at `md` and above.",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "className": {
+          "name": "className",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "data-testid": {
+          "name": "data-testid",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

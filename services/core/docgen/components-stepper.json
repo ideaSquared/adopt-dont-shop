@@ -1,0 +1,311 @@
+{
+  "components": {
+    "components-stepper": {
+      "id": "components-stepper",
+      "path": "./src/components/ui/Stepper/Stepper.stories.tsx",
+      "name": "Stepper",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "Stepper",
+        "exportName": "Stepper",
+        "filePath": "src/components/ui/Stepper/Stepper.tsx",
+        "props": {
+          "steps": {
+            "name": "steps",
+            "required": true,
+            "type": {
+              "name": "StepperStep[]",
+              "element": {
+                "name": "StepperStep"
+              }
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "StepperProps",
+              "fileName": "src/components/ui/Stepper/Stepper.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Stepper/Stepper.tsx"
+              }
+            ]
+          },
+          "activeStep": {
+            "name": "activeStep",
+            "required": true,
+            "type": {
+              "name": "number"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "StepperProps",
+              "fileName": "src/components/ui/Stepper/Stepper.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Stepper/Stepper.tsx"
+              }
+            ]
+          },
+          "completedSteps": {
+            "name": "completedSteps",
+            "required": false,
+            "type": {
+              "name": "number[]",
+              "element": {
+                "name": "number"
+              }
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "StepperProps",
+              "fileName": "src/components/ui/Stepper/Stepper.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Stepper/Stepper.tsx"
+              }
+            ]
+          },
+          "onStepClick": {
+            "name": "onStepClick",
+            "required": false,
+            "type": {
+              "name": "(index: number) => void"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "StepperProps",
+              "fileName": "src/components/ui/Stepper/Stepper.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Stepper/Stepper.tsx"
+              }
+            ]
+          },
+          "isStepDisabled": {
+            "name": "isStepDisabled",
+            "required": false,
+            "type": {
+              "name": "(index: number) => boolean"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "StepperProps",
+              "fileName": "src/components/ui/Stepper/Stepper.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Stepper/Stepper.tsx"
+              }
+            ]
+          },
+          "orientation": {
+            "name": "orientation",
+            "required": false,
+            "type": {
+              "name": "enum",
+              "raw": "\"horizontal\" | \"vertical\"",
+              "value": [
+                {
+                  "value": "\"horizontal\""
+                },
+                {
+                  "value": "\"vertical\""
+                }
+              ]
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "'horizontal'"
+            },
+            "parent": {
+              "name": "StepperProps",
+              "fileName": "src/components/ui/Stepper/Stepper.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Stepper/Stepper.tsx"
+              }
+            ]
+          },
+          "className": {
+            "name": "className",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "StepperProps",
+              "fileName": "src/components/ui/Stepper/Stepper.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Stepper/Stepper.tsx"
+              }
+            ]
+          },
+          "data-testid": {
+            "name": "data-testid",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "StepperProps",
+              "fileName": "src/components/ui/Stepper/Stepper.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/ui/Stepper/Stepper.tsx"
+              }
+            ]
+          }
+        }
+      },
+      "argTypes": {
+        "steps": {
+          "name": "steps",
+          "description": "",
+          "type": {
+            "required": true,
+            "raw": "StepperStep[]",
+            "name": "array",
+            "value": {
+              "name": "other",
+              "value": "StepperStep"
+            }
+          },
+          "table": {
+            "type": {
+              "summary": "StepperStep[]"
+            }
+          }
+        },
+        "activeStep": {
+          "name": "activeStep",
+          "description": "",
+          "type": {
+            "required": true,
+            "name": "number"
+          },
+          "table": {
+            "type": {
+              "summary": "number"
+            }
+          }
+        },
+        "completedSteps": {
+          "name": "completedSteps",
+          "description": "",
+          "type": {
+            "required": false,
+            "raw": "number[]",
+            "name": "array",
+            "value": {
+              "name": "number"
+            }
+          },
+          "table": {
+            "type": {
+              "summary": "number[]"
+            }
+          }
+        },
+        "onStepClick": {
+          "name": "onStepClick",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "function",
+            "value": "(index: number) => void"
+          },
+          "table": {
+            "type": {
+              "summary": "(index: number) => void"
+            }
+          }
+        },
+        "isStepDisabled": {
+          "name": "isStepDisabled",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "function",
+            "value": "(index: number) => boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "(index: number) => boolean"
+            }
+          }
+        },
+        "orientation": {
+          "name": "orientation",
+          "description": "",
+          "type": {
+            "required": false,
+            "raw": "\"horizontal\" | \"vertical\"",
+            "name": "enum",
+            "value": [
+              "horizontal",
+              "vertical"
+            ]
+          },
+          "table": {
+            "type": {
+              "summary": "\"horizontal\" | \"vertical\""
+            },
+            "defaultValue": {
+              "summary": "'horizontal'"
+            }
+          }
+        },
+        "className": {
+          "name": "className",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "data-testid": {
+          "name": "data-testid",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

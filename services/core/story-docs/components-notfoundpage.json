@@ -1,0 +1,70 @@
+{
+  "components": {
+    "components-notfoundpage": {
+      "id": "components-notfoundpage",
+      "name": "NotFoundPage",
+      "path": "./src/components/ui/NotFoundPage/NotFoundPage.stories.tsx",
+      "import": "import { MemoryRouter } from 'react-router';\nimport { NotFoundPage } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-notfoundpage--default": {
+          "id": "components-notfoundpage--default",
+          "name": "Default",
+          "snippet": "const Default = () => <NotFoundPage homeLabel=\"Back to dashboard\" />;",
+          "template": [
+            "const Default = () => <NotFoundPage",
+            {
+              "kind": "attr",
+              "arg": "homeLabel",
+              "text": " homeLabel=\"Back to dashboard\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "homeLabel"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />;"
+          ]
+        },
+        "components-notfoundpage--with-suggestions": {
+          "id": "components-notfoundpage--with-suggestions",
+          "name": "With Suggestions",
+          "snippet": "const WithSuggestions = () => (\n  <NotFoundPage\n    homeLabel=\"Take me home\"\n    suggestions={[\n      { to: '/discover', label: 'Discover pets' },\n      { to: '/search', label: 'Search' },\n      { to: '/help', label: 'Get help' },\n    ]}\n  />\n);",
+          "template": [
+            "const WithSuggestions = () => (\n  <NotFoundPage",
+            {
+              "kind": "attr",
+              "arg": "homeLabel",
+              "text": "\n    homeLabel=\"Take me home\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "suggestions",
+              "text": "\n    suggestions={[\n      { to: '/discover', label: 'Discover pets' },\n      { to: '/search', label: 'Search' },\n      { to: '/help', label: 'Get help' },\n    ]}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "homeLabel",
+                "suggestions"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

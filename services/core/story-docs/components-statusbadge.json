@@ -1,0 +1,132 @@
+{
+  "components": {
+    "components-statusbadge": {
+      "id": "components-statusbadge",
+      "name": "StatusBadge",
+      "path": "./src/components/ui/StatusBadge/StatusBadge.stories.tsx",
+      "import": "import { StatusBadge } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-statusbadge--pet": {
+          "id": "components-statusbadge--pet",
+          "name": "Pet",
+          "snippet": "const Pet = () => <StatusBadge kind=\"pet\" status=\"available\" />;",
+          "template": [
+            "const Pet = () => <StatusBadge",
+            {
+              "kind": "attr",
+              "arg": "kind",
+              "text": " kind=\"pet\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "status",
+              "text": " status=\"available\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "kind",
+                "status"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />;"
+          ]
+        },
+        "components-statusbadge--application": {
+          "id": "components-statusbadge--application",
+          "name": "Application",
+          "snippet": "const Application = () => <StatusBadge kind=\"application\" status=\"approved\" />;",
+          "template": [
+            "const Application = () => <StatusBadge",
+            {
+              "kind": "attr",
+              "arg": "kind",
+              "text": " kind=\"application\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "status",
+              "text": " status=\"approved\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "kind",
+                "status"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />;"
+          ]
+        },
+        "components-statusbadge--label-override": {
+          "id": "components-statusbadge--label-override",
+          "name": "Label Override",
+          "snippet": "const LabelOverride = () => (\n  <StatusBadge kind=\"pet\" status=\"available\" label=\"Available for Adoption\" />\n);",
+          "template": [
+            "const LabelOverride = () => (\n  <StatusBadge",
+            {
+              "kind": "attr",
+              "arg": "kind",
+              "text": " kind=\"pet\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "status",
+              "text": " status=\"available\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": " label=\"Available for Adoption\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "kind",
+                "status",
+                "label"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />\n);"
+          ]
+        },
+        "components-statusbadge--explicit-variant": {
+          "id": "components-statusbadge--explicit-variant",
+          "name": "Explicit Variant",
+          "snippet": "const ExplicitVariant = () => <StatusBadge variant='info' label='Beta' />;",
+          "template": [
+            "const ExplicitVariant = () => <StatusBadge variant='info' label='Beta' />;"
+          ]
+        },
+        "components-statusbadge--all-pet-statuses": {
+          "id": "components-statusbadge--all-pet-statuses",
+          "name": "All Pet Statuses",
+          "snippet": "const AllPetStatuses = () => (\n  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>\n    {PET_STATUSES.map(status => (\n      <StatusBadge key={status} kind='pet' status={status} />\n    ))}\n  </div>\n);",
+          "template": [
+            "const AllPetStatuses = () => (\n  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>\n    {PET_STATUSES.map(status => (\n      <StatusBadge key={status} kind='pet' status={status} />\n    ))}\n  </div>\n);"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

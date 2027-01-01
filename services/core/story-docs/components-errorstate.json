@@ -1,0 +1,109 @@
+{
+  "components": {
+    "components-errorstate": {
+      "id": "components-errorstate",
+      "name": "ErrorState",
+      "path": "./src/components/ui/ErrorState/ErrorState.stories.tsx",
+      "import": "import { ErrorState } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-errorstate--default": {
+          "id": "components-errorstate--default",
+          "name": "Default",
+          "snippet": "const Default = () => (\n  <ErrorState\n    title=\"Something went wrong\"\n    message=\"We could not load this content.\"\n  />\n);",
+          "template": [
+            "const Default = () => (\n  <ErrorState",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": "\n    title=\"Something went wrong\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "message",
+              "text": "\n    message=\"We could not load this content.\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "title",
+                "message"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-errorstate--with-retry": {
+          "id": "components-errorstate--with-retry",
+          "name": "With Retry",
+          "snippet": "const WithRetry = () => (\n  <ErrorState\n    title=\"Failed to load pets\"\n    message=\"Please check your connection and try again.\"\n    onRetry={() => {}}\n  />\n);",
+          "template": [
+            "const WithRetry = () => (\n  <ErrorState",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": "\n    title=\"Failed to load pets\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "message",
+              "text": "\n    message=\"Please check your connection and try again.\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onRetry",
+              "text": "\n    onRetry={() => {}}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "title",
+                "message",
+                "onRetry"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-errorstate--message-only": {
+          "id": "components-errorstate--message-only",
+          "name": "Message Only",
+          "snippet": "const MessageOnly = () => (\n  <ErrorState message=\"This report is temporarily unavailable.\" />\n);",
+          "template": [
+            "const MessageOnly = () => (\n  <ErrorState",
+            {
+              "kind": "attr",
+              "arg": "message",
+              "text": " message=\"This report is temporarily unavailable.\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "message"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />\n);"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

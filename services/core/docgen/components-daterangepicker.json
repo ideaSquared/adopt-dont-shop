@@ -1,0 +1,434 @@
+{
+  "components": {
+    "components-daterangepicker": {
+      "id": "components-daterangepicker",
+      "path": "./src/components/form/DateRangePicker/DateRangePicker.stories.tsx",
+      "name": "DateRangePicker",
+      "description": "DateRangePicker — a shared from/to date range control composed from the\nexisting `DateInput` (native `<input type=\"date\">`, so it renders in the\nuser's locale — dd/mm/yyyy for en-GB). Values are ISO `yyyy-mm-dd` strings\n(or `null`). Selecting a range where `to` precedes `from` surfaces an\naccessible error, and each field constrains the other's min/max.\n\nPass `presets` to render quick-select shortcuts above the fields — each sets\nthe from/to value on click. Omit it and the component renders exactly as a\nplain from/to range control.",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "DateRangePicker",
+        "exportName": "DateRangePicker",
+        "filePath": "src/components/form/DateRangePicker/DateRangePicker.tsx",
+        "props": {
+          "value": {
+            "name": "value",
+            "required": true,
+            "type": {
+              "name": "DateRangeValue"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "DateRangePickerProps",
+              "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+              }
+            ]
+          },
+          "onChange": {
+            "name": "onChange",
+            "required": true,
+            "type": {
+              "name": "(value: DateRangeValue) => void"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "DateRangePickerProps",
+              "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+              }
+            ]
+          },
+          "fromLabel": {
+            "name": "fromLabel",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "'From'"
+            },
+            "parent": {
+              "name": "DateRangePickerProps",
+              "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+              }
+            ]
+          },
+          "toLabel": {
+            "name": "toLabel",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "'To'"
+            },
+            "parent": {
+              "name": "DateRangePickerProps",
+              "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+              }
+            ]
+          },
+          "min": {
+            "name": "min",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "DateRangePickerProps",
+              "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+              }
+            ]
+          },
+          "max": {
+            "name": "max",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "DateRangePickerProps",
+              "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+              }
+            ]
+          },
+          "disabled": {
+            "name": "disabled",
+            "required": false,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "false"
+            },
+            "parent": {
+              "name": "DateRangePickerProps",
+              "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+              }
+            ]
+          },
+          "error": {
+            "name": "error",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "DateRangePickerProps",
+              "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+              }
+            ]
+          },
+          "required": {
+            "name": "required",
+            "required": false,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "false"
+            },
+            "parent": {
+              "name": "DateRangePickerProps",
+              "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+              }
+            ]
+          },
+          "presets": {
+            "name": "presets",
+            "required": false,
+            "type": {
+              "name": "DateRangePreset[]",
+              "element": {
+                "name": "DateRangePreset"
+              }
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "DateRangePickerProps",
+              "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+              }
+            ]
+          },
+          "className": {
+            "name": "className",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "DateRangePickerProps",
+              "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+              }
+            ]
+          },
+          "data-testid": {
+            "name": "data-testid",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "DateRangePickerProps",
+              "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/components/form/DateRangePicker/DateRangePicker.tsx"
+              }
+            ]
+          }
+        }
+      },
+      "argTypes": {
+        "value": {
+          "name": "value",
+          "description": "",
+          "type": {
+            "required": true,
+            "name": "other",
+            "value": "DateRangeValue"
+          },
+          "table": {
+            "type": {
+              "summary": "DateRangeValue"
+            }
+          }
+        },
+        "onChange": {
+          "name": "onChange",
+          "description": "",
+          "type": {
+            "required": true,
+            "name": "function",
+            "value": "(value: DateRangeValue) => void"
+          },
+          "table": {
+            "type": {
+              "summary": "(value: DateRangeValue) => void"
+            }
+          }
+        },
+        "fromLabel": {
+          "name": "fromLabel",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            },
+            "defaultValue": {
+              "summary": "'From'"
+            }
+          }
+        },
+        "toLabel": {
+          "name": "toLabel",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            },
+            "defaultValue": {
+              "summary": "'To'"
+            }
+          }
+        },
+        "min": {
+          "name": "min",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "max": {
+          "name": "max",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "defaultValue": {
+              "summary": "false"
+            }
+          }
+        },
+        "error": {
+          "name": "error",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "required": {
+          "name": "required",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "defaultValue": {
+              "summary": "false"
+            }
+          }
+        },
+        "presets": {
+          "name": "presets",
+          "description": "",
+          "type": {
+            "required": false,
+            "raw": "DateRangePreset[]",
+            "name": "array",
+            "value": {
+              "name": "other",
+              "value": "DateRangePreset"
+            }
+          },
+          "table": {
+            "type": {
+              "summary": "DateRangePreset[]"
+            }
+          }
+        },
+        "className": {
+          "name": "className",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "data-testid": {
+          "name": "data-testid",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

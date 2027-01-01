@@ -1,0 +1,268 @@
+{
+  "components": {
+    "charts-metriccard": {
+      "id": "charts-metriccard",
+      "name": "MetricCard",
+      "path": "./src/components/charts/MetricCard.stories.tsx",
+      "import": "import { MetricCard } from '@adopt-dont-shop/lib.components';\nimport { vars } from '../../styles/theme.css';",
+      "stories": {
+        "charts-metriccard--basic": {
+          "id": "charts-metriccard--basic",
+          "name": "Basic",
+          "snippet": "const Basic = () => <MetricCard label=\"Total users\" value={12543} />;",
+          "template": [
+            "const Basic = () => <MetricCard",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": " label=\"Total users\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": " value={12543}",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "value"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />;"
+          ]
+        },
+        "charts-metriccard--with-delta": {
+          "id": "charts-metriccard--with-delta",
+          "name": "With Delta",
+          "snippet": "const WithDelta = () => (\n  <MetricCard\n    label=\"Adoption rate\"\n    value={0.163}\n    format=\"percent\"\n    delta={0.052}\n  />\n);",
+          "template": [
+            "const WithDelta = () => (\n  <MetricCard",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Adoption rate\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": "\n    value={0.163}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "format",
+              "text": "\n    format=\"percent\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "delta",
+              "text": "\n    delta={0.052}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "value",
+                "format",
+                "delta"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "charts-metriccard--inverted-delta": {
+          "id": "charts-metriccard--inverted-delta",
+          "name": "Inverted Delta",
+          "snippet": "const InvertedDelta = () => (\n  <MetricCard\n    label=\"Error rate\"\n    value={0.021}\n    format=\"percent\"\n    delta={0.004}\n    deltaInverted\n  />\n);",
+          "template": [
+            "const InvertedDelta = () => (\n  <MetricCard",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Error rate\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": "\n    value={0.021}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "format",
+              "text": "\n    format=\"percent\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "delta",
+              "text": "\n    delta={0.004}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "deltaInverted",
+              "text": "\n    deltaInverted",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "value",
+                "format",
+                "delta",
+                "deltaInverted"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "charts-metriccard--currency": {
+          "id": "charts-metriccard--currency",
+          "name": "Currency",
+          "snippet": "const Currency = () => (\n  <MetricCard label=\"Donations\" value={48200} format=\"currency\" />\n);",
+          "template": [
+            "const Currency = () => (\n  <MetricCard",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": " label=\"Donations\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": " value={48200}",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "format",
+              "text": " format=\"currency\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "value",
+                "format"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />\n);"
+          ]
+        },
+        "charts-metriccard--with-helper-text": {
+          "id": "charts-metriccard--with-helper-text",
+          "name": "With Helper Text",
+          "snippet": "const WithHelperText = () => (\n  <MetricCard label=\"Active rescues\" value={74} helperText=\"90 total\" />\n);",
+          "template": [
+            "const WithHelperText = () => (\n  <MetricCard",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": " label=\"Active rescues\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": " value={74}",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "helperText",
+              "text": " helperText=\"90 total\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "value",
+                "helperText"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />\n);"
+          ]
+        },
+        "charts-metriccard--with-icon": {
+          "id": "charts-metriccard--with-icon",
+          "name": "With Icon",
+          "snippet": "const WithIcon = () => (\n  <MetricCard\n    label=\"Total users\"\n    value={12543}\n    icon=\"👥\"\n    iconColor={vars.colors.primary}\n  />\n);",
+          "template": [
+            "const WithIcon = () => (\n  <MetricCard",
+            {
+              "kind": "attr",
+              "arg": "label",
+              "text": "\n    label=\"Total users\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": "\n    value={12543}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "icon",
+              "text": "\n    icon=\"👥\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "iconColor",
+              "text": "\n    iconColor={vars.colors.primary}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "label",
+                "value",
+                "icon",
+                "iconColor"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

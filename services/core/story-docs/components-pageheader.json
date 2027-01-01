@@ -1,0 +1,109 @@
+{
+  "components": {
+    "components-pageheader": {
+      "id": "components-pageheader",
+      "name": "PageHeader",
+      "path": "./src/components/ui/PageHeader/PageHeader.stories.tsx",
+      "import": "import { Button, PageHeader } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-pageheader--title-only": {
+          "id": "components-pageheader--title-only",
+          "name": "Title Only",
+          "snippet": "const TitleOnly = () => <PageHeader title=\"Pet management\" />;",
+          "template": [
+            "const TitleOnly = () => <PageHeader",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": " title=\"Pet management\"",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "title"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />;"
+          ]
+        },
+        "components-pageheader--with-description": {
+          "id": "components-pageheader--with-description",
+          "name": "With Description",
+          "snippet": "const WithDescription = () => (\n  <PageHeader\n    title=\"Users\"\n    description=\"Manage accounts, roles and verification.\"\n  />\n);",
+          "template": [
+            "const WithDescription = () => (\n  <PageHeader",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": "\n    title=\"Users\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "description",
+              "text": "\n    description=\"Manage accounts, roles and verification.\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "title",
+                "description"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-pageheader--with-actions": {
+          "id": "components-pageheader--with-actions",
+          "name": "With Actions",
+          "snippet": "const WithActions = () => (\n  <PageHeader\n    title=\"Applications\"\n    description=\"Review adoption applications for your rescue.\"\n    actions={<>\n      <Button variant='outline'>Export</Button>\n      <Button>New application</Button>\n    </>}\n  />\n);",
+          "template": [
+            "const WithActions = () => (\n  <PageHeader",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": "\n    title=\"Applications\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "description",
+              "text": "\n    description=\"Review adoption applications for your rescue.\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "actions",
+              "text": "\n    actions={<>\n      <Button variant='outline'>Export</Button>\n      <Button>New application</Button>\n    </>}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "title",
+                "description",
+                "actions"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

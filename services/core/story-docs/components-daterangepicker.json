@@ -1,0 +1,148 @@
+{
+  "components": {
+    "components-daterangepicker": {
+      "id": "components-daterangepicker",
+      "name": "DateRangePicker",
+      "path": "./src/components/form/DateRangePicker/DateRangePicker.stories.tsx",
+      "import": "import { DateRangePicker } from '@adopt-dont-shop/lib.components';\nimport { createDefaultDateRangePresets } from './presets';",
+      "stories": {
+        "components-daterangepicker--default": {
+          "id": "components-daterangepicker--default",
+          "name": "Default",
+          "snippet": "const Default = () => (\n  <DateRangePicker value={{ from: null, to: null }} onChange={() => {}} />\n);",
+          "template": [
+            "const Default = () => (\n  <DateRangePicker",
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": " value={{ from: null, to: null }}",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "onChange",
+              "text": " onChange={() => {}}",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "value",
+                "onChange"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />\n);"
+          ]
+        },
+        "components-daterangepicker--prefilled": {
+          "id": "components-daterangepicker--prefilled",
+          "name": "Prefilled",
+          "snippet": "const Prefilled = () => (\n  <DateRangePicker\n    value={{ from: '2026-08-01', to: '2026-08-31' }}\n    onChange={() => {}}\n  />\n);",
+          "template": [
+            "const Prefilled = () => (\n  <DateRangePicker",
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": "\n    value={{ from: '2026-08-01', to: '2026-08-31' }}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onChange",
+              "text": "\n    onChange={() => {}}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "value",
+                "onChange"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-daterangepicker--invalid-range": {
+          "id": "components-daterangepicker--invalid-range",
+          "name": "Invalid Range",
+          "snippet": "const InvalidRange = () => (\n  <DateRangePicker\n    value={{ from: '2026-08-31', to: '2026-08-01' }}\n    onChange={() => {}}\n  />\n);",
+          "template": [
+            "const InvalidRange = () => (\n  <DateRangePicker",
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": "\n    value={{ from: '2026-08-31', to: '2026-08-01' }}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onChange",
+              "text": "\n    onChange={() => {}}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "value",
+                "onChange"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-daterangepicker--with-presets": {
+          "id": "components-daterangepicker--with-presets",
+          "name": "With Presets",
+          "snippet": "const WithPresets = () => (\n  <DateRangePicker\n    value={{ from: null, to: null }}\n    onChange={() => {}}\n    presets={createDefaultDateRangePresets()}\n  />\n);",
+          "template": [
+            "const WithPresets = () => (\n  <DateRangePicker",
+            {
+              "kind": "attr",
+              "arg": "value",
+              "text": "\n    value={{ from: null, to: null }}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onChange",
+              "text": "\n    onChange={() => {}}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "presets",
+              "text": "\n    presets={createDefaultDateRangePresets()}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "value",
+                "onChange",
+                "presets"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

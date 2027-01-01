@@ -1,0 +1,457 @@
+{
+  "components": {
+    "components-data-searchtoolbar": {
+      "id": "components-data-searchtoolbar",
+      "name": "SearchToolbar",
+      "path": "./src/components/data/SearchToolbar/SearchToolbar.stories.tsx",
+      "import": "import { SearchToolbar } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-data-searchtoolbar--default": {
+          "id": "components-data-searchtoolbar--default",
+          "name": "Default",
+          "snippet": "const Default = () => (\n  <SearchToolbar\n    searchValue=\"\"\n    onSearchChange={() => undefined}\n    onFilterChange={() => undefined}\n    onRemoveFilter={() => undefined}\n    searchPlaceholder=\"Search pets…\"\n    searchLabel=\"Search pets\"\n    resultCount={42}\n  />\n);",
+          "template": [
+            "const Default = () => (\n  <SearchToolbar",
+            {
+              "kind": "attr",
+              "arg": "searchValue",
+              "text": "\n    searchValue=\"\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onSearchChange",
+              "text": "\n    onSearchChange={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onFilterChange",
+              "text": "\n    onFilterChange={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onRemoveFilter",
+              "text": "\n    onRemoveFilter={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "searchPlaceholder",
+              "text": "\n    searchPlaceholder=\"Search pets…\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "searchLabel",
+              "text": "\n    searchLabel=\"Search pets\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "resultCount",
+              "text": "\n    resultCount={42}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "searchValue",
+                "onSearchChange",
+                "onFilterChange",
+                "onRemoveFilter",
+                "searchPlaceholder",
+                "searchLabel",
+                "resultCount"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-data-searchtoolbar--with-active-filters": {
+          "id": "components-data-searchtoolbar--with-active-filters",
+          "name": "With Active Filters",
+          "snippet": "const WithActiveFilters = () => (\n  <SearchToolbar\n    searchValue=\"labrador\"\n    onSearchChange={() => undefined}\n    onFilterChange={() => undefined}\n    onRemoveFilter={() => undefined}\n    searchPlaceholder=\"Search pets…\"\n    searchLabel=\"Search pets\"\n    activeFilters={[\n      { name: 'species', label: 'Species', value: 'Dog' },\n      { name: 'status', label: 'Status', value: 'Available' },\n    ]}\n    resultCount={3}\n  />\n);",
+          "template": [
+            "const WithActiveFilters = () => (\n  <SearchToolbar",
+            {
+              "kind": "attr",
+              "arg": "searchValue",
+              "text": "\n    searchValue=\"labrador\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onSearchChange",
+              "text": "\n    onSearchChange={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onFilterChange",
+              "text": "\n    onFilterChange={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onRemoveFilter",
+              "text": "\n    onRemoveFilter={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "searchPlaceholder",
+              "text": "\n    searchPlaceholder=\"Search pets…\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "searchLabel",
+              "text": "\n    searchLabel=\"Search pets\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "activeFilters",
+              "text": "\n    activeFilters={[\n      { name: 'species', label: 'Species', value: 'Dog' },\n      { name: 'status', label: 'Status', value: 'Available' },\n    ]}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "resultCount",
+              "text": "\n    resultCount={3}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "searchValue",
+                "onSearchChange",
+                "onFilterChange",
+                "onRemoveFilter",
+                "searchPlaceholder",
+                "searchLabel",
+                "activeFilters",
+                "resultCount"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-data-searchtoolbar--with-filter-panel": {
+          "id": "components-data-searchtoolbar--with-filter-panel",
+          "name": "With Filter Panel",
+          "snippet": "const WithFilterPanel = () => (\n  <SearchToolbar\n    searchValue=\"\"\n    onSearchChange={() => undefined}\n    onFilterChange={() => undefined}\n    onRemoveFilter={() => undefined}\n    searchPlaceholder=\"Search pets…\"\n    searchLabel=\"Search pets\"\n    filterConfig={[\n      { name: 'species', label: 'Species', type: 'text', placeholder: 'Any species' },\n      {\n        name: 'status',\n        label: 'Status',\n        type: 'select',\n        options: [\n          { value: 'available', label: 'Available' },\n          { value: 'pending', label: 'Pending' },\n          { value: 'adopted', label: 'Adopted' },\n        ],\n      },\n    ]}\n    filters={{ species: 'Dog', status: 'available' }}\n    activeFilters={[\n      { name: 'species', label: 'Species', value: 'Dog' },\n      { name: 'status', label: 'Status', value: 'Available' },\n    ]}\n    resultCount={12}\n  />\n);",
+          "template": [
+            "const WithFilterPanel = () => (\n  <SearchToolbar",
+            {
+              "kind": "attr",
+              "arg": "searchValue",
+              "text": "\n    searchValue=\"\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onSearchChange",
+              "text": "\n    onSearchChange={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onFilterChange",
+              "text": "\n    onFilterChange={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onRemoveFilter",
+              "text": "\n    onRemoveFilter={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "searchPlaceholder",
+              "text": "\n    searchPlaceholder=\"Search pets…\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "searchLabel",
+              "text": "\n    searchLabel=\"Search pets\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "filterConfig",
+              "text": "\n    filterConfig={[\n      { name: 'species', label: 'Species', type: 'text', placeholder: 'Any species' },\n      {\n        name: 'status',\n        label: 'Status',\n        type: 'select',\n        options: [\n          { value: 'available', label: 'Available' },\n          { value: 'pending', label: 'Pending' },\n          { value: 'adopted', label: 'Adopted' },\n        ],\n      },\n    ]}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "filters",
+              "text": "\n    filters={{ species: 'Dog', status: 'available' }}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "activeFilters",
+              "text": "\n    activeFilters={[\n      { name: 'species', label: 'Species', value: 'Dog' },\n      { name: 'status', label: 'Status', value: 'Available' },\n    ]}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "resultCount",
+              "text": "\n    resultCount={12}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "searchValue",
+                "onSearchChange",
+                "onFilterChange",
+                "onRemoveFilter",
+                "searchPlaceholder",
+                "searchLabel",
+                "filterConfig",
+                "filters",
+                "activeFilters",
+                "resultCount"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-data-searchtoolbar--no-results": {
+          "id": "components-data-searchtoolbar--no-results",
+          "name": "No Results",
+          "snippet": "const NoResults = () => (\n  <SearchToolbar\n    searchValue=\"unicorn\"\n    onSearchChange={() => undefined}\n    onFilterChange={() => undefined}\n    onRemoveFilter={() => undefined}\n    searchPlaceholder=\"Search pets…\"\n    searchLabel=\"Search pets\"\n    activeFilters={[{ name: 'species', label: 'Species', value: 'Unicorn' }]}\n    resultCount={0}\n  />\n);",
+          "template": [
+            "const NoResults = () => (\n  <SearchToolbar",
+            {
+              "kind": "attr",
+              "arg": "searchValue",
+              "text": "\n    searchValue=\"unicorn\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onSearchChange",
+              "text": "\n    onSearchChange={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onFilterChange",
+              "text": "\n    onFilterChange={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onRemoveFilter",
+              "text": "\n    onRemoveFilter={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "searchPlaceholder",
+              "text": "\n    searchPlaceholder=\"Search pets…\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "searchLabel",
+              "text": "\n    searchLabel=\"Search pets\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "activeFilters",
+              "text": "\n    activeFilters={[{ name: 'species', label: 'Species', value: 'Unicorn' }]}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "resultCount",
+              "text": "\n    resultCount={0}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "searchValue",
+                "onSearchChange",
+                "onFilterChange",
+                "onRemoveFilter",
+                "searchPlaceholder",
+                "searchLabel",
+                "activeFilters",
+                "resultCount"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-data-searchtoolbar--custom-noun": {
+          "id": "components-data-searchtoolbar--custom-noun",
+          "name": "Custom Noun",
+          "snippet": "const CustomNoun = () => (\n  <SearchToolbar\n    searchValue=\"\"\n    onSearchChange={() => undefined}\n    onFilterChange={() => undefined}\n    onRemoveFilter={() => undefined}\n    searchPlaceholder=\"Search pets…\"\n    searchLabel=\"Search applications\"\n    resultCount={1}\n    resultNoun=\"application\"\n  />\n);",
+          "template": [
+            "const CustomNoun = () => (\n  <SearchToolbar",
+            {
+              "kind": "attr",
+              "arg": "searchValue",
+              "text": "\n    searchValue=\"\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onSearchChange",
+              "text": "\n    onSearchChange={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onFilterChange",
+              "text": "\n    onFilterChange={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onRemoveFilter",
+              "text": "\n    onRemoveFilter={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "searchPlaceholder",
+              "text": "\n    searchPlaceholder=\"Search pets…\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "searchLabel",
+              "text": "\n    searchLabel=\"Search applications\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "resultCount",
+              "text": "\n    resultCount={1}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "resultNoun",
+              "text": "\n    resultNoun=\"application\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "searchValue",
+                "onSearchChange",
+                "onFilterChange",
+                "onRemoveFilter",
+                "searchPlaceholder",
+                "searchLabel",
+                "resultCount",
+                "resultNoun"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-data-searchtoolbar--filter-only": {
+          "id": "components-data-searchtoolbar--filter-only",
+          "name": "Filter Only",
+          "snippet": "const FilterOnly = () => (\n  <SearchToolbar\n    searchValue={undefined}\n    onSearchChange={undefined}\n    onFilterChange={() => undefined}\n    onRemoveFilter={() => undefined}\n    searchPlaceholder=\"Search pets…\"\n    filterConfig={[\n      { name: 'species', label: 'Species', type: 'text', placeholder: 'Any species' },\n      {\n        name: 'status',\n        label: 'Status',\n        type: 'select',\n        options: [\n          { value: 'available', label: 'Available' },\n          { value: 'pending', label: 'Pending' },\n          { value: 'adopted', label: 'Adopted' },\n        ],\n      },\n    ]}\n    filters={{ species: '', status: 'available' }}\n  />\n);",
+          "template": [
+            "const FilterOnly = () => (\n  <SearchToolbar",
+            {
+              "kind": "attr",
+              "arg": "searchValue",
+              "text": "\n    searchValue={undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onSearchChange",
+              "text": "\n    onSearchChange={undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onFilterChange",
+              "text": "\n    onFilterChange={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "onRemoveFilter",
+              "text": "\n    onRemoveFilter={() => undefined}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "searchPlaceholder",
+              "text": "\n    searchPlaceholder=\"Search pets…\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "filterConfig",
+              "text": "\n    filterConfig={[\n      { name: 'species', label: 'Species', type: 'text', placeholder: 'Any species' },\n      {\n        name: 'status',\n        label: 'Status',\n        type: 'select',\n        options: [\n          { value: 'available', label: 'Available' },\n          { value: 'pending', label: 'Pending' },\n          { value: 'adopted', label: 'Adopted' },\n        ],\n      },\n    ]}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "filters",
+              "text": "\n    filters={{ species: '', status: 'available' }}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "searchValue",
+                "onSearchChange",
+                "onFilterChange",
+                "onRemoveFilter",
+                "searchPlaceholder",
+                "filterConfig",
+                "filters"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

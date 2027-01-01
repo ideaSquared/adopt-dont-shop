@@ -1,0 +1,572 @@
+{
+  "components": {
+    "components-alert": {
+      "id": "components-alert",
+      "name": "Alert",
+      "path": "./src/components/ui/Alert.stories.tsx",
+      "import": "import { Alert } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-alert--success": {
+          "id": "components-alert--success",
+          "name": "Success",
+          "snippet": "const Success = () => (\n  <Alert variant=\"success\" size=\"md\" showIcon>\n    Action completed!\n  </Alert>\n);",
+          "template": [
+            "const Success = () => (\n  <Alert",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"success\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "showIcon",
+              "text": " showIcon",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "showIcon",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    Action completed!",
+              "space": "\n    "
+            },
+            "\n  </Alert>\n);"
+          ]
+        },
+        "components-alert--error": {
+          "id": "components-alert--error",
+          "name": "Error",
+          "snippet": "const Error = () => (\n  <Alert variant=\"error\" size=\"md\" showIcon>\n    An error occurred. Please try again.\n  </Alert>\n);",
+          "template": [
+            "const Error = () => (\n  <Alert",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"error\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "showIcon",
+              "text": " showIcon",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "showIcon",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    An error occurred. Please try again.",
+              "space": "\n    "
+            },
+            "\n  </Alert>\n);"
+          ]
+        },
+        "components-alert--warning": {
+          "id": "components-alert--warning",
+          "name": "Warning",
+          "snippet": "const Warning = () => (\n  <Alert variant=\"warning\" size=\"md\" showIcon>\n    Please be careful.\n  </Alert>\n);",
+          "template": [
+            "const Warning = () => (\n  <Alert",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"warning\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "showIcon",
+              "text": " showIcon",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "showIcon",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    Please be careful.",
+              "space": "\n    "
+            },
+            "\n  </Alert>\n);"
+          ]
+        },
+        "components-alert--info": {
+          "id": "components-alert--info",
+          "name": "Info",
+          "snippet": "const Info = () => (\n  <Alert variant=\"info\" size=\"md\" showIcon>\n    Helpful information.\n  </Alert>\n);",
+          "template": [
+            "const Info = () => (\n  <Alert",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"info\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "showIcon",
+              "text": " showIcon",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "showIcon",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    Helpful information.",
+              "space": "\n    "
+            },
+            "\n  </Alert>\n);"
+          ]
+        },
+        "components-alert--with-title": {
+          "id": "components-alert--with-title",
+          "name": "With Title",
+          "snippet": "const WithTitle = () => (\n  <Alert title=\"Success\" variant=\"success\" size=\"md\" showIcon>\n    This is the detailed message.\n  </Alert>\n);",
+          "template": [
+            "const WithTitle = () => (\n  <Alert",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": " title=\"Success\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"success\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "showIcon",
+              "text": " showIcon",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "title",
+                "variant",
+                "size",
+                "showIcon",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    This is the detailed message.",
+              "space": "\n    "
+            },
+            "\n  </Alert>\n);"
+          ]
+        },
+        "components-alert--closable": {
+          "id": "components-alert--closable",
+          "name": "Closable",
+          "snippet": "const Closable = () => (\n  <Alert variant=\"info\" size=\"md\" closable showIcon>\n    This alert can be closed.\n  </Alert>\n);",
+          "template": [
+            "const Closable = () => (\n  <Alert",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"info\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "closable",
+              "text": " closable",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "showIcon",
+              "text": " showIcon",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "closable",
+                "showIcon",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    This alert can be closed.",
+              "space": "\n    "
+            },
+            "\n  </Alert>\n);"
+          ]
+        },
+        "components-alert--small": {
+          "id": "components-alert--small",
+          "name": "Small",
+          "snippet": "const Small = () => (\n  <Alert variant=\"success\" size=\"sm\" showIcon>\n    Small alert\n  </Alert>\n);",
+          "template": [
+            "const Small = () => (\n  <Alert",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"success\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"sm\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "showIcon",
+              "text": " showIcon",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "showIcon",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    Small alert",
+              "space": "\n    "
+            },
+            "\n  </Alert>\n);"
+          ]
+        },
+        "components-alert--large": {
+          "id": "components-alert--large",
+          "name": "Large",
+          "snippet": "const Large = () => (\n  <Alert variant=\"info\" size=\"lg\" showIcon>\n    Large alert with more visibility.\n  </Alert>\n);",
+          "template": [
+            "const Large = () => (\n  <Alert",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"info\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"lg\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "showIcon",
+              "text": " showIcon",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "showIcon",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    Large alert with more visibility.",
+              "space": "\n    "
+            },
+            "\n  </Alert>\n);"
+          ]
+        },
+        "components-alert--without-icon": {
+          "id": "components-alert--without-icon",
+          "name": "Without Icon",
+          "snippet": "const WithoutIcon = () => (\n  <Alert variant=\"success\" size=\"md\" showIcon={false}>\n    Alert without icon\n  </Alert>\n);",
+          "template": [
+            "const WithoutIcon = () => (\n  <Alert",
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"success\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "showIcon",
+              "text": " showIcon={false}",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "variant",
+                "size",
+                "showIcon",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    Alert without icon",
+              "space": "\n    "
+            },
+            "\n  </Alert>\n);"
+          ]
+        },
+        "components-alert--with-title-and-close": {
+          "id": "components-alert--with-title-and-close",
+          "name": "With Title And Close",
+          "snippet": "const WithTitleAndClose = () => (\n  <Alert title=\"Notice\" variant=\"warning\" size=\"md\" closable showIcon>\n    You can close this alert.\n  </Alert>\n);",
+          "template": [
+            "const WithTitleAndClose = () => (\n  <Alert",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": " title=\"Notice\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"warning\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "closable",
+              "text": " closable",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "showIcon",
+              "text": " showIcon",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "title",
+                "variant",
+                "size",
+                "closable",
+                "showIcon",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    You can close this alert.",
+              "space": "\n    "
+            },
+            "\n  </Alert>\n);"
+          ]
+        },
+        "components-alert--error-with-close": {
+          "id": "components-alert--error-with-close",
+          "name": "Error With Close",
+          "snippet": "const ErrorWithClose = () => (\n  <Alert title=\"Error\" variant=\"error\" size=\"md\" closable showIcon>\n    An error occurred.\n  </Alert>\n);",
+          "template": [
+            "const ErrorWithClose = () => (\n  <Alert",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": " title=\"Error\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "variant",
+              "text": " variant=\"error\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "size",
+              "text": " size=\"md\"",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "closable",
+              "text": " closable",
+              "space": " "
+            },
+            {
+              "kind": "attr",
+              "arg": "showIcon",
+              "text": " showIcon",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "title",
+                "variant",
+                "size",
+                "closable",
+                "showIcon",
+                "children"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            ">",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "\n    An error occurred.",
+              "space": "\n    "
+            },
+            "\n  </Alert>\n);"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

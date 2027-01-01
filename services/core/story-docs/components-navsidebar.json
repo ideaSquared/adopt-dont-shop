@@ -1,0 +1,109 @@
+{
+  "components": {
+    "components-navsidebar": {
+      "id": "components-navsidebar",
+      "name": "NavSidebar",
+      "path": "./src/components/navigation/NavSidebar/NavSidebar.stories.tsx",
+      "import": "import { MemoryRouter } from 'react-router';\nimport { NavSidebar } from '@adopt-dont-shop/lib.components';",
+      "stories": {
+        "components-navsidebar--default": {
+          "id": "components-navsidebar--default",
+          "name": "Default",
+          "snippet": "const Default = () => (\n  <NavSidebar\n    groups={[\n      {\n        id: 'main',\n        label: 'Main',\n        items: [\n          { to: '/', label: 'Dashboard', icon: '🏠', end: true },\n          { to: '/analytics', label: 'Analytics', icon: '📈' },\n        ],\n      },\n      {\n        id: 'management',\n        label: 'Management',\n        items: [\n          { to: '/users', label: 'Users', icon: '👥' },\n          { to: '/pets', label: 'Pets', icon: '🐕' },\n          { to: '/messages', label: 'Messages', icon: '💬', badge: 5, badgeAriaLabel: '5 unread' },\n        ],\n      },\n    ]}\n  />\n);",
+          "template": [
+            "const Default = () => (\n  <NavSidebar",
+            {
+              "kind": "attr",
+              "arg": "groups",
+              "text": "\n    groups={[\n      {\n        id: 'main',\n        label: 'Main',\n        items: [\n          { to: '/', label: 'Dashboard', icon: '🏠', end: true },\n          { to: '/analytics', label: 'Analytics', icon: '📈' },\n        ],\n      },\n      {\n        id: 'management',\n        label: 'Management',\n        items: [\n          { to: '/users', label: 'Users', icon: '👥' },\n          { to: '/pets', label: 'Pets', icon: '🐕' },\n          { to: '/messages', label: 'Messages', icon: '💬', badge: 5, badgeAriaLabel: '5 unread' },\n        ],\n      },\n    ]}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "groups"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-navsidebar--collapsed": {
+          "id": "components-navsidebar--collapsed",
+          "name": "Collapsed",
+          "snippet": "const Collapsed = () => (\n  <NavSidebar\n    groups={[\n      {\n        id: 'main',\n        label: 'Main',\n        items: [\n          { to: '/', label: 'Dashboard', icon: '🏠', end: true },\n          { to: '/analytics', label: 'Analytics', icon: '📈' },\n        ],\n      },\n      {\n        id: 'management',\n        label: 'Management',\n        items: [\n          { to: '/users', label: 'Users', icon: '👥' },\n          { to: '/pets', label: 'Pets', icon: '🐕' },\n          { to: '/messages', label: 'Messages', icon: '💬', badge: 5, badgeAriaLabel: '5 unread' },\n        ],\n      },\n    ]}\n    collapsible\n    collapsed\n  />\n);",
+          "template": [
+            "const Collapsed = () => (\n  <NavSidebar",
+            {
+              "kind": "attr",
+              "arg": "groups",
+              "text": "\n    groups={[\n      {\n        id: 'main',\n        label: 'Main',\n        items: [\n          { to: '/', label: 'Dashboard', icon: '🏠', end: true },\n          { to: '/analytics', label: 'Analytics', icon: '📈' },\n        ],\n      },\n      {\n        id: 'management',\n        label: 'Management',\n        items: [\n          { to: '/users', label: 'Users', icon: '👥' },\n          { to: '/pets', label: 'Pets', icon: '🐕' },\n          { to: '/messages', label: 'Messages', icon: '💬', badge: 5, badgeAriaLabel: '5 unread' },\n        ],\n      },\n    ]}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "collapsible",
+              "text": "\n    collapsible",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "collapsed",
+              "text": "\n    collapsed",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "groups",
+                "collapsible",
+                "collapsed"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        },
+        "components-navsidebar--with-footer": {
+          "id": "components-navsidebar--with-footer",
+          "name": "With Footer",
+          "snippet": "const WithFooter = () => (\n  <NavSidebar\n    groups={[\n      {\n        id: 'main',\n        label: 'Main',\n        items: [\n          { to: '/', label: 'Dashboard', icon: '🏠', end: true },\n          { to: '/analytics', label: 'Analytics', icon: '📈' },\n        ],\n      },\n      {\n        id: 'management',\n        label: 'Management',\n        items: [\n          { to: '/users', label: 'Users', icon: '👥' },\n          { to: '/pets', label: 'Pets', icon: '🐕' },\n          { to: '/messages', label: 'Messages', icon: '💬', badge: 5, badgeAriaLabel: '5 unread' },\n        ],\n      },\n    ]}\n    footer={<span>Admin Panel v1.0.0</span>}\n  />\n);",
+          "template": [
+            "const WithFooter = () => (\n  <NavSidebar",
+            {
+              "kind": "attr",
+              "arg": "groups",
+              "text": "\n    groups={[\n      {\n        id: 'main',\n        label: 'Main',\n        items: [\n          { to: '/', label: 'Dashboard', icon: '🏠', end: true },\n          { to: '/analytics', label: 'Analytics', icon: '📈' },\n        ],\n      },\n      {\n        id: 'management',\n        label: 'Management',\n        items: [\n          { to: '/users', label: 'Users', icon: '👥' },\n          { to: '/pets', label: 'Pets', icon: '🐕' },\n          { to: '/messages', label: 'Messages', icon: '💬', badge: 5, badgeAriaLabel: '5 unread' },\n        ],\n      },\n    ]}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "footer",
+              "text": "\n    footer={<span>Admin Panel v1.0.0</span>}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "groups",
+                "footer"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  />\n);"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
