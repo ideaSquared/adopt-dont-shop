@@ -85,7 +85,7 @@ export const NavSidebar = ({
     if (mobileOpen) {
       onMobileClose?.();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- react to path change only
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- react to path change only
   }, [pathname]);
 
   // Modal-dialog behaviour while the drawer is open on mobile: move focus to the

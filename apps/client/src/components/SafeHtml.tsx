@@ -1,4 +1,4 @@
-/* eslint-disable react/no-danger -- This component is the single authorised user of dangerouslySetInnerHTML; DOMPurify.sanitize is always called before injection */
+/* oxlint-disable react/no-danger -- This component is the single authorised user of dangerouslySetInnerHTML; DOMPurify.sanitize is always called before injection */
 import DOMPurify from 'dompurify';
 
 type SafeHtmlProps = {

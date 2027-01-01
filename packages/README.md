@@ -7,7 +7,6 @@ All shared workspace packages, scoped under `@adopt-dont-shop/`. Three groups:
   React Query hooks + types.
 - **Service-only shared packages** — backend substrate consumed by the gateway
   and the gRPC services.
-- **ESLint configs** — shared lint presets.
 
 Each package has its own `README.md` with the canonical, code-verified detail;
 this is just the map. The `lib.*` references are also indexed from
@@ -63,10 +62,8 @@ this is just the map. The `lib.*` references are also indexed from
 | [ops-cli](./ops-cli/README.md)                     | The `ads-ops` developer CLI (`pnpm ops`): thin client for `service.ops`. Never holds the principal-signing key.                                                                                                                              |
 | [test-utils](./test-utils/README.md)               | Dev-only test helpers for the gRPC services — stub gRPC server harness, principal/metadata builders, NATS/JetStream test doubles. A `devDependency` only.                                                                                    |
 
-## ESLint configs
+## Linting
 
-| Package                                                | Purpose                                     |
-| ------------------------------------------------------ | ------------------------------------------- |
-| [eslint-config-base](./eslint-config-base/README.md)   | Base ESLint config for TypeScript packages. |
-| [eslint-config-node](./eslint-config-node/README.md)   | ESLint config for Node.js backend services. |
-| [eslint-config-react](./eslint-config-react/README.md) | ESLint config for React apps.               |
+There is one lint config, the root [`.oxlintrc.json`](../.oxlintrc.json) (Oxlint). Its overrides apply the service rules
+to `services/*` and the React and `jsx-a11y` rules to `apps/*` and the `lib.*` packages it lists. A new `lib.*` package
+that renders JSX must be added to that list.

@@ -22,7 +22,7 @@ It is the most widely-consumed package in the workspace.
 pnpm dev          # tsc --watch
 pnpm build        # ESM + CJS dual build
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

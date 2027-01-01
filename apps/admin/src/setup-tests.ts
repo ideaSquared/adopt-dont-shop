@@ -1106,7 +1106,7 @@ vi.mock('@adopt-dont-shop/lib.components', () => ({
       setActiveId(
         defaultTabId && tabs.some(t => t.id === defaultTabId) ? defaultTabId : (tabs[0]?.id ?? null)
       );
-      // eslint-disable-next-line react-hooks/exhaustive-deps
+      // oxlint-disable-next-line react-hooks/exhaustive-deps
     }, [resetTabsOnKeyChange, defaultTabId]);
     const active = tabs.find(t => t.id === activeId) ?? null;
     return React.createElement(

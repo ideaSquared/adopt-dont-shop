@@ -27,7 +27,7 @@ this package — `lib.api` deliberately exports no `authService`.
 pnpm dev          # tsc --watch
 pnpm build        # tsc → dist/
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 pnpm openapi:types   # regenerate src/generated/gateway-api.ts from openapi/gateway.json
 ```

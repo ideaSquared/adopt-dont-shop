@@ -36,7 +36,7 @@
  *     pnpm-workspace.yaml missing from the list gets no node_modules at all.
  *  10. scripts/templates/**\/package.json (the pnpm new-app / new-lib
  *     scaffolds) must not declare a version of a tracked cross-cutting
- *     dependency (react, typescript, eslint, vitest, ...) that doesn't
+ *     dependency (react, typescript, oxlint, vitest, ...) that doesn't
  *     overlap the workspace root's own pinned range/override (ADS-980).
  *  11. .tool-versions (asdf/mise) must declare the same Node major and pnpm
  *     version as .nvmrc / package.json "packageManager" (ADS-943).
@@ -50,7 +50,7 @@
  *  15. Every services/*, e2e and non-lib.* packages/* package.json ships
  *     lint, format and format:check scripts (ADS-1003 / ADS-1062) — lib.*
  *     and app.* already require these via their check #1 script lists. The
- *     non-lib shared packages (eslint-config-*, db, authz, …) are included
+ *     non-lib shared packages (db, authz, …) are included
  *     so their source is actually linted and format-checked.
  *  16. Every apps/* package.json declares `private: true` (ADS-1222) — apps
  *     are deployables, never npm-publishable, so a missing `private` field
@@ -72,7 +72,7 @@
  *     own version, and a vite floor that differs between packages can resolve
  *     to two physical copies on the next lockfile refresh.
  *
- * Common script bodies (lint = 'eslint .'|'eslint src', type-check =
+ * Common script bodies (lint = 'oxlint .'|'oxlint src', type-check =
  * 'tsc --noEmit', test = 'vitest run') drift produces a warning, not failure.
  *
  * Mirrors the pattern of scripts/check-lib-tests.mjs.
@@ -138,7 +138,7 @@ const EXPECTED_LIB_FORMAT_BODIES = {
   'format:check': 'prettier --check "src/**/*.{ts,tsx,json}"',
 };
 
-const EXPECTED_LINT_BODIES = ['eslint .', 'eslint src'];
+const EXPECTED_LINT_BODIES = ['oxlint .', 'oxlint src'];
 
 // ADS-1003: services/* and e2e aren't covered by REQUIRED_LIB_SCRIPTS /
 // REQUIRED_APP_SCRIPTS (their other required scripts differ per package —
@@ -246,7 +246,7 @@ function listServices() {
 }
 
 // Every directory under packages/ — not just lib.* — has its own node_modules
-// (authz, config-secrets, db, eslint-config-*, events, observability, proto,
+// (authz, config-secrets, db, events, observability, proto,
 // seed-faker, service-bootstrap, storage, plus every lib.*). Used by the
 // dev-volumes drift guard (ADS-987), which mirrors every workspace package's
 // node_modules, not just the lib.* subset `listLibs()` returns.
@@ -262,8 +262,8 @@ function listAllPackages() {
 // events (publish-after-commit seam) are security-critical, and the rest
 // (config-secrets, db, observability, seed-faker, service-bootstrap, storage,
 // test-utils) carry real logic. `proto` is excluded — it is generated
-// ts-proto output, not hand-written code worth a coverage floor. eslint-config-*
-// have no vitest.config.ts and so are naturally skipped by the existsSync filter.
+// ts-proto output, not hand-written code worth a coverage floor. A package with
+// no vitest.config.ts is naturally skipped by the existsSync filter.
 const COVERAGE_GATE_EXCLUDED_PACKAGES = new Set(['proto']);
 
 export function listCoverageGatedPackages(packages) {
@@ -783,20 +783,15 @@ const TEMPLATE_TRACKED_DEPS = [
   'react-dom',
   'react-router',
   'typescript',
-  'eslint',
   'vitest',
   '@vitest/coverage-v8',
   '@vitest/ui',
-  '@typescript-eslint/eslint-plugin',
-  '@typescript-eslint/parser',
   '@vitejs/plugin-react',
   'vite',
   '@testing-library/react',
   '@testing-library/jest-dom',
   '@testing-library/user-event',
   '@tanstack/react-query',
-  'eslint-plugin-react-hooks',
-  'eslint-plugin-react-refresh',
 ];
 
 // The version range the workspace root actually resolves `depName` to: an
@@ -1359,18 +1354,7 @@ function main() {
   failures.push(...checkServiceInstrumentation(services));
 
   // 8. Hoisted devDependencies must not reappear in lib.* packages (ADS-730)
-  const HOISTED_DEVDEPS = [
-    '@typescript-eslint/eslint-plugin',
-    '@typescript-eslint/parser',
-    'eslint',
-    'eslint-config-prettier',
-    'eslint-plugin-prettier',
-    'prettier',
-    'typescript',
-    'vitest',
-    '@vitest/coverage-v8',
-    'typescript-eslint',
-  ];
+  const HOISTED_DEVDEPS = ['oxlint', 'prettier', 'typescript', 'vitest', '@vitest/coverage-v8'];
   for (const lib of libs) {
     const pkg = readPkg(lib);
     const devDeps = pkg?.devDependencies ?? {};
@@ -1423,7 +1407,7 @@ function main() {
   // 14. services/*, e2e and every non-lib.* packages/* must ship
   //     lint/format/format:check too — libs/apps already require them via
   //     REQUIRED_LIB_SCRIPTS / REQUIRED_APP_SCRIPTS (ADS-1003), and the
-  //     non-lib shared packages (eslint-config-*, db, authz, …) are now in
+  //     non-lib shared packages (db, authz, …) are now in
   //     scope so their source can't silently escape `pnpm lint` /
   //     `pnpm format:check` (ADS-1062).
   const nonLibPackageDirs = packages

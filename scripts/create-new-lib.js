@@ -151,7 +151,7 @@ async function main() {
     // missing this throws before anything is written.
     const wiringPlan = planLibWiring(ROOT_DIR, libName);
 
-    // Copy shared scaffolding (vitest config, eslint, dockerfile, README, etc.).
+    // Copy shared scaffolding (vitest config, dockerfile, README, etc.).
     copyTemplateDir(path.join(TEMPLATES_DIR, 'common'), libDir, vars);
 
     // Copy variant-specific files (service or utility).

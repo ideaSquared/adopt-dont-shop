@@ -28,8 +28,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "eslint src",
-    "lint:fix": "eslint src --fix",
+    "lint": "oxlint src",
+    "lint:fix": "oxlint src --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,json}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,json}\"",
     "type-check": "tsc --noEmit -p tsconfig.typecheck.json",
@@ -49,7 +49,6 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@adopt-dont-shop/eslint-config-base": "workspace:*",
     "@types/node": "^26.6.12",
     "openapi-typescript": "^7.13.0"
   },

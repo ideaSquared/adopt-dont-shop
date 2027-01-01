@@ -29,7 +29,7 @@ pnpm dev          # tsc --watch
 pnpm test         # smoke test: encode/decode round-trip, dual-binding shape
 pnpm check:fresh  # CI guard — generated output and schema map must match the .proto sources
 pnpm check:breaking  # CI guard — no backward-incompatible change vs origin/main (PROTO_BASE_REF overrides)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

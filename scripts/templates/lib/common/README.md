@@ -24,7 +24,7 @@ than re-explaining the monorepo layout here. -->
 pnpm dev          # build --watch (or vite build --watch for React libs)
 pnpm build        # production build
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

@@ -5,6 +5,9 @@
   (ADS-847, `Dockerfile.app`); coverage floors set (ADS-1243,
   `apps/*/vitest.config.ts`). Outstanding: `no-non-null-assertion`.
 - Date: 2026-08-05
+- Note (2027-01-01): linting moved from ESLint to Oxlint. The three `packages/eslint-config-*` packages
+  named below no longer exist; their rules are in the root `.oxlintrc.json`. The rest of this record is
+  kept as written.
 - Scope: `packages/eslint-config-react`, `packages/eslint-config-base`,
   `packages/eslint-config-node`, `Dockerfile.app`,
   `services/gateway/src/routes/users.ts` (proto-assertion hotspot),

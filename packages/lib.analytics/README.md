@@ -20,7 +20,7 @@ model (saved reports, schedules, sharing) see
 pnpm dev          # tsc --watch
 pnpm build        # tsc build
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

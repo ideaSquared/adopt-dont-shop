@@ -2,7 +2,7 @@
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit"
+    "source.fixAll.oxc": "explicit"
   },
   "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
   "[typescriptreact]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
@@ -17,11 +17,6 @@
   // projects past its default cap. `pnpm check:workspaces` (ADS-1348) fails
   // if the real count ever reaches this number, so it can't go stale again.
   "vitest.maximumConfigs": 64,
-  "eslint.workingDirectories": [
-    { "pattern": "apps/*" },
-    { "pattern": "packages/*" },
-    { "pattern": "services/*" }
-  ],
   "search.exclude": {
     "**/dist": true,
     "**/coverage": true,

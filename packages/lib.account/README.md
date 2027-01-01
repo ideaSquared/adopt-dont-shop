@@ -41,7 +41,7 @@ theme) and `lib.utils` (UK phone validation). Backs onto these gateway routes:
 pnpm dev          # tsc --watch
 pnpm build        # tsc → dist/
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

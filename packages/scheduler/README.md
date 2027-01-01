@@ -35,7 +35,7 @@ typically wires `onJobFailure` to its own Prometheus counter).
 pnpm build        # tsc build
 pnpm dev          # tsc --watch
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

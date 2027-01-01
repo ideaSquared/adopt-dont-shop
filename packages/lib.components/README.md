@@ -25,7 +25,7 @@ pnpm build             # vite build (lib + theme bundle)
 pnpm test              # Vitest (run mode)
 pnpm storybook         # Storybook dev server on :6006
 pnpm build-storybook   # static Storybook build
-pnpm lint              # ESLint
+pnpm lint              # Oxlint
 pnpm type-check        # TypeScript type-check
 ```
 

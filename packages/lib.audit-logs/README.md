@@ -18,7 +18,7 @@ libraries sit. Consumed by `app.admin`; the read path terminates at
 pnpm dev          # tsc --watch
 pnpm build        # tsc → dist/
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

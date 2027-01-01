@@ -18,7 +18,7 @@ match-pick types from [`lib.matching`](../lib.matching/README.md).
 pnpm dev          # tsc --watch
 pnpm build        # tsc build
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

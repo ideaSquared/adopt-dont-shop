@@ -52,7 +52,7 @@ declare module 'vitest' {
   // vitest-axe 0.1.0 ships its matcher types for the legacy `Vi` namespace;
   // this registers them on the current `Assertion` interface instead. The type
   // parameters must keep vitest's names and constraints for the declarations to merge.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  // oxlint-disable-next-line @typescript-eslint/no-unused-vars
   interface Assertion<R extends void | Promise<void>, T> extends AxeMatchers {}
 }
 

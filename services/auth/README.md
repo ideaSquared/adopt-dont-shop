@@ -34,7 +34,7 @@ pnpm test         # Vitest (run mode)
 pnpm db:migrate   # run pending migrations (node-pg-migrate)
 pnpm db:seed      # bootstrap super_admin (other personas: root `pnpm db:seed`)
 pnpm bootstrap:admin  # first super_admin via tsx (dev); production runs the compiled CLI, below
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

@@ -171,7 +171,8 @@ needs the resilience work already designed in ADRs 0007/0009.
   `:id`). _Triage which are in launch scope and back or hide them._ _(tracked —
   `docs/backend/api-route-audit-findings.md` §2/§3.)_
 - **Accessibility is not enforced in CI.** `eslint-plugin-jsx-a11y` is disabled
-  (ESLint 10 incompatibility, `packages/eslint-config-react/index.js:6`) and
+  (ESLint 10 incompatibility, `packages/eslint-config-react/index.js:6`; since re-enabled, and moved to Oxlint's
+  `jsx-a11y` plugin in the root `.oxlintrc.json` on 2027-01-01) and
   there's no axe/pa11y gate — a regression risk given the platform's stated a11y
   and GDPR commitments. The manual a11y work itself is largely good. _(new.)_
 - **The weekly-digest job is a scaffold** — `runDigestForUser` only logs; the

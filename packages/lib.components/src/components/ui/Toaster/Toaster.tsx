@@ -87,7 +87,7 @@ const ToastItem = ({ record, closeButton }: ToastItemProps) => {
   return (
     // Hover/focus only pause the timer and Escape is a shortcut for the
     // dismiss button: the real controls inside are native <button>s.
-    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       className={styles.toast({ type: record.type })}
       data-toast={record.type}

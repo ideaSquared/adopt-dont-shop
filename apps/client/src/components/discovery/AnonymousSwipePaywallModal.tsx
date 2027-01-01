@@ -39,7 +39,7 @@ export const AnonymousSwipePaywallModal: React.FC<AnonymousSwipePaywallModalProp
       <div className={styles.body}>
         <p className={styles.subtitle}>Sign up free in 10 seconds to keep meeting your matches.</p>
         <div className={styles.actions}>
-          {/* eslint-disable-next-line jsx-a11y/no-autofocus -- primary action of a blocking prompt */}
+          {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- primary action of a blocking prompt */}
           <Button autoFocus isRounded onClick={handleSignUp}>
             Sign up
           </Button>

@@ -35,7 +35,7 @@ Or from this directory: `pnpm dev` — Vite serves on http://localhost:3000.
 - `pnpm dev` — Vite dev server
 - `pnpm build` — `tsc && vite build`
 - `pnpm test` — Vitest (run mode)
-- `pnpm lint` / `lint:fix` — ESLint
+- `pnpm lint` / `lint:fix` — Oxlint
 - `pnpm type-check` — TypeScript type check
 
 Plus `preview`, `test:watch`, `test:coverage`, `test:ui`, `format`,

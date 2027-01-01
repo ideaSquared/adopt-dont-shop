@@ -44,7 +44,7 @@ const PG_UNIQUE_VIOLATION = '23505';
 const GRPC_NOT_FOUND = 5;
 
 // Same C0/DEL control-character set the template validator rejects.
-// eslint-disable-next-line no-control-regex -- the point of the pattern is to match control characters
+// oxlint-disable-next-line no-control-regex -- the point of the pattern is to match control characters
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 
 export type SignAgreementDeps = {

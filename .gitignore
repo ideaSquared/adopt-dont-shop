@@ -107,3 +107,6 @@ observability/prometheus/targets/active.yml
 
 # Wrangler (deploy/offline-page) local state
 .wrangler/
+
+# Written while the no-restricted-globals lint tests run
+apps/*/src/.lint-fixture-*

@@ -27,8 +27,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "eslint src",
-    "lint:fix": "eslint src --fix",
+    "lint": "oxlint src",
+    "lint:fix": "oxlint src --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,json}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,json}\"",
     "type-check": "tsc --noEmit",
@@ -47,7 +47,6 @@
     "react": "catalog:"
   },
   "devDependencies": {
-    "@adopt-dont-shop/eslint-config-base": "workspace:*",
     "@types/node": "^26.0.0",
     "@types/react": "catalog:"
   },

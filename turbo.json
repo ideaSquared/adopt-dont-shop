@@ -80,10 +80,7 @@
         "helpers/**",
         "scripts/**",
         "*.config.{js,ts,mjs}",
-        "$TURBO_ROOT$/eslint.config.js",
-        "$TURBO_ROOT$/packages/eslint-config-base/index.js",
-        "$TURBO_ROOT$/packages/eslint-config-node/index.js",
-        "$TURBO_ROOT$/packages/eslint-config-react/index.js"
+        "$TURBO_ROOT$/.oxlintrc.json"
       ]
     },
     "format": {
@@ -95,10 +92,7 @@
         "fixtures/**",
         "helpers/**",
         "scripts/**",
-        "package.json",
-        "$TURBO_ROOT$/packages/eslint-config-base/index.js",
-        "$TURBO_ROOT$/packages/eslint-config-node/index.js",
-        "$TURBO_ROOT$/packages/eslint-config-react/index.js"
+        "package.json"
       ]
     },
     "format:check": {
@@ -110,10 +104,7 @@
         "fixtures/**",
         "helpers/**",
         "scripts/**",
-        "package.json",
-        "$TURBO_ROOT$/packages/eslint-config-base/index.js",
-        "$TURBO_ROOT$/packages/eslint-config-node/index.js",
-        "$TURBO_ROOT$/packages/eslint-config-react/index.js"
+        "package.json"
       ]
     },
     "type-check": {

@@ -103,7 +103,7 @@ describe('classifyAffected', () => {
     'pnpm-lock.yaml',
     'turbo.json',
     'tsconfig.base.json',
-    'eslint.config.js',
+    '.oxlintrc.json',
     '.nvmrc',
     '.npmrc',
   ])('treats a root config change (%s) as affecting everything', file => {

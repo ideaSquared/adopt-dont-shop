@@ -21,7 +21,7 @@ validation layer and the DB is exactly why this library exists.
 pnpm dev          # tsc --watch
 pnpm build        # tsc build
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

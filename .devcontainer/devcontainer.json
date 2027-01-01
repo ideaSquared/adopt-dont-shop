@@ -49,7 +49,7 @@
         "redhat.vscode-yaml",
         "ms-vscode.vscode-json",
         "esbenp.prettier-vscode",
-        "dbaeumer.vscode-eslint",
+        "oxc.oxc-vscode",
         "vitest.explorer",
         "ms-azuretools.vscode-docker",
         "eamodio.gitlens",

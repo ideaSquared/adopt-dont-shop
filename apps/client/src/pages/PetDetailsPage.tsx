@@ -338,7 +338,7 @@ export const PetDetailsPage: React.FC<PetDetailsPageProps> = () => {
     void handleContactRescue();
     // handleContactRescue is recreated on every render but is stable
     // enough for this one-shot resume — guarded by pendingContactRef.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, pet?.rescue_id, searchParams]);
 
   const handleImageSelect = (index: number) => {

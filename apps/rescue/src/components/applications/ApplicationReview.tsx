@@ -134,7 +134,7 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
 
   const extractedReferences = useMemo(
     () => extractReferences(application, getData),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- getData depends only on application
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- getData depends only on application
     [application]
   );
 
