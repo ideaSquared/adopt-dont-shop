@@ -6,6 +6,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": true,
+    // The style tests read source files with fs and path. Nothing else brings the Node types in.
+    "types": ["node"],
     "rootDir": "../..",
     "incremental": false,
     "composite": false,
