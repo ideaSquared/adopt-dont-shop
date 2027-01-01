@@ -7,7 +7,7 @@ packages:
 # Cross-cutting deps declared once; workspaces reference them as `catalog:` (enforced by
 # `pnpm check:catalog`). peerDependencies stay literal: they state supported ranges, not pins.
 catalog:
-  'typescript': '^6.0.3'
+  'typescript': '^7.1.2'
   # Exact pins, not ranges. react and react-dom must resolve to the same version (react-dom
   # checks for an exact match and every React test crashes otherwise), and a second copy of
   # @types/react breaks the lib.components build (TS2322). Bump each pair together (ADS-1111).
