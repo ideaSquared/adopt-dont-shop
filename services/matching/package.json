@@ -30,8 +30,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "eslint src",
-    "lint:fix": "eslint src --fix",
+    "lint": "oxlint src",
+    "lint:fix": "oxlint src --fix",
     "format": "prettier --write \"src/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\"",
     "type-check": "tsc --noEmit -p tsconfig.typecheck.json"
@@ -52,7 +52,6 @@
     "pg": "catalog:"
   },
   "devDependencies": {
-    "@adopt-dont-shop/eslint-config-node": "workspace:*",
     "@adopt-dont-shop/test-utils": "workspace:*",
     "@types/pg": "catalog:"
   }

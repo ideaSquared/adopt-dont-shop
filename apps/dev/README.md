@@ -51,7 +51,7 @@ app open on the machine, and each app signs out an account of a type it does not
 pnpm dev:web:staging dev                      # from the repo root: this app against staging (port 3003)
 pnpm --filter @adopt-dont-shop/app.dev dev    # against the local stack (pnpm docker:dev)
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

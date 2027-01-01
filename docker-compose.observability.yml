@@ -162,7 +162,7 @@ services:
 
   grafana:
     <<: *obs-hardening
-    image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+    image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
     # ADS-1376: GF_SECURITY_ADMIN_PASSWORD used to be passed as a plain env
     # var — visible verbatim in this container's `docker inspect` output
     # (Config.Env), which is exactly what cAdvisor's GET /containers/{id}/json
@@ -294,7 +294,7 @@ services:
   # run as root.
   docker-socket-proxy:
     <<: *obs-hardening
-    image: nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+    image: nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./observability/docker-socket-proxy/nginx.conf:/etc/nginx/nginx.conf:ro

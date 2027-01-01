@@ -50,6 +50,7 @@ import {
 import { makeSignAgreement } from './agreement-sign-handlers.js';
 import { makeGetAgreementToSign } from './agreement-to-sign-handlers.js';
 import { createPetsClient, type PetsClient } from './pets-client.js';
+import { createAuthClient, type AuthClient } from './auth-client.js';
 import { createRescueClient, type RescueClient } from './rescue-client.js';
 import { addDocument, listDocuments, removeDocument } from './document-handlers.js';
 import { getLandlordConsent, updateLandlordConsent } from './landlord-consent-handlers.js';
@@ -101,12 +102,15 @@ export type CreateGrpcServerOptions = {
   // The rescue lookup SendReferenceRequest makes. Defaults to rescueClient; startGrpcServer gives
   // it a short single-attempt deadline (see SEND_REFERENCE_DEADLINES).
   referenceRescueClient?: RescueClient;
+  // Injected for SendReferenceRequest's applicant first name. Same optional-with-lazy-default shape.
+  authClient?: AuthClient;
 };
 
 // SendReferenceRequest holds a row lock while it calls other services, and the gateway gives the
-// whole RPC 5 s. One attempt each, 1.5 s + 2.5 s, so a slow dependency fails the send inside that
-// budget instead of timing the caller out while the email still goes out and a retry sends another.
-const RESCUE_LOOKUP_DEADLINE_MS = 1_500;
+// whole RPC 5 s. One attempt each, 1.5 s for the rescue and applicant lookups (made together) then
+// 2.5 s for the email, so a slow dependency fails the send inside that budget instead of timing the
+// caller out while the email still goes out and a retry sends another.
+const LOOKUP_DEADLINE_MS = 1_500;
 const SEND_EMAIL_DEADLINE_MS = 2_500;
 
 export type { RunningGrpcServer };
@@ -123,6 +127,9 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
       deadlineMs: SEND_EMAIL_DEADLINE_MS,
       maxRetries: 0,
     });
+  const authClient =
+    opts.authClient ??
+    createAuthClient({ address: config.authGrpcUrl, deadlineMs: LOOKUP_DEADLINE_MS });
   const waitlist = makeWaitlistHandlers(petsClient, logger);
   const slotFreed = { petsClient, logger };
   const server = new Server();
@@ -183,6 +190,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     sendReferenceRequest: adapt(
       makeSendReferenceRequest({
         rescueClient: opts.referenceRescueClient ?? rescueClient,
+        authClient,
         notificationsClient,
         frontendUrl: config.frontendUrl,
         logger,
@@ -255,15 +263,19 @@ export const startGrpcServer = async (
     opts.referenceRescueClient ??
     createRescueClient({
       address: config.rescueGrpcUrl,
-      deadlineMs: RESCUE_LOOKUP_DEADLINE_MS,
+      deadlineMs: LOOKUP_DEADLINE_MS,
       maxRetries: 0,
     });
+  const authClient =
+    opts.authClient ??
+    createAuthClient({ address: config.authGrpcUrl, deadlineMs: LOOKUP_DEADLINE_MS });
   const server = createGrpcServer({
     ...opts,
     petsClient,
     rescueClient,
     notificationsClient,
     referenceRescueClient,
+    authClient,
   });
   const running = await startGrpcServerShared(server, config, logger);
 
@@ -289,6 +301,11 @@ export const startGrpcServer = async (
             referenceRescueClient.close();
           } catch (closeErr) {
             logger.error('reference rescue client close error', {}, closeErr);
+          }
+          try {
+            authClient.close();
+          } catch (closeErr) {
+            logger.error('auth client close error', {}, closeErr);
           }
           try {
             notificationsClient.close();

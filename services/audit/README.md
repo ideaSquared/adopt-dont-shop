@@ -31,7 +31,7 @@ pnpm build        # tsc build
 pnpm start        # run the built server
 pnpm test         # Vitest (run mode)
 pnpm db:migrate   # run pending migrations (node-pg-migrate)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 
@@ -67,15 +67,15 @@ HTTP surface: `/health/simple`. Everything else is gRPC `AuditQueryService`
 RPC. Proxied by the gateway under `/api/v1/audit/*` and `/api/v1/reports/*`,
 gated on the `view Audit` ability (admin+). `super_admin` bypasses.
 
-| RPC                                                             | Permission                                                |
-| --------------------------------------------------------------- | --------------------------------------------------------- |
-| `Query` / `GetByTarget`                                         | `admin.audit_logs`                                        |
-| `ListSavedReports` / `GetSavedReport`                           | `reports.read`                                            |
-| `CreateSavedReport` / `UpdateSavedReport` / `DeleteSavedReport` | `reports.create` / `.update` / `.delete`                  |
-| `ListReportTemplates`                                           | read-only (template library)                              |
+| RPC                                                                                         | Permission                                                                                  |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `Query` / `GetByTarget`                                                                     | `admin.audit_logs`                                                                          |
+| `ListSavedReports` / `GetSavedReport`                                                       | `reports.read`                                                                              |
+| `CreateSavedReport` / `UpdateSavedReport` / `DeleteSavedReport`                             | `reports.create` / `.update` / `.delete`                                                    |
+| `ListReportTemplates`                                                                       | read-only (template library)                                                                |
 | `UpsertReportSchedule` / `CreateReportShare` / `DeleteReportSchedule` / `RevokeReportShare` | `reports.update` (scoped to the caller's own saved report; `reports.update:any` for others) |
-| `GetReportShareByToken`                                         | none (the share token is the credential)                  |
-| `GetGdprErasureRequest`                                         | `admin.gdpr.read` (or the subject reading their own saga) |
+| `GetReportShareByToken`                                                                     | none (the share token is the credential)                                                    |
+| `GetGdprErasureRequest`                                                                     | `admin.gdpr.read` (or the subject reading their own saga)                                   |
 
 `Query`'s optional `search` matches, case-insensitively and across every page,
 the actor email snapshot, `action` and `aggregate_type` (wildcards escaped), or

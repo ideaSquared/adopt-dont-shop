@@ -37,6 +37,9 @@ export type ApplicationsConfig = {
   // application's rescue via RescueService.ListStaffMembers (#1929) and SignAgreement reads
   // the rescue's name for the signed PDF (#1952).
   rescueGrpcUrl: string;
+  // service.auth gRPC URL — the reference request emails (#1937, #1938) read the adopter's first
+  // name via AuthService.GetUserName.
+  authGrpcUrl: string;
   // service.notifications gRPC URL — SendReferenceRequest (#1937) queues the referee's email through
   // NotificationService.SendEmail. A direct call, not an event: the one-time link in the email must
   // never ride the outbox or NATS.
@@ -93,6 +96,7 @@ const DEFAULT_SCHEMA = 'applications';
 const DEFAULT_NATS_URL = 'nats://nats:4222';
 const DEFAULT_PETS_GRPC_URL = 'service-pets:6003';
 const DEFAULT_RESCUE_GRPC_URL = 'service-rescue:6004';
+const DEFAULT_AUTH_GRPC_URL = 'service-auth:6002';
 const DEFAULT_NOTIFICATIONS_GRPC_URL = 'service-notifications:6001';
 const DEFAULT_FRONTEND_URL = 'http://localhost:3000';
 const DEFAULT_APPLICATION_DRAFT_PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -181,6 +185,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ApplicationsCo
     natsUrl: env.NATS_URL?.trim() || DEFAULT_NATS_URL,
     petsGrpcUrl: env.PETS_GRPC_URL?.trim() || DEFAULT_PETS_GRPC_URL,
     rescueGrpcUrl: env.RESCUE_GRPC_URL?.trim() || DEFAULT_RESCUE_GRPC_URL,
+    authGrpcUrl: env.AUTH_GRPC_URL?.trim() || DEFAULT_AUTH_GRPC_URL,
     notificationsGrpcUrl: env.NOTIFICATIONS_GRPC_URL?.trim() || DEFAULT_NOTIFICATIONS_GRPC_URL,
     frontendUrl: loadFrontendUrl(env),
     applicationDraftPurge: {

@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
-import { addDocument, listDocuments, removeDocument } from './document-handlers.js';
+import {
+  addDocument,
+  listDocuments,
+  MAX_DOCUMENTS_PER_APPLICATION,
+  removeDocument,
+} from './document-handlers.js';
 
 function makePrincipal(
   overrides: Partial<{
@@ -19,9 +24,26 @@ function makePrincipal(
   } as unknown as Parameters<typeof addDocument>[1];
 }
 
-function makeDeps(): { deps: HandlerDeps; query: ReturnType<typeof vi.fn> } {
+// `query` sees the handlers' own statements; the transaction, the lock and the document
+// count that addDocument runs first are answered here.
+function makeDeps(existingDocuments = 0): {
+  deps: HandlerDeps;
+  query: ReturnType<typeof vi.fn>;
+} {
   const query = vi.fn();
-  const pool = { query } as unknown as HandlerDeps['pool'];
+  const client = {
+    query: vi.fn(async (sql: string, params?: unknown[]) => {
+      if (/^(BEGIN|COMMIT|ROLLBACK)|pg_advisory_xact_lock/.test(sql.trim())) {
+        return { rows: [] };
+      }
+      if (/count\(\*\)/.test(sql)) {
+        return { rows: [{ total: existingDocuments }] };
+      }
+      return query(sql, params);
+    }),
+    release: vi.fn(),
+  };
+  const pool = { query, connect: async () => client } as unknown as HandlerDeps['pool'];
   return { deps: { pool, nats: {} } as unknown as HandlerDeps, query };
 }
 
@@ -158,6 +180,21 @@ describe('addDocument', () => {
     });
   });
 
+  it('refuses a document once the application has the most it can hold', async () => {
+    const { deps, query } = makeDeps(MAX_DOCUMENTS_PER_APPLICATION);
+    query.mockResolvedValueOnce({ rows: [ownerRow()] });
+    await expect(
+      addDocument(deps, makePrincipal(), {
+        applicationId: 'app-1',
+        type: 'reference',
+        filename: 'ref.pdf',
+        url: '/uploads/documents/ref.pdf',
+      })
+    ).rejects.toMatchObject({ code: 'FAILED_PRECONDITION' });
+    // Never reaches the INSERT.
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
   it('lets rescue staff of the application rescue add a document', async () => {
     const { deps, query } = makeDeps();
     query
@@ -176,6 +213,43 @@ describe('addDocument', () => {
     );
 
     expect(res.document?.documentId).toBe('doc-1');
+  });
+
+  it('accepts the storage key the gateway saves for an upload', async () => {
+    const { deps, query } = makeDeps();
+    const url = 'documents/3f0c1a52-9d1b-4a55-8a0e-0b6f7c1d2e3f_1767000000000.pdf';
+    query
+      .mockResolvedValueOnce({ rows: [ownerRow()] })
+      .mockResolvedValueOnce({ rows: [{ ...documentRow, url }] });
+
+    const res = await addDocument(deps, makePrincipal(), {
+      applicationId: 'app-1',
+      type: 'reference',
+      filename: 'ref.pdf',
+      url,
+    });
+
+    expect(res.document?.url).toBe(url);
+  });
+
+  it.each([
+    'documents/../avatars/a.png',
+    'documents/a/b.pdf',
+    'documents/',
+    'documents/..',
+    'avatars/a.png',
+    'documents/a.pdf?x=1',
+  ])('rejects %s, which is not a document storage key', async url => {
+    const { deps, query } = makeDeps();
+    await expect(
+      addDocument(deps, makePrincipal(), {
+        applicationId: 'app-1',
+        type: 'reference',
+        filename: 'ref.pdf',
+        url,
+      })
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+    expect(query).not.toHaveBeenCalled();
   });
 
   it('persists null for omitted size / mime_type', async () => {

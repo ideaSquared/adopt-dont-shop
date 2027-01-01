@@ -192,9 +192,12 @@ export async function projectReadModel(client: PoolClient, state: ApplicationSta
        version = EXCLUDED.version,
        actioned_at = EXCLUDED.actioned_at,
        -- The answers seed these until auth.userProfileChanged syncs the account's values.
+       -- An erasure leaves them empty, for the same reason as documents.
        applicant_name = CASE WHEN applications.applicant_synced_at IS NULL
+         AND applications.adopter_erased_at IS NULL
          THEN EXCLUDED.applicant_name ELSE applications.applicant_name END,
        applicant_email = CASE WHEN applications.applicant_synced_at IS NULL
+         AND applications.adopter_erased_at IS NULL
          THEN EXCLUDED.applicant_email ELSE applications.applicant_email END,
        updated_at = NOW()`,
     [

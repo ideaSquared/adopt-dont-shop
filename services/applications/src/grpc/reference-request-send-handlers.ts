@@ -26,6 +26,7 @@ import {
 
 import { HandlerError, type HandlerDeps } from './adapter.js';
 import { referenceRequestSent } from './audit.js';
+import { type AuthClient } from './auth-client.js';
 import { type ServiceLogger } from '../logger.js';
 import { type NotificationsClient } from './notifications-client.js';
 import { principalToMetadata } from './principal.js';
@@ -86,6 +87,7 @@ export function referenceRequestRefusal(check: {
 
 export type SendReferenceRequestDeps = {
   rescueClient: RescueClient;
+  authClient: AuthClient;
   notificationsClient: NotificationsClient;
   // Origin of the adopter app, no trailing slash needed.
   frontendUrl: string;
@@ -93,25 +95,28 @@ export type SendReferenceRequestDeps = {
 };
 
 export type SendApplicationRow = ApplicationRow & {
-  applicant_name: string | null;
+  user_id: string;
   adopter_erased_at: Date | null;
 };
 
 type PersonalInfo = { firstName?: unknown };
 
-// First name only: the referee is a third party, so the surname never goes in the email.
+// First name only: the referee is a third party, so the surname never goes in the email. The name
+// comes from the adopter's account, because the form does not ask for it; answers that do hold one
+// are the fallback. applications.applicant_name is not used: it joins first name and surname, so
+// for an adopter with no first name its first word is the surname.
 export function applicantFirstName(
-  application: Pick<SendApplicationRow, 'documents' | 'applicant_name'>
+  accountFirstName: string,
+  application: Pick<SendApplicationRow, 'documents'>
 ): string {
   const answers = (application.documents as { answers?: { personalInfo?: PersonalInfo } } | null)
     ?.answers;
   const firstWord = (value: string): string => value.trim().split(/\s+/)[0] ?? '';
-  const fromAnswers = firstWord(asString(answers?.personalInfo?.firstName));
-  if (fromAnswers !== '') {
-    return fromAnswers;
-  }
-  const fromName = firstWord(application.applicant_name ?? '');
-  return fromName !== '' ? fromName : 'The applicant';
+  return (
+    firstWord(accountFirstName) ||
+    firstWord(asString(answers?.personalInfo?.firstName)) ||
+    'The applicant'
+  );
 }
 
 const responseUrl = (frontendUrl: string, token: string): string =>
@@ -156,7 +161,7 @@ export const makeSendReferenceRequest =
     }
 
     const { rows } = await deps.pool.query<SendApplicationRow>(
-      `SELECT rescue_id, documents, status::text AS status, applicant_name,
+      `SELECT rescue_id, user_id, documents, status::text AS status,
               adopter_erased_at
          FROM applications WHERE application_id = $1 AND deleted_at IS NULL`,
       [req.applicationId]
@@ -176,15 +181,25 @@ export const makeSendReferenceRequest =
 
     const stored = findStoredReference(application, req.referenceId);
 
-    const rescue = await sendDeps.rescueClient
-      .getRescue({ rescueId: application.rescue_id }, principalToMetadata(principal))
-      .then(res => res.rescue)
-      .catch((err: unknown) => {
-        sendDeps.logger.error('reference request: rescue lookup failed', {
-          grpcStatus: grpcCodeOf(err),
-        });
-        throw new HandlerError('UNAVAILABLE', 'could not read the rescue');
-      });
+    const [rescue, accountFirstName] = await Promise.all([
+      sendDeps.rescueClient
+        .getRescue({ rescueId: application.rescue_id }, principalToMetadata(principal))
+        .then(res => res.rescue)
+        .catch((err: unknown) => {
+          sendDeps.logger.error('reference request: rescue lookup failed', {
+            grpcStatus: grpcCodeOf(err),
+          });
+          throw new HandlerError('UNAVAILABLE', 'could not read the rescue');
+        }),
+      sendDeps.authClient
+        .getFirstName(application.user_id, principalToMetadata(principal))
+        .catch((err: unknown) => {
+          sendDeps.logger.error('reference request: applicant lookup failed', {
+            grpcStatus: grpcCodeOf(err),
+          });
+          throw new HandlerError('UNAVAILABLE', 'could not read the applicant');
+        }),
+    ]);
     if (rescue === undefined || rescue.name === '') {
       throw new HandlerError('INTERNAL', 'rescue name unavailable');
     }
@@ -275,7 +290,7 @@ export const makeSendReferenceRequest =
             templateId: REFERENCE_REQUEST_TEMPLATE,
             templateDataJson: JSON.stringify({
               rescueName: rescue.name,
-              applicantFirstName: applicantFirstName(application),
+              applicantFirstName: applicantFirstName(accountFirstName, application),
               responseUrl: responseUrl(sendDeps.frontendUrl, issued.token),
               expiryDays: REFERENCE_REQUEST_TTL_DAYS,
             }),

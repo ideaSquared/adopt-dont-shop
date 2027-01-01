@@ -53,10 +53,10 @@ describe('projectReadModel search columns', () => {
 
     const sql = query.mock.calls[0][0] as string;
     expect(sql).toMatch(
-      /applicant_name = CASE WHEN applications\.applicant_synced_at IS NULL\s+THEN EXCLUDED\.applicant_name ELSE applications\.applicant_name END/
+      /applicant_name = CASE WHEN applications\.applicant_synced_at IS NULL\s+AND applications\.adopter_erased_at IS NULL\s+THEN EXCLUDED\.applicant_name ELSE applications\.applicant_name END/
     );
     expect(sql).toMatch(
-      /applicant_email = CASE WHEN applications\.applicant_synced_at IS NULL\s+THEN EXCLUDED\.applicant_email ELSE applications\.applicant_email END/
+      /applicant_email = CASE WHEN applications\.applicant_synced_at IS NULL\s+AND applications\.adopter_erased_at IS NULL\s+THEN EXCLUDED\.applicant_email ELSE applications\.applicant_email END/
     );
   });
 

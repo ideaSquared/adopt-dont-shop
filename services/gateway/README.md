@@ -35,7 +35,7 @@ pnpm dev          # tsx watch — starts the REST/WS + gRPC-client edge
 pnpm build        # tsc build
 pnpm start        # run the built server
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 pnpm openapi:generate  # write packages/lib.api/openapi/gateway.json (no network)
 ```

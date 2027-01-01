@@ -85,7 +85,7 @@ export const CheckboxInput = ({
     <div className={clsx(container, className)}>
       {/* A mouse convenience only: the native checkbox inside is the single keyboard and
           screen-reader target, so the wrapper must not be a second, nameless control. */}
-      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
       <div className={checkboxContainer} onClick={handleContainerClick}>
         <input
           type='checkbox'

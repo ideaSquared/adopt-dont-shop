@@ -73,7 +73,7 @@ export const createLokiSink = (options: LokiSinkOptions): LokiSink => {
     options.onError ??
     ((line: string) => {
       // The sink cannot log through itself: this fixed line is its own failure channel.
-      // eslint-disable-next-line no-console, no-restricted-properties -- Loki sink failure channel, fixed message only
+      // oxlint-disable-next-line no-console, no-restricted-properties -- Loki sink failure channel, fixed message only
       console.error(line);
     });
   const intervalMs = options.intervalMs ?? DEFAULT_INTERVAL_MS;

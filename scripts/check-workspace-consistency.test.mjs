@@ -123,7 +123,7 @@ describe('rootAuthoritativeRange (ADS-980)', () => {
 
 describe('checkTemplateDepDrift (ADS-980)', () => {
   const rootPkg = {
-    devDependencies: { typescript: '^6.0.3', eslint: '^10.5.0' },
+    devDependencies: { typescript: '^6.0.3', oxlint: '^1.100.0' },
     pnpm: { overrides: { react: '19.2.7' } },
   };
 
@@ -368,7 +368,7 @@ describe('listCoverageGatedPackages (ADS-1243)', () => {
       'events',
       'lib.api',
       'proto',
-      'eslint-config-base',
+      'ops-contract-no-tests',
     ]);
     // Security-critical + hand-written non-lib packages are gated.
     expect(gated).toContain('authz');
@@ -377,8 +377,8 @@ describe('listCoverageGatedPackages (ADS-1243)', () => {
     expect(gated).not.toContain('lib.api');
     // Generated ts-proto output is not worth a coverage floor.
     expect(gated).not.toContain('proto');
-    // eslint-config-* ship no vitest.config.ts, so the existsSync filter drops them.
-    expect(gated).not.toContain('eslint-config-base');
+    // A package with no vitest.config.ts is dropped by the existsSync filter.
+    expect(gated).not.toContain('ops-contract-no-tests');
   });
 });
 
@@ -653,7 +653,7 @@ describe('workspace-drift guard / ci:local parity (ADS-1002)', () => {
 describe('checkLintFormatScripts (ADS-1003)', () => {
   it('reports no drift when lint, format and format:check are all present', () => {
     const scripts = {
-      lint: 'eslint .',
+      lint: 'oxlint .',
       format: 'prettier --write .',
       'format:check': 'prettier --check .',
     };
@@ -667,7 +667,7 @@ describe('checkLintFormatScripts (ADS-1003)', () => {
   });
 
   it('flags only the scripts that are actually missing', () => {
-    const failures = checkLintFormatScripts('services/auth', { lint: 'eslint src' });
+    const failures = checkLintFormatScripts('services/auth', { lint: 'oxlint src' });
     expect(failures).toHaveLength(1);
     expect(failures[0]).toContain('missing scripts: format, format:check');
   });
@@ -893,7 +893,7 @@ describe('.vscode/settings.json vitest.maximumConfigs guard (ADS-1348)', () => {
         '{',
         '  // ADS-986: raised so the Vitest extension does not drop projects.',
         '  "vitest.maximumConfigs": 64,',
-        '  "eslint.workingDirectories": [{ "pattern": "apps/*" }]',
+        '  "oxc.enable": true',
         '}',
       ].join('\n');
       expect(parseMaximumConfigs(settings)).toBe(64);
@@ -930,7 +930,7 @@ describe('.vscode/settings.json vitest.maximumConfigs guard (ADS-1348)', () => {
 describe('checkScriptBodyDrift (#1740)', () => {
   const canonical = {
     test: 'vitest run',
-    lint: 'eslint .',
+    lint: 'oxlint .',
   };
 
   it('accepts the lib type-check body that runs tsconfig.typecheck.json', () => {

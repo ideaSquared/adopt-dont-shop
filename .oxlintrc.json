@@ -1,0 +1,361 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript"],
+  "categories": {
+    "correctness": "off"
+  },
+  "env": {
+    "builtin": true
+  },
+  "settings": {
+    "react": {
+      "version": "19.0"
+    }
+  },
+  "ignorePatterns": [
+    "node_modules/",
+    "dist/",
+    "build/",
+    "coverage/",
+    "**/*.d.ts",
+    "scripts/templates/",
+    "packages/lib.api/src/generated/",
+    "e2e/test-results/",
+    "e2e/playwright-report/",
+    "e2e/blob-report/",
+    "e2e/.auth/",
+    "e2e/.auth-isolated/",
+    "e2e/playwright/.cache/"
+  ],
+  "rules": {
+    "no-array-constructor": "error",
+    "no-unused-expressions": "error",
+    "no-unused-vars": [
+      "warn",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
+    ],
+    "curly": ["warn", "all"],
+    "no-console": [
+      "error",
+      {
+        "allow": ["warn", "error"]
+      }
+    ],
+    "no-debugger": "error",
+    "prefer-const": "error",
+    "no-var": "error",
+    "eqeqeq": ["error", "always"],
+    "no-duplicate-imports": "error",
+    "no-eval": "error",
+    "no-new-func": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-duplicate-enum-values": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-extra-non-null-assertion": "error",
+    "typescript/no-misused-new": "error",
+    "typescript/no-namespace": "error",
+    "typescript/no-non-null-asserted-optional-chain": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/no-this-alias": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    "typescript/no-unsafe-declaration-merging": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "typescript/no-wrapper-object-types": "error",
+    "typescript/prefer-as-const": "error",
+    "typescript/prefer-namespace-keyword": "error",
+    "typescript/triple-slash-reference": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
+      "rules": {
+        "constructor-super": "off",
+        "getter-return": "off",
+        "no-class-assign": "off",
+        "no-const-assign": "off",
+        "no-dupe-class-members": "off",
+        "no-dupe-keys": "off",
+        "no-func-assign": "off",
+        "no-import-assign": "off",
+        "no-new-native-nonconstructor": "off",
+        "no-obj-calls": "off",
+        "no-redeclare": "off",
+        "no-setter-return": "off",
+        "no-this-before-super": "off",
+        "no-unreachable": "off",
+        "no-unsafe-negation": "off",
+        "no-with": "off",
+        "prefer-rest-params": "error",
+        "prefer-spread": "error"
+      }
+    },
+    {
+      "files": [
+        "**/*.test.{ts,tsx,js,jsx}",
+        "**/*.spec.{ts,tsx,js,jsx}",
+        "**/__tests__/**",
+        "**/__mocks__/**",
+        "**/test-utils/**",
+        "**/setup-tests.{ts,tsx,js,jsx}"
+      ],
+      "rules": {
+        "no-console": "off",
+        "curly": "off",
+        "typescript/no-explicit-any": "off"
+      }
+    },
+    {
+      "files": ["services/*/**/*"],
+      "rules": {
+        "no-console": [
+          "error",
+          {
+            "allow": ["warn", "error"]
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "console",
+            "property": "warn",
+            "message": "Log through @ideasquared/log."
+          },
+          {
+            "object": "console",
+            "property": "error",
+            "message": "Log through @ideasquared/log."
+          }
+        ],
+        "unicorn/no-process-exit": "error"
+      },
+      "plugins": ["unicorn"]
+    },
+    {
+      "files": [
+        "services/*/**/*.test.{ts,tsx,js,jsx}",
+        "services/*/**/*.spec.{ts,tsx,js,jsx}",
+        "services/*/**/__tests__/**"
+      ],
+      "rules": {
+        "no-console": "off",
+        "no-restricted-properties": "off",
+        "typescript/no-explicit-any": "off"
+      }
+    },
+    {
+      "files": ["services/*/**/migrations/**"],
+      "rules": {
+        "no-console": "off",
+        "no-restricted-properties": "off"
+      }
+    },
+    {
+      "files": ["services/*/**/index.ts", "services/*/**/db/migrate.ts"],
+      "plugins": ["unicorn"],
+      "rules": {
+        "unicorn/no-process-exit": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/*/**/*",
+        "packages/lib.account/**/*",
+        "packages/lib.auth/**/*",
+        "packages/lib.chat/**/*",
+        "packages/lib.components/**/*",
+        "packages/lib.dev-tools/**/*",
+        "packages/lib.legal/**/*",
+        "packages/lib.moderation/**/*",
+        "packages/lib.support-tickets/**/*"
+      ],
+      "rules": {
+        "react/display-name": "error",
+        "react/jsx-key": "error",
+        "react/jsx-no-comment-textnodes": "error",
+        "react/jsx-no-duplicate-props": "error",
+        "react/jsx-no-target-blank": "error",
+        "react/jsx-no-undef": "error",
+        "react/no-children-prop": "error",
+        "react/no-danger-with-children": "error",
+        "react/no-direct-mutation-state": "error",
+        "react/no-find-dom-node": "error",
+        "react/no-is-mounted": "error",
+        "react/no-render-return-value": "error",
+        "react/no-string-refs": "error",
+        "react/no-unescaped-entities": "warn",
+        "react/no-unknown-property": "error",
+        "react/no-unsafe": "off",
+        "react/react-in-jsx-scope": "off",
+        "jsx-a11y/alt-text": "error",
+        "jsx-a11y/anchor-ambiguous-text": "error",
+        "jsx-a11y/anchor-has-content": "error",
+        "jsx-a11y/anchor-is-valid": "warn",
+        "jsx-a11y/aria-activedescendant-has-tabindex": "error",
+        "jsx-a11y/aria-props": "error",
+        "jsx-a11y/aria-proptypes": "error",
+        "jsx-a11y/aria-role": "error",
+        "jsx-a11y/aria-unsupported-elements": "error",
+        "jsx-a11y/autocomplete-valid": "error",
+        "jsx-a11y/click-events-have-key-events": "warn",
+        "jsx-a11y/control-has-associated-label": "warn",
+        "jsx-a11y/heading-has-content": "error",
+        "jsx-a11y/html-has-lang": "error",
+        "jsx-a11y/iframe-has-title": "error",
+        "jsx-a11y/img-redundant-alt": "error",
+        "jsx-a11y/interactive-supports-focus": "error",
+        "jsx-a11y/label-has-associated-control": "error",
+        "jsx-a11y/media-has-caption": "error",
+        "jsx-a11y/mouse-events-have-key-events": "error",
+        "jsx-a11y/no-access-key": "error",
+        "jsx-a11y/no-autofocus": "warn",
+        "jsx-a11y/no-distracting-elements": "error",
+        "jsx-a11y/no-interactive-element-to-noninteractive-role": "error",
+        "jsx-a11y/no-noninteractive-element-interactions": [
+          "warn",
+          {
+            "handlers": [
+              "onFocus",
+              "onBlur",
+              "onLoad",
+              "onError",
+              "onKeyDown",
+              "onKeyPress",
+              "onKeyUp",
+              "onClick",
+              "onContextMenu",
+              "onDblClick",
+              "onDoubleClick",
+              "onDrag",
+              "onDragEnd",
+              "onDragEnter",
+              "onDragExit",
+              "onDragLeave",
+              "onDragOver",
+              "onDragStart",
+              "onDrop",
+              "onMouseDown",
+              "onMouseEnter",
+              "onMouseLeave",
+              "onMouseMove",
+              "onMouseOut",
+              "onMouseOver",
+              "onMouseUp"
+            ]
+          }
+        ],
+        "jsx-a11y/no-noninteractive-element-to-interactive-role": "error",
+        "jsx-a11y/no-noninteractive-tabindex": "error",
+        "jsx-a11y/no-redundant-roles": "error",
+        "jsx-a11y/no-static-element-interactions": [
+          "warn",
+          {
+            "handlers": [
+              "onFocus",
+              "onBlur",
+              "onKeyDown",
+              "onKeyPress",
+              "onKeyUp",
+              "onClick",
+              "onContextMenu",
+              "onDblClick",
+              "onDoubleClick",
+              "onDrag",
+              "onDragEnd",
+              "onDragEnter",
+              "onDragExit",
+              "onDragLeave",
+              "onDragOver",
+              "onDragStart",
+              "onDrop",
+              "onMouseDown",
+              "onMouseEnter",
+              "onMouseLeave",
+              "onMouseMove",
+              "onMouseOut",
+              "onMouseOver",
+              "onMouseUp"
+            ]
+          }
+        ],
+        "jsx-a11y/role-has-required-aria-props": "error",
+        "jsx-a11y/role-supports-aria-props": "error",
+        "jsx-a11y/scope": "error",
+        "jsx-a11y/tabindex-no-positive": "error",
+        "react/no-array-index-key": "warn",
+        "react/forbid-component-props": [
+          "warn",
+          {
+            "forbid": [
+              {
+                "propName": "style",
+                "message": "Use a Vanilla Extract class instead of inline style \u2014 see ADS-522."
+              }
+            ]
+          }
+        ],
+        "react/no-danger": "error",
+        "no-console": [
+          "error",
+          {
+            "allow": ["warn", "error"]
+          }
+        ],
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "warn",
+        "react/only-export-components": [
+          "warn",
+          {
+            "allowConstantExport": true
+          }
+        ]
+      },
+      "plugins": ["react", "jsx-a11y"]
+    },
+    {
+      "files": ["apps/client/**/*", "apps/admin/**/*", "apps/rescue/**/*"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "alert",
+            "message": "Use toast from @adopt-dont-shop/lib.components instead of alert()."
+          },
+          {
+            "name": "confirm",
+            "message": "Use useConfirm + ConfirmDialog from @adopt-dont-shop/lib.components instead of confirm()."
+          }
+        ],
+        "react/forbid-elements": [
+          "warn",
+          {
+            "forbid": [
+              {
+                "element": "input",
+                "message": "Use Input from @adopt-dont-shop/lib.components (via FormField) instead of a raw <input> \u2014 see ADS-1075."
+              },
+              {
+                "element": "select",
+                "message": "Use SelectInput from @adopt-dont-shop/lib.components (via FormField) instead of a raw <select> \u2014 see ADS-1075."
+              },
+              {
+                "element": "textarea",
+                "message": "Use TextArea from @adopt-dont-shop/lib.components (via FormField) instead of a raw <textarea> \u2014 see ADS-1075."
+              }
+            ]
+          }
+        ]
+      },
+      "plugins": ["react"]
+    },
+    {
+      "files": ["packages/lib.utils/**/*"],
+      "rules": {
+        "no-prototype-builtins": "off",
+        "no-useless-escape": "off"
+      }
+    }
+  ]
+}

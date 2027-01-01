@@ -1154,6 +1154,18 @@ export async function acceptInvitation(
       throw new HandlerError('NOT_FOUND', 'invitation not found or no longer valid');
     }
 
+    // Same one-rescue rule as createStaffMember. The invitation stays unused,
+    // so it still works once the person has left the other rescue.
+    const elsewhere = await client.query<StaffMemberRow>(
+      `SELECT ${STAFF_SELECT} FROM rescue.staff_members
+       WHERE user_id = $1 AND rescue_id <> $2 AND deleted_at IS NULL
+       LIMIT 1`,
+      [req.userId, inv.rescue_id]
+    );
+    if (elsewhere.rows[0]) {
+      throw new HandlerError('ALREADY_EXISTS', 'this account is already staff of another rescue');
+    }
+
     await assertStaffSeatAvailable(client, inv.rescue_id);
 
     const staffMemberId = randomUUID();

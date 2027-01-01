@@ -34,8 +34,8 @@
     "test:contracts:provider": "vitest run --config vitest.contracts.config.ts --reporter=verbose",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "eslint src test",
-    "lint:fix": "eslint src test --fix",
+    "lint": "oxlint src test",
+    "lint:fix": "oxlint src test --fix",
     "format": "prettier --write \"{src,test}/**/*.ts\"",
     "format:check": "prettier --check \"{src,test}/**/*.ts\"",
     "type-check": "tsc --noEmit -p tsconfig.typecheck.json"
@@ -64,7 +64,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@adopt-dont-shop/eslint-config-node": "workspace:*",
     "@adopt-dont-shop/test-utils": "workspace:*",
     "@pact-foundation/pact": "^17.1.5",
     "@types/jsonwebtoken": "^9.0.7",

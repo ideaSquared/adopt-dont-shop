@@ -48,7 +48,7 @@
   "e2e:isolated:down": "Tear down a stack left up by e2e:isolated --keep (down -v, scoped to ads-e2e).",
   "test:e2e:install": "Install Playwright browsers (~200MB) — needed once before test:e2e works.",
   "lint": "Lint every workspace package via Turbo.",
-  "lint:fix": "Lint every workspace package via Turbo, auto-fixing what ESLint can.",
+  "lint:fix": "Lint every workspace package via Turbo, auto-fixing what Oxlint can.",
   "type-check": "TypeScript type-check every workspace package via Turbo.",
   "format": "Prettier-format every workspace package plus root-level files.",
   "format:check": "Prettier --check (no writes) across every workspace package plus root-level files.",

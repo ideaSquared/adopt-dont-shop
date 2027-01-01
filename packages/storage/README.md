@@ -26,7 +26,7 @@ serves the `/api/v1/uploads/*` + signed-serve surface through it.
 pnpm build        # tsc build
 pnpm dev          # tsc --watch
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

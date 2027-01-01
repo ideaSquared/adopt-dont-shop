@@ -32,7 +32,9 @@ const mapStages = text => {
   return stages;
 };
 
-const uriStages = text => mapStages(text).filter(s => s.from !== '$http_referer');
+const REFERER_SOURCES = ['$http_referer', '$log_referer_token'];
+
+const uriStages = text => mapStages(text).filter(s => !REFERER_SOURCES.includes(s.from));
 
 const apply = (stages, input) =>
   stages.reduce((value, { regex, replacement }) => {
@@ -46,7 +48,7 @@ const logged = (text, requestUri) => apply(uriStages(text), requestUri);
 
 const loggedReferer = (text, referer) =>
   apply(
-    mapStages(text).filter(s => s.from === '$http_referer'),
+    mapStages(text).filter(s => REFERER_SOURCES.includes(s.from)),
     referer
   );
 
@@ -56,6 +58,7 @@ describe.each(NGINX_CONFIGS)('%s access log', rel => {
   it('builds the sanitised request line with a token map and one map per coordinate param', () => {
     expect(uriStages(text).map(s => s.to)).toEqual([
       '$log_uri_token',
+      '$log_uri_query_token',
       '$log_uri_lat',
       '$log_uri_lng',
       '$log_uri_latitude',
@@ -96,7 +99,11 @@ describe.each(NGINX_CONFIGS)('%s access log', rel => {
     ['/api/v1/reference-responses/abc123def', '/api/v1/reference-responses/:token'],
     ['/reference-response/abc123def', '/reference-response/:token'],
     ['/reference-response/abc123def?lat=1&utm=x', '/reference-response/:token?utm=x'],
-  ])('logs %s without the referee token', (url, expected) => {
+    ['/api/v1/invitations/details/abc123def', '/api/v1/invitations/details/:token'],
+    ['/api/v1/reports/shared/abc123def?x=1', '/api/v1/reports/shared/:token?x=1'],
+    ['/reset-password?token=abc123def', '/reset-password?token=:token'],
+    ['/verify-email?utm=x&token=abc123def&lat=1&y=2', '/verify-email?utm=x&token=:token&y=2'],
+  ])('logs %s without the one-time token', (url, expected) => {
     expect(logged(text, url)).toBe(expected);
   });
 
@@ -113,7 +120,15 @@ describe.each(NGINX_CONFIGS)('%s access log', rel => {
       'http://localhost:3000/reference-response/abc123def#top',
       'http://localhost:3000/reference-response/:token#top',
     ],
-  ])('logs the Referer %s without the referee token', (referer, expected) => {
+    [
+      'https://adoptdontshop.example/reset-password?utm=x&token=abc123def#top',
+      'https://adoptdontshop.example/reset-password?utm=x&token=:token#top',
+    ],
+    [
+      'https://api.adoptdontshop.example/api/v1/invitations/details/abc123def',
+      'https://api.adoptdontshop.example/api/v1/invitations/details/:token',
+    ],
+  ])('logs the Referer %s without the one-time token', (referer, expected) => {
     expect(loggedReferer(text, referer)).toBe(expected);
   });
 
@@ -126,7 +141,16 @@ describe.each(NGINX_CONFIGS)('%s access log', rel => {
 
   it('leaves look-alike params and coordinate-free URLs untouched', () => {
     expect(logged(text, '/api/v1/pets?flat=1&platform=x')).toBe('/api/v1/pets?flat=1&platform=x');
+    expect(logged(text, '/api/v1/pets?mytoken=1')).toBe('/api/v1/pets?mytoken=1');
     expect(logged(text, '/api/v1/pets/abc')).toBe('/api/v1/pets/abc');
+  });
+});
+
+describe('Dockerfile.app', () => {
+  it('turns the app container access log off, as its default format has the raw URL', () => {
+    expect(read('Dockerfile.app')).toMatch(
+      /http \{[\s\S]*?\n {4}access_log off; \\\n[\s\S]*?server \{/
+    );
   });
 });
 

@@ -133,7 +133,9 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     refreshToken: adaptUnauth(refreshToken, { deps, logger }),
     validateToken: adaptUnauth(validateToken, { deps, logger }),
     // Principal-required RPCs.
-    logout: adapt(logout, { deps, logger }),
+    // The signed refresh token is the credential, so signing out still revokes it once the access
+    // token has expired.
+    logout: adaptUnauth(logout, { deps, logger }),
     getMe: adapt(getMe, { deps, logger }),
     assignRole: adapt(assignRole, { deps, logger }),
     // Account-lifecycle RPCs — unauthenticated entry points + two
@@ -186,7 +188,7 @@ export const createGrpcServer = (opts: CreateGrpcServerOptions): Server => {
     adminGetUser: adapt(adminGetUser, { deps, logger }),
     // Rescue-staff view of who applied — scoped through service.applications.
     getApplicantProfile: adapt(makeGetApplicantProfile(applicationsClient), { deps, logger }),
-    // Rescue-staff view of their colleagues � scoped through service.rescue.
+    // Rescue-staff view of their colleagues — scoped through service.rescue.
     listColleagueProfiles: adapt(makeListColleagueProfiles(rescueClient), { deps, logger }),
     // Plain display-name lookup for a caller's own enrichment (e.g. the
     // gateway resolving chat participant names, ADS-1408).

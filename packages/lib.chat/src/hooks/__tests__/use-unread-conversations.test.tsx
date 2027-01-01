@@ -63,10 +63,10 @@ const Probe = ({
     }
     // markRead is intentionally omitted: we want to fire exactly once when
     // the probed conversationId is supplied, not whenever the callback
-    // identity changes. eslint-disable-next-line react-hooks/exhaustive-deps
+    // identity changes. oxlint-disable-next-line react-hooks/exhaustive-deps
     // is unnecessary here because the rule is project-configured and the
     // intent is clear from the dep array.
-  }, [triggerMarkRead]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [triggerMarkRead]); // oxlint-disable-line react-hooks/exhaustive-deps
   return null;
 };
 

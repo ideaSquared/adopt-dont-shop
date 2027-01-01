@@ -96,7 +96,7 @@ export const HomePage: React.FC = () => {
       load_time_ms: (Date.now() - performance.now()).toString(),
     });
     // Fire once per successful fetch, not on every identity change of the trackers.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [featuredQuery.dataUpdatedAt]);
 
   useEffect(() => {
@@ -111,7 +111,7 @@ export const HomePage: React.FC = () => {
       error_message: err.message || 'Unknown error',
     });
     // Fire once per failed fetch, not on every identity change of the trackers.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [featuredQuery.errorUpdatedAt]);
 
   const handleViewAllPetsClick = () => {

@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-/* eslint-disable no-console -- CLI tool: stdout is the deliverable. */
+/* oxlint-disable no-console -- CLI tool: stdout is the deliverable. */
 /**
  * Real environment / secret validator (ADS-408, ADS-707).
  *

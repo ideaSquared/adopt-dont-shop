@@ -385,6 +385,7 @@ describe.skipIf(!process.env.DATABASE_URL)('erasure and referee details (real Po
     const getRescue = vi.fn().mockResolvedValue({ rescue: { name: 'Happy Tails Rescue' } });
     const emailDeps = {
       rescueClient: { getRescue } as unknown as RescueClient,
+      authClient: { getFirstName: vi.fn().mockResolvedValue('Alex'), close: vi.fn() },
       notificationsClient: { sendEmail, close: vi.fn() },
       frontendUrl: 'https://adopt.example.org',
       logger: {
@@ -398,6 +399,7 @@ describe.skipIf(!process.env.DATABASE_URL)('erasure and referee details (real Po
   };
 
   const formAnswers = {
+    personalInfo: { firstName: 'Alex', lastName: 'Adopter', email: 'alex.adopter@example.com' },
     answers: {
       reference_name: REFEREE_NAME,
       reference_contact: REFEREE_EMAIL,
@@ -433,14 +435,16 @@ describe.skipIf(!process.env.DATABASE_URL)('erasure and referee details (real Po
     }
     await db.pool.query(
       `INSERT INTO applications
-         (application_id, user_id, pet_id, rescue_id, status, documents, version)
-       VALUES ($1, $2, $3, $4, 'submitted', $5::jsonb, 3)`,
+         (application_id, user_id, pet_id, rescue_id, status, documents, version,
+          applicant_name, applicant_email)
+       VALUES ($1, $2, $3, $4, 'submitted', $5::jsonb, 3, 'Alex Adopter', $6)`,
       [
         applicationId,
         userId,
         petId,
         RESCUE_ID,
         JSON.stringify({ answers: formAnswers, references: [] }),
+        formAnswers.personalInfo.email,
       ]
     );
     return { applicationId, userId };
@@ -774,11 +778,19 @@ describe.skipIf(!process.env.DATABASE_URL)('erasure and referee details (real Po
     await duringErasure(userId, () => startReview(deps, staff, { applicationId }));
 
     const { rows } = await db.pool.query(
-      `SELECT status::text AS status, documents FROM applications WHERE application_id = $1`,
+      `SELECT status::text AS status, documents, applicant_name, applicant_email
+         FROM applications WHERE application_id = $1`,
       [applicationId]
     );
     // The staff's action still counts; only the details stay gone.
-    expect(rows).toEqual([{ status: 'under_review', documents: { answers: {}, references: [] } }]);
+    expect(rows).toEqual([
+      {
+        status: 'under_review',
+        documents: { answers: {}, references: [] },
+        applicant_name: null,
+        applicant_email: null,
+      },
+    ]);
     expect(await heldText(applicationId, userId)).not.toContain(REFEREE_EMAIL);
   });
 

@@ -14,6 +14,7 @@ import {
 } from '@adopt-dont-shop/service-bootstrap';
 
 import { loadConfig } from './config.js';
+import { createAuthClient } from './grpc/auth-client.js';
 import { createNotificationsClient } from './grpc/notifications-client.js';
 import { createPetsClient } from './grpc/pets-client.js';
 import { createRescueClient } from './grpc/rescue-client.js';
@@ -136,13 +137,14 @@ const main = async (): Promise<void> => {
     // closure below type-narrows past `| undefined`.
     const dbPool = pool;
     const purgeDeps = { pool: dbPool, nats };
-    // The reminder job queues the same email the send handler does, so it needs the same two
+    // The reminder job queues the same email the send handler does, so it needs the same three
     // service clients. Owned here and closed in teardown.
     const reminderRescueClient = createRescueClient({ address: config.rescueGrpcUrl });
+    const reminderAuthClient = createAuthClient({ address: config.authGrpcUrl });
     const reminderNotificationsClient = createNotificationsClient({
       address: config.notificationsGrpcUrl,
     });
-    reminderClients = [reminderRescueClient, reminderNotificationsClient];
+    reminderClients = [reminderRescueClient, reminderAuthClient, reminderNotificationsClient];
     scheduler = startScheduler(
       [
         {
@@ -179,6 +181,7 @@ const main = async (): Promise<void> => {
               purgeDeps,
               {
                 rescueClient: reminderRescueClient,
+                authClient: reminderAuthClient,
                 notificationsClient: reminderNotificationsClient,
                 frontendUrl: config.frontendUrl,
                 logger,

@@ -69,6 +69,8 @@ jobs:
     needs: target
     if: needs.target.outputs.environment != ''
     permissions:
+      # The gate reads whether an unfinished deploy's run is over.
+      actions: read
       contents: read
       checks: read
       deployments: read

@@ -74,7 +74,7 @@ jobs:
               - 'vite.shared.config.ts'
               - 'vitest.shared.config.ts'
               - 'vitest.workspace.ts'
-              - 'eslint.config.js'
+              - '.oxlintrc.json'
               - '.prettierrc'
               - '.nvmrc'
               - '.tool-versions'

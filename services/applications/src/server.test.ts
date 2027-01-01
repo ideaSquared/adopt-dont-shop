@@ -21,6 +21,7 @@ const baseConfig: ApplicationsConfig = {
   schema: 'applications',
   natsUrl: 'nats://localhost:4222',
   petsGrpcUrl: 'service-pets:6003',
+  authGrpcUrl: 'service-auth:6002',
   rescueGrpcUrl: 'service-rescue:6004',
   notificationsGrpcUrl: 'service-notifications:6001',
   frontendUrl: 'http://localhost:3000',

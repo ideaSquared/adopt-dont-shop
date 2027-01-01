@@ -30,7 +30,7 @@ pnpm start        # run the built server
 pnpm test         # Vitest (run mode)
 pnpm db:migrate   # run pending migrations (node-pg-migrate)
 pnpm db:spam      # bulk synthetic dev data (dev personas: root `pnpm db:seed`)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 
@@ -131,7 +131,7 @@ address). Moving a visit to another instant, through `UpdateHomeVisit`, `Schedul
 reschedule, clears the stamp so the new time is reminded again. Cancelled and completed visits, and visits of
 withdrawn or rejected applications, are never reminded.
 
-**Reference request emails** — `SendReferenceRequest` (#1937) is a direct gRPC call to `NotificationService.SendEmail` (template `reference_request`), not an event: the one-time token in the link must never ride the outbox or NATS. Only the SHA-256 of the token is stored; each send invalidates the referee's earlier link, and sends are capped at 3 per referee. The audit event (`action: send`) carries ids and counts only. The email's own copy, with the link, is held by service.notifications in `email_queue`. The referee is an entry of the application's references list (`ref-<index>`) or, for an application sent through the adopter form, the person named in its reference questions (`form-reference`). The form's contact answer is free text, so it is used only when it is exactly one email address. Erasing the adopter clears the referee's name and email, stamps `applications.adopter_erased_at` and deletes the request rows; after that `SendReferenceRequest` answers `FAILED_PRECONDITION` (`reference_request_adopter_erased`), the reminder job skips the application, and `SaveDraftAnswers` answers `FAILED_PRECONDITION` (`application_adopter_erased`).
+**Reference request emails** — `SendReferenceRequest` (#1937) is a direct gRPC call to `NotificationService.SendEmail` (template `reference_request`), not an event: the one-time token in the link must never ride the outbox or NATS. Only the SHA-256 of the token is stored; each send invalidates the referee's earlier link, and sends are capped at 3 per referee. The audit event (`action: send`) carries ids and counts only. The email's own copy, with the link, is held by service.notifications in `email_queue`. The referee is an entry of the application's references list (`ref-<index>`) or, for an application sent through the adopter form, the person named in its reference questions (`form-reference`). The form's contact answer is free text, so it is used only when it is exactly one email address. The email names the adopter's first name only. The form does not ask for a name, so it is read from the adopter's account through `AuthService.GetUserName` each time a request or a reminder is sent and is not stored here; if it cannot be read nothing is sent, and if none is on file the email says "The applicant". Erasing the adopter clears the referee's name and email, stamps `applications.adopter_erased_at` and deletes the request rows; after that `SendReferenceRequest` answers `FAILED_PRECONDITION` (`reference_request_adopter_erased`), the reminder job skips the application, and `SaveDraftAnswers` answers `FAILED_PRECONDITION` (`application_adopter_erased`).
 
 **Signed agreement PDF fonts** — `assets/fonts` holds Noto Sans Regular and Bold (v2.015, unhinted, SIL Open Font License 1.1, see `OFL.txt` there). `src/domain/agreement-pdf.ts` embeds them only when the text has letters the PDF's built-in font lacks, such as "Łukasz". Latin, Greek and Cyrillic are supported; other scripts and emoji are refused.
 
@@ -141,7 +141,7 @@ withdrawn or rejected applications, are never reminded.
 
 `DATABASE_URL` is **required** (boot fails fast without it). `APPLICATIONS_PORT`
 (5005), `APPLICATIONS_GRPC_PORT` (6005), `APPLICATIONS_HOST`,
-`APPLICATIONS_SCHEMA` (`applications`), `PETS_GRPC_URL`, `RESCUE_GRPC_URL`,
+`APPLICATIONS_SCHEMA` (`applications`), `PETS_GRPC_URL`, `RESCUE_GRPC_URL`, `AUTH_GRPC_URL`,
 `NOTIFICATIONS_GRPC_URL`, and `NATS_URL` have dev defaults; `FRONTEND_URL` (the
 link in reference request emails) has one outside production and is required in it, plus the standard `@adopt-dont-shop/observability` vars. See
 [`docs/env-reference.md`](../../docs/env-reference.md) for the full list.

@@ -20,7 +20,7 @@ for the shared app-shell pattern instead of repeating it here. -->
 pnpm dev          # Vite dev server
 pnpm build        # tsc && vite build
 pnpm test         # Vitest (run mode)
-pnpm lint         # ESLint
+pnpm lint         # Oxlint
 pnpm type-check   # TypeScript type-check
 ```
 

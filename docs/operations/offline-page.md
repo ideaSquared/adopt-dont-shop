@@ -14,10 +14,10 @@ the API while the server is running, so it cannot help when the server is off.
 - **API calls, images, scripts and form posts** always pass through unchanged.
 - **The server's own errors** (404, 500, and the 503 of maintenance mode) pass through unchanged.
 
-| Environment  | Hostnames                                    | State                                              |
-| ------------ | -------------------------------------------- | -------------------------------------------------- |
-| `staging`    | `staging`, `staging-admin`, `staging-rescue` | Works once deployed                                |
-| `production` | `adoptdontshop.app`, `www.adoptdontshop.app` | Needs the DNS change below before it does anything |
+| Environment  | Hostnames                                    | State |
+| ------------ | -------------------------------------------- | ----- |
+| `staging`    | `staging`, `staging-admin`, `staging-rescue` | Live  |
+| `production` | `adoptdontshop.app`, `www.adoptdontshop.app` | Live  |
 
 Staging visitors still sign in through Cloudflare Access first.
 
@@ -46,26 +46,24 @@ Cloudflare's error 1027 unless each route is set to fail open.
 3. Reload the page. The offline page shows.
 4. `docker start ads_gateway`. Within about 30 seconds the page turns back into the site.
 
-## Turn on for adoptdontshop.app
+## The live site
 
-Its DNS records point straight at the server, so Cloudflare does not see the visits yet. Turning the proxy on
-is a live change. Do it at a quiet time, in this order:
+`adoptdontshop.app` and `www` have gone through Cloudflare since 2026-12-29, which the page needs:
 
-1. Cloudflare → SSL/TLS: check the mode is **Full (strict)**. "Flexible" causes a redirect loop.
-2. Deploy with `--env production`.
-3. Cloudflare → DNS: set the `adoptdontshop.app` and `www` records to **Proxied**.
-4. Check that the site loads, and that the certificate can still renew. On the server:
+- **SSL/TLS mode:** **Full (strict)**, for the whole zone. "Flexible" causes a redirect loop.
+- **DNS:** the `adoptdontshop.app` and `www` records are **Proxied**. If Cloudflare causes trouble, set both to
+  **DNS only**: visits then go straight to the server, without the offline page.
+- **Visitor addresses:** nginx sees Cloudflare's address, so
+  `deploy/gateway/snippets/cloudflare-visitor-address.conf` restores the visitor's from `CF-Connecting-IP`. It
+  trusts only [Cloudflare's published ranges](https://www.cloudflare.com/ips/). Update it if they change.
 
-   ```bash
-   cd /opt/ads/gateway
-   docker compose -f docker-compose.gateway.yml exec certbot certbot renew --dry-run
-   ```
+To deploy a change to the page, use the command above with `--env production`. After a change to the DNS or SSL
+settings, check that the site loads and that the certificate can still renew. On the server:
 
-If anything is wrong, set both records back to **DNS only**.
-
-**Before launch:** once proxied, nginx sees Cloudflare's address instead of the visitor's. The landing page does
-not mind, but the production app's rate limits do. Restore the visitor's address from `CF-Connecting-IP`, trusting
-only [Cloudflare's published ranges](https://www.cloudflare.com/ips/), before the app replaces the landing page.
+```bash
+cd /opt/ads/gateway
+docker compose -f docker-compose.gateway.yml exec certbot certbot renew --dry-run --no-random-sleep-on-renew
+```
 
 ## Turn off
 
