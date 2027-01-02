@@ -240,10 +240,10 @@ importers:
         version: 21.3.0
       '@vitest/coverage-v8':
         specifier: 'catalog:'
-        version: 5.1.2(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 5.1.2(vitest@5.1.2)
       '@vitest/ui':
         specifier: 'catalog:'
-        version: 5.1.2(@vitest/coverage-v8@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 5.1.2(vitest@5.1.2)
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -379,7 +379,7 @@ importers:
     devDependencies:
       '@testing-library/jest-dom':
         specifier: ^8.0.0
-        version: 8.0.0(@testing-library/dom@10.4.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -403,7 +403,7 @@ importers:
         version: 6.4.0(babel-plugin-react-compiler@1.0.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
       '@vitest/ui':
         specifier: 'catalog:'
-        version: 5.1.2(@vitest/coverage-v8@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 5.1.2(vitest@5.1.2)
       babel-plugin-react-compiler:
         specifier: ^1.0.0
         version: 1.0.0
@@ -542,7 +542,7 @@ importers:
         version: link:../../packages/lib.embed-widget
       '@testing-library/jest-dom':
         specifier: ^8.0.0
-        version: 8.0.0(@testing-library/dom@10.4.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -555,6 +555,9 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.4)
+      '@typescript/typescript6':
+        specifier: ^6.0.2
+        version: 6.0.2
       '@vanilla-extract/css':
         specifier: ^1.21.3
         version: 1.21.3
@@ -569,7 +572,7 @@ importers:
         version: 6.4.0(babel-plugin-react-compiler@1.0.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
       '@vitest/ui':
         specifier: 'catalog:'
-        version: 5.1.2(@vitest/coverage-v8@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 5.1.2(vitest@5.1.2)
       babel-plugin-react-compiler:
         specifier: ^1.0.0
         version: 1.0.0
@@ -596,7 +599,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
       vitest-axe:
         specifier: 0.1.0
-        version: 0.1.0(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 0.1.0(vitest@5.1.2)
 
   apps/dev:
     dependencies:
@@ -630,7 +633,7 @@ importers:
     devDependencies:
       '@testing-library/jest-dom':
         specifier: ^8.0.0
-        version: 8.0.0(@testing-library/dom@10.4.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -651,10 +654,10 @@ importers:
         version: 6.4.0(babel-plugin-react-compiler@1.0.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
       '@vitest/coverage-v8':
         specifier: 'catalog:'
-        version: 5.1.2(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 5.1.2(vitest@5.1.2)
       '@vitest/ui':
         specifier: 'catalog:'
-        version: 5.1.2(@vitest/coverage-v8@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 5.1.2(vitest@5.1.2)
       jsdom:
         specifier: ^31.3.0
         version: 31.3.0(@noble/hashes@2.4.0)
@@ -766,7 +769,7 @@ importers:
     devDependencies:
       '@testing-library/jest-dom':
         specifier: ^8.0.0
-        version: 8.0.0(@testing-library/dom@10.4.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -787,7 +790,7 @@ importers:
         version: 6.4.0(babel-plugin-react-compiler@1.0.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
       '@vitest/ui':
         specifier: 'catalog:'
-        version: 5.1.2(@vitest/coverage-v8@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 5.1.2(vitest@5.1.2)
       babel-plugin-react-compiler:
         specifier: ^1.0.0
         version: 1.0.0
@@ -814,7 +817,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
       vitest-axe:
         specifier: 0.1.0
-        version: 0.1.0(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 0.1.0(vitest@5.1.2)
 
   e2e:
     devDependencies:
@@ -905,8 +908,8 @@ importers:
         specifier: 'catalog:'
         version: 19.3.1
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
       zod:
         specifier: ^4.6.6
         version: 4.6.7
@@ -919,7 +922,7 @@ importers:
         version: 10.4.2
       '@testing-library/jest-dom':
         specifier: ^8.0.0
-        version: 8.0.0(@testing-library/dom@10.4.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -951,8 +954,8 @@ importers:
         specifier: ^5.108.2
         version: 5.109.0(@types/react@19.3.4)(react@19.3.1)
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
       zod:
         specifier: ^4.6.6
         version: 4.6.7
@@ -973,8 +976,8 @@ importers:
         specifier: workspace:*
         version: link:../lib.types
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
       zod:
         specifier: ^4.6.6
         version: 4.6.7
@@ -984,7 +987,7 @@ importers:
         version: 26.6.12
       openapi-typescript:
         specifier: ^7.13.0
-        version: 7.13.0(typescript@6.0.3)
+        version: 7.13.0(typescript@7.1.2)
 
   packages/lib.applications:
     dependencies:
@@ -995,8 +998,8 @@ importers:
         specifier: workspace:*
         version: link:../lib.types
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
       zod:
         specifier: ^4.6.6
         version: 4.6.7
@@ -1045,8 +1048,8 @@ importers:
         specifier: 'catalog:'
         version: 19.3.1
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
       zod:
         specifier: ^4.6.6
         version: 4.6.7
@@ -1056,7 +1059,7 @@ importers:
         version: 10.4.2
       '@testing-library/jest-dom':
         specifier: ^8.0.0
-        version: 8.0.0(@testing-library/dom@10.4.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1085,8 +1088,8 @@ importers:
   packages/lib.av-scan:
     dependencies:
       typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -1110,8 +1113,8 @@ importers:
         specifier: ^4.8.4
         version: 4.8.4(supports-color@7.2.0)
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
       zod:
         specifier: ^4.6.6
         version: 4.6.7
@@ -1124,7 +1127,7 @@ importers:
         version: 10.4.2
       '@testing-library/jest-dom':
         specifier: ^8.0.0
-        version: 8.0.0(@testing-library/dom@10.4.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1185,16 +1188,16 @@ importers:
         version: 11.1.2(storybook@11.1.2(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))
       '@storybook/react':
         specifier: ^11.1.2
-        version: 11.1.2(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.1.2(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))(typescript@6.0.3)
+        version: 11.1.2(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.1.2(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))(typescript@7.1.2)
       '@storybook/react-vite':
         specifier: ^11.1.2
-        version: 11.1.2(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.1.2(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
+        version: 11.1.2(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.1.2(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2
       '@testing-library/jest-dom':
         specifier: ^8.0.0
-        version: 8.0.0(@testing-library/dom@10.4.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1239,7 +1242,7 @@ importers:
         version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)
       vitest-axe:
         specifier: 0.1.0
-        version: 0.1.0(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 0.1.0(vitest@5.1.2)
 
   packages/lib.dev-tools:
     dependencies:
@@ -1253,8 +1256,8 @@ importers:
         specifier: 'catalog:'
         version: 19.3.1
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -1272,8 +1275,8 @@ importers:
         specifier: workspace:*
         version: link:../lib.types
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -1282,8 +1285,8 @@ importers:
   packages/lib.embed-widget:
     dependencies:
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -1293,7 +1296,7 @@ importers:
         version: 31.3.0(@noble/hashes@2.4.0)
       msw:
         specifier: ^3.0.13
-        version: 3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
+        version: 3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@10.2.2)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
       vite:
         specifier: ^8.4.6
         version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)
@@ -1307,15 +1310,15 @@ importers:
         specifier: ^1.21.3
         version: 1.21.3
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
     devDependencies:
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2
       '@testing-library/jest-dom':
         specifier: ^8.0.0
-        version: 8.0.0(@testing-library/dom@10.4.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1341,8 +1344,8 @@ importers:
         specifier: workspace:*
         version: link:../lib.types
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -1375,8 +1378,8 @@ importers:
         specifier: 'catalog:'
         version: 19.3.1
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
       zod:
         specifier: ^4.6.6
         version: 4.6.7
@@ -1389,7 +1392,7 @@ importers:
         version: 10.4.2
       '@testing-library/jest-dom':
         specifier: ^8.0.0
-        version: 8.0.0(@testing-library/dom@10.4.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+        version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1418,8 +1421,8 @@ importers:
         specifier: workspace:*
         version: link:../lib.api
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -1434,8 +1437,8 @@ importers:
         specifier: 'catalog:'
         version: 19.3.1
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
       zod:
         specifier: ^4.6.6
         version: 4.6.7
@@ -1462,8 +1465,8 @@ importers:
         specifier: workspace:*
         version: link:../lib.types
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -1475,8 +1478,8 @@ importers:
         specifier: ^11.30.0
         version: 11.30.0(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
       web-vitals:
         specifier: ^6.2.3
         version: 6.2.3
@@ -1497,8 +1500,8 @@ importers:
         specifier: workspace:*
         version: link:../lib.types
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -1513,8 +1516,8 @@ importers:
         specifier: workspace:*
         version: link:../lib.types
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
       zod:
         specifier: ^4.6.6
         version: 4.6.7
@@ -1524,7 +1527,7 @@ importers:
         version: 26.6.12
       msw:
         specifier: ^3.0.13
-        version: 3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
+        version: 3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@10.2.2)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
 
   packages/lib.rescue:
     dependencies:
@@ -1535,8 +1538,8 @@ importers:
         specifier: workspace:*
         version: link:../lib.types
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
       zod:
         specifier: ^4.6.6
         version: 4.6.7
@@ -1554,8 +1557,8 @@ importers:
         specifier: workspace:*
         version: link:../lib.types
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -1570,8 +1573,8 @@ importers:
         specifier: 'catalog:'
         version: 19.3.1
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
       zod:
         specifier: ^4.6.6
         version: 4.6.7
@@ -1592,8 +1595,8 @@ importers:
   packages/lib.types:
     dependencies:
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
       zod:
         specifier: ^4.6.6
         version: 4.6.7
@@ -1611,8 +1614,8 @@ importers:
         specifier: ^4.3.0
         version: 4.4.0
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -1624,8 +1627,8 @@ importers:
         specifier: workspace:*
         version: link:../lib.types
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^6.0.3 || ^7.0.0
+        version: 7.1.2
       zod:
         specifier: ^4.6.6
         version: 4.6.7
@@ -6342,6 +6345,10 @@ packages:
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
+
+  '@typescript/typescript6@6.0.2':
+    resolution: {integrity: sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w==}
+    hasBin: true
 
   '@use-gesture/core@10.3.1':
     resolution: {integrity: sha512-WcINiDt8WjqBdUXye25anHiNxPc0VOrlT8F6LLkU6cycrOGUDyY/yyFmsg3k8i5OLvv25llc0QC45GhR/C8llw==}
@@ -13103,25 +13110,25 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  '@storybook/react-vite@11.1.2(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.1.2(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))':
+  '@storybook/react-vite@11.1.2(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.1.2(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))':
     dependencies:
       '@storybook/builder-vite': 11.1.2(storybook@11.1.2(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
-      '@storybook/react': 11.1.2(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.1.2(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))(typescript@6.0.3)
+      '@storybook/react': 11.1.2(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.1.2(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))(typescript@7.1.2)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       storybook: 11.1.2(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1)
-      typescript: 6.0.3
+      typescript: 7.1.2
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
 
-  '@storybook/react@11.1.2(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.1.2(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))(typescript@6.0.3)':
+  '@storybook/react@11.1.2(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.1.2(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))(typescript@7.1.2)':
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       storybook: 11.1.2(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1)
-      typescript: 6.0.3
+      typescript: 7.1.2
     optionalDependencies:
       '@types/react': 19.3.4
       '@types/react-dom': 19.3.0(@types/react@19.3.4)
@@ -13146,23 +13153,7 @@ snapshots:
       picocolors: 1.1.1
       pretty-format: 27.5.1
 
-  '@testing-library/jest-dom@8.0.0(@testing-library/dom@10.4.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)':
-    dependencies:
-      '@adobe/css-tools': 4.5.0
-      '@testing-library/dom': 10.4.2
-      aria-query: 5.3.2
-      css.escape: 1.5.1
-      dom-accessibility-api: 0.6.3
-      picocolors: 1.1.1
-      redent: 3.0.0
-    optionalDependencies:
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
-    transitivePeerDependencies:
-      - '@vitest/coverage-v8'
-      - '@vitest/ui'
-      - msw
-
-  '@testing-library/jest-dom@8.0.0(@testing-library/dom@10.4.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)':
+  '@testing-library/jest-dom@8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)':
     dependencies:
       '@adobe/css-tools': 4.5.0
       '@testing-library/dom': 10.4.2
@@ -13173,10 +13164,6 @@ snapshots:
       redent: 3.0.0
     optionalDependencies:
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
-    transitivePeerDependencies:
-      - '@vitest/coverage-v8'
-      - '@vitest/ui'
-      - msw
 
   '@testing-library/react@16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -13427,6 +13414,10 @@ snapshots:
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
 
+  '@typescript/typescript6@6.0.2':
+    dependencies:
+      '@typescript/old': typescript@6.0.3
+
   '@use-gesture/core@10.3.1': {}
 
   '@use-gesture/react@10.3.1(react@19.3.1)':
@@ -13528,23 +13519,7 @@ snapshots:
     optionalDependencies:
       babel-plugin-react-compiler: 1.0.0
 
-  '@vitest/coverage-v8@5.1.2(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)':
-    dependencies:
-      '@bcoe/v8-coverage': 1.0.2
-      '@vitest/istanbul-lib-coverage': 2.1.1
-      '@vitest/istanbul-lib-report': 2.1.1
-      ast-v8-to-istanbul: 1.1.1
-      magicast: 0.5.5
-      obug: 3.0.0
-      std-env: 4.3.0
-      tinyrainbow: 3.2.0
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
-    transitivePeerDependencies:
-      - '@vitest/ui'
-      - msw
-    optional: true
-
-  '@vitest/coverage-v8@5.1.2(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)':
+  '@vitest/coverage-v8@5.1.2(vitest@5.1.2)':
     dependencies:
       '@bcoe/v8-coverage': 1.0.2
       '@vitest/istanbul-lib-coverage': 2.1.1
@@ -13555,26 +13530,12 @@ snapshots:
       std-env: 4.3.0
       tinyrainbow: 3.2.0
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
-    transitivePeerDependencies:
-      - '@vitest/ui'
-      - msw
 
   '@vitest/istanbul-lib-coverage@2.1.1': {}
 
   '@vitest/istanbul-lib-report@2.1.1':
     dependencies:
       '@vitest/istanbul-lib-coverage': 2.1.1
-
-  '@vitest/mocker@5.1.2(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))':
-    dependencies:
-      '@jridgewell/trace-mapping': 0.3.31
-      '@vitest/spy': 5.1.2
-      estree-walker: 3.0.3
-      magic-string: 1.4.5
-    optionalDependencies:
-      msw: 3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
-      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)
-    optional: true
 
   '@vitest/mocker@5.1.2(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))':
     dependencies:
@@ -13592,21 +13553,7 @@ snapshots:
 
   '@vitest/spy@5.1.2': {}
 
-  '@vitest/ui@5.1.2(@vitest/coverage-v8@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)':
-    dependencies:
-      '@vitest/utils': 5.1.2
-      fflate: 0.8.3
-      flatted: 3.4.4
-      pathe: 2.0.3
-      sirv: 3.0.2
-      tinyrainbow: 3.2.0
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
-    transitivePeerDependencies:
-      - '@vitest/coverage-v8'
-      - msw
-    optional: true
-
-  '@vitest/ui@5.1.2(@vitest/coverage-v8@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)':
+  '@vitest/ui@5.1.2(vitest@5.1.2)':
     dependencies:
       '@vitest/utils': 5.1.2
       fflate: 0.8.3
@@ -13615,9 +13562,6 @@ snapshots:
       sirv: 3.0.2
       tinyrainbow: 3.2.0
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
-    transitivePeerDependencies:
-      - '@vitest/coverage-v8'
-      - msw
 
   '@vitest/utils@5.1.2':
     dependencies:
@@ -15485,7 +15429,7 @@ snapshots:
 
   ms@2.1.3: {}
 
-  msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)):
+  msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@10.2.2)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)):
     dependencies:
       '@inquirer/confirm': 6.4.2(@types/node@26.6.12)
       '@msw/url': 0.1.3
@@ -15501,34 +15445,11 @@ snapshots:
       yargs: 18.2.0
     optionalDependencies:
       graphql: 16.14.2
-      typescript: 6.0.3
+      typescript: 7.1.2
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@types/node'
       - supports-color
-
-  msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)):
-    dependencies:
-      '@inquirer/confirm': 6.4.2(@types/node@26.6.12)
-      '@msw/url': 0.1.3
-      '@mswjs/interceptors': 0.45.16(supports-color@7.2.0)
-      cookie: 2.0.2
-      headers-polyfill: 5.0.1
-      is-node-process: 1.2.0
-      outvariant: 1.4.3
-      rettime: 0.11.13
-      tough-cookie: 6.1.1
-      type-fest: 5.10.0
-      until-async: 3.0.3
-      yargs: 18.2.0
-    optionalDependencies:
-      graphql: 16.14.2
-      typescript: 6.0.3
-      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)
-    transitivePeerDependencies:
-      - '@types/node'
-      - supports-color
-    optional: true
 
   msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)):
     dependencies:
@@ -15632,14 +15553,14 @@ snapshots:
 
   openapi-types@12.1.3: {}
 
-  openapi-typescript@7.13.0(typescript@6.0.3):
+  openapi-typescript@7.13.0(typescript@7.1.2):
     dependencies:
       '@redocly/openapi-core': 1.34.25(supports-color@10.2.2)
       ansi-colors: 4.1.3
       change-case: 5.4.4
       parse-json: 8.3.0
       supports-color: 10.2.2
-      typescript: 6.0.3
+      typescript: 7.1.2
       yargs-parser: 21.1.1
 
   otplib@13.6.0:
@@ -17066,7 +16987,7 @@ snapshots:
       tsx: 4.23.18
       yaml: 2.9.1
 
-  vitest-axe@0.1.0(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2):
+  vitest-axe@0.1.0(vitest@5.1.2):
     dependencies:
       aria-query: 5.3.2
       axe-core: 4.14.0
@@ -17075,36 +16996,6 @@ snapshots:
       lodash-es: 4.18.1
       redent: 3.0.0
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
-    transitivePeerDependencies:
-      - '@vitest/coverage-v8'
-      - '@vitest/ui'
-      - msw
-
-  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)):
-    dependencies:
-      '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))
-      chai: 6.3.0
-      es-module-lexer: 2.3.2
-      expect-type: 1.4.0
-      magic-string: 1.4.5
-      obug: 3.0.0
-      picomatch: 4.0.7
-      std-env: 4.3.0
-      tinybench: 6.2.5
-      tinyexec: 1.6.0
-      tinyglobby: 0.2.17
-      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)
-      why-is-node-running: 3.2.1
-    optionalDependencies:
-      '@opentelemetry/api': 1.10.0
-      '@types/node': 26.6.12
-      '@vitest/coverage-v8': 5.1.2(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
-      '@vitest/ui': 5.1.2(@vitest/coverage-v8@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
-      jsdom: 31.3.0(@noble/hashes@2.4.0)
-    transitivePeerDependencies:
-      - msw
-    optional: true
 
   vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)):
     dependencies:
@@ -17125,8 +17016,8 @@ snapshots:
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
       '@types/node': 26.6.12
-      '@vitest/coverage-v8': 5.1.2(@vitest/ui@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
-      '@vitest/ui': 5.1.2(@vitest/coverage-v8@5.1.2)(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1)))(vitest@5.1.2)
+      '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
+      '@vitest/ui': 5.1.2(vitest@5.1.2)
       jsdom: 31.3.0(@noble/hashes@2.4.0)
     transitivePeerDependencies:
       - msw

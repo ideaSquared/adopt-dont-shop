@@ -48,7 +48,7 @@
     "vite": "^8.4.6"
   },
   "peerDependencies": {
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3 || ^7.0.0"
   },
   "repository": {
     "type": "git",

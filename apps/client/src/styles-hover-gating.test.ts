@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
 import path from 'path';
-import ts from 'typescript';
+// The TypeScript 6 build: the `typescript` package stopped shipping this JavaScript API in version 7.
+import ts from '@typescript/typescript6';
 import { describe, expect, it } from 'vitest';
 
 // On a touch screen a :hover rule applies after a tap and stays until the next tap elsewhere, so a

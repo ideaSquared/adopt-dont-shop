@@ -12,7 +12,7 @@ tsconfig.base.json              # root — strict mode, module/moduleResolution,
 │   └── packages/lib.*/tsconfig.json
 │
 ├── tsconfig.cjs.base.json      # CommonJS dual-build overlay (module: CommonJS,
-│   │                           # moduleResolution: node) for the few libs that
+│   │                           # moduleResolution: bundler) for the few libs that
 │   │                           # ship a CJS build alongside ESM
 │   └── packages/{lib.types,lib.permissions}/tsconfig.cjs.json
 │
