@@ -46,7 +46,7 @@
     "@types/node": "^26.0.0"
   },
   "peerDependencies": {
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3 || ^7.0.0"
   },
   "repository": {
     "type": "git",

@@ -68,7 +68,7 @@
   },
   "peerDependencies": {
     "react-router": "^8.5.5",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3 || ^7.0.0"
   },
   "repository": {
     "type": "git",

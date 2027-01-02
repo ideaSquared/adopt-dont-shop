@@ -297,7 +297,7 @@ describe('pnpm new-lib (create-new-lib.js)', () => {
       const pkg = JSON.parse(
         readFileSync(join(root, 'packages', 'lib.widgets', 'package.json'), 'utf8')
       );
-      expect(pkg.peerDependencies.typescript).toBe('^6.0.3');
+      expect(pkg.peerDependencies.typescript).toBe('^6.0.3 || ^7.0.0');
     }
   );
 

@@ -69,6 +69,6 @@
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.108.2",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3 || ^7.0.0"
   }
 }
