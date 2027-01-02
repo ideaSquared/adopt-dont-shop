@@ -467,6 +467,7 @@ const ApplicationReview: React.FC<ApplicationReviewProps> = ({
                   references={extractedReferences}
                   referencesError={referencesError}
                   applicationId={application.id}
+                  applicationStatus={currentStatus}
                   onReferenceUpdate={onReferenceUpdate}
                 />
               ),
