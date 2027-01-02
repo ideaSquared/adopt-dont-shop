@@ -21,14 +21,15 @@ export const useReferenceChecks = ({ onReferenceUpdate }: UseReferenceChecksProp
     mutationFn: async (vars: { referenceId: string; status: string; notes: string }) => {
       await onReferenceUpdate(vars.referenceId, vars.status, vars.notes);
     },
-    onSuccess: (_data, { referenceId, status, notes }) => {
+    onSuccess: (_data, { referenceId, notes }) => {
       toast.success('Reference updated');
       setReferenceUpdates(prev => ({
         ...prev,
         [referenceId]: {
           ...prev[referenceId],
           showForm: false,
-          status,
+          // The saved status is read back from the server.
+          status: '',
           notes,
         },
       }));
@@ -48,7 +49,8 @@ export const useReferenceChecks = ({ onReferenceUpdate }: UseReferenceChecksProp
     setReferenceUpdates(prev => ({
       ...prev,
       [referenceId]: {
-        status: prev[referenceId]?.status || 'pending',
+        // No choice yet: the form starts from the saved status.
+        status: '',
         notes: prev[referenceId]?.notes || '',
         showForm: !prev[referenceId]?.showForm,
       },

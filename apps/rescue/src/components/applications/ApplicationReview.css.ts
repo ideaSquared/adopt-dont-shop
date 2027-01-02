@@ -439,10 +439,18 @@ export const referenceHeader = style({
   display: 'flex',
   justifyContent: 'space-between',
   alignItems: 'start',
+  gap: vars.spacing['2'],
   marginBottom: vars.spacing['3'],
 });
 
-export const referenceInfo = style({});
+export const referenceInfo = style({
+  minWidth: 0,
+  overflowWrap: 'anywhere',
+});
+
+export const referenceStatus = style({
+  flexShrink: 0,
+});
 
 export const referenceName = style({
   fontSize: vars.typography.size.base,
@@ -474,8 +482,26 @@ export const referenceNotes = style({
 
 export const referenceActions = style({
   display: 'flex',
+  flexWrap: 'wrap',
   gap: vars.spacing['2'],
   marginTop: vars.spacing['3'],
+});
+
+export const requestEmailStatus = style({
+  marginTop: vars.spacing['3'],
+  borderRadius: vars.border.radius.sm,
+  selectors: {
+    '&:focus-visible': {
+      outline: 'none',
+      boxShadow: vars.shadows.focus,
+    },
+  },
+});
+
+export const requestEmailNote = style({
+  fontSize: vars.typography.size.sm,
+  color: vars.text.secondary,
+  margin: `${vars.spacing['1']} 0 0`,
 });
 
 export const referenceForm = style({

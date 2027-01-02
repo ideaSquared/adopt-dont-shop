@@ -6,6 +6,34 @@ type ApplicationWithReferences = {
   references?: ApplicationReference[];
 };
 
+/** The backend's id for the one reference an adopter names in the application form. */
+export const FORM_REFERENCE_ID = 'form-reference';
+
+const asText = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+
+const formReference = (
+  applicationId: string,
+  getData: (path: string) => unknown
+): ReferenceCheck[] => {
+  const name = asText(getData('answers.reference_name'));
+  const contact = asText(getData('answers.reference_contact'));
+  if (name === '' && contact === '') {
+    return [];
+  }
+  const relationship = asText(getData('answers.reference_relationship'));
+  return [
+    {
+      id: FORM_REFERENCE_ID,
+      applicationId,
+      type: 'personal',
+      contactName: name,
+      contactInfo: [contact, relationship].filter(part => part !== '').join(' - '),
+      status: 'pending',
+      notes: '',
+    },
+  ];
+};
+
 export const extractReferences = (
   application: ApplicationWithReferences,
   getData: (path: string) => unknown
@@ -69,5 +97,5 @@ export const extractReferences = (
     }
   });
 
-  return allRefs;
+  return allRefs.length > 0 ? allRefs : formReference(application.id, getData);
 };

@@ -222,6 +222,26 @@ const buildReferenceChecks = (
   return checks;
 };
 
+/** What staff need to know before they email a reference (#1937). No email address is returned. */
+export type ReferenceCheckSummary = {
+  id: string;
+  name: string;
+  relationship: string;
+  status: string;
+  /** Request emails sent to this reference so far. */
+  sendCount: number;
+  canSendRequest: boolean;
+};
+
+export type ReferenceCheckSummaries = {
+  checks: ReferenceCheckSummary[];
+  /** Most request emails one reference can be sent. */
+  maxSends: number;
+};
+
+const referencesUrl = (applicationId: string): string =>
+  `/api/v1/applications/${encodeURIComponent(applicationId)}/references`;
+
 /**
  * ADS-1204: shape the gateway's `/applications/stats` endpoint returns
  * (`statsToView`). Fields are optional because the backend payload is a
@@ -599,6 +619,27 @@ export class RescueApplicationService {
       console.error(`Failed to fetch references for application ${applicationId}:`, error);
       throw new Error('Failed to fetch reference checks from server');
     }
+  }
+
+  /**
+   * Each reference's saved status, request emails sent and whether another can be sent.
+   * Needs the applications review permission.
+   */
+  async getReferenceCheckSummaries(applicationId: string): Promise<ReferenceCheckSummaries> {
+    const response = await this.apiService.get<{ data: ReferenceCheckSummary[]; maxSends: number }>(
+      referencesUrl(applicationId)
+    );
+    return { checks: response.data, maxSends: response.maxSends };
+  }
+
+  /**
+   * Email a reference a one-time link to answer a reference request. Rejects with the ApiError, so
+   * the caller can tell a refusal from a failure.
+   */
+  async sendReferenceRequest(applicationId: string, referenceId: string): Promise<void> {
+    await this.apiService.post<unknown>(
+      `${referencesUrl(applicationId)}/${encodeURIComponent(referenceId)}/request`
+    );
   }
 
   /**

@@ -31,6 +31,8 @@ vi.mock('../ApplicationReview.css', () => {
     'referenceNotes',
     'referenceRelation',
     'referenceStatus',
+    'requestEmailNote',
+    'requestEmailStatus',
     'section',
     'sectionTitle',
     'statusSelect',

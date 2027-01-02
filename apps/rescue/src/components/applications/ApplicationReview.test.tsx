@@ -94,6 +94,8 @@ vi.mock('./ApplicationReview.css', () => {
     'referenceNotes',
     'referenceRelation',
     'referenceStatus',
+    'requestEmailNote',
+    'requestEmailStatus',
     'rescheduleForm',
     'rescheduleTitle',
     'scheduleVisitForm',
